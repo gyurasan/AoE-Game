@@ -1,0 +1,371 @@
+# Netzwerkspiel – Design
+
+Stand: 2026-11-28 · Branch `feature/netzwerkspiel`
+
+## 1. Absicht
+
+Age of Evolutions soll online spielbar werden: **2 bis 8 Spieler, jeder gegen jeden**, auf einem
+**eigenen Server, der in einem Container läuft**. Technisch im Stil von MMOs: Der Server führt die
+Welt allein (autoritativ), die Spieler schicken nur Befehle und bekommen zurück, was sie sehen.
+Zum Testen läuft der Server lokal in Docker; die 1 bis 8 Plätze eines Spiels können mit Menschen
+oder KI besetzt sein, auch nur mit KI. Später sollen 1 bis x Container nebeneinander laufen, damit
+mehr Spiele gleichzeitig gehen. Eine einfache Weboberfläche des Servers zeigt, was auf ihm los ist
+(Servername, Spiele, Spieler).
+
+## 2. Ziele, Nicht-Ziele, Anti-Ziele
+
+**Ziele**
+
+- Ein Spiel mit 2 bis 8 Teilnehmern übers Netz, jeder gegen jeden, beliebig gemischt aus Menschen
+  und KI; ein reines KI-Spiel ist erlaubt (man schaut zu).
+- Ein kopfloser Server als Docker-Image, lokal mit `docker compose up` startbar.
+- Der Server ist die einzige Wahrheit: Er rechnet Wirtschaft, Kampf, Nebel, Tiere und KI.
+- Jeder Spieler bekommt nur, was er im Nebel des Krieges sieht (Interest Management) – kein
+  Kartenhack möglich, weniger Bandbreite.
+- Weboberfläche zum Anschauen: Servername, Version, Laufzeit, Takt/Auslastung, Spiele, Spieler.
+- Der Einzelspieler bleibt erhalten und nutzt dieselbe Simulation wie der Server.
+- Die Lobby ist im Code ein eigener Teil, damit sie später als eigener Dienst mehrere Container
+  bedienen kann.
+
+**Nicht-Ziele (jetzt nicht, später vielleicht)**
+
+- Teams, also auch 4 gegen 4.
+- Mehrere Container mit vorgeschaltetem Lobby-Dienst (die Architektur bereitet es nur vor).
+- Konten, Anmeldung, Ranglisten, Matchmaking nach Spielstärke.
+- Bedienung über die Weboberfläche (Spieler entfernen, Spiel beenden) – dafür braucht es erst
+  eine Admin-Anmeldung.
+- Speichern und Laden von Netzwerkspielen, Pause im Netzwerkspiel.
+- Ein Spieler hostet in seinem Spiel (Listen-Server). Lässt sich später günstig ergänzen, weil
+  derselbe Server-Code im Prozess mitlaufen kann.
+- Chat (kann klein nachgezogen werden, ist aber kein Abnahmekriterium).
+
+**Anti-Ziele (wäre ein Fehlschlag, auch wenn es technisch läuft)**
+
+- Der Einzelspieler fühlt sich schlechter an (ruckelt, reagiert träger, Features fallen weg) oder
+  alte Spielstände lassen sich nicht mehr laden.
+- Ein Client erfährt etwas, das sein Spieler nicht sehen darf (verdeckte Einheiten, fremde
+  Vorräte, fremde Forschung).
+- Ein einzelner fehlerhafter oder böswilliger Client bringt den Server oder ein Spiel zum Absturz.
+- Netzwerkcode verteilt sich in die Spielregeln: Neue Features (wie zuletzt Belagerung, Jagd,
+  Schiffe) sollen weiter nur an einer Stelle gebaut werden und im Netz automatisch wirken.
+- Monatelanger Umbau ohne lauffähigen Zwischenstand: Jede Etappe endet mit einem Spiel, das
+  läuft und dessen Tests grün sind.
+
+## 3. Rahmenbedingungen
+
+- C# auf .NET 10, MonoGame 3.8.6.1 (`Directory.Build.props`), Clients auf Windows, macOS, Linux
+  (DesktopGL, WindowsDX).
+- Der Server läuft in einem Linux-Container. Entwickelt wird auch auf einem Mac mit Apple
+  Silicon: Das Image wird lokal für die Architektur des Rechners gebaut (arm64 bzw. x64).
+- Die Spiellogik steckt heute fast ganz in `RTSGameplayScreen` (10.164 Zeilen plus Teildateien),
+  vermischt mit Zeichnen, Klang und Eingabe. Die Update-Schritte sind private Methoden
+  (`UpdateUnits`, `UpdateTraining`, `UpdateResearch`, `UpdateAges`, `UpdateConstruction`,
+  `UpdateRepair`, `UpdateDeviceRepair`, `UpdatePredators`, `UpdateShips`, `UpdateBombard`,
+  `UpdateFlee`, …).
+- Das Spiel kennt genau zwei Spieler: die Felder `player1`/`player2` (64 Stellen in
+  `RTSGameplayScreen.cs`), `owner == 0 ? player1 : player2`, `TileMap.StartPosition`
+  (`_startP1`/`_startP2`), Nebel nur für Owner 0 und 1, `CheckDefeat` mit
+  `winnerId = loser == 0 ? 1 : 0`, `SaveGameMapper.Capture(map, player1, player2, …)`.
+- Viele Eingaben des Menschen sind fest auf `player1` verdrahtet (Ausbildung, Forschung,
+  Zeitalter, Markt) und wirken direkt. Daneben gibt es Owner-generische Varianten für die KI
+  (`IWorldActions`, `AiBridge`) und eine Befehlsschlange (`EnqueueOrder`, `DrainOrders`), die
+  heute `System.Action`-Closures annimmt.
+- Die Simulation rechnet mit wechselnder Bildzeit (`gameTime.ElapsedGameTime`), mit `float` und
+  mit `System.Random` ohne festen Startwert (`TileMap._random`, `_wildRng`). Bitgenaue
+  Gleichheit über Rechner hinweg ist nicht gegeben – deshalb kein Lockstep (siehe 4).
+- Was schon hilft:
+  - `tools/ai-pruefung` und `tools/spielablauf` lassen die Spielschleife ohne Grafik laufen (per
+    Reflexion auf `RTSGameplayScreen`).
+  - `VisibilitySystem` (AoE.Core) rechnet die Sicht schon für beliebige Spieler-Ids.
+  - Einheiten haben eine `Guid Id`, die KI arbeitet je Owner (`AiAgent`, `ActivateAi(owner)`).
+  - `SaveGame`/`SaveGameMapper` bilden den ganzen Weltzustand als Daten ab.
+- Spielerfarben: 434 Bilder liegen als `_blau` und `_rot` vor (`Content/Einheiten`,
+  `Content/Gebaeude`), das Spiel lädt sie für Owner 0 und 1 (`RTSGameplayScreen.cs:1063`, `1197`,
+  `1222`).
+- Repo-Gewohnheiten: Doku und Kommentare auf Deutsch, Commit-Präfixe (`FEATURE:`, `BUGFIX:`,
+  `CHANGED:`), Fortschritt in `TODO.md`, Tests in `tests/AoE.Tests`, Ablaufprüfungen als Gruppen
+  in `tools/spielablauf`, KI-Prüfungen in `tools/ai-pruefung`.
+
+## 4. Ansätze
+
+| Ansatz | Kern | Für | Gegen |
+|---|---|---|---|
+| **A – Simulation herauslösen** *(gewählt)* | Die Spielregeln wandern aus `RTSGameplayScreen` in eine Klasse `GameSimulation` ohne Bildschirm. Server und Einzelspieler nutzen sie; der Client im Netz spiegelt nur den Zustand. | Eine Wahrheit, neue Features wirken automatisch im Netz, sauber testbar. | Größter Umbau, mehrere Etappen bis zum ersten Online-Spiel. |
+| B – Bildschirm kopflos auf dem Server | Der Server baut `RTSGameplayScreen` ohne Grafik (wie `tools/ai-pruefung`) und ruft die Update-Schritte; Netz drumherum. | Erstes Online-Spiel schneller. | Zwei Simulationen im Client, Reflexions-Krücken, jedes Feature doppelt bedenken, landet meist doch bei A. |
+| Lockstep (klassisches RTS, wie AoE selbst) | Alle Rechner rechnen dieselbe Simulation im Gleichschritt, nur Befehle gehen übers Netz. | Sehr wenig Bandbreite. | Braucht bitgenaue Gleichheit (fester Takt, Festkomma statt `float`, gesäter Zufall, feste Reihenfolgen) über Windows/Mac – riesiger Umbau; jeder Spieler kennt die ganze Welt (Kartenhack); passt nicht zum gewünschten MMO-Stil mit Server. |
+
+**Entscheidung:** A, vom Nutzer gewählt. Lockstep schied wegen fehlender Determinismus und
+gewünschtem Server-Modell aus, B wegen der dauerhaften Doppelpflege.
+
+## 5. Vom Nutzer entschieden
+
+- Netzwerkspiel im MMO-Stil: autoritativer Server, Clients schicken Befehle.
+- Eigener Server, läuft in einem Container. Zum Testen lokal in Docker.
+- 2 bis 8 Spieler online gegeneinander, jeder gegen jeden; 4 gegen 4 (Teams) vorerst nicht.
+- Die Plätze eines Spiels (1 bis 8) können zum Testen alle KI sein.
+- Später 1 bis x Container für größere Mengen.
+- Der Server bekommt eine einfache Weboberfläche mit Informationen wie Spielern und Servername.
+- Ansatz A (Simulation herauslösen).
+- Spielerfarben 3 bis 8 für den Anfang durch Umfärben beim Zeichnen statt eigener Bilder
+  (Alternative: je Farbe eigene Bilder über `uebernehmen.ps1`, etwa 2.600 Bilder und rund
+  250 MB mehr – verworfen, weil jede neue Einheit sonst 8 Fassungen bräuchte).
+
+## 6. Architektur
+
+### 6.1 Bausteine und Projekte
+
+```
+AoE.Core (unverändert, Regeln)          AgeOfEvolutions.Net (neu)
+        ▲                                 Protokoll: Nachrichten, Serialisierung,
+        │                                 LiteNetLib-Hülle, Delta-Kodierung
+AgeOfEvolutions.Core                             ▲            ▲
+  Simulation/GameSimulation (neu)  ◄─────────────┼────┐       │
+  Simulation/Commands, Events (neu)              │    │       │
+  Data/ (TileMap, Unit, Player, …)               │    │       │
+  Screens/ (Zeichnen, Eingabe, Menüs)  ──────────┘    │       │
+        ▲                                             │       │
+  DesktopGL / WindowsDX (Clients)        AgeOfEvolutions.Server (neu, Konsole, Docker)
+                                           Lobby · Räume · Netz · Web-UI
+```
+
+- **`GameSimulation`** (in `AgeOfEvolutions.Core/Simulation/`, *meine Festlegung*: zunächst im
+  bestehenden Projekt, weil `TileMap`, `Unit`, `Player`, `Building` dort liegen; ein späteres
+  eigenes Projekt bleibt möglich). Hält `TileMap`, die Spielerliste, die Einheiten und alles, was
+  heute die Update-Schritte des Bildschirms anfassen. Kennt **kein** `GraphicsDevice`, keinen
+  `SoundBoard`, keinen `ScreenManager`, kein HUD.
+  - `Apply(Command)` – prüft und führt einen Befehl aus (siehe 6.3).
+  - `Step(float dt)` – ein Simulationsschritt, in derselben Reihenfolge wie heute
+    `RTSGameplayScreen.Update`.
+  - `Events` – was im Schritt passiert ist und den Bildschirm interessiert (siehe 6.2).
+  - Darf die MonoGame-Mathe-Typen (`Vector2`) weiter nutzen; die verwaltete
+    `MonoGame.Framework.dll` läuft im Container ohne Grafik, wie `tools/ai-pruefung` zeigt.
+- **`AgeOfEvolutions.Net`** (neu, net10.0): Nachrichtentypen, Binär-Serialisierung,
+  LiteNetLib-Anbindung. Von Server und Client benutzt.
+- **`AgeOfEvolutions.Server`** (neu, net10.0, Konsole mit Generic Host): Lobby, Räume (je ein
+  laufendes Spiel mit einer `GameSimulation`), Netzdienst, Weboberfläche. Dazu `Dockerfile` und
+  `docker-compose.yml` im Repo.
+- **Client**: `RTSGameplayScreen` bekommt zwei Betriebsarten (6.6): *lokal* (steppt eine
+  eigene `GameSimulation`) und *Netz* (spiegelt den Zustand vom Server).
+
+### 6.2 Ereignisse statt Direktaufrufe
+
+Die Update-Schritte rufen heute direkt `ShowHudMessage`, `EmitSound`, Partikel, Kamera-Hinweise
+und Angriffswarnungen auf. In `GameSimulation` werden daraus **Ereignisse** (`SimEvent`, z. B.
+`HudMessage(owner, text)`, `Sound(kind, position)`, `UnitDied(id)`, `BuildingDestroyed(id)`,
+`AgeReached(owner, age)`, `UnderAttack(owner, position)`, `GameOver(winner)`), die der Bildschirm
+nach jedem Schritt abholt und darstellt. Ereignisse tragen den Owner, für den sie bestimmt sind
+(oder „alle, die die Stelle sehen“), damit der Server sie später gezielt verschicken kann.
+
+### 6.3 Befehle als Daten
+
+Die Befehlsschlange nimmt keine Closures mehr, sondern **Befehle als Daten**
+(`record`-Typen, alle mit `Owner`). Die Liste ergibt sich aus dem, was die Eingabe heute
+(`HandleRtsInput`, `LeftClick`, `IssueCommand`, Tasten des Baumenüs und der Gebäude) und
+`IWorldActions` tun; mindestens:
+
+`Move`, `Gather`, `Build`, `AssignBuilder`, `Attack`, `Stop`, `Train` (Gebäude, Einheit, Anzahl),
+`CancelTraining`, `Research`, `AdvanceAge`, `Trade`, `Repair`, Belagerung aufbauen/abbauen
+(Taste S), an Bord gehen/absetzen (Schiffe), Formation, Sammelpunkt.
+
+- Mensch, eingebaute KI, REST-API (`AiApiServer`) und Netz benutzen dieselben Befehle.
+- `Apply` prüft alles, was ein Client fälschen könnte: Gehören die Einheiten/Gebäude dem
+  `Owner`? Ist das Ziel für ihn sichtbar bzw. erkundet? Reichen die Rohstoffe? Ein abgelehnter
+  Befehl ändert nichts (Konvention wie in `IWorldActions`).
+- Alle Stellen, die heute fest `player1` nehmen, werden Owner-generisch.
+
+### 6.4 Bezeichner
+
+Jede Einheit, jedes Gebäude und jedes Tier bekommt eine kompakte, für die Lebensdauer feste
+**`NetId`** (`int`, von der Simulation vergeben), *meine Festlegung*: 16 Byte `Guid` je Objekt
+und Schnappschuss wären zu viel. Befehle und Schnappschüsse verweisen nur über die `NetId`.
+
+### 6.5 2 bis 8 Spieler
+
+- `player1`/`player2` werden zu einer Spielerliste (`Players[0..7]`, Owner = Index).
+- **Startplätze** für N Spieler: gleichmäßig verteilt (z. B. auf einem Ring um die Kartenmitte
+  mit Zufallsversatz), Mindestabstand untereinander, Seen nicht in Startzonen – wie bisher, nur
+  für N. Insel-Karten (`ChooseStartPositionsOnIslands`) ebenso.
+- **Kartengröße**, *meine Festlegung*: bis 4 Spieler jede Größe, ab 5 Spielern mindestens
+  „Kontinent“ (128). Die Lobby erzwingt das.
+- **Nebel** für jeden Spieler im Takt (`UpdateFogOfWarForPlayer` für alle Owner).
+- **Niederlage und Sieg:** Die Regel bleibt (keine Dorfbewohner und keine Gebäude = besiegt).
+  Ein Besiegter schaut danach zu (sieht alles). Das Spiel endet, wenn nur noch einer übrig ist.
+- **KI unter mehreren Gegnern:** `EnemyInfo` bekommt den Owner; `ArmyCommander` wählt einen
+  Gegner als Ziel (z. B. den nächsten oder schwächsten) und bleibt eine Weile dabei, statt
+  Wellen über alle Gegner zu verstreuen.
+- **Markt:** ein Kurs für alle Spieler, wie heute.
+- **Wege** (`TileMap.UpgradeRoads`) werden heute beim Aufstieg eines der beiden Spieler für die
+  ganze Karte ausgebaut. *Meine Festlegung:* Die Wegstufe folgt dem höchsten Zeitalter, das
+  irgendein Spieler erreicht hat – also wie heute, nur für N.
+- **Völker** (`Player.Civilization`, heute fest „Briten“ und „Azteken“), *meine Festlegung*: Die
+  vorhandenen Völker werden den Plätzen reihum zugeteilt; eine Auswahl im Raum kommt später.
+- **Spielstände** speichern alle Spieler; alte Spielstände mit zwei Spielern laden weiter
+  (*meine Festlegung*: `SaveGame` bekommt eine Spielerliste; ältere Fassungen werden beim Laden
+  auf die Liste umgesetzt).
+- **Spielerfarben** für 8 Spieler: Blau, Rot, Grün, Gelb, Türkis, Lila, Grau, Orange (in dieser
+  Reihenfolge den Owners 0 bis 7 zugeordnet). Vom Nutzer für den Anfang entschieden:
+  **Umfärben beim Zeichnen.** Blau und Rot nutzen weiter ihre eigenen Bilder (`_blau`, `_rot`).
+  Die Farben 3 bis 8 entstehen aus den `_blau`-Bildern über einen Shader, der nur die
+  Teamfarbe (Fahne, Banner, Kittel) gegen die Spielerfarbe tauscht; es kommen keine neuen
+  Bilddateien hinzu. Wie der Shader die Teamfarbe erkennt (Farbtonbereich, Maske), entscheidet
+  der Bauende. Färbt er bei einem Bild sichtbar falsch, darf für dieses Bild später eine eigene
+  Fassung über `tools/bilder/uebernehmen.ps1` nachgelegt werden; das Laden muss eine solche
+  Fassung dann dem Shader vorziehen.
+- Der **Einzelspieler** bekommt im Hauptmenü „Gegner: 1 bis 7“ (*meine Festlegung*: so lässt sich
+  N-Spieler-Logik schon vor dem Netz spielen und prüfen).
+
+### 6.6 Takt und Darstellung
+
+- **Server:** fester Takt von **20 Schritten pro Sekunde** (`dt = 0,05 s`), *meine Festlegung*.
+  Reicht das für Kampf oder Wegfindung nachweislich nicht, darf der Bauende auf 30 gehen.
+- **Einzelspieler** steppt seine `GameSimulation` in Etappe 1 weiter mit der Bildzeit, damit
+  sich nichts ändert. `Step(dt)` muss mit beiden Takten dasselbe Spiel ergeben; das wird mit
+  `tools/ai-pruefung` und `tools/spielablauf` bei `dt = 0,05` nachgewiesen.
+- **Netz-Client:** `RTSGameplayScreen` hält im Netzbetrieb eine **Spiegelwelt** – dieselben
+  `TileMap`-/`Unit`-/`Building`-Objekte, die das Zeichnen heute liest, aber gefüllt aus den
+  Schnappschüssen statt gerechnet. So bleibt der gesamte Zeichencode (Gang nach Strecke,
+  Schatten, Wind, Animationen) erhalten.
+  - **Interpolation:** Der Client zeichnet etwa 100–150 ms in der Vergangenheit und
+    interpoliert Positionen zwischen zwei Schnappschüssen; so bewegen sich Figuren weich,
+    obwohl nur 10 Schnappschüsse pro Sekunde ankommen.
+  - **Sofortige Rückmeldung:** Auswahl, Zielmarke, Bestätigungsklang und Mauszeiger reagieren
+    ohne Warten auf den Server. Die eigentliche Bewegung beginnt, wenn der Server sie bestätigt
+    (bei lokaler Verbindung kaum spürbar).
+  - **Vorhersage** der eigenen Bewegung (Client rechnet vor, Server korrigiert) ist *meine
+    Festlegung* für später (Abschnitt 8), nicht für diese Etappen.
+
+### 6.7 Netz
+
+- **Bibliothek:** LiteNetLib über UDP, *meine Festlegung*. Zwei Kanäle: *zuverlässig, geordnet*
+  für Befehle, Lobby, Ereignisse und private Spielerdaten; *unzuverlässig, nur neuester* für
+  Schnappschüsse.
+- **Ports** (Standard, per Umgebungsvariable änderbar): Spiel `7777/udp`, Weboberfläche und
+  API `8090/tcp` (*meine Festlegung*: nicht 8080, das belegt die lokale KI-API des Spiels mit
+  `--api`, `AiApiServer.DefaultPort`).
+- **Verbindungsaufbau:** Client nennt Protokollversion und Spielernamen. Die Protokollversion
+  ist eine eigene Konstante in `AgeOfEvolutions.Net`, unabhängig von der Spielversion; passt sie
+  nicht, lehnt der Server mit klarer Meldung ab. Spielernamen sind frei wählbar, keine Konten;
+  doppelte Namen im selben Raum bekommen eine Nummer angehängt.
+- **Schnappschüsse** (Ablauf wie in Quake 3 / Overwatch):
+  - Der Server schickt jedem Client **10 Schnappschüsse pro Sekunde** (jeden zweiten Takt).
+  - Inhalt: alle eigenen Objekte plus alle fremden Objekte und Tiere auf Kacheln, die der
+    Spieler **gerade sieht**. Was im Nebel liegt, fehlt – der Client zeigt dort das zuletzt
+    Gesehene, wie heute (Gebäude-Erinnerung).
+  - **Delta:** gegen den letzten vom Client bestätigten Schnappschuss nur geänderte Felder;
+    Positionen quantisiert (z. B. 1/16 Kachel in `int16`), Lebenspunkte und Zustände als kleine
+    Ganzzahlen.
+  - Neu sichtbare Objekte kommen vollständig, verschwundene als Liste von `NetId`s.
+- **Karte:** Beim Spielstart bekommt jeder Client die Karte vollständig (Kacheltypen,
+  komprimiert) – der Client würfelt die Karte nicht selbst nach. Änderungen an Kacheln (Bäume
+  gefällt, Vorräte, Trampelpfade, Felder) gehen als Deltas, aber nur für Kacheln, die der
+  Spieler gerade sieht; im Nebel bleibt der zuletzt gesehene Stand.
+- **Private Spielerdaten** (Vorräte, Bevölkerung, Zeitalter und Aufstieg, Forschungen,
+  Warteschlangen) gehen nur an ihren Besitzer, zuverlässig, bei Änderung.
+- **Zuschauer** (Besiegte, oder wer einem reinen KI-Spiel zusieht) bekommen alles, ohne Nebel.
+- **Schutz:** Befehle je Client begrenzt (z. B. 50 pro Sekunde), Nachrichten mit Größenlimit,
+  fehlerhafte Nachrichten trennen nur diesen Client. Ein Fehler in einem Raum beendet nur diesen
+  Raum, nicht den Server.
+- **Verbindungsabbruch**, *meine Festlegung*: Die Einheiten des Spielers bleiben stehen,
+  Warteschlangen laufen weiter. Er kann in dasselbe Spiel zurück, solange es läuft, und bekommt
+  dann einen vollständigen Schnappschuss. Erkannt wird er an einem Rückkehr-Schlüssel, den der
+  Server beim Beitritt vergibt und der Client sich merkt – nicht am Namen allein, sonst könnte
+  jeder einen fremden Platz übernehmen. Keine KI-Übernahme in dieser Fassung.
+- **Budget** (Abnahme in Etappe 3/4): im Mittel höchstens 30 KB/s je Client, Spitzen höchstens
+  100 KB/s, bei 8 Spielern auf „Welt“-Karte nach 30 Minuten KI-Spiel.
+
+### 6.8 Server
+
+- Konsole mit Generic Host, Logging über `Microsoft.Extensions.Logging` auf die Konsole (landet
+  in `docker logs`).
+- **Lobby** (eigene Schnittstelle, z. B. `ILobby`, damit sie später als eigener Dienst mehrere
+  Container bedienen kann):
+  - Liste der Räume (Name, Karte, Kartengröße, Plätze belegt/8, Zustand).
+  - Raum anlegen; wer ihn anlegt, ist sein Gastgeber.
+  - Der Gastgeber stellt Karte, Kartengröße, Kartenstil, Startkapital, Tempo (heute
+    `UnitSpeed`, `GatherSpeed`, `ProductionSpeed` in den Einstellungen) und die 8 Plätze ein:
+    *offen*, *KI (Stufe)*, *geschlossen*.
+  - Beitreten, Bereit melden, der Gastgeber startet. Ab 1 Mensch oder nur KI mit Zuschauer.
+- **Räume:** Jeder laufende Raum hat seine `GameSimulation`, seine KI-Agenten und seinen Takt.
+  Mehrere Räume pro Container; wie sie auf Threads verteilt werden, entscheidet der Bauende.
+  Beendete Räume werden nach kurzer Zeit aufgeräumt.
+- **Konfiguration** über Umgebungsvariablen: `SERVER_NAME`, `GAME_PORT`, `HTTP_PORT`,
+  `MAX_ROOMS`.
+- **Container:** mehrstufiges `Dockerfile` (SDK-Image zum Bauen, schlankes Laufzeit-Image),
+  `docker-compose.yml` für den lokalen Test, Healthcheck auf `/health`.
+
+### 6.9 Weboberfläche
+
+- Liefert der Server-Container selbst (ASP.NET Core Minimal API auf `HTTP_PORT`).
+- `GET /` – eine schlichte Seite (statisches HTML/JS, eingebettet, keine Frameworks), lädt sich
+  alle 2–5 s selbst neu. Zeigt:
+  - Servername, Version, Laufzeit, Takt und Auslastung (Zeit je Takt, Räume, Verbindungen).
+  - Räume: Name, Zustand (offen, läuft, beendet), Karte und Größe, Spielzeit.
+  - Je Raum die Spieler: Name, Mensch oder KI (mit Stufe), Ping, Zeitalter, Bevölkerung,
+    besiegt ja/nein.
+- `GET /api/status` – dieselben Daten als JSON. Eine spätere Lobby für mehrere Container fragt
+  genau diese Schnittstelle ab.
+- `GET /health` – für den Container-Healthcheck.
+- Nur Anzeige; keine Aktionen.
+
+### 6.10 Client
+
+- Hauptmenü: neuer Eintrag **„Netzwerkspiel“** → Serveradresse (Vorgabe `localhost:7777`) und
+  Spielername (beides gemerkt in den Einstellungen) → **Lobby** (Räume, „Spiel anlegen“,
+  „Beitreten“, „Zuschauen“) → **Raum** (Plätze, Einstellungen, Bereit, Start) → Spiel.
+- Optik der neuen Menüs wie die bestehenden (`MenuScreen`, `MainMenuScreen`).
+- Im Netzspiel: kein Speichern, keine Pause; Verbindungsverlust zeigt einen Hinweis und
+  versucht neu zu verbinden.
+- HUD zeigt die Mitspieler (Name, Farbe, Ping, besiegt).
+
+## 7. Etappen
+
+Jede Etappe endet mit einem lauffähigen Spiel, grünen Tests (`dotnet test`), grünen
+`tools/spielablauf`-Gruppen und `tools/ai-pruefung`, beide Clients bauen.
+
+1. **Simulation herauslösen.** `GameSimulation`, Ereignisse, Befehle als Daten, `NetId`.
+   `RTSGameplayScreen` steppt sie und stellt nur noch dar. `tools/ai-pruefung` und
+   `tools/spielablauf` sprechen `GameSimulation` direkt an statt per Reflexion den Bildschirm.
+   *Abnahme:* Spiel verhält sich wie vorher; alle bestehenden Prüfungen grün, zusätzlich bei
+   `dt = 0,05`.
+2. **2 bis 8 Spieler lokal.** Spielerliste, Startplätze für N, Farben, Nebel für alle,
+   Sieg/Niederlage für N, KI-Zielwahl unter mehreren Gegnern, Spielstände mit N Spielern (alte
+   laden weiter), Menüpunkt „Gegner: 1 bis 7“.
+   *Abnahme:* lokales Spiel 1 Mensch gegen 7 KI auf „Kontinent“ läuft 30 Minuten ohne Fehler;
+   neue `ai-pruefung`-Gruppe mit 8 KI.
+3. **Server, Lobby, Weboberfläche im Container.** `AgeOfEvolutions.Net`,
+   `AgeOfEvolutions.Server`, Schnappschüsse mit Interest Management und Delta, `Dockerfile`,
+   `docker-compose.yml`. Ein kopfloser **Test-Bot-Client** (Konsole) verbindet sich, legt Räume
+   an, schaut zu und misst Bandbreite.
+   *Abnahme:* `docker compose up`, Weboberfläche zeigt Server und Räume; reines KI-Spiel mit 8
+   Plätzen läuft 30 Minuten; Budget aus 6.7 eingehalten; Takt im 95. Perzentil unter 25 ms;
+   Test, dass ein Schnappschuss nie ein Objekt außerhalb der Sicht enthält.
+4. **Spiel als Netz-Client.** Menüs Netzwerkspiel/Lobby/Raum, Spiegelwelt, Interpolation,
+   sofortige Rückmeldung, Zuschauen, Wiederverbinden.
+   *Abnahme:* auf einem Rechner 2 Clients plus KI gegen den lokalen Docker-Server, ein Spiel bis
+   zum Sieg; Wiederverbinden nach Trennung; Weboberfläche zeigt Ping und Stand je Spieler.
+
+## 8. Später (nicht in diesen Etappen)
+
+- Vorhersage der eigenen Bewegung mit Server-Korrektur, falls es übers Internet träge wirkt.
+- Mehrere Container: Lobby als eigener Dienst, der die Container über `/api/status` kennt und
+  Spieler auf sie verteilt.
+- Teams (4 gegen 4), gemeinsame Sicht im Team.
+- Spieler hostet im eigenen Spiel (Server im Prozess).
+- Konten, Admin-Aktionen in der Weboberfläche, Chat.
+- KI übernimmt nach längerem Verbindungsabbruch.
+
+## 9. Offene Fragen an den Nutzer
+
+Keine. Die einzige offene Frage nach der Prüfung (Spielerfarben) ist in Abschnitt 5 und 6.5
+beantwortet.
+
+## 10. Dem Bauenden überlassen
+
+- Innerer Aufbau von `GameSimulation` (Teildateien, Systeme), solange die Regeln aus 6.1–6.3
+  gelten.
+- Serialisierung (handgeschrieben mit `BinaryWriter` oder eine Bibliothek) und genaues
+  Nachrichtenformat.
+- Delta-Kodierung im Detail, Quantisierung, Kompression der Karte.
+- Thread-Modell der Räume.
+- Aufbau der Weboberfläche innerhalb der Vorgaben aus 6.9.
+- Reihenfolge der Arbeiten innerhalb einer Etappe.
