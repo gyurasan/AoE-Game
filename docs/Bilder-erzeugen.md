@@ -71,7 +71,10 @@ ollama ps                    # zeigt, ob ein Modell geladen ist
 ollama stop qwen3.8:27b
 ```
 
-Ohne das bricht ComfyUI mit „CUDA out of memory“ ab oder wird sehr langsam.
+Ohne das bricht ComfyUI mit „CUDA out of memory“ ab oder wird sehr langsam. Immer nur **ein**
+lokales Modell zugleich: Sprachmodell (Ollama, `tools/ollama-agent`) oder Bildmodell (ComfyUI) –
+beide zusammen haben den Rechner am 2026-11-27 zweimal abstürzen lassen. Umgekehrt vor einem
+Lauf von `tools/ollama-agent` ComfyUI leeren (`/free` oder beenden).
 
 ### 2. ComfyUI starten
 
@@ -354,7 +357,7 @@ py tools/bilder/qwen_image.py rohstoffe stein_75 --seeds 2
 ## Bewegung aus einem Standbild
 
 Lauf-, Schlag- und Angriffsphasen malt Qwen nicht einzeln – sie entstünden nie deckungsgleich.
-Vier Skripte stellen sie aus dem Standbild (Gelenke in Pixeln des freigestellten 1024er
+Fünf Skripte stellen sie aus dem Standbild (Gelenke in Pixeln des freigestellten 1024er
 Rohbilds, je eine JSON-Datei daneben; Ergebnis in `ausgabe/<skript>/<figur>_<art><N>_1.png`,
 Seed 1 ist nur das Namensschema):
 
@@ -362,12 +365,56 @@ Seed 1 ist nur das Namensschema):
 |---|---|---|
 | `gang.py` | acht Gehphasen von Menschen und Pferden (Bein-Skelett) | lange Kutte: `saum_linie` (Saum je Spalte als Linie statt waagerecht), `saum_glied: 1` (das Knie liegt unter dem Stoff, verlängert wird der Unterschenkel), `rumpf_frei` (Rechtecke, die zum Rumpf gehören, ohne Bein dahinter – das Ende eines Stabs über den Zehen) |
 | `schlag.py` | acht Schlagphasen: Waffenarm oder Speer über einem Rumpf ohne Waffe | `flicken` (Rechtecke, die im Rumpf aus dem Standbild kommen – kleine Malfehler des neu gemalten Rumpfs), `verlaengerung` (wie weit der Ärmel über die Schulter gespiegelt wird; kurz bei weiten Kutten). Modus `bogen` (Bogenschütze, 2026-11-27): der Zugarm wird aus dem Bild mit voll gespanntem Bogen geschnitten und je Phase nach `zug` (0 bereit … 1 voll) über einen Rumpf ohne Arm (`rumpf_bild`) gelegt, Sehne und Pfeil werden neu gezogen. Säubern des Rumpfs: `rumpf_weg` [x1,y1,x2,y2,dicke,hell?] (Streifen entlang einer Linie weg; hell > 0 nur helle Pixel, hell = 0 dazu halbdurchsichtige Ränder in doppelter Dicke), `rumpf_fuellen` (Loch auf der Linie aus dem nächsten Nachbarpixel füllen), `rumpf_weg_rechtecke`, `rumpf_kopie` [x0,y0,x1,y1,dx,dy,grau?] (Fläche aus dem Versatz kopieren, mit grau nur fast farblose Pixel), `arm_ohne_bunt` (Grenze: blaue/grüne Sprenkel aus der Armmaske), `ohne_oberarm` (nur der Unterarm wird bewegt), `oberkoerper_strecken` {faktor, bis, uebergang, um_x} (Rumpf oberhalb `bis` zeilenweise skalieren, bis Kapuze und Schultern zum Standbild passen – erst am Raster messen, die Kopfhöhe nicht automatisch: der Köcher täuscht) |
+| `arbeit.py` | zwölf Arbeitsphasen der Dorfbewohner je Arbeit (`holz`, `abbau`, `ernte`, `schlachten`, `pfluecken`, `bauen`, `angeln`) und Zeitalter: Rumpf beugt sich weich in der Hüfte, beide Arme folgen per Zwei-Knochen-IK dem Werkzeug (AR1, 2026-11-27); runde Schulterkappe und Umriss um die Arme, damit sie vor dem gleichfarbigen Hemd am Körper sitzen statt am Werkzeug zu hängen (2026-12-06) | in `arbeit.json`: je Figur `rumpf_bild` (Rumpf ohne Arme, mit `vorfuellen.py` + `qwen_image.py` neu gemalt), `rumpf_schnitt` (Vielecke, die durchsichtig werden, mit dunkler Kante – Armstummel, eine Hand an der Hüfte), `rumpf_flicken` (Vielecke in der Farbe des nächsten Rumpfpixels), `arm_quelle` (Schulter, Ellbogen, Hand, Umriss des hängenden Arms), `kopf` (Ellipse: kreuzt der Stiel sie, liegt das Werkzeug dahinter), `schulter_fern` (gut eine Armbreite innerhalb der Rumpfkante – der ferne Oberarm liegt hinter der Brust), `kontur` (dunkler Umriss um die Arme in Rohbild-Pixeln, Standard 6, 0 = keiner; `kontur_farbe`), `fern_schicht` (`geteilt`: Oberarm hinter dem Rumpf, Unterarm und Hand davor – Standard; `vorn`, `hinten`: der ganze ferne Arm); je Arbeit `fern_vorn_bilder` (Puppenbilder, in denen der ganze ferne Arm vor der Brust und seine Hand vor dem Stiel liegt – Vorlage für `arbeit_malen.py`, siehe unten), `werkzeug`, `halter` (beide, nah, fern, keiner), `zweite_hand` und `schluessel` (`t`, `griff`, `winkel`, `hand`, `neigung`, `ellbogen`, `ruhe`, `aufprall`, `extra`: Halmbündel, Beeren, Angelschnur). Bild 1 ist der Treffer. Die Leinwand liegt symmetrisch um die Figurenmitte; `ausgabe/arbeit/leinwand.json` sammelt die Zielbreiten für die Gruppe `arbeit` in `bilder.json`. `vorfuellen.py` kennt dafür `vorfuellen_hintergrund` (Vielecke, die weiß statt in Umgebungsfarbe gefüllt werden) – Vorsicht: Qwen behielt bei Stärke 0,55 die weiße Fläche als Ärmel; die Rümpfe mit Stärke 0,6 waren besser (Einträge `dorfbewohner_*ohne_arme`, gewählt: Seeds 4061, 4361, 4461, 4561) |
 | `tieranim.py` | Lauf und Angriff vierbeiniger Tiere, Beine weich gebogen | `zielbreite` je Figur (Breite des Standbilds), `rumpf` (Vielecke je Quelle fest dem Rumpf), `risse` (Halbmesser: schließt schmale Spalten zwischen Rumpf und Beinansatz und zwischen fernem Bein und Brust) |
 | `teilanim.py` | Maschinen: Teile drehen und schieben (Wurfarm, Rammbalken, Gegengewicht) | `hinten`, `verlaengern` mit `verlaengern_in` (nur in dieser Maske – sonst Schlieren um Becher und Balkenkopf), `durch` (Fenster, in dem ein hinteres Teil doch vorn liegt), `haengt_an` mit `tiefste` (Gegengewicht sinkt nie tiefer, das Seil wird gekürzt), `ohne` in einer Maske (Gestell, das nicht mitdreht), `fuellen` (Loch im Teil aus einer anderen Stelle des Standbilds stopfen), `rumpf_kopie` (dasselbe für den Rumpf), `weg` (Splitter und Seilreste aus dem Rumpf), `kruemel` (lose Pixelinseln unter dieser Größe entfernen) |
 
 Vor dem Übernehmen jede Phase vergrößert prüfen: **Zahl der Beine** (zwei, beim Tier vier),
 kein Glied, das falsch herum knickt (ein Vorderlauf knickt wie ein Handgelenk nach vorn, der
 Huf klappt im Schwung nach hinten), kein Fellstück, das neben dem Bein schwebt.
+
+### Arbeitsbilder neu malen (`arbeit_malen.py`)
+
+Die Puppenbilder aus `arbeit.py` (ausgeschnittene, gedrehte Arme) fand der Nutzer „unbrauchbar“
+(2026-12-06). Seitdem gibt die Puppe nur noch Pose, Umriss und Werkzeuglage vor; Qwen-Image malt
+jedes Bild neu – Bild-zu-Bild mit Stärke 0,65 und Canny-Kanten der Puppe über das InstantX
+ControlNet Union (`models/controlnet/Qwen-Image-InstantX-ControlNet-Union.safetensors`, 3,5 GB von
+Hugging Face, Comfy-Org/Qwen-Image-InstantX-ControlNets). Je Arbeit 6 statt 12 Bilder.
+
+```
+python_embeded\python.exe -I tools\bilder\arbeit.py holz              # Puppe, alle Zeitalter (CPU)
+python_embeded\python.exe -I tools\bilder\arbeit_malen.py holz        # Auswahl neu malen + Prüfbogen
+python_embeded\python.exe -I tools\bilder\arbeit_malen.py holz --figur dorfbewohner_ritter --bilder 7 --seeds 2,3
+python_embeded\python.exe -I tools\bilder\arbeit_malen.py holz --fertig   # freistellen, Leinwand, Vorschau
+pwsh -File tools\bilder\uebernehmen.ps1 -Gruppe arbeit_gemalt
+```
+
+Einstellungen in `arbeit.json`: `malen` (Stil mit `{figur}` und `{arbeit}`, `negativ`, `staerke`,
+`cn`, `hoehe`, `rand`, `seeds`), je Figur `beschreibung` (Kleidung des Zeitalters wie im Prompt des
+Standbilds), je Arbeit `malen.auswahl` (welche Puppenbilder die 6 neuen werden, das erste ist der
+Treffer), `malen.text`, `malen.negativ` und `malen.wahl` (`{"<figur>": {"<Puppenbild>": seed}}`).
+Malt in einem Zeitalter kein Seed ein Bild mit beiden Händen, nimmt `malen.auswahl_je`
+(`{"<figur>": [...]}`) dort ein Nachbarbild doppelt (Holz, Imperial: 1, 3, 8, 8, 11, 12). An den
+Füßen bleibt nur, was im Umriss der Puppe liegt (`fuss_band`, `fuss_rand` in `malen`); malt Qwen
+etwas genau in den Stiefel der Puppe (Feudalzeit: bei Holz ein Baumstumpf unter dem hinteren Fuß,
+bei Bauen ein zweiter Schuh am Schienbein des hinteren Beins), nimmt
+`malen.fuesse_aus_puppe` (Figuren) im unteren Band die Beine der Puppe, weich überblendet
+(`fuss_blende`) – die gemalten Beine liegen bis auf 2 px deckungsgleich.
+Rohbilder liegen unter `ausgabe/arbeit_gemalt/roh/`, die fertigen Bilder unter
+`ausgabe/arbeit_gemalt/` (Gruppe `arbeit_gemalt` in `bilder.json`; noch nicht neu gemalte Arbeiten
+bleiben in der Gruppe `arbeit` – das Spiel zeigt so viele Bilder, wie lückenlos da sind).
+
+**Neumalen ergänzt keinen Arm, den die Puppe nicht zeigt.** Liegt der ferne Arm hinter Kopf oder
+Brust, malt Qwen nur einen Arm („wo sind hier die Arme“, Nutzer 2026-12-06). Darum nur Puppenbilder
+auswählen, in denen beide Arme zu sehen sind; `fern_vorn_bilder` in `arbeit.py` (je Arbeit, Nummern
+der Puppenbilder) legt dort den ganzen fernen Arm vor die Brust und seine Hand vor den Stiel.
+Posen mit dem Werkzeug genau über dem Kopf meiden – dort verdeckt der ferne Arm das Gesicht oder
+verschwindet hinter dem Hut. Auf dem Prüfbogen (`ausgabe/arbeit_gemalt/<figur>_<arbeit>_pruefen.png`)
+in **jedem** Bild zählen: zwei Arme, die jeweils von der Schulter bis zu einer Hand reichen. Eine
+Faust ohne Arm dazu auf der Brust zählt nicht. Außerdem auf die Hand mit dem Werkzeug achten: Bei
+Ernte gab Qwen die Sichel in einzelnen Bildern der fernen Hand (Feudal 11, Ritter 7) – in der Folge
+springt sie dann von Hand zu Hand; solche Bilder mit anderem Seed neu malen. Zum Zählen hilft ein
+vergrößerter Ausschnitt zwischen Schulter und Hüfte; der Prüfbogen allein ist zu klein.
 
 ## Prompt-Tipps für Gras
 

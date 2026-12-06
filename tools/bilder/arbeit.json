@@ -1,0 +1,1842 @@
+{
+ "figur": "dorfbewohner",
+ "bilder": 12,
+ "malen": {
+  "_hinweis": "arbeit_malen.py: Qwen-Image malt ausgewählte Puppenbilder neu (img2img + Canny-ControlNet). {figur} = figuren.<figur>.beschreibung, {arbeit} = arbeiten.<arbeit>.malen.text; fuss_band/fuss_rand: im unteren Anteil der Figur bleibt nur, was im erweiterten Umriss der Puppe liegt (kein dazuerfundener Stumpf an den Füßen)",
+  "stil": "Game character sprite for a top-down 2D strategy game: {figur} {arbeit} Three-quarter view from the front, full body from head to feet, detailed 16-bit pixel art, crisp pixels, warm medieval colors, soft light from the upper left. One single character, fully visible, isolated on a plain white background, no shadow on the background, no text.",
+  "negativ": "text, letters, logo, watermark, frame, border, crowd, building, landscape, scenery, cut off feet, cropped, blurry, photo, 3d render, extra arms, extra hands, missing arm, detached arm, floating hand, deformed hands",
+  "staerke": 0.65,
+  "cn": 0.7,
+  "hoehe": 1280,
+  "rand": 40,
+  "seeds": [
+   1
+  ],
+  "fuss_band": 0.22,
+  "fuss_rand": 8,
+  "fuss_blende": 40
+ },
+ "figuren": {
+  "dorfbewohner": {
+   "bild": "einheiten/dorfbewohner_frei_4101.png",
+   "huefte": [
+    480,
+    650
+   ],
+   "band": 170,
+   "arm_streckung": 1.08,
+   "schulter_nah": [
+    352,
+    312
+   ],
+   "schulter_fern": [
+    548,
+    318
+   ],
+   "arm_quelle": {
+    "schulter": [
+     352,
+     312
+    ],
+    "ellbogen": [
+     332,
+     445
+    ],
+    "hand": [
+     347,
+     612
+    ],
+    "schulter_r": 40,
+    "ellbogen_r": 38,
+    "umriss": [
+     [
+      325,
+      282
+     ],
+     [
+      398,
+      288
+     ],
+     [
+      404,
+      330
+     ],
+     [
+      390,
+      400
+     ],
+     [
+      383,
+      470
+     ],
+     [
+      380,
+      540
+     ],
+     [
+      392,
+      568
+     ],
+     [
+      396,
+      640
+     ],
+     [
+      380,
+      668
+     ],
+     [
+      330,
+      668
+     ],
+     [
+      302,
+      645
+     ],
+     [
+      296,
+      585
+     ],
+     [
+      284,
+      520
+     ],
+     [
+      283,
+      420
+     ],
+     [
+      294,
+      350
+     ],
+     [
+      310,
+      300
+     ]
+    ]
+   },
+   "arme_weg": [
+    [
+     [
+      318,
+      276
+     ],
+     [
+      398,
+      286
+     ],
+     [
+      404,
+      330
+     ],
+     [
+      390,
+      400
+     ],
+     [
+      383,
+      470
+     ],
+     [
+      380,
+      540
+     ],
+     [
+      392,
+      568
+     ],
+     [
+      398,
+      640
+     ],
+     [
+      382,
+      672
+     ],
+     [
+      326,
+      672
+     ],
+     [
+      298,
+      648
+     ],
+     [
+      292,
+      585
+     ],
+     [
+      278,
+      520
+     ],
+     [
+      278,
+      420
+     ],
+     [
+      290,
+      350
+     ],
+     [
+      305,
+      296
+     ]
+    ],
+    [
+     [
+      612,
+      380
+     ],
+     [
+      632,
+      300
+     ],
+     [
+      645,
+      278
+     ],
+     [
+      730,
+      278
+     ],
+     [
+      738,
+      420
+     ],
+     [
+      706,
+      478
+     ],
+     [
+      655,
+      492
+     ],
+     [
+      610,
+      480
+     ]
+    ]
+   ],
+   "kopf": [
+    500,
+    150,
+    170,
+    120
+   ],
+   "rumpf_bild": "einheiten/dorfbewohner_ohne_arme_4061.png",
+   "rumpf_schnitt": [
+    [
+     [
+      330,
+      440
+     ],
+     [
+      394,
+      440
+     ],
+     [
+      394,
+      518
+     ],
+     [
+      330,
+      518
+     ]
+    ],
+    [
+     [
+      597,
+      280
+     ],
+     [
+      660,
+      280
+     ],
+     [
+      660,
+      466
+     ],
+     [
+      600,
+      466
+     ],
+     [
+      597,
+      452
+     ]
+    ]
+   ],
+   "beschreibung": "A medieval peasant villager in a bright blue tunic with a brown belt, brown trousers, leather boots and a straw hat, friendly face."
+  },
+  "dorfbewohner_feudal": {
+   "bild": "einheiten/dorfbewohner_zeit_feudal_4330.png",
+   "huefte": [
+    480,
+    650
+   ],
+   "band": 170,
+   "arm_streckung": 1.08,
+   "schulter_nah": [
+    352,
+    312
+   ],
+   "schulter_fern": [
+    540,
+    318
+   ],
+   "arm_quelle": {
+    "schulter": [
+     352,
+     312
+    ],
+    "ellbogen": [
+     332,
+     445
+    ],
+    "hand": [
+     347,
+     612
+    ],
+    "schulter_r": 40,
+    "ellbogen_r": 38,
+    "umriss": [
+     [
+      325,
+      282
+     ],
+     [
+      398,
+      288
+     ],
+     [
+      404,
+      330
+     ],
+     [
+      390,
+      400
+     ],
+     [
+      383,
+      470
+     ],
+     [
+      380,
+      540
+     ],
+     [
+      392,
+      568
+     ],
+     [
+      396,
+      640
+     ],
+     [
+      380,
+      668
+     ],
+     [
+      330,
+      668
+     ],
+     [
+      302,
+      645
+     ],
+     [
+      296,
+      585
+     ],
+     [
+      284,
+      520
+     ],
+     [
+      283,
+      420
+     ],
+     [
+      294,
+      350
+     ],
+     [
+      310,
+      300
+     ]
+    ]
+   },
+   "arme_weg": [
+    [
+     [
+      318,
+      276
+     ],
+     [
+      398,
+      286
+     ],
+     [
+      404,
+      330
+     ],
+     [
+      390,
+      400
+     ],
+     [
+      383,
+      470
+     ],
+     [
+      380,
+      540
+     ],
+     [
+      392,
+      568
+     ],
+     [
+      398,
+      640
+     ],
+     [
+      382,
+      672
+     ],
+     [
+      326,
+      672
+     ],
+     [
+      298,
+      648
+     ],
+     [
+      292,
+      585
+     ],
+     [
+      278,
+      520
+     ],
+     [
+      278,
+      420
+     ],
+     [
+      290,
+      350
+     ],
+     [
+      305,
+      296
+     ]
+    ],
+    [
+     [
+      612,
+      380
+     ],
+     [
+      632,
+      300
+     ],
+     [
+      645,
+      278
+     ],
+     [
+      730,
+      278
+     ],
+     [
+      738,
+      420
+     ],
+     [
+      706,
+      478
+     ],
+     [
+      655,
+      492
+     ],
+     [
+      610,
+      480
+     ]
+    ]
+   ],
+   "kopf": [
+    500,
+    150,
+    170,
+    120
+   ],
+   "rumpf_bild": "einheiten/dorfbewohner_feudal_ohne_arme_4361.png",
+   "rumpf_schnitt": [
+    [
+     [
+      589,
+      270
+     ],
+     [
+      680,
+      270
+     ],
+     [
+      680,
+      535
+     ],
+     [
+      610,
+      535
+     ],
+     [
+      583,
+      462
+     ],
+     [
+      589,
+      445
+     ]
+    ]
+   ],
+   "beschreibung": "A medieval villager in a bright blue wool tunic with a brown leather jerkin laced over it, a brown belt with a small pouch, dark brown hose, leather shoes and a brown felt cap, friendly face."
+  },
+  "dorfbewohner_ritter": {
+   "bild": "einheiten/dorfbewohner_zeit_ritter_4432.png",
+   "huefte": [
+    480,
+    650
+   ],
+   "band": 170,
+   "arm_streckung": 1.08,
+   "schulter_nah": [
+    352,
+    312
+   ],
+   "schulter_fern": [
+    594,
+    318
+   ],
+   "arm_quelle": {
+    "schulter": [
+     352,
+     312
+    ],
+    "ellbogen": [
+     332,
+     445
+    ],
+    "hand": [
+     347,
+     612
+    ],
+    "schulter_r": 40,
+    "ellbogen_r": 38,
+    "umriss": [
+     [
+      325,
+      282
+     ],
+     [
+      398,
+      288
+     ],
+     [
+      404,
+      330
+     ],
+     [
+      390,
+      400
+     ],
+     [
+      383,
+      470
+     ],
+     [
+      380,
+      540
+     ],
+     [
+      392,
+      568
+     ],
+     [
+      396,
+      640
+     ],
+     [
+      380,
+      668
+     ],
+     [
+      330,
+      668
+     ],
+     [
+      326,
+      600
+     ],
+     [
+      318,
+      575
+     ],
+     [
+      310,
+      520
+     ],
+     [
+      307,
+      420
+     ],
+     [
+      310,
+      350
+     ],
+     [
+      318,
+      300
+     ]
+    ]
+   },
+   "arme_weg": [
+    [
+     [
+      318,
+      276
+     ],
+     [
+      398,
+      286
+     ],
+     [
+      404,
+      330
+     ],
+     [
+      390,
+      400
+     ],
+     [
+      383,
+      470
+     ],
+     [
+      380,
+      540
+     ],
+     [
+      392,
+      568
+     ],
+     [
+      398,
+      640
+     ],
+     [
+      382,
+      672
+     ],
+     [
+      326,
+      672
+     ],
+     [
+      298,
+      648
+     ],
+     [
+      292,
+      585
+     ],
+     [
+      278,
+      520
+     ],
+     [
+      278,
+      420
+     ],
+     [
+      290,
+      350
+     ],
+     [
+      305,
+      296
+     ]
+    ],
+    [
+     [
+      612,
+      380
+     ],
+     [
+      632,
+      300
+     ],
+     [
+      645,
+      278
+     ],
+     [
+      730,
+      278
+     ],
+     [
+      738,
+      420
+     ],
+     [
+      706,
+      478
+     ],
+     [
+      655,
+      492
+     ],
+     [
+      610,
+      480
+     ]
+    ]
+   ],
+   "kopf": [
+    500,
+    150,
+    170,
+    120
+   ],
+   "rumpf_bild": "einheiten/dorfbewohner_ritter_ohne_arme_4461.png",
+   "rumpf_flicken": [
+    [
+     [
+      336,
+      630
+     ],
+     [
+      360,
+      630
+     ],
+     [
+      360,
+      660
+     ],
+     [
+      336,
+      660
+     ]
+    ]
+   ],
+   "beschreibung": "A high medieval craftsman in a bright blue padded doublet with a row of buttons, a grey wool hood with a short cape over the shoulders, a leather belt, dark grey hose and leather shoes, friendly face."
+  },
+  "dorfbewohner_imperial": {
+   "bild": "einheiten/dorfbewohner_zeit_imperial_bein_4554.png",
+   "huefte": [
+    480,
+    650
+   ],
+   "band": 170,
+   "arm_streckung": 1.08,
+   "schulter_nah": [
+    352,
+    312
+   ],
+   "schulter_fern": [
+    542,
+    318
+   ],
+   "arm_quelle": {
+    "schulter": [
+     352,
+     312
+    ],
+    "ellbogen": [
+     332,
+     445
+    ],
+    "hand": [
+     347,
+     612
+    ],
+    "schulter_r": 40,
+    "ellbogen_r": 38,
+    "umriss": [
+     [
+      325,
+      282
+     ],
+     [
+      398,
+      288
+     ],
+     [
+      404,
+      330
+     ],
+     [
+      392,
+      380
+     ],
+     [
+      366,
+      412
+     ],
+     [
+      360,
+      505
+     ],
+     [
+      361,
+      565
+     ],
+     [
+      372,
+      572
+     ],
+     [
+      374,
+      640
+     ],
+     [
+      370,
+      668
+     ],
+     [
+      330,
+      668
+     ],
+     [
+      302,
+      645
+     ],
+     [
+      296,
+      585
+     ],
+     [
+      284,
+      520
+     ],
+     [
+      283,
+      420
+     ],
+     [
+      294,
+      350
+     ],
+     [
+      310,
+      300
+     ]
+    ]
+   },
+   "arme_weg": [
+    [
+     [
+      318,
+      276
+     ],
+     [
+      398,
+      286
+     ],
+     [
+      404,
+      330
+     ],
+     [
+      390,
+      400
+     ],
+     [
+      383,
+      470
+     ],
+     [
+      380,
+      540
+     ],
+     [
+      392,
+      568
+     ],
+     [
+      398,
+      640
+     ],
+     [
+      382,
+      672
+     ],
+     [
+      326,
+      672
+     ],
+     [
+      298,
+      648
+     ],
+     [
+      292,
+      585
+     ],
+     [
+      278,
+      520
+     ],
+     [
+      278,
+      420
+     ],
+     [
+      290,
+      350
+     ],
+     [
+      305,
+      296
+     ]
+    ],
+    [
+     [
+      612,
+      380
+     ],
+     [
+      632,
+      300
+     ],
+     [
+      645,
+      278
+     ],
+     [
+      730,
+      278
+     ],
+     [
+      738,
+      420
+     ],
+     [
+      706,
+      478
+     ],
+     [
+      655,
+      492
+     ],
+     [
+      610,
+      480
+     ]
+    ]
+   ],
+   "kopf": [
+    500,
+    150,
+    170,
+    120
+   ],
+   "rumpf_bild": "einheiten/dorfbewohner_imperial_ohne_arme_4561.png",
+   "rumpf_schnitt": [
+    [
+     [
+      290,
+      280
+     ],
+     [
+      340,
+      280
+     ],
+     [
+      356,
+      294
+     ],
+     [
+      372,
+      306
+     ],
+     [
+      383,
+      320
+     ],
+     [
+      384,
+      376
+     ],
+     [
+      378,
+      400
+     ],
+     [
+      378,
+      420
+     ],
+     [
+      375,
+      440
+     ],
+     [
+      375,
+      505
+     ],
+     [
+      290,
+      505
+     ]
+    ],
+    [
+     [
+      592,
+      286
+     ],
+     [
+      650,
+      286
+     ],
+     [
+      650,
+      475
+     ],
+     [
+      596,
+      475
+     ],
+     [
+      580,
+      452
+     ],
+     [
+      588,
+      420
+     ],
+     [
+      590,
+      340
+     ]
+    ]
+   ],
+   "rumpf_flicken": [
+    [
+     [
+      584,
+      334
+     ],
+     [
+      600,
+      334
+     ],
+     [
+      600,
+      362
+     ],
+     [
+      584,
+      362
+     ]
+    ]
+   ],
+   "beschreibung": "A well-dressed late medieval townsman in a bright blue doublet with puffed slashed sleeves, a white linen collar, a black velvet beret with a small white feather, a fine leather belt, dark black hose tucked into tall brown leather boots, friendly face."
+  }
+ },
+ "werkzeuge": {
+  "axt": {
+   "bild": "werkzeuge/axt_8001.png",
+   "laenge": 0.55
+  },
+  "spitzhacke": {
+   "bild": "werkzeuge/spitzhacke_8103.png",
+   "laenge": 0.55
+  },
+  "hammer": {
+   "bild": "werkzeuge/hammer_8201.png",
+   "laenge": 0.32
+  },
+  "sichel": {
+   "bild": "werkzeuge/sichel_8301.png",
+   "laenge": 0.34
+  },
+  "angel": {
+   "bild": "werkzeuge/angel_8502.png",
+   "laenge": 0.9,
+   "weg": [
+    [
+     940,
+     518,
+     1000,
+     900
+    ]
+   ]
+  }
+ },
+ "arbeiten": {
+  "holz": {
+   "werkzeug": "axt",
+   "halter": "beide",
+   "zweite_hand": 0.3,
+   "schluessel": [
+    {
+     "t": 0.0,
+     "griff": [
+      560,
+      530
+     ],
+     "winkel": -6,
+     "neigung": 9,
+     "zweite": 0.3,
+     "ellbogen": [
+      1,
+      0
+     ],
+     "aufprall": true
+    },
+    {
+     "t": 0.08,
+     "griff": [
+      552,
+      524
+     ],
+     "winkel": -8,
+     "neigung": 8
+    },
+    {
+     "t": 0.25,
+     "griff": [
+      490,
+      450
+     ],
+     "winkel": -45,
+     "neigung": 3,
+     "zweite": 0.26
+    },
+    {
+     "t": 0.62,
+     "griff": [
+      362,
+      262
+     ],
+     "winkel": -128,
+     "neigung": -7,
+     "zweite": 0.2,
+     "ellbogen": [
+      1,
+      -1
+     ],
+     "ruhe": true
+    },
+    {
+     "t": 0.6667,
+     "griff": [
+      385,
+      95
+     ],
+     "winkel": -150,
+     "neigung": -8,
+     "zweite": 0.15,
+     "ellbogen": [
+      -1,
+      -1
+     ]
+    },
+    {
+     "t": 0.75,
+     "griff": [
+      440,
+      30
+     ],
+     "winkel": -168,
+     "neigung": -9,
+     "zweite": 0.1,
+     "ellbogen": [
+      -1,
+      -1
+     ]
+    },
+    {
+     "t": 0.8333,
+     "griff": [
+      650,
+      240
+     ],
+     "winkel": -100,
+     "neigung": 0,
+     "zweite": 0.18,
+     "ellbogen": [
+      1,
+      0
+     ]
+    },
+    {
+     "t": 0.9167,
+     "griff": [
+      650,
+      390
+     ],
+     "winkel": -34,
+     "neigung": 6,
+     "zweite": 0.26,
+     "ellbogen": [
+      1,
+      0
+     ]
+    }
+   ],
+   "fern_vorn_bilder": [
+    7,
+    8
+   ],
+   "malen": {
+    "auswahl": [
+     1,
+     3,
+     7,
+     8,
+     11,
+     12
+    ],
+    "text": "He chops wood with a long wooden woodcutter's axe that he grips firmly with both hands, both arms attached to his shoulders.",
+    "negativ": "text, letters, logo, watermark, frame, border, crowd, building, landscape, scenery, tree, stump, log, cut off feet, cropped, blurry, photo, 3d render, extra arms, extra hands, missing arm, detached arm, floating hand, deformed hands, second axe",
+    "auswahl_je": {
+     "dorfbewohner_imperial": [
+      1,
+      3,
+      8,
+      8,
+      11,
+      12
+     ]
+    },
+    "fuesse_aus_puppe": [
+     "dorfbewohner_feudal"
+    ]
+   }
+  },
+  "abbau": {
+   "werkzeug": "spitzhacke",
+   "halter": "beide",
+   "zweite_hand": 0.28,
+   "schluessel": [
+    {
+     "t": 0.0,
+     "griff": [
+      560,
+      560
+     ],
+     "winkel": 22,
+     "neigung": 16,
+     "zweite": 0.26,
+     "ellbogen": [
+      1,
+      0
+     ],
+     "aufprall": true
+    },
+    {
+     "t": 0.08,
+     "griff": [
+      552,
+      552
+     ],
+     "winkel": 20,
+     "neigung": 15
+    },
+    {
+     "t": 0.25,
+     "griff": [
+      500,
+      420
+     ],
+     "winkel": -40,
+     "neigung": 5
+    },
+    {
+     "t": 0.6,
+     "griff": [
+      350,
+      205
+     ],
+     "winkel": -150,
+     "neigung": -9,
+     "zweite": 0.18,
+     "ellbogen": [
+      1,
+      -1
+     ],
+     "ruhe": true
+    },
+    {
+     "t": 0.6667,
+     "griff": [
+      385,
+      80
+     ],
+     "winkel": -165,
+     "neigung": -10,
+     "zweite": 0.14,
+     "ellbogen": [
+      -1,
+      -1
+     ]
+    },
+    {
+     "t": 0.75,
+     "griff": [
+      450,
+      25
+     ],
+     "winkel": -178,
+     "neigung": -10,
+     "zweite": 0.1,
+     "ellbogen": [
+      -1,
+      -1
+     ]
+    },
+    {
+     "t": 0.8333,
+     "griff": [
+      655,
+      235
+     ],
+     "winkel": -100,
+     "neigung": 2,
+     "zweite": 0.16,
+     "ellbogen": [
+      1,
+      0
+     ]
+    },
+    {
+     "t": 0.9167,
+     "griff": [
+      640,
+      410
+     ],
+     "winkel": -32,
+     "neigung": 10,
+     "zweite": 0.24,
+     "ellbogen": [
+      1,
+      0
+     ]
+    }
+   ],
+   "fern_vorn_bilder": [
+    7,
+    8
+   ],
+   "malen": {
+    "auswahl": [
+     1,
+     3,
+     7,
+     8,
+     11,
+     12
+    ],
+    "text": "He swings a heavy iron pickaxe with a long wooden handle that he grips firmly with both hands, both arms attached to his shoulders.",
+    "negativ": "text, letters, logo, watermark, frame, border, crowd, building, landscape, scenery, rock, stone, boulder, gold, ore, ground, stump, cut off feet, cropped, blurry, photo, 3d render, extra arms, extra hands, missing arm, detached arm, floating hand, deformed hands, second pickaxe, axe"
+   }
+  },
+  "ernte": {
+   "werkzeug": "sichel",
+   "halter": "nah",
+   "schluessel": [
+    {
+     "t": 0.0,
+     "griff": [
+      640,
+      560
+     ],
+     "winkel": 30,
+     "hand": [
+      800,
+      630
+     ],
+     "neigung": 24,
+     "ellbogen": [
+      1,
+      1
+     ],
+     "aufprall": true,
+     "extra": [
+      {
+       "art": "buendel",
+       "gross": 0.8
+      }
+     ]
+    },
+    {
+     "t": 0.15,
+     "griff": [
+      600,
+      500
+     ],
+     "winkel": 0,
+     "hand": [
+      765,
+      490
+     ],
+     "neigung": 18,
+     "extra": [
+      {
+       "art": "buendel"
+      }
+     ]
+    },
+    {
+     "t": 0.42,
+     "griff": [
+      580,
+      480
+     ],
+     "winkel": -15,
+     "hand": [
+      700,
+      455
+     ],
+     "neigung": 14,
+     "extra": [
+      {
+       "art": "buendel"
+      }
+     ]
+    },
+    {
+     "t": 0.62,
+     "griff": [
+      585,
+      490
+     ],
+     "winkel": -20,
+     "hand": [
+      820,
+      600
+     ],
+     "neigung": 22
+    },
+    {
+     "t": 0.8,
+     "griff": [
+      590,
+      500
+     ],
+     "winkel": -30,
+     "hand": [
+      800,
+      630
+     ],
+     "neigung": 24,
+     "ruhe": true
+    }
+   ],
+   "malen": {
+    "auswahl": [
+     1,
+     3,
+     5,
+     7,
+     9,
+     11
+    ],
+    "text": "He harvests grain bent forward: one hand holds a small curved iron sickle, the other hand holds a bundle of cut golden wheat stalks, both arms attached to his shoulders.",
+    "negativ": "text, letters, logo, watermark, frame, border, crowd, building, landscape, scenery, cut off feet, cropped, blurry, photo, 3d render, extra arms, extra hands, missing arm, detached arm, floating hand, deformed hands, wheat field, crops on the ground, basket, scythe, second sickle",
+    "wahl": {
+     "dorfbewohner_feudal": {
+      "11": 3
+     },
+     "dorfbewohner_ritter": {
+      "7": 3
+     }
+    }
+   }
+  },
+  "schlachten": {
+   "werkzeug": "sichel",
+   "halter": "nah",
+   "schluessel": [
+    {
+     "t": 0.0,
+     "griff": [
+      640,
+      560
+     ],
+     "winkel": 30,
+     "hand": [
+      800,
+      630
+     ],
+     "neigung": 24,
+     "ellbogen": [
+      1,
+      1
+     ],
+     "aufprall": true
+    },
+    {
+     "t": 0.15,
+     "griff": [
+      600,
+      500
+     ],
+     "winkel": 0,
+     "hand": [
+      765,
+      490
+     ],
+     "neigung": 18
+    },
+    {
+     "t": 0.42,
+     "griff": [
+      580,
+      480
+     ],
+     "winkel": -15,
+     "hand": [
+      700,
+      455
+     ],
+     "neigung": 14
+    },
+    {
+     "t": 0.62,
+     "griff": [
+      585,
+      490
+     ],
+     "winkel": -20,
+     "hand": [
+      820,
+      600
+     ],
+     "neigung": 22
+    },
+    {
+     "t": 0.8,
+     "griff": [
+      590,
+      500
+     ],
+     "winkel": -30,
+     "hand": [
+      800,
+      630
+     ],
+     "neigung": 24,
+     "ruhe": true
+    }
+   ],
+   "malen": {
+    "auswahl": [
+     1,
+     3,
+     5,
+     7,
+     9,
+     11
+    ],
+    "text": "He works bent forward: one hand holds a small curved iron sickle, the other hand reaches forward, both arms attached to his shoulders.",
+    "negativ": "text, letters, logo, watermark, frame, border, crowd, building, landscape, scenery, cut off feet, cropped, blurry, photo, 3d render, extra arms, extra hands, missing arm, detached arm, floating hand, deformed hands, animal, sheep, deer, carcass, blood, meat, table, second sickle",
+    "wahl": {
+     "dorfbewohner_ritter": {
+      "1": 2
+     }
+    }
+   }
+  },
+  "pfluecken": {
+   "halter": "keiner",
+   "schluessel": [
+    {
+     "t": 0.0,
+     "griff": [
+      480,
+      575
+     ],
+     "hand": [
+      825,
+      440
+     ],
+     "neigung": 10
+    },
+    {
+     "t": 0.15,
+     "griff": [
+      500,
+      565
+     ],
+     "hand": [
+      790,
+      465
+     ],
+     "neigung": 9,
+     "extra": [
+      {
+       "art": "beeren",
+       "hand": "hand_fern"
+      }
+     ]
+    },
+    {
+     "t": 0.5,
+     "griff": [
+      665,
+      430
+     ],
+     "hand": [
+      615,
+      585
+     ],
+     "neigung": 11
+    },
+    {
+     "t": 0.65,
+     "griff": [
+      640,
+      455
+     ],
+     "hand": [
+      605,
+      590
+     ],
+     "neigung": 10,
+     "extra": [
+      {
+       "art": "beeren",
+       "hand": "hand_nah"
+      }
+     ]
+    }
+   ],
+   "malen": {
+    "auswahl": [
+     1,
+     3,
+     5,
+     7,
+     9,
+     11
+    ],
+    "text": "He picks red berries with both hands: one hand reaches forward, the other hand is near his belt, both arms attached to his shoulders.",
+    "negativ": "text, letters, logo, watermark, frame, border, crowd, building, landscape, scenery, cut off feet, cropped, blurry, photo, 3d render, extra arms, extra hands, missing arm, detached arm, floating hand, deformed hands, bush, shrub, basket, bag, tool, weapon"
+   }
+  },
+  "bauen": {
+   "werkzeug": "hammer",
+   "halter": "nah",
+   "schluessel": [
+    {
+     "t": 0.0,
+     "griff": [
+      560,
+      560
+     ],
+     "winkel": 15,
+     "hand": [
+      715,
+      640
+     ],
+     "neigung": 14,
+     "aufprall": true
+    },
+    {
+     "t": 0.12,
+     "griff": [
+      556,
+      550
+     ],
+     "winkel": 10,
+     "hand": [
+      715,
+      640
+     ],
+     "neigung": 13
+    },
+    {
+     "t": 0.55,
+     "griff": [
+      645,
+      405
+     ],
+     "winkel": -62,
+     "hand": [
+      702,
+      630
+     ],
+     "neigung": 6,
+     "ruhe": true
+    },
+    {
+     "t": 0.8,
+     "griff": [
+      628,
+      445
+     ],
+     "winkel": -40,
+     "hand": [
+      706,
+      634
+     ],
+     "neigung": 9
+    },
+    {
+     "t": 0.9,
+     "griff": [
+      598,
+      500
+     ],
+     "winkel": -8,
+     "hand": [
+      715,
+      640
+     ],
+     "neigung": 12
+    }
+   ],
+   "malen": {
+    "auswahl": [
+     1,
+     3,
+     4,
+     7,
+     9,
+     12
+    ],
+    "text": "He works with a small iron hammer with a wooden handle held in one hand, the other arm hangs relaxed at his side, both arms attached to his shoulders.",
+    "negativ": "text, letters, logo, watermark, frame, border, crowd, building, landscape, scenery, cut off feet, cropped, blurry, photo, 3d render, extra arms, extra hands, missing arm, detached arm, floating hand, deformed hands, hammer in front of the face, nails, planks, anvil, building, second hammer, axe",
+    "fuesse_aus_puppe": [
+     "dorfbewohner_feudal"
+    ]
+   }
+  },
+  "angeln": {
+   "werkzeug": "angel",
+   "halter": "beide",
+   "zweite_hand": 0.16,
+   "schluessel": [
+    {
+     "t": 0.0,
+     "griff": [
+      520,
+      545
+     ],
+     "winkel": -58,
+     "neigung": -2,
+     "aufprall": true,
+     "extra": [
+      {
+       "art": "schnur",
+       "ende": [
+        1180,
+        975
+       ],
+       "durchhang": 0
+      }
+     ],
+     "ellbogen": [
+      1,
+      1
+     ]
+    },
+    {
+     "t": 0.12,
+     "griff": [
+      520,
+      548
+     ],
+     "winkel": -55,
+     "neigung": -2,
+     "extra": [
+      {
+       "art": "schnur",
+       "ende": [
+        1180,
+        975
+       ],
+       "durchhang": 10
+      }
+     ]
+    },
+    {
+     "t": 0.5,
+     "griff": [
+      522,
+      560
+     ],
+     "winkel": -34,
+     "neigung": 2,
+     "extra": [
+      {
+       "art": "schnur",
+       "ende": [
+        1180,
+        975
+       ],
+       "durchhang": 40
+      }
+     ]
+    },
+    {
+     "t": 0.78,
+     "griff": [
+      522,
+      562
+     ],
+     "winkel": -37,
+     "neigung": 2,
+     "extra": [
+      {
+       "art": "schnur",
+       "ende": [
+        1180,
+        975
+       ],
+       "durchhang": 40
+      }
+     ]
+    },
+    {
+     "t": 0.9,
+     "griff": [
+      522,
+      562
+     ],
+     "winkel": -32,
+     "neigung": 3,
+     "ruhe": true,
+     "extra": [
+      {
+       "art": "schnur",
+       "ende": [
+        1180,
+        975
+       ],
+       "durchhang": 45
+      }
+     ]
+    }
+   ],
+   "malen": {
+    "auswahl": [
+     1,
+     3,
+     5,
+     7,
+     9,
+     11
+    ],
+    "text": "He holds a long wooden fishing rod firmly with both hands, a thin fishing line hangs from the tip of the rod, both arms attached to his shoulders.",
+    "negativ": "text, letters, logo, watermark, frame, border, crowd, building, landscape, scenery, cut off feet, cropped, blurry, photo, 3d render, extra arms, extra hands, missing arm, detached arm, floating hand, deformed hands, water, lake, river, fish, boat, bucket, second rod",
+    "schnur_aus_roh": true
+   }
+  }
+ }
+}
