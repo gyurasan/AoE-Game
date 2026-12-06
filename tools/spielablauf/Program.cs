@@ -34,7 +34,8 @@
 // GitHub-Release, Download, Ersetzen der laufenden Installation, Neustart), update dazu
 // den Eintrag „Update“ im Hauptmenü und die Versionszeile. Die Geräusche
 // (tools/klang) prüfen klangbrett (Drossel des SoundBoard), arbeitsklang (Werkzeugschläge im
-// Takt, Hörweite und Lage) und kampfklang (Hieb, Klinge, Bogen, Tod, Einsturz). hover (C17) prüft
+// Takt, Hörweite und Lage), kampfklang (Hieb, Klinge, Bogen, Tod, Einsturz) und zoomklang
+// (ganz nah volle Lautstärke, ganz fern 5 %, je Mausrad-Rastung gleich viel). hover (C17) prüft
 // die Mauszeiger-Hervorhebung: HoverUnder trifft dieselbe Stelle wie der Linksklick - Figur,
 // Gegner (nur mit Auswahl), Gebäude, Reparatur, Baum (nur mit Dorfbewohner), Raubtier, und
 // HandleRtsInput pflegt das Feld _hover. Bären und
@@ -299,6 +300,8 @@ for (int karte = 1; karte <= KARTEN; karte++)
     // Die Drossel und die reinen Rechnungen hängen nicht von der Karte ab
     if (gruppen.Contains("klangbrett") && karte == 1)
         Pruefe("Klangbrett", () => Klangbrett(verstoesse));
+    if (gruppen.Contains("zoomklang") && karte == 1)
+        Pruefe("Zoomklang", () => Zoomklang(verstoesse));
     if (gruppen.Contains("arbeitsklang"))
         Pruefe($"Karte {karte}, Arbeitsklang", () => Arbeitsklang(karte, verstoesse));
     if (gruppen.Contains("kampfklang"))
@@ -9651,6 +9654,86 @@ static void Klangbrett(List<string> verstoesse)
 
     if (verstoesse.Count == vorher)
         Console.WriteLine($"  ok  {wer}: ohne Datei stumm, Drossel {SoundBoard.MIN_GAP} s je Geräusch ({soll} je Sekunde), abgelehnte Versuche verschieben sie nicht");
+}
+
+// Zoomklang (Nutzer 2026-12-06): „zoomt man in die karte sollte die Lautstärke entsprechend lauter
+// werden … Zoomt man ganz raus hört man nur noch 10% der lautstärke“, dann „5% statt 10% wären
+// besser“. ZoomLoudness gibt den Faktor:
+// ganz nah 1, ganz fern SOUND_ZOOM_FAR, dazwischen je Mausrad-Rastung (fester Zoomfaktor) gleich
+// viel - also linear im Logarithmus des Zooms. Dass EmitSound ihn anwendet, prüft
+// tools/ollama-agent/checks/zl1_zoomklang.py (ohne Audiogerät hört der Ablauf nichts).
+static void Zoomklang(List<string> verstoesse)
+{
+    const string wer = "Zoomklang";
+    int vorher = verstoesse.Count;
+    // Nutzer 2026-12-06 erst 10 %, gleich danach „5% statt 10% wären besser“
+    const float FERN = 0.05f, SPANNE = 1f - FERN;
+    float fern = (float)Welt.Konstante("SOUND_ZOOM_FAR");
+    if (Math.Abs(fern - FERN) > 1e-6f)
+        verstoesse.Add($"{wer}: SOUND_ZOOM_FAR ist {fern}, gewünscht sind {FERN:P0}");
+    float Laut(float zoom, float min, float max) => (float)Statisch("ZoomLoudness", zoom, min, max);
+    void Erwarte(string fall, float zoom, float min, float max, float soll)
+    {
+        float ist = Laut(zoom, min, max);
+        if (float.IsNaN(ist) || Math.Abs(ist - soll) > 1e-3f)
+            verstoesse.Add($"{wer}: ZoomLoudness({zoom}, {min}, {max}) {fall}: {ist:0.0000}, erwartet {soll:0.0000}");
+    }
+
+    // Grenzen wie bis 1080 px Fensterhöhe (MIN_ZOOM 0,5, MAX_ZOOM 4): 8-fach, also drei Verdopplungen
+    Erwarte("ganz nah", 4f, 0.5f, 4f, 1f);
+    Erwarte("ganz fern", 0.5f, 0.5f, 4f, FERN);
+    Erwarte("beim Startzoom 1 (ein Drittel des Wegs)", 1f, 0.5f, 4f, FERN + SPANNE / 3f);
+    Erwarte("bei Zoom 2 (zwei Drittel)", 2f, 0.5f, 4f, FERN + SPANNE * 2f / 3f);
+    Erwarte("in der logarithmischen Mitte", MathF.Sqrt(2f), 0.5f, 4f, FERN + SPANNE / 2f);
+    Erwarte("über dem Maximum", 6f, 0.5f, 4f, 1f);
+    Erwarte("unter dem Minimum", 0.3f, 0.5f, 4f, FERN);
+    Erwarte("bei Zoom 0", 0f, 0.5f, 4f, FERN);
+    // Hohe Fenster: beide Grenzen wachsen mit ZoomScale, der Verlauf bleibt derselbe
+    Erwarte("ganz nah bei ZoomScale 2,5", 10f, 1.25f, 10f, 1f);
+    Erwarte("ganz fern bei ZoomScale 2,5", 1.25f, 1.25f, 10f, FERN);
+    Erwarte("beim Startzoom 2,5 (ZoomScale 2,5)", 2.5f, 1.25f, 10f, FERN + SPANNE / 3f);
+    // Ohne Spielraum (Maximum nicht über dem Minimum) bleibt alles voll
+    Erwarte("ohne Spielraum", 1f, 2f, 2f, 1f);
+    Erwarte("mit vertauschten Grenzen", 1f, 3f, 2f, 1f);
+
+    // Je Mausrad-Rastung (ZOOM_STEP) gleich viel lauter, von ganz fern bis ganz nah
+    const float STEP = 1.12f;
+    float zoom = 0.5f, alt = Laut(zoom, 0.5f, 4f);
+    float schritt = SPANNE * MathF.Log(STEP) / MathF.Log(8f);
+    int rasten = 0;
+    while (zoom * STEP < 4f)
+    {
+        zoom *= STEP;
+        float neu = Laut(zoom, 0.5f, 4f);
+        if (Math.Abs(neu - alt - schritt) > 1e-3f)
+        {
+            verstoesse.Add($"{wer}: Rastung {rasten + 1} (Zoom {zoom:0.000}) macht {neu - alt:+0.0000;-0.0000} lauter, erwartet {schritt:+0.0000} wie jede Rastung");
+            break;
+        }
+        alt = neu;
+        rasten++;
+    }
+
+    // Im Bildschirm: bis ans Ende hinein- bzw. herausgezoomt treffen MinZoom und MaxZoom genau
+    foreach (var (bw, bh) in new[] { (1280, 768), (4812, 2707) })
+    {
+        var w = new Welt();
+        w.Set("screenBounds", new Rectangle(0, 0, bw, bh));
+        w.Set("cameraZoom", 1f);
+        var zeiger = new Vector2(bw / 2f, bh / 2f);
+        float min = (float)w.Prop("MinZoom"), max = (float)w.Prop("MaxZoom");
+        for (int i = 0; i < 60; i++)
+            w.Call("ZoomAt", zeiger, STEP);
+        float nah = Laut((float)w.Get("cameraZoom"), min, max);
+        for (int i = 0; i < 120; i++)
+            w.Call("ZoomAt", zeiger, 1f / STEP);
+        float weit = Laut((float)w.Get("cameraZoom"), min, max);
+        if (Math.Abs(nah - 1f) > 1e-3f || Math.Abs(weit - FERN) > 1e-3f)
+            verstoesse.Add($"{wer} {bw}x{bh}: ganz hineingezoomt {nah:0.000}, ganz herausgezoomt {weit:0.000} - erwartet 1 und {FERN}");
+    }
+
+    if (verstoesse.Count == vorher)
+        Console.WriteLine($"  ok  {wer}: ganz nah 1, ganz fern {fern}, Startzoom {FERN + SPANNE / 3f:0.00}, {rasten} Rastungen zu je {schritt:+0.000}");
 }
 
 // Arbeitsklang: ein arbeitender Dorfbewohner klingt genau dann, wenn sein Werkzeug in der

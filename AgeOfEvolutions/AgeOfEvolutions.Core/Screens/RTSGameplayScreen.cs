@@ -355,6 +355,10 @@ public partial class RTSGameplayScreen : GameScreen
     private const float SOUND_FADE_TILES = 8f;
     // Wie weit ein Geräusch am Bildrand zur Seite rückt (1 = ganz auf einen Lautsprecher)
     private const float SOUND_PAN_WIDTH = 0.7f;
+    // Die Welt klingt nach dem Zoom (Nutzer 2026-12-06): ganz hineingezoomt so laut wie
+    // bisher, ganz herausgezoomt nur noch dieser Anteil (erst 10 %, dann „5% statt 10% wären
+    // besser“) - dazwischen je Mausrad-Rastung gleich viel lauter (ZoomLoudness)
+    private const float SOUND_ZOOM_FAR = 0.05f;
 
     // „Unter Angriff" — das Spiel merkt sich pro Spieler, wann die eigene
     // Siedlung das letzte Mal einen Treffer kassiert hat (Einheiten oder
@@ -5984,7 +5988,8 @@ public partial class RTSGameplayScreen : GameScreen
     /// (WorldToGrid, dann tileMap.IsTileVisible(x, y, 0)): Lautstärke und Lage aus SoundMix
     /// mit dem Bildausschnitt ScreenToWorld(Vector2.Zero) bis
     /// ScreenToWorld(new Vector2(screenBounds.Width, screenBounds.Height)) und der
-    /// Ausklingstrecke SOUND_FADE_TILES * tileMap.TileSize; ist die Lautstärke größer 0,
+    /// Ausklingstrecke SOUND_FADE_TILES * tileMap.TileSize, die Lautstärke dann mal
+    /// ZoomLoudness(cameraZoom, MinZoom, MaxZoom); ist sie größer 0,
     /// _sounds.Play(name, Lautstärke, Lage, _gameSeconds).
     /// </summary>
     internal void EmitSound(string name, Vector2 worldPos)
@@ -6004,8 +6009,33 @@ public partial class RTSGameplayScreen : GameScreen
         var viewMax = ScreenToWorld(new Vector2(screenBounds.Width, screenBounds.Height));
         float fade = SOUND_FADE_TILES * tileMap.TileSize;
         var (volume, pan) = SoundMix(worldPos, viewMin, viewMax, fade);
+        // Herausgezoomt leiser: ganz nah voll, ganz fern SOUND_ZOOM_FAR
+        volume *= ZoomLoudness(cameraZoom, MinZoom, MaxZoom);
         if (volume > 0f)
             _sounds.Play(name, volume, pan, _gameSeconds);
+    }
+
+    /// <summary>
+    /// Lautstärkefaktor der Weltgeräusche nach dem Zoom: ganz hineingezoomt voll, ganz
+    /// herausgezoomt <see cref="SOUND_ZOOM_FAR"/>. Der Zoom wächst je Mausrad-Rastung um einen
+    /// festen Faktor (ZOOM_STEP), darum zählt der Logarithmus - jede Rastung macht gleich viel
+    /// lauter bzw. leiser.
+    /// VERTRAG: ist maxZoom nicht größer als minZoom, 1. Sonst t = 0, wenn zoom &lt;= minZoom;
+    /// t = 1, wenn zoom &gt;= maxZoom; dazwischen t = ln(zoom / minZoom) / ln(maxZoom / minZoom).
+    /// Rückgabe SOUND_ZOOM_FAR + (1 - SOUND_ZOOM_FAR) * t.
+    /// </summary>
+    internal static float ZoomLoudness(float zoom, float minZoom, float maxZoom)
+    {
+        if (maxZoom <= minZoom)
+            return 1f;
+        float t;
+        if (zoom <= minZoom)
+            t = 0f;
+        else if (zoom >= maxZoom)
+            t = 1f;
+        else
+            t = MathF.Log(zoom / minZoom) / MathF.Log(maxZoom / minZoom);
+        return SOUND_ZOOM_FAR + (1f - SOUND_ZOOM_FAR) * t;
     }
 
     /// <summary>

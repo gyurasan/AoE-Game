@@ -123,7 +123,8 @@ Varianten (`axt`, `spitzhacke`, `hammer`, `erde`, `rascheln`, `schwert`, `treffe
 `bogen`, `tod`, `einsturz`) liegen in `Content/Sounds/` und sind in `AgeOfEvolutions.mgcb`
 eingetragen. `Audio/SoundBoard.cs` lädt und drosselt sie; `RTSGameplayScreen.EmitSound` spielt nur, was
 Spieler 0 sieht, im Bild voll und daneben über acht Kacheln ausklingend, mit Stereo-Lage nach der
-Bildschirmseite (`SoundMix`). Werkzeuge klingen im Takt ihrer Animation (`UpdateWorkSounds`,
+Bildschirmseite (`SoundMix`), dazu leiser, je weiter herausgezoomt ist (`ZoomLoudness`: ganz nah
+voll, ganz fern `SOUND_ZOOM_FAR` 5 %, je Mausrad-Rastung gleich viel). Werkzeuge klingen im Takt ihrer Animation (`UpdateWorkSounds`,
 `StrikeLanded`), Treffer an der Stelle des Schlags (`UnitHitSound`), dazu `tod` in `DestroyUnit` und
 `einsturz` in `DestroyBuilding`. Beim Start meldet die Konsole, wie viele Varianten geladen sind.
 
