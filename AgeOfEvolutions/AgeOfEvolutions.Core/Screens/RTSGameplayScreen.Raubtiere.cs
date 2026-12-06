@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using AgeOfEvolutions.Core.Data;
+using AgeOfEvolutions.Core.Simulation;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Resource = AoE.Core.Entities.Resource;
@@ -312,9 +313,9 @@ public partial class RTSGameplayScreen
     private void PredatorKilled(FoodSource kind, int x, int y, WildAnimal animal)
     {
         EmitSound("tod", PreyCenter(x, y));
-        // Der Wolf sinkt zu Boden, statt einfach zu verschwinden (RT3).
+        // Der Wolf sinkt zu Boden, statt einfach zu verschwinden (RT3) - der Bildschirm zeigt es.
         if (kind == FoodSource.Wolf)
-            AddFallen(x, y, animal);
+            Emit(new SimEvent.PredatorFell(x, y, animal));
     }
 
     // --- RT3 Bilder -------------------------------------------------------------------

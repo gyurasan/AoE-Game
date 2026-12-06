@@ -206,6 +206,15 @@ public class Unit
     /// oder null (nur fahren).</summary>
     public Point? UnloadAt { get; set; }
     
+    /// <summary>
+    /// Kompakte, für die Lebensdauer feste Nummer der Einheit, vergeben von der Welt
+    /// (<see cref="TileMap.AddUnit"/>): fortlaufend, nie wiederverwendet, im Spielstand
+    /// gespeichert. Befehle, KI und später das Netz verweisen über sie (Netzwerkspiel,
+    /// Etappe 1) - anders als <see cref="Id"/> ist sie bei gleicher Karte und gleichem
+    /// Ablauf in jedem Lauf dieselbe.
+    /// </summary>
+    public int NetId { get; set; }
+
     // Constructor
     public Unit(UnitType type, int ownerId)
     {

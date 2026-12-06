@@ -1379,6 +1379,7 @@ public partial class TileMap
         // Wie AddVillager, nur mit dem übergebenen Typ (P1: ausgebildete Soldaten)
         var unit = new Unit(type, ownerId)
         {
+            NetId = NewNetId(),
             Position = new Vector2(x * TileSize + TileSize / 2, y * TileSize + TileSize / 2)
         };
         Units.Add(unit);
@@ -1393,10 +1394,51 @@ public partial class TileMap
     {
         var villager = new Unit(UnitType.Villager, ownerId)
         {
+            NetId = NewNetId(),
             Position = new Vector2(x * TileSize + TileSize / 2, y * TileSize + TileSize / 2)
         };
         Units.Add(villager);
         return villager;
+    }
+
+    // Netzwerkspiel, Etappe 1: die nächste freie NetId für Einheiten, Gebäude und Tiere
+    private int _nextNetId = 1;
+
+    /// <summary>Die nächste freie NetId - fortlaufend ab 1, nie wiederverwendet.</summary>
+    public int NextNetId => _nextNetId;
+
+    /// <summary>Vergibt die nächste NetId (Einheit, Gebäude oder Tier).</summary>
+    internal int NewNetId() => _nextNetId++;
+
+    /// <summary>
+    /// Nach dem Laden: jede Einheit (auch an Bord), jedes Gebäude und jedes Tier hat eine
+    /// eindeutige NetId größer 0, und die nächste freie liegt über allen und mindestens bei
+    /// <paramref name="atLeast"/> (gespeicherte <see cref="NextNetId"/>). Ältere Spielstände
+    /// ohne NetIds (0) und doppelte bekommen neue, in der Reihenfolge Einheiten, Passagiere,
+    /// Gebäude, Tiere (Kacheln zeilenweise).
+    /// </summary>
+    internal void RepairNetIds(int atLeast)
+    {
+        var objects = new List<(int Id, Action<int> Set)>();
+        foreach (var u in Units)
+            objects.Add((u.NetId, id => u.NetId = id));
+        foreach (var p in Units.Where(s => s.IsShip).SelectMany(s => s.Passengers))
+            objects.Add((p.NetId, id => p.NetId = id));
+        foreach (var b in Buildings)
+            objects.Add((b.NetId, id => b.NetId = id));
+        for (int y = 0; y < Height; y++)
+            for (int x = 0; x < Width; x++)
+                if (GetTile(x, y)?.Animal is { } a)
+                    objects.Add((a.NetId, id => a.NetId = id));
+
+        var taken = new HashSet<int>();
+        var missing = new List<Action<int>>();
+        foreach (var (id, set) in objects)
+            if (id <= 0 || !taken.Add(id))
+                missing.Add(set);
+        _nextNetId = Math.Max(Math.Max(1, atLeast), taken.Count == 0 ? 1 : taken.Max() + 1);
+        foreach (var set in missing)
+            set(_nextNetId++);
     }
     
     /// <summary>
@@ -1411,6 +1453,7 @@ public partial class TileMap
         var center = new CorePosition(x + size / 2, y + size / 2);
         var building = new Building(CoreBuildings.Create(buildingType, ownerId, center))
         {
+            NetId = NewNetId(),
             X = x,
             Y = y,
             Type = buildingType,
@@ -2132,6 +2175,7 @@ public partial class TileMap
     /// </summary>
     private WildAnimal NewAnimal(float maxSeconds) => new WildAnimal
     {
+        NetId = NewNetId(),
         Look = _wildRng.Next(int.MaxValue),
         FacingLeft = _wildRng.Next(2) == 0,
         WanderTimer = _RandomRange(_wildRng, 0f, maxSeconds),
@@ -2231,7 +2275,7 @@ public partial class TileMap
     {
         var t = GetTile(x, y);
         if (t == null || !t.Food.IsWild()) return;
-        t.Animal ??= new WildAnimal();
+        t.Animal ??= new WildAnimal { NetId = NewNetId() };
         t.Animal.Slaughtered = true;
         t.Animal.Glide = 0f;
     }
@@ -2832,6 +2876,12 @@ public class Building
     /// Einheiten-ID einer Baustelle-ID zuzuordnen.
     /// </summary>
     public Guid Id { get; } = Guid.NewGuid();
+
+    /// <summary>
+    /// Kompakte, für die Lebensdauer feste Nummer des Gebäudes, vergeben von der Welt
+    /// (<see cref="TileMap.AddBuilding"/>) - wie <see cref="Unit.NetId"/>.
+    /// </summary>
+    public int NetId { get; set; }
 
     public int Health
     {

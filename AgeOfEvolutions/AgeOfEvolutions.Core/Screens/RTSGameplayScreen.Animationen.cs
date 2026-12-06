@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using AgeOfEvolutions.Core.Data;
+using AgeOfEvolutions.Core.Simulation;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Age = AoE.Core.Economy.Age;
@@ -576,15 +577,13 @@ public partial class RTSGameplayScreen
         float launch = AoE.Core.Combat.BuildingCombat.RELOAD_SECONDS - flight;
         // der Schlagtakt hat die Abschusszeit ueberquert: Pfeil loslassen
         if (before < launch && unit.AttackTimer >= launch)
-            _arrows.Add(new Arrow
-            {
-                From = from,
-                To = to,
-                Flight = MathF.Max(1f / 60f, AoE.Core.Combat.BuildingCombat.RELOAD_SECONDS - unit.AttackTimer),
+            Emit(new SimEvent.Projectile(
+                from,
+                to,
+                MathF.Max(1f / 60f, AoE.Core.Combat.BuildingCombat.RELOAD_SECONDS - unit.AttackTimer),
                 // nach „Befiederte Pfeile“ fliegt das bessere Bild - je Spieler
-                Fletched = PlayerOf(unit).Techs.IsResearched(AoE.Core.Economy.Tech.Fletching),
-                Stone = stone,
-            });
+                PlayerOf(unit).Techs.IsResearched(AoE.Core.Economy.Tech.Fletching),
+                stone));
     }
 
     /// <summary>

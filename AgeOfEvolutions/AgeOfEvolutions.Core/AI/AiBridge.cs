@@ -274,7 +274,7 @@ public sealed class AiBridge : IWorldState, IWorldActions
         // hängt hinten an).
         var newest = _screen.tileMap.Buildings.LastOrDefault(b => b.OwnerId == Owner);
         DebugLog?.Invoke($"Build OK: {type} bei ({x},{y}), {builders.Count} Arbeiter");
-        return newest?.Id.GetHashCode();
+        return newest?.NetId;
     }
 
     public void TrainVillager() => _screen.TrainVillager(Owner);
@@ -284,7 +284,7 @@ public sealed class AiBridge : IWorldState, IWorldActions
     {
         var u = UnitOf(unitId);
         if (u is null) return;
-        var b = OwnBuildings.FirstOrDefault(b => b.Id.GetHashCode() == buildingId);
+        var b = OwnBuildings.FirstOrDefault(b => b.NetId == buildingId);
         if (b is null) return;
         _screen.AssignBuilder(u, b);
     }
@@ -343,11 +343,11 @@ public sealed class AiBridge : IWorldState, IWorldActions
     // ------------------- Snapshots -------------------
 
     private Unit UnitOf(int unitId)
-        => _screen.units.FirstOrDefault(u => u.OwnerId == Owner && u.Id.GetHashCode() == unitId);
+        => _screen.units.FirstOrDefault(u => u.OwnerId == Owner && u.NetId == unitId);
 
     /// <summary>Der Fahrgast mit dieser Id an Bord eines eigenen Schiffs, oder null.</summary>
     private Unit? RiderOf(int unitId)
-        => Riders().Select(r => r.Rider).FirstOrDefault(u => u.Id.GetHashCode() == unitId);
+        => Riders().Select(r => r.Rider).FirstOrDefault(u => u.NetId == unitId);
 
     /// <summary>Die Einheit aus Sicht der KI; an Bord (<paramref name="ship"/> nicht null) an der Stelle
     /// des Schiffs, unterwegs, ohne Auftrag.</summary>
@@ -358,7 +358,7 @@ public sealed class AiBridge : IWorldState, IWorldActions
         {
             return new UnitSnapshot
             {
-                Id = u.Id.GetHashCode(),
+                Id = u.NetId,
                 Owner = u.OwnerId,
                 Kind = KindOf(u),
                 X = (int)grid.X,
@@ -378,14 +378,14 @@ public sealed class AiBridge : IWorldState, IWorldActions
 
         return new UnitSnapshot
         {
-            Id = u.Id.GetHashCode(),
+            Id = u.NetId,
             Owner = u.OwnerId,
             Kind = KindOf(u),
             X = (int)grid.X,
             Y = (int)grid.Y,
             State = FromState(u.State),
             Gathering = gathering,
-            BuildingId = u.BuildSite is { } s ? s.Id.GetHashCode() : null,
+            BuildingId = u.BuildSite is { } s ? s.NetId : null,
             Health = u.Health,
             MaxHealth = u.MaxHealth,
             HasAttack = u.AttackTarget is not null || u.UnitTarget is not null,
@@ -440,7 +440,7 @@ public sealed class AiBridge : IWorldState, IWorldActions
 
         return new BuildingSnapshot
         {
-            Id = b.Id.GetHashCode(),
+            Id = b.NetId,
             Owner = b.OwnerId,
             Type = b.Core.BuildingType,
             X = b.X,

@@ -88,6 +88,10 @@ using Tech = AoE.Core.Economy.Tech;
 using TechRules = AoE.Core.Economy.TechRules;
 
 const int KARTEN = 3;
+// --seed=N: feste Karten (TileMap.TestSeed) - jede Welt dieses Laufs entsteht aus demselben Seed.
+// Für Vergleichsläufe zweier Fassungen auf identischen Karten (Netzwerkspiel, Etappe 1).
+if (args.FirstOrDefault(a => a.StartsWith("--seed=")) is { } seedArg)
+    TileMap.TestSeed = int.Parse(seedArg["--seed=".Length..]);
 var gruppen = new HashSet<string>(args.Where(a => !a.StartsWith("-")).Select(a => a.ToLowerInvariant()));
 if (gruppen.Count == 0)
     gruppen = new HashSet<string> { "bauen" };
@@ -1662,7 +1666,7 @@ static void FahneUndWindrad(List<string> verstoesse)
         verstoesse.Add($"{wer}: zur Tuchmitte hin wächst der Ausschlag nicht ({amMast:0.00} < {mitte:0.00} < {amEnde:0.00})");
     if (Math.Abs(Welle(1f, 0f) - Welle(1f, 0.1f)) < 0.05f)
         verstoesse.Add($"{wer}: die Fahne steht still ({Welle(1f, 0f):0.00} -> {Welle(1f, 0.1f):0.00} in 0,1 s)");
-    float speed = (float)typeof(RTSGameplayScreen).GetField("MILL_SAIL_SPEED", BindingFlags.NonPublic | BindingFlags.Static)!.GetValue(null)!;
+    float speed = (float)SpielTyp.Beide.GetField("MILL_SAIL_SPEED", BindingFlags.NonPublic | BindingFlags.Static)!.GetValue(null)!;
     float a0 = Winkel(1f), a1 = Winkel(2f);
     float schritt = (a1 - a0 + MathHelper.TwoPi) % MathHelper.TwoPi;
     if (speed <= 0f || Math.Abs(schritt - speed % MathHelper.TwoPi) > 0.001f)
@@ -1759,7 +1763,7 @@ static void Gangbild(List<string> verstoesse)
         int p = Phase(g);
         if (folge.Count == 0 || folge[^1] != p) folge.Add(p);
     }
-    int zyklen = (int)typeof(RTSGameplayScreen).GetField("WALK_CYCLES_PER_STEP", BindingFlags.NonPublic | BindingFlags.Static)!.GetValue(null)!;
+    int zyklen = (int)SpielTyp.Beide.GetField("WALK_CYCLES_PER_STEP", BindingFlags.NonPublic | BindingFlags.Static)!.GetValue(null)!;
     var soll = Enumerable.Range(0, 4 * zyklen).Select(i => i % 4).ToList();
     if (zyklen < 1 || !folge.SequenceEqual(soll))
         verstoesse.Add($"{wer}: Laufbilder im Schritt {string.Join(",", folge)} statt {string.Join(",", soll)}");
@@ -2156,7 +2160,7 @@ static void Niederlage(int karte, List<string> verstoesse)
     string wer = $"Karte {karte}, Niederlage";
     int vorher = verstoesse.Count;
 
-    MethodInfo regel = typeof(RTSGameplayScreen).GetMethod("DefeatRule",
+    MethodInfo regel = SpielTyp.Beide.GetMethod("DefeatRule",
         BindingFlags.NonPublic | BindingFlags.Static)
         ?? throw new InvalidOperationException("Methode DefeatRule nicht gefunden - umbenannt?");
     int Regel() => (int)regel.Invoke(null, new object[] { w.Get("units"), w.Map.Buildings, 0 });
@@ -2187,9 +2191,7 @@ static void Niederlage(int karte, List<string> verstoesse)
     string meldung = (string)w.Get("hudMessage") ?? "";
     if (meldung == "")
         verstoesse.Add($"{wer}: CheckDefeat hat keine End-Meldung gesetzt");
-    bool guard = (bool)Screen_of(w).GetType().GetField("_gameOverShown",
-        BindingFlags.NonPublic | BindingFlags.Instance)
-        .GetValue(Screen_of(w));
+    bool guard = (bool)w.Wert("_gameOverShown");
     if (!guard)
         verstoesse.Add($"{wer}: _gameOverShown wurde nicht gesetzt — GameOverScreen würde doppelt gebaut");
     w.Call("CheckDefeat");
@@ -2201,9 +2203,6 @@ static void Niederlage(int karte, List<string> verstoesse)
         Console.WriteLine($"  ok  {wer}: Leute+TC => weiter; nur TC weg => noch weiter; beides weg => verloren (Meldung: \"{meldung}\")");
 }
 
-// Der RTSGameplayScreen hinter einer Welt — für Guard-Prüfungen im Niederlage-Ablauf.
-static object Screen_of(Welt w)
-    => w.GetType().GetField("_screen", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(w);
 
 // Trampelpfade (G5): wer eine Kachel betritt, tritt sie aus (TileMap.Trample). Ein
 // Dorfbewohner läuft zwölfmal zwischen zwei Kacheln hin und her; der Ablauf zählt
@@ -3004,7 +3003,7 @@ static void Bauphasen(int karte, List<string> verstoesse)
 {
     var wer = $"Karte {karte}, Bauphasen";
     int vorher = verstoesse.Count;
-    var phase = typeof(RTSGameplayScreen).GetMethod("ConstructionStage", BindingFlags.NonPublic | BindingFlags.Static);
+    var phase = SpielTyp.Beide.GetMethod("ConstructionStage", BindingFlags.NonPublic | BindingFlags.Static);
     foreach (var (p, soll) in new[] { (0f, 0), (0.1f, 0), (0.249f, 0), (0.25f, 1), (0.49f, 1), (0.5f, 2), (0.74f, 2), (0.75f, 3), (0.99f, 3), (1f, 3) })
     {
         int ist = (int)phase.Invoke(null, new object[] { p });
@@ -3048,7 +3047,7 @@ static void Einsturz(int karte, List<string> verstoesse)
     if (Math.Abs(alter - 2f) > 0.05f)
         verstoesse.Add($"{wer}: nach 2 s Spielschleife ist der Einsturz {alter:0.00} s alt");
     // Trümmer bleiben RUBBLE_SECONDS, dann ist er fort
-    float trummer = (float)typeof(RTSGameplayScreen).GetField("RUBBLE_SECONDS", BindingFlags.NonPublic | BindingFlags.Static).GetValue(null);
+    float trummer = (float)SpielTyp.Beide.GetField("RUBBLE_SECONDS", BindingFlags.NonPublic | BindingFlags.Static).GetValue(null);
     w.Call("UpdateEffects", trummer - 2f - 0.5f);
     if (liste.Count != 1)
         verstoesse.Add($"{wer}: die Trümmer verschwanden vor {trummer} s");
@@ -3077,10 +3076,10 @@ static void Schatten(List<string> verstoesse)
 {
     const string wer = "Schlagschatten";
     int vorher = verstoesse.Count;
-    MethodInfo Statisch(string name) => typeof(RTSGameplayScreen).GetMethod(name,
+    MethodInfo Statisch(string name) => SpielTyp.Beide.GetMethod(name,
         BindingFlags.NonPublic | BindingFlags.Static)
         ?? throw new InvalidOperationException($"statische Methode RTSGameplayScreen.{name} nicht gefunden - umbenannt?");
-    float Wert(string name) => Convert.ToSingle(typeof(RTSGameplayScreen).GetField(name,
+    float Wert(string name) => Convert.ToSingle(SpielTyp.Beide.GetField(name,
         BindingFlags.NonPublic | BindingFlags.Static)?.GetValue(null)
         ?? throw new InvalidOperationException($"Konstante RTSGameplayScreen.{name} nicht gefunden"));
     var halb = Statisch("HalfAlpha");
@@ -3519,7 +3518,7 @@ static void FeuerUndRauch(List<string> verstoesse)
 {
     const string wer = "Feuer und Rauch";
     int vorher = verstoesse.Count;
-    var typ = typeof(RTSGameplayScreen);
+    var typ = SpielTyp.Beide;
     const BindingFlags S = BindingFlags.NonPublic | BindingFlags.Static;
     MethodInfo M(string n) => typ.GetMethod(n, S) ?? throw new InvalidOperationException($"RTSGameplayScreen.{n} nicht gefunden - umbenannt?");
     object K(string n) => typ.GetField(n, S)?.GetValue(null) ?? throw new InvalidOperationException($"RTSGameplayScreen.{n} nicht gefunden - umbenannt?");
@@ -3697,7 +3696,7 @@ static void Belagerung(int karte, List<string> verstoesse)
 {
     var wer = $"Karte {karte}, Belagerung";
     var vorher = verstoesse.Count;
-    var typ = typeof(RTSGameplayScreen);
+    var typ = SpielTyp.Beide;
     var bf = BindingFlags.NonPublic | BindingFlags.Static;
     var stoneOf = typ.GetMethod("StoneOf", bf);
     var isSiege = typ.GetMethod("IsSiegeType", bf);
@@ -4038,7 +4037,7 @@ static void Pfeile(int karte, List<string> verstoesse)
 {
     var wer = $"Karte {karte}, Pfeile";
     int vorher = verstoesse.Count;
-    var typ = typeof(RTSGameplayScreen);
+    var typ = SpielTyp.Beide;
     var flug = typ.GetMethod("ArrowFlight", BindingFlags.NonPublic | BindingFlags.Static);
     foreach (var (d, soll) in new[] { (0f, 0.15f), (26f, 0.15f), (130f, 0.5f), (156f, 0.6f), (2000f, 0.6f) })
     {
@@ -5690,7 +5689,7 @@ static void Faellen(int karte, List<string> verstoesse)
             verstoesse.Add($"{wer}: abgeholzt ist die Kachel {wald.Type}, erwartet Wiese");
 
         // Reihenfolge: auf jeder Kachel fällt genau ein Baum zuerst
-        var order = typeof(RTSGameplayScreen).GetMethod("FellOrder", BindingFlags.NonPublic | BindingFlags.Static)
+        var order = SpielTyp.Beide.GetMethod("FellOrder", BindingFlags.NonPublic | BindingFlags.Static)
             ?? throw new InvalidOperationException("RTSGameplayScreen.FellOrder nicht gefunden");
         int zuerstLinks = 0;
         for (int x = 0; x < 60; x++)
@@ -5705,7 +5704,7 @@ static void Faellen(int karte, List<string> verstoesse)
             verstoesse.Add($"{wer}: FellOrder - der linke Baum fällt auf {zuerstLinks} von 3600 Kacheln zuerst (erwartet etwa die Hälfte)");
 
         // Anker: der Stammfuß im Bild (72, 176) liegt auf dem Stammfuß am Bildschirm
-        var rect = typeof(RTSGameplayScreen).GetMethod("FelledTreeRect", BindingFlags.NonPublic | BindingFlags.Static)
+        var rect = SpielTyp.Beide.GetMethod("FelledTreeRect", BindingFlags.NonPublic | BindingFlags.Static)
             ?? throw new InvalidOperationException("RTSGameplayScreen.FelledTreeRect nicht gefunden");
         var fuss = new Vector2(500, 400);
         foreach (bool links in new[] { false, true })
@@ -6126,7 +6125,7 @@ static void Hafen(List<string> verstoesse)
         bruecke.Ferry.Log = s => fahrLog.Add(s);
         var welle = Land(insel1, new Point(hp.X + 1, hp.Y + 1), 3).Select(p => Neu(UnitType.Militia, 0, p)).ToList();
         foreach (var m in welle)
-            bruecke.Attack(m.Id.GetHashCode(), tc2.X, tc2.Y);
+            bruecke.Attack(m.NetId, tc2.X, tc2.Y);
         if (bruecke.Ferry.Waiting != 3)
             verstoesse.Add($"{wer}: Fährdienst - {bruecke.Ferry.Waiting} warten, erwartet 3");
         float takt = 0f;
@@ -7388,7 +7387,7 @@ static void Schuss(int karte, List<string> verstoesse)
     var wer = $"Karte {karte}, Schuss";
     int vorher = verstoesse.Count;
     const BindingFlags S = BindingFlags.NonPublic | BindingFlags.Static;
-    var typ = typeof(RTSGameplayScreen);
+    var typ = SpielTyp.Beide;
     var herkunft = typ.GetMethod("ArrowOrigin", S);
     var flugzeit = typ.GetMethod("ArrowFlight", S);
     if (herkunft is null || flugzeit is null)
@@ -8503,7 +8502,7 @@ static void Werkzeug(List<string> verstoesse)
     }
 
     // Der Schlag: bei Takt 0 unten, nach 70 % ausgeholt, dann schnell wieder unten
-    var typ = typeof(RTSGameplayScreen);
+    var typ = SpielTyp.Beide;
     var stile = (System.Collections.IDictionary)(typ.GetField("ToolStyles", F)?.GetValue(null)
         ?? throw new InvalidOperationException("Feld RTSGameplayScreen.ToolStyles nicht gefunden - umbenannt?"));
     var werkzeugTyp = typ.GetNestedType("Tool", BindingFlags.NonPublic)
@@ -8548,7 +8547,7 @@ static void Arbeitsbild(List<string> verstoesse)
 {
     const string wer = "Arbeitsbild";
     int vorher = verstoesse.Count;
-    int Konstante(string name) => (int)(typeof(RTSGameplayScreen).GetField(name, BindingFlags.NonPublic | BindingFlags.Static)?.GetValue(null)
+    int Konstante(string name) => (int)(SpielTyp.Beide.GetField(name, BindingFlags.NonPublic | BindingFlags.Static)?.GetValue(null)
         ?? throw new InvalidOperationException($"Konstante RTSGameplayScreen.{name} nicht gefunden - umbenannt?"));
     if (Konstante("WORK_FRAMES_MAX") != 12)
         verstoesse.Add($"{wer}: WORK_FRAMES_MAX ist nicht 12 (arbeit.json \"bilder\" der Puppe) - längere Folgen würden abgeschnitten");
@@ -9591,7 +9590,7 @@ static void Zielwechsel(int karte, List<string> verstoesse)
 // Eine statische Methode des Bildschirms (Welt.Call findet nur Instanzmethoden)
 static object Statisch(string name, params object[] args)
 {
-    var m = typeof(RTSGameplayScreen).GetMethods(BindingFlags.NonPublic | BindingFlags.Static)
+    var m = SpielTyp.Beide.GetMethods(BindingFlags.NonPublic | BindingFlags.Static)
         .FirstOrDefault(x => x.Name == name && x.GetParameters().Length == args.Length)
         ?? throw new InvalidOperationException(
             $"statische Methode RTSGameplayScreen.{name}({args.Length} Argumente) nicht gefunden - umbenannt?");
@@ -9666,7 +9665,7 @@ static void Arbeitsklang(int karte, List<string> verstoesse)
     float Rate(string werkzeug)
     {
         const BindingFlags S = BindingFlags.NonPublic | BindingFlags.Static;
-        var typ = typeof(RTSGameplayScreen);
+        var typ = SpielTyp.Beide;
         var stile = (System.Collections.IDictionary)(typ.GetField("ToolStyles", S)?.GetValue(null)
             ?? throw new InvalidOperationException("Feld RTSGameplayScreen.ToolStyles nicht gefunden - umbenannt?"));
         var stil = stile[Enum.Parse(typ.GetNestedType("Tool", BindingFlags.NonPublic)!, werkzeug)]!;
@@ -9695,7 +9694,7 @@ static void Arbeitsklang(int karte, List<string> verstoesse)
         }
 
         // Hörweite und Lage: Ausschnitt 800 x 600 Weltpixel, Ausklingen über 256 px
-        float breite = (float)(typeof(RTSGameplayScreen).GetField("SOUND_PAN_WIDTH", BindingFlags.NonPublic | BindingFlags.Static)?.GetValue(null)
+        float breite = (float)(SpielTyp.Beide.GetField("SOUND_PAN_WIDTH", BindingFlags.NonPublic | BindingFlags.Static)?.GetValue(null)
             ?? throw new InvalidOperationException("Konstante RTSGameplayScreen.SOUND_PAN_WIDTH nicht gefunden - umbenannt?"));
         (float, float) Mix(float x, float y, float x0 = 0, float y0 = 0, float x1 = 800, float y1 = 600)
             => ((float, float))Statisch("SoundMix", new Vector2(x, y), new Vector2(x0, y0), new Vector2(x1, y1), 256f);
@@ -11592,27 +11591,38 @@ class Welt
     }
 
     /// <summary>Wert einer privaten Eigenschaft des Spielbildschirms (ZoomScale, FreeHeight).</summary>
-    public object Prop(string name) => (T.GetProperty(name, F)
-        ?? throw new InvalidOperationException($"Eigenschaft RTSGameplayScreen.{name} nicht gefunden - umbenannt?"))
-        .GetValue(_screen);
+    public object Prop(string name) => Wert(name);
 
     /// <summary>Wert einer Konstante des Spielbildschirms (HUD_TOP_HEIGHT).</summary>
-    public static object Konstante(string name) => (T.GetField(name, BindingFlags.NonPublic | BindingFlags.Static)
+    public static object Konstante(string name) => (SpielTyp.Beide.GetField(name, BindingFlags.NonPublic | BindingFlags.Static)
         ?? throw new InvalidOperationException($"Konstante RTSGameplayScreen.{name} nicht gefunden - umbenannt?"))
         .GetValue(null);
 
     // Seit C4b; fehlt sie, laufen die übrigen Gruppen trotzdem - die Gruppe
     // zeitalter verlangt sie ausdrücklich
-    static readonly MethodInfo UpdateAges = T.GetMethod("UpdateAges", F);
+    static readonly MethodInfo UpdateAges = SpielTyp.Beide.GetMethod("UpdateAges", F);
     // Seit P2: die Forschungen in den Gebäuden
-    static readonly MethodInfo UpdateResearch = T.GetMethod("UpdateResearch", F);
+    static readonly MethodInfo UpdateResearch = SpielTyp.Beide.GetMethod("UpdateResearch", F);
 
-    static FieldInfo Feld(string name) => T.GetField(name, F)
-        ?? throw new InvalidOperationException($"Feld RTSGameplayScreen.{name} nicht gefunden - umbenannt?");
+    /// <summary>Feldwert des Spielbildschirms oder seiner Simulation (Etappe 1b), ohne Darstellen.</summary>
+    public object Wert(string name) => SpielTyp.Lies(_screen, name);
 
-    public void Set(string name, object wert) => Feld(name).SetValue(_screen, wert);
+    public void Set(string name, object wert) => SpielTyp.Schreib(_screen, name, wert);
 
-    public object Get(string name) => Feld(name).GetValue(_screen);
+    /// <summary>Feldwert des Spielbildschirms - nachdem die gemeldeten Ereignisse dargestellt sind
+    /// (Etappe 1: Meldungen, Klänge, Auswahl kommen als SimEvent).</summary>
+    public object Get(string name)
+    {
+        Darstellen();
+        return Wert(name);
+    }
+
+    /// <summary>
+    /// Stellt dar, was die Spielregeln gemeldet haben (PresentSimEvents) - wie das Spiel
+    /// nach der Eingabe und nach jedem Schritt. Danach stimmen hudMessage, SoundLog,
+    /// Auswahl, Pfeile und Setzmodus.
+    /// </summary>
+    public void Darstellen() => Roh("PresentSimEvents");
 
     /// <summary>Die Befehlstasten, wie LayoutButtons sie zuletzt angelegt hat.</summary>
     public List<(string Label, Rectangle Rect)> Tasten()
@@ -11634,17 +11644,26 @@ class Welt
                                 ButtonState.Released, ButtonState.Released));
     }
 
+    /// <summary>
+    /// Ruft eine Methode des Spielbildschirms und stellt danach dar, was sie gemeldet hat
+    /// (siehe <see cref="Darstellen"/>) - so sieht der Ablauf denselben Zustand wie bisher.
+    /// </summary>
     public object Call(string name, params object[] args)
+    {
+        var ergebnis = Roh(name, args);
+        Darstellen();
+        return ergebnis;
+    }
+
+    /// <summary>Ruft eine Methode des Spielbildschirms, ohne die gemeldeten Ereignisse darzustellen.</summary>
+    object Roh(string name, params object[] args)
     {
         // Methode nach Name UND Argumentanzahl auflösen: RTSGameplayScreen
         // hat seit der KI-Schnittstelle teils mehrere Overloads desselben Namens
         // (z. B. CanPlace/PlaceBuilding mit und ohne ownerId). GetMethod(name)
         // wirft bei mehreren Namens-Treffern AmbiguousMatchException.
-        var m = T.GetMethods(F).Where(x => x.Name == name && x.GetParameters().Length == args.Length)
-            .FirstOrDefault()
-            ?? throw new InvalidOperationException(
-                $"Methode RTSGameplayScreen.{name}({args.Length} Argumente) nicht gefunden - umbenannt?");
-        return m.Invoke(_screen, args);
+        // Seit Etappe 1b mit Rückfall auf die Simulation (SpielTyp.Rufe)
+        return SpielTyp.Rufe(_screen, name, args);
     }
 
     public IEnumerable<Unit> Dorfbewohner() => _units.Where(u => u.OwnerId == 0 && u.Core is CoreVillager);
@@ -11652,7 +11671,7 @@ class Welt
     /// <summary>Die KI-Brücke des Spiels für <paramref name="owner"/> - wie AiAgent sie anlegt (F8).</summary>
     public AgeOfEvolutions.Core.AI.AiBridge KiBruecke(int owner) => new(_screen) { Owner = owner };
 
-    public List<Unit> Auswahl() => (List<Unit>)Feld("selectedUnits").GetValue(_screen);
+    public List<Unit> Auswahl() => (List<Unit>)Wert("selectedUnits");
 
     public void Waehle(List<Unit> auswahl)
     {
@@ -11667,7 +11686,7 @@ class Welt
         }
         // Wie im Spiel: Einheiten und Gebäude sind nie zugleich ausgewählt (B1)
         if (auswahl.Count > 0)
-            T.GetField("selectedBuilding", F)?.SetValue(_screen, null);
+            Set("selectedBuilding", null);
     }
 
     /// <summary>Kurzer Linksklick auf einen Weltpunkt — Kamera und Zoom werden
@@ -11679,8 +11698,8 @@ class Welt
         // verschieben (z. B. wenn screenBounds breiter ist als die Karte —
         // Formationstasten, 2026-11-15), deshalb Weltpunkt nach Bildschirm
         // umrechnen: (welt + kamera) * zoom.
-        var kamera = (Vector2)Feld("cameraPosition").GetValue(_screen);
-        float zoom = (float)Feld("cameraZoom").GetValue(_screen);
+        var kamera = (Vector2)Wert("cameraPosition");
+        float zoom = (float)Wert("cameraZoom");
         Call("LeftClick", new Vector2((welt.X + kamera.X) * zoom, (welt.Y + kamera.Y) * zoom));
     }
 
@@ -11744,15 +11763,15 @@ class Welt
             _zeit += dt;
             bilder++;
             var gt = new GameTime(TimeSpan.FromSeconds(_zeit), TimeSpan.FromSeconds(dt));
-            Call("UpdateUnits", gt);
-            Call("UpdatePopulationLimits");
-            Call("UpdateTraining", dt);
-            UpdateResearch?.Invoke(_screen, new object[] { dt });
-            UpdateAges?.Invoke(_screen, new object[] { dt });
-            Call("UpdateConstruction", dt);
-            Call("UpdateRepair", dt);
-            Call("UpdateDeviceRepair", dt);   // F15: Reparatur der Belagerungsgeräte
-            Call("UpdateSheepClaims");
+            Roh("UpdateUnits", gt);
+            Roh("UpdatePopulationLimits");
+            Roh("UpdateTraining", dt);
+            if (UpdateResearch != null) Roh("UpdateResearch", dt);
+            if (UpdateAges != null) Roh("UpdateAges", dt);
+            Roh("UpdateConstruction", dt);
+            Roh("UpdateRepair", dt);
+            Roh("UpdateDeviceRepair", dt);   // F15: Reparatur der Belagerungsgeräte
+            Roh("UpdateSheepClaims");
             Map.RegrowCrop(dt);
             Map.RegrowGrass(dt);
             Map.UpdateSheep(dt);
@@ -11766,6 +11785,8 @@ class Welt
                 _nebel = 0.25;
                 Map.UpdateFogOfWarForPlayer(0, _units);
             }
+            // Wie Update im Spiel: Effekte altern, dann das Gemeldete darstellen (Etappe 1)
+            Roh("PresentStep", dt);
             if (bedingung())
                 break;
         }

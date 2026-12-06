@@ -38,6 +38,9 @@ public sealed class SaveGame
     public int Height { get; set; }
     public int TileSize { get; set; }
 
+    /// <summary>Die nächste freie NetId der Welt (TileMap.NextNetId); 0 in älteren Spielständen.</summary>
+    public int NextNetId { get; set; }
+
     // --- vom Spielbildschirm ---------------------------------------------------
 
     /// <summary>Spielzeit in Sekunden (RTSGameplayScreen._gameSeconds).</summary>
@@ -147,6 +150,8 @@ public sealed class TileSave
 /// Lebenspunkten und Schlagtakt. Das Angriffsbild (Strike) zählt nicht - es ist nach einem Bild vorbei.</summary>
 public sealed class AnimalSave
 {
+    /// <summary>Die NetId des Tiers; 0 in älteren Spielständen (bekommt beim Laden eine neue).</summary>
+    public int NetId { get; set; }
     public int Look { get; set; }
     public bool FacingLeft { get; set; }
     public float WanderTimer { get; set; }
@@ -175,6 +180,9 @@ public sealed class BuildingSave
     public int OwnerId { get; set; }
     public int Health { get; set; }
 
+    /// <summary>Die NetId des Gebäudes; 0 in älteren Spielständen (bekommt beim Laden eine neue).</summary>
+    public int NetId { get; set; }
+
     /// <summary>Die Baustelle; null bei fertigen Gebäuden.</summary>
     public ConstructionState Construction { get; set; }
 
@@ -192,6 +200,9 @@ public readonly record struct PointSave(float X, float Y);
 public sealed class UnitSave
 {
     public Guid Id { get; set; }
+
+    /// <summary>Die NetId der Einheit; 0 in älteren Spielständen (bekommt beim Laden eine neue).</summary>
+    public int NetId { get; set; }
     public UnitType Type { get; set; }
     public int OwnerId { get; set; }
 

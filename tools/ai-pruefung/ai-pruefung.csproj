@@ -20,4 +20,9 @@
     <PackageReference Include="MonoGame.Framework.DesktopGL" Version="$(MonoGameVersion)" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Reflexion mit Rückfall auf die Simulation (Netzwerkspiel, Etappe 1b) - eine Quelle für beide Werkzeuge -->
+    <Compile Include="..\spielablauf\SpielTyp.cs" Link="SpielTyp.cs" />
+  </ItemGroup>
+
 </Project>

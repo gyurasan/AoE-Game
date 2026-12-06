@@ -67,21 +67,15 @@ p2.Resources.Add(Resource.Food, 500);
 
 void Set(string name, object wert)
 {
-    var f = T.GetField(name, F);
-    if (f == null) throw new InvalidOperationException($"Feld {name} fehlt");
-    f.SetValue(screen, wert);
+    SpielTyp.Schreib(screen, name, wert);
 }
 object Get(string name)
 {
-    var f = T.GetField(name, F);
-    if (f == null) throw new InvalidOperationException($"Feld {name} fehlt");
-    return f.GetValue(screen);
+    return SpielTyp.Lies(screen, name);
 }
 object Call(string name, params object[] args)
 {
-    var m = T.GetMethod(name, F);
-    if (m == null) throw new InvalidOperationException($"Methode {name} fehlt");
-    return m.Invoke(screen, args);
+    return SpielTyp.Rufe(screen, name, args);
 }
 
 Set("tileMap", map);
@@ -181,16 +175,14 @@ void Schritt()
     var gt = new GameTime(TimeSpan.FromSeconds(zeit), TimeSpan.FromSeconds(dt));
     void InvokeOrNull(string name, object a)
     {
-        var mi = T.GetMethod(name, F);
-        if (mi == null) return;
-        try { mi.Invoke(screen, new[] { a }); }
+        if (SpielTyp.Finde(screen, name, 1) is not { } mi) return;
+        try { mi.Methode.Invoke(mi.Ziel, new[] { a }); }
         catch (System.Reflection.TargetInvocationException) { }
     }
     void Invoke0(string name)
     {
-        var mi = T.GetMethod(name, F);
-        if (mi == null) return;
-        try { mi.Invoke(screen, new object[0]); }
+        if (SpielTyp.Finde(screen, name, 0) is not { } mi) return;
+        try { mi.Methode.Invoke(mi.Ziel, new object[0]); }
         catch (System.Reflection.TargetInvocationException) { }
     }
 
@@ -216,6 +208,7 @@ void Schritt()
     // Beide KI-Instanzen ticken — genau wie imSpiel im Update-Loop.
     if (screen.Agents.TryGetValue(0, out var a0)) a0.Tick(dt);
     if (screen.Agents.TryGetValue(1, out var a1)) a1.Tick(dt);
+    InvokeOrNull("PresentStep", dt);   // Etappe 1: Effekte und Ereignisse wie im Spiel
 
     // Wer hat sein Dorfzentrum verloren? Zählt erst mal — sobald es weg
     // ist, ist das Spiel zu Ende (kein zweites TC möglich).

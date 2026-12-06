@@ -41,8 +41,23 @@ static class Karten
         int minuten = args.Select(a => int.TryParse(a, out int m) ? m : 0).FirstOrDefault(m => m > 0);
         if (minuten == 0) minuten = 18;
         var verstoesse = new List<string>();
-        foreach (var style in new[] { MapStyle.Europa, MapStyle.Egypten, MapStyle.Wiking })
-            PruefeStyle(style, minuten, verstoesse);
+        // „seed S“ (Netzwerkspiel, Etappe 1): Landart k entsteht mit TileMap.TestSeed = S + k - mit der
+        // festen KI (NetId statt Guid-Hash) ist jedes Spiel wiederholbar. „wiking“: nur die Wiking-Karte.
+        int si = Array.IndexOf(args, "seed");
+        int? seed = si >= 0 && si + 1 < args.Length && int.TryParse(args[si + 1], out int sv) ? sv : null;
+        var stile = args.Contains("wiking") ? new[] { MapStyle.Wiking } : new[] { MapStyle.Europa, MapStyle.Egypten, MapStyle.Wiking };
+        foreach (var style in stile)
+        {
+            TileMap.TestSeed = seed is int s0 ? s0 + (int)style : null;
+            try
+            {
+                PruefeStyle(style, minuten, verstoesse);
+            }
+            finally
+            {
+                TileMap.TestSeed = null;
+            }
+        }
 
         Console.WriteLine();
         if (verstoesse.Count > 0)
@@ -80,15 +95,12 @@ static class Karten
 
         void Set(string name, object wert)
         {
-            var f = T.GetField(name, F);
-            if (f == null) throw new InvalidOperationException($"Feld {name} fehlt");
-            f.SetValue(screen, wert);
+            SpielTyp.Schreib(screen, name, wert);
         }
         void Invoke0(string name)
         {
-            var mi = T.GetMethod(name, F);
-            if (mi == null) return;
-            try { mi.Invoke(screen, new object[0]); }
+            if (SpielTyp.Finde(screen, name, 0) is not { } mi) return;
+            try { mi.Methode.Invoke(mi.Ziel, new object[0]); }
             catch (System.Reflection.TargetInvocationException) { }
         }
         Set("tileMap", map);
@@ -202,9 +214,8 @@ static class Karten
             var gt = new GameTime(TimeSpan.FromSeconds(zeit), TimeSpan.FromSeconds(dt));
             void InvokeOrNull(string name, object a)
             {
-                var mi = T.GetMethod(name, F);
-                if (mi == null) return;
-                try { mi.Invoke(screen, new[] { a }); }
+                if (SpielTyp.Finde(screen, name, 1) is not { } mi) return;
+                try { mi.Methode.Invoke(mi.Ziel, new[] { a }); }
                 catch (System.Reflection.TargetInvocationException) { }
             }
             Invoke0("UpdateSheepClaims");
@@ -227,6 +238,7 @@ static class Karten
             Invoke0("DrainOrders");
             if (screen.Agents.TryGetValue(0, out var a0)) a0.Tick(dt);
             if (screen.Agents.TryGetValue(1, out var a1)) a1.Tick(dt);
+            InvokeOrNull("PresentStep", dt);   // Etappe 1: Effekte und Ereignisse wie im Spiel
 
             if (loser < 0)
             {

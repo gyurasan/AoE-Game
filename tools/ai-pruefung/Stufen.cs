@@ -215,16 +215,9 @@ static class Stufen
         var p2 = new Player(1, "P2", "Azteken");
         foreach (var u in units)
             (u.OwnerId == 0 ? p1 : p2).AddUnit(u);
-        void Set(string name, object wert) => (T.GetField(name, F)
-            ?? throw new InvalidOperationException($"Feld RTSGameplayScreen.{name} nicht gefunden - umbenannt?")).SetValue(screen, wert);
-        object Get(string name) => (T.GetField(name, F)
-            ?? throw new InvalidOperationException($"Feld RTSGameplayScreen.{name} nicht gefunden - umbenannt?")).GetValue(screen)!;
-        object? Call(string name, params object[] a)
-        {
-            var m = T.GetMethods(F).FirstOrDefault(x => x.Name == name && x.GetParameters().Length == a.Length)
-                ?? throw new InvalidOperationException($"Methode RTSGameplayScreen.{name}({a.Length} Argumente) nicht gefunden - umbenannt?");
-            return m.Invoke(screen, a);
-        }
+        void Set(string name, object wert) => SpielTyp.Schreib(screen, name, wert);
+        object Get(string name) => SpielTyp.Lies(screen, name)!;
+        object? Call(string name, params object[] a) => SpielTyp.Rufe(screen, name, a);
         Set("tileMap", map);
         Set("gatherWorld", new TileMapGatherWorld(map));
         Set("player1", p1);
@@ -290,6 +283,7 @@ static class Stufen
             Call("DrainOrders");
             screen.Agents[0].Tick(dt);
             screen.Agents[1].Tick(dt);
+            Call("PresentStep", dt);   // Etappe 1: Effekte und Ereignisse wie im Spiel
 
             probe -= dt;
             if (probe <= 0)

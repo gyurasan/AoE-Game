@@ -69,6 +69,7 @@ public static class SaveGameMapper
             Width = map.Width,
             Height = map.Height,
             TileSize = map.TileSize,
+            NextNetId = map.NextNetId,
             Market = map.Market.ToState(),
         };
 
@@ -118,6 +119,7 @@ public static class SaveGameMapper
                     Food = tile.Food,
                     Animal = tile.Animal is null ? null : new AnimalSave
                     {
+                        NetId = tile.Animal.NetId,
                         Look = tile.Animal.Look,
                         FacingLeft = tile.Animal.FacingLeft,
                         WanderTimer = tile.Animal.WanderTimer,
@@ -151,6 +153,7 @@ public static class SaveGameMapper
                 Size = building.Width,
                 OwnerId = building.OwnerId,
                 Health = building.Health,
+                NetId = building.NetId,
                 Construction = building.Construction?.ToState(),
                 Repair = building.Repair?.ToState(),
                 Training = building.Training.ToState(),
@@ -164,6 +167,7 @@ public static class SaveGameMapper
             save.Units.Add(new UnitSave
             {
                 Id = unit.Id,
+                NetId = unit.NetId,
                 Type = unit.Type,
                 OwnerId = unit.OwnerId,
                 X = unit.Position.X,
@@ -198,6 +202,7 @@ public static class SaveGameMapper
                 save.Units.Add(new UnitSave
                 {
                     Id = p.Id,
+                    NetId = p.NetId,
                     Type = p.Type,
                     OwnerId = p.OwnerId,
                     X = ship.Position.X,
@@ -300,6 +305,7 @@ public static class SaveGameMapper
                 tile.Food = ts.Food;
                 tile.Animal = ts.Animal is null ? null : new WildAnimal
                 {
+                    NetId = ts.Animal.NetId,
                     Look = ts.Animal.Look,
                     FacingLeft = ts.Animal.FacingLeft,
                     WanderTimer = ts.Animal.WanderTimer,
@@ -350,6 +356,7 @@ public static class SaveGameMapper
             Player owner = players.FirstOrDefault(p => p.Id == bs.OwnerId)
                 ?? throw new InvalidDataException("Der Spielstand enthält ein Gebäude mit unbekanntem Besitzer.");
             Building building = map.AddBuilding(bs.X, bs.Y, bs.Type, bs.OwnerId, bs.Size);
+            building.NetId = bs.NetId;   // 0 in älteren Ständen - RepairNetIds vergibt neu
             TechEffects.ApplyAll(owner.Techs, building.Core);
             building.Health = bs.Health;
             building.Construction = bs.Construction is null ? null : Construction.FromState(bs.Construction);
@@ -367,6 +374,7 @@ public static class SaveGameMapper
                 ?? throw new InvalidDataException("Der Spielstand enthält eine Einheit mit unbekanntem Besitzer.");
             Unit unit = map.AddUnit(us.Type, 0, 0, us.OwnerId);
             unit.Id = us.Id;
+            unit.NetId = us.NetId;   // 0 in älteren Ständen - RepairNetIds vergibt neu
             unit.Position = new Vector2(us.X, us.Y);
             unit.TargetPosition = new Vector2(us.TargetX, us.TargetY);
             unit.Path = us.Path is null ? new List<Vector2>() : us.Path.Select(p => new Vector2(p.X, p.Y)).ToList();
@@ -414,6 +422,8 @@ public static class SaveGameMapper
 
         // 8. Tiere, Erkundung und Navigation.
         map.RebuildWildAnimals();
+        // NetIds (Netzwerkspiel): gespeicherte übernehmen, fehlende und doppelte neu vergeben
+        map.RepairNetIds(save.NextNetId);
         for (int i = 0; i < 2; i++)
         {
             PlayerSave ps = save.Players[i];

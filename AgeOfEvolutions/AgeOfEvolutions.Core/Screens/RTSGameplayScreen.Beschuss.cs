@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using AgeOfEvolutions.Core.Data;
+using AgeOfEvolutions.Core.Simulation;
 using AoE.Core.Combat;
 using Microsoft.Xna.Framework;
 using UnitState = AoE.Core.Entities.UnitState;
@@ -68,14 +69,13 @@ public partial class RTSGameplayScreen
             float before = b.BombardTimer;
             b.BombardTimer += dt;
             if (before < launch && b.BombardTimer >= launch)
-                _arrows.Add(new Arrow
-                {
-                    From = from,
-                    To = to,
-                    Flight = MathF.Max(1f / 60f, BombardReload - b.BombardTimer),
-                    Fletched = (b.OwnerId == 0 ? player1 : player2).Techs
+                Emit(new SimEvent.Projectile(
+                    from,
+                    to,
+                    MathF.Max(1f / 60f, BombardReload - b.BombardTimer),
+                    (b.OwnerId == 0 ? player1 : player2).Techs
                         .IsResearched(AoE.Core.Economy.Tech.Fletching),
-                });
+                    0));
 
             if (b.BombardTimer >= BombardReload)
             {

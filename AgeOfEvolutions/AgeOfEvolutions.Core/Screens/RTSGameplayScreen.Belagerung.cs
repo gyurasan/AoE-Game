@@ -111,8 +111,23 @@ public partial class RTSGameplayScreen
         if (devices.Count == 0)
             return false;
 
+        ToggleSiegeDeploy(0, devices);
+        ShowHudMessage(devices[0].Deploying ? "Der Tribok baut auf" : "Der Tribok fährt zusammen");
+        return true;
+    }
+
+    /// <summary>
+    /// Die Regel hinter Taste S (F15; Netzwerkspiel, Etappe 1: gehört der Simulation): jeder
+    /// Tribok von <paramref name="ownerId"/> in <paramref name="devices"/> baut ab, wenn er steht
+    /// oder gerade aufbaut (danach fahrbar, Dauer SiegeRules.PACK_SECONDS), sonst baut er auf
+    /// (SiegeRules.SETUP_SECONDS). Fremde Einheiten und andere Typen bleiben unberührt.
+    /// </summary>
+    internal void ToggleSiegeDeploy(int ownerId, List<Unit> devices)
+    {
         foreach (var d in devices)
         {
+            if (d.OwnerId != ownerId || d.Type != UnitType.Trebuchet)
+                continue;
             if (d.Deployed || d.Deploying)
             {
                 d.Deployed = false;
@@ -125,8 +140,6 @@ public partial class RTSGameplayScreen
                 d.DeployTimer = AoE.Core.Combat.SiegeRules.SETUP_SECONDS;
             }
         }
-        ShowHudMessage(devices[0].Deploying ? "Der Tribok baut auf" : "Der Tribok fährt zusammen");
-        return true;
     }
 
     /// <summary>Welchen Stein eine Einheit wirft: 1 das Katapult, 2 der Tribok (der große), sonst 0
@@ -384,14 +397,14 @@ public partial class RTSGameplayScreen
                     foreach (var (res, amt) in quote.Value.Cost)
                         if (owner.Resources[res] < amt)
                             fehlt.Add($"{amt} {ResourceName(res)}");
-                    ShowHudMessage($"Zur Reparatur fehlen: {string.Join(" + ", fehlt)}");
+                    Notify($"Zur Reparatur fehlen: {string.Join(" + ", fehlt)}");
                 }
                 return false;
             }
             _deviceRepairs[device] =
                 new AoE.Core.Economy.Repair(quote.Value.Seconds, device.MaxHealth - device.Health);
             if (ownerId == 0)
-                ShowHudMessage($"{device.Name} wird repariert ({CostText(quote.Value.Cost)})");
+                Notify($"{device.Name} wird repariert ({CostText(quote.Value.Cost)})");
         }
 
         foreach (var u in workers ?? new List<Unit>())

@@ -4,6 +4,7 @@ using System.Linq;
 using AgeOfEvolutions.Core.Audio;
 using AgeOfEvolutions.Core.Data;
 using AgeOfEvolutions.Core.Inputs;
+using AgeOfEvolutions.Core.Simulation;
 using AgeOfEvolutions.Screens;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Audio;
@@ -227,6 +228,120 @@ public partial class RTSGameplayScreen : GameScreen
                 // nicht abreißen; die nächste Order läuft weiter.
                 System.Diagnostics.Debug.WriteLine($"[AI-Order] {ex.GetType().Name}: {ex.Message}");
             }
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // Ereignisse der Spielregeln (Netzwerkspiel, Etappe 1): die Regeln fassen
+    // Leiste, Klang, Auswahl und Effekte nicht mehr direkt an, sondern melden
+    // ein SimEvent. PresentSimEvents stellt die gemeldeten Ereignisse dar.
+    // ------------------------------------------------------------------
+    private readonly List<SimEvent> _simEvents = new();
+
+    /// <summary>Meldet ein Ereignis an die Darstellung.</summary>
+    private void Emit(SimEvent e) => _simEvents.Add(e);
+
+    /// <summary>Eine Meldung der Spielregeln für die Leiste (Etappe 1: an die Ansicht, wie bisher).</summary>
+    private void Notify(string text) => Emit(new SimEvent.HudMessage(SimEvent.AnyOwner, text));
+
+    /// <summary>
+    /// Nach jedem Simulationsschritt: erst altern die Effekte (Pfeile, Einstürze, erlegte Wölfe),
+    /// dann kommen die neuen aus den Ereignissen dazu - ein eben abgeschossener Pfeil altert so
+    /// wie bisher erst im nächsten Bild.
+    /// </summary>
+    internal void PresentStep(float dt)
+    {
+        UpdateFallen(dt);
+        UpdateEffects(dt);
+        PresentSimEvents();
+    }
+
+    /// <summary>
+    /// Stellt alle gemeldeten Ereignisse dar, in der Reihenfolge, in der sie kamen, und leert
+    /// die Liste: Meldung in der Leiste, Klang, Angriffswarnung samt Minikartenkreis (nur
+    /// Spieler 0), Einsturz, Auswahl, Pfeile und Steine, erlegte Wölfe, Ende des Setzmodus,
+    /// Spielende.
+    /// </summary>
+    internal void PresentSimEvents()
+    {
+        if (_simEvents.Count == 0)
+            return;
+        var batch = _simEvents.ToArray();
+        _simEvents.Clear();
+        foreach (var e in batch)
+        {
+            switch (e)
+            {
+                case SimEvent.HudMessage m:
+                    ShowHudMessage(m.Text);
+                    break;
+                case SimEvent.Sound s:
+                    PlaySound(s.Name, s.WorldPos);
+                    break;
+                case SimEvent.DamageTaken d when d.Owner == 0:
+                    // Die Ansicht gehört Spieler 0: Warnung und Ort für die Minikarte (AM1)
+                    RaiseUnderAttack(d.Time);
+                    _attackAlerts.Report(d.WorldPos.X / tileMap.TileSize, d.WorldPos.Y / tileMap.TileSize, d.Time);
+                    break;
+                case SimEvent.BuildingDestroyed b:
+                    // Es stürzt sichtbar ein: Staub, dann Trümmer (A2); war es ausgewählt, ist
+                    // nichts mehr ausgewählt
+                    StartCollapse(b.Building);
+                    if (selectedBuilding == b.Building)
+                        selectedBuilding = null;
+                    break;
+                case SimEvent.UnitRemoved r:
+                    selectedUnits.Remove(r.Unit);
+                    break;
+                case SimEvent.UnitBoarded bo:
+                    selectedUnits.Remove(bo.Unit);
+                    _unitMotion.Remove(bo.Unit);
+                    break;
+                case SimEvent.Projectile p:
+                    _arrows.Add(new Arrow
+                    {
+                        From = p.From,
+                        To = p.To,
+                        Flight = p.Flight,
+                        Fletched = p.Fletched,
+                        Stone = p.Stone,
+                    });
+                    break;
+                case SimEvent.PredatorFell f:
+                    AddFallen(f.X, f.Y, f.Animal);
+                    break;
+                case SimEvent.BuildingPlaced pl:
+                    // Nach einem Mauerstück bleibt der Setzmodus an, damit der Spieler
+                    // mit weiteren Klicks eine Mauerreihe legt; nach jedem anderen
+                    // Gebäude wird er wie bisher ausgeschaltet (nur Spieler 0 setzt).
+                    if (pl.Owner == 0 && pl.Type != BuildingType.PalisadeWall && pl.Type != BuildingType.StoneWall)
+                        placing = null;
+                    break;
+                case SimEvent.GameOver g:
+                    ShowGameOver(g.Winner, g.Loser);
+                    break;
+            }
+        }
+    }
+
+    /// <summary>Meldung und Abschlussbildschirm, wenn das Spiel entschieden ist.</summary>
+    private void ShowGameOver(int winnerId, int loser)
+    {
+        var winnerName = (winnerId == 0 ? player1 : player2).Name;
+        var loserName  = (loser   == 0 ? player1 : player2).Name;
+        try
+        {
+            ShowHudMessage($"{loserName} hat verloren - {winnerName} gewonnen!");
+            ScreenManager?.AddScreen(new GameOverScreen(
+                winnerName + " gewonnen!",
+                $"{loserName}s Dorfzentrum ist zerstört - ein zweites ließ sich nicht bauen."
+            ), null);
+        }
+        catch (System.Exception ex)
+        {
+            // Headless-Tests haben keinen ScreenManager — die Regel selbst
+            // hat schon funktioniert; nur die Anzeige fehlt.
+            System.Diagnostics.Debug.WriteLine($"[CheckDefeat] Anzeige fehlte: {ex.Message}");
         }
     }
 
@@ -1333,6 +1448,8 @@ public partial class RTSGameplayScreen : GameScreen
         if (selectedBuilding != null && !tileMap.Buildings.Contains(selectedBuilding))
             selectedBuilding = null;
         HandleRtsInput(gameTime);
+        // Was die Befehle des Spielers gemeldet haben, gleich anzeigen (Setzmodus, Meldungen)
+        PresentSimEvents();
         UpdateUnits(gameTime);
         UpdateUnitMotion((float)gameTime.ElapsedGameTime.TotalSeconds);
         UpdateWorkSounds((float)gameTime.ElapsedGameTime.TotalSeconds);
@@ -1397,6 +1514,9 @@ public partial class RTSGameplayScreen : GameScreen
             foreach (var agent in _agents.Values)
                 agent.Tick((float)gameTime.ElapsedGameTime.TotalSeconds);
         }
+
+        // Effekte altern lassen und darstellen, was der Schritt gemeldet hat
+        PresentStep((float)gameTime.ElapsedGameTime.TotalSeconds);
 
         UpdateResources(gameTime);
 
@@ -3045,9 +3165,10 @@ public partial class RTSGameplayScreen : GameScreen
         // dem Besitzer zurück
         var owner = b.OwnerId == 0 ? player1 : player2;
         b.Research.Cancel(owner.Techs, owner.Resources);
-        // Es stürzt sichtbar ein: Staub, dann Trümmer (A2)
-        StartCollapse(b);
         tileMap.RemoveBuilding(b);
+        // Es stürzt sichtbar ein (A2), und die Auswahl lässt es los - beides stellt der
+        // Bildschirm dar
+        Emit(new SimEvent.BuildingDestroyed(b));
 
         // Alle Einheiten, die es angriffen oder an ihm bauten, lassen davon ab
         foreach (var unit in units)
@@ -3060,11 +3181,7 @@ public partial class RTSGameplayScreen : GameScreen
             unit.State = UnitState.Idle;
         }
 
-        // War es ausgewählt, ist nichts mehr ausgewählt
-        if (selectedBuilding == b)
-            selectedBuilding = null;
-
-        ShowHudMessage($"{b.Type} zerstört");
+        Notify($"{b.Type} zerstört");
     }
 
     /// <summary>
@@ -3124,7 +3241,7 @@ public partial class RTSGameplayScreen : GameScreen
             if (AoE.Core.Combat.SiegeRules.OnlyBuildings(a.Core.Type))
             {
                 if (a.OwnerId == 0)
-                    ShowHudMessage(TRIBOK_BUILDINGS_ONLY);
+                    Notify(TRIBOK_BUILDINGS_ONLY);
                 continue;
             }
 
@@ -3414,10 +3531,10 @@ public partial class RTSGameplayScreen : GameScreen
             }
         }
 
-        if (selectedUnits.Contains(victim))
-            selectedUnits.Remove(victim);
+        // Die Auswahl lässt sie los (Bildschirm)
+        Emit(new SimEvent.UnitRemoved(victim));
 
-        ShowHudMessage($"{CoreUnits.GermanName(victim.Type)} besiegt");
+        Notify($"{CoreUnits.GermanName(victim.Type)} besiegt");
     }
 
     /// <summary>
@@ -3683,7 +3800,7 @@ public partial class RTSGameplayScreen : GameScreen
         }
 
         if (fieldFull && ownerId == 0)
-            ShowHudMessage(FIELD_FULL_MESSAGE);
+            Notify(FIELD_FULL_MESSAGE);
     }
 
     /// <summary>Meldung, wenn für einen Bauern keine Feldkachel mehr frei ist.</summary>
@@ -4286,10 +4403,9 @@ public partial class RTSGameplayScreen : GameScreen
     /// </summary>
     internal SaveGame CaptureSave()
     {
-        // Spielstand aus der Welt; die Welt bleibt unangetastet
-        var save = SaveGameMapper.Capture(tileMap, player1, player2, _mapSize);
+        // Spielstand aus der Welt (Simulation); die Welt bleibt unangetastet
+        var save = CaptureWorld();
         save.SavedAt = DateTime.Now;
-        save.GameSeconds = _gameSeconds;
         save.AnimationTime = animationTime;
         // KI-Schwierigkeit rückwärts aus dem Profil (die Profile sind feste Instanzen)
         save.AiDifficulty = AoE.Core.Ai.AiProfile.LevelOf(_aiProfile);
@@ -4299,6 +4415,19 @@ public partial class RTSGameplayScreen : GameScreen
         // Weltpunkt in der Mitte des Spielfelds zwischen den Leisten
         save.CameraCenterX = screenBounds.Width / (2f * cameraZoom) - cameraPosition.X;
         save.CameraCenterY = HUD_TOP_HEIGHT / cameraZoom + FreeHeight / (2f * cameraZoom) - cameraPosition.Y;
+        return save;
+    }
+
+    /// <summary>
+    /// Der Weltteil des Spielstands (Netzwerkspiel, Etappe 1: gehört der Simulation):
+    /// SaveGameMapper.Capture(tileMap, player1, player2, _mapSize), GameSeconds =
+    /// _gameSeconds und der Fluchtzustand fliehender Dorfbewohner (CaptureFlee). Ansicht,
+    /// Zeitpunkt und KI-Einstellungen ergänzt <see cref="CaptureSave"/>.
+    /// </summary>
+    internal SaveGame CaptureWorld()
+    {
+        var save = SaveGameMapper.Capture(tileMap, player1, player2, _mapSize);
+        save.GameSeconds = _gameSeconds;
         // Wer gerade flieht, flieht geladen weiter (Raubflucht, B2)
         CaptureFlee(save);
         return save;
@@ -4315,15 +4444,24 @@ public partial class RTSGameplayScreen : GameScreen
     /// </summary>
     private void RestoreWorld(SaveGame save)
     {
-        // Die gespeicherte Welt statt einer neuen Karte
-        (tileMap, player1, player2) = SaveGameMapper.Restore(save);
-        _gameSeconds = save.GameSeconds;
+        // Die gespeicherte Welt statt einer neuen Karte (Simulation)
+        RestoreWorldState(save);
         animationTime = save.AnimationTime;
         // KI-Schwierigkeit wie in ApplyGameSettings (ältere Spielstände: 3 Extrem = Sparta)
         _aiProfile = AoE.Core.Ai.AiProfile.ForLevel(save.AiDifficulty);
         AiEnabled = save.AiEnabled;
         BothSidesAi = save.BothSidesAi;
-        // Fliehende Dorfbewohner fliehen weiter
+    }
+
+    /// <summary>
+    /// Der Weltteil von <see cref="RestoreWorld"/> (Netzwerkspiel, Etappe 1: gehört der
+    /// Simulation): (tileMap, player1, player2) = SaveGameMapper.Restore(save); _gameSeconds =
+    /// save.GameSeconds; zuletzt RestoreFlee(save) (fliehende Dorfbewohner fliehen weiter).
+    /// </summary>
+    internal void RestoreWorldState(SaveGame save)
+    {
+        (tileMap, player1, player2) = SaveGameMapper.Restore(save);
+        _gameSeconds = save.GameSeconds;
         RestoreFlee(save);
     }
 
@@ -4455,23 +4593,8 @@ public partial class RTSGameplayScreen : GameScreen
 
         _gameOverShown = true;
         int winnerId  = loser == 0 ? 1 : 0;
-        var winnerName = (winnerId == 0 ? player1 : player2).Name;
-        var loserName  = (loser   == 0 ? player1 : player2).Name;
-
-        try
-        {
-            ShowHudMessage($"{loserName} hat verloren - {winnerName} gewonnen!");
-            ScreenManager?.AddScreen(new GameOverScreen(
-                winnerName + " gewonnen!",
-                $"{loserName}s Dorfzentrum ist zerstört - ein zweites ließ sich nicht bauen."
-            ), null);
-        }
-        catch (System.Exception ex)
-        {
-            // Headless-Tests haben keinen ScreenManager — die Regel selbst
-            // hat schon funktioniert; nur die Anzeige fehlt.
-            System.Diagnostics.Debug.WriteLine($"[CheckDefeat] Anzeige fehlte: {ex.Message}");
-        }
+        // Meldung und Abschlussbildschirm zeigt der Bildschirm (ShowGameOver)
+        Emit(new SimEvent.GameOver(winnerId, loser));
     }
 
     /// <summary>
@@ -4516,13 +4639,13 @@ public partial class RTSGameplayScreen : GameScreen
 
         if (b.Training.Count >= AoE.Core.Economy.TrainingQueue<UnitType>.MAX_LENGTH)
         {
-            ShowHudMessage("Warteschlange voll");
+            Notify("Warteschlange voll");
             return false;
         }
 
         if (!b.Training.Enqueue(unit, entry.Cost, entry.Seconds, player1.Resources))
         {
-            ShowHudMessage($"Nicht genug Rohstoffe ({CostText(entry.Cost)})");
+            Notify($"Nicht genug Rohstoffe ({CostText(entry.Cost)})");
             return false;
         }
         return true;
@@ -4587,14 +4710,14 @@ public partial class RTSGameplayScreen : GameScreen
         // es ist beschäftigt
         if (b.Research.IsBusy || (b.Core.BuildingType == BuildingType.TownCenter && player1.Ages.IsResearching))
         {
-            ShowHudMessage("Das Gebäude ist beschäftigt");
+            Notify("Das Gebäude ist beschäftigt");
             return false;
         }
 
         // Kosten und Dauer kommen aus TechRules, bezahlt wird sofort
         if (!b.Research.TryStart(tech, player1.Ages.Current, player1.Techs, player1.Resources))
         {
-            ShowHudMessage($"Nicht genug Rohstoffe ({CostText(TechRules.CostOf(tech))})");
+            Notify($"Nicht genug Rohstoffe ({CostText(TechRules.CostOf(tech))})");
             return false;
         }
         return true;
@@ -4658,7 +4781,7 @@ public partial class RTSGameplayScreen : GameScreen
         int cost = market.BuyCost(good);
         int done = market.Trade(good, buy, lots, player1.Resources);
         if (done == 0)
-            ShowHudMessage(buy ? $"Nicht genug Gold ({cost} Gold für 100 {ResourceName(good)})"
+            Notify(buy ? $"Nicht genug Gold ({cost} Gold für 100 {ResourceName(good)})"
                                : $"Nicht genug {ResourceName(good)} (100 zum Verkaufen)");
         return done;
     }
@@ -4734,7 +4857,7 @@ public partial class RTSGameplayScreen : GameScreen
         float dts = dt * _productionSpeed;
         if (player1.Ages.Update(dts))
         {
-            ShowHudMessage($"{AgeRules.NameOf(player1.Ages.Current)} erreicht");
+            Notify($"{AgeRules.NameOf(player1.Ages.Current)} erreicht");
             tileMap.UpgradeRoads(TileMap.LevelOfAge(player1.Ages.Current));
             ConnectAllToRoads(0);
         }
@@ -4840,7 +4963,7 @@ public partial class RTSGameplayScreen : GameScreen
 
             // Für Spieler 0 meldet die Leiste die fertige Forschung
             if (b.OwnerId == 0)
-                ShowHudMessage($"{TechRules.NameOf(tech)} erforscht");
+                Notify($"{TechRules.NameOf(tech)} erforscht");
         }
     }
 
@@ -4960,14 +5083,8 @@ public partial class RTSGameplayScreen : GameScreen
         var cost = BuildingRules.CostOf(type);
         if (!owner.Resources.PayCost(cost))
             return false;
-        if (ownerId == 0)
-        {
-            // Nach einem Mauerstück bleibt der Setzmodus an, damit der Spieler
-            // mit weiteren Klicks eine Mauerreihe legt; nach jedem anderen
-            // Gebäude wird er wie bisher ausgeschaltet.
-            if (type != BuildingType.PalisadeWall && type != BuildingType.StoneWall)
-                placing = null;   // Setzmodus nur für die menschliche Spielweise
-        }
+        // Der Bildschirm beendet daraufhin den Setzmodus des Menschen (außer nach einer Mauer)
+        Emit(new SimEvent.BuildingPlaced(ownerId, type));
 
         var villagers = builders.Where(u => u.Core is CoreVillager).ToList();
 
@@ -5366,7 +5483,7 @@ public partial class RTSGameplayScreen : GameScreen
                     foreach (var (res, amt) in cost)
                         if (owner.Resources[res] < amt)
                             fehlt.Add($"{amt} {ResourceName(res)}");
-                    ShowHudMessage($"Zur Reparatur fehlen: {string.Join(" + ", fehlt)}");
+                    Notify($"Zur Reparatur fehlen: {string.Join(" + ", fehlt)}");
                 }
                 return false;
             }
@@ -5374,7 +5491,7 @@ public partial class RTSGameplayScreen : GameScreen
                 BuildingRules.RepairSecondsOf(target.Core.BuildingType, target.Health, target.MaxHealth),
                 target.MaxHealth - target.Health);
             if (ownerId == 0)
-                ShowHudMessage($"{target.Type} wird repariert ({CostText(cost)})");
+                Notify($"{target.Type} wird repariert ({CostText(cost)})");
         }
 
         var villagers = (workers ?? new List<Unit>())
@@ -5623,13 +5740,12 @@ public partial class RTSGameplayScreen : GameScreen
 
         // Bären und Wölfe schlagen zu, wer ihnen zu nahe kommt; Soldaten wehren sich (RT)
         UpdatePredators(dt);
-        UpdateFallen(dt);
 
         // Wachtürme, Stadtzentren und Burgen schießen auf sichtbare Feinde (F1)
         UpdateBombard(dt);
 
-        // Pfeile fliegen, Einstürze und Trümmer altern (A2, A3)
-        UpdateEffects(dt);
+        // (Pfeile, Einstürze und erlegte Wölfe altern seit Etappe 1 in PresentStep - sie sind
+        // nur zum Ansehen da)
 
         // Beide Spieler: die owner-generic Kernlogik (Sammeln, Bauen,
         // Zurückkehren) unterscheidet sich nicht — nur die UI gehört dem
@@ -5966,19 +6082,27 @@ public partial class RTSGameplayScreen : GameScreen
     /// erklingt (alle <see cref="UNDER_ATTACK_SOUND_COOLDOWN"/> Sekunden
     /// höchstens einmal, damit im Dauerfeuer nicht jeder Schlag neu piept).
     /// </summary>
-    private void RaiseUnderAttack()
+    private void RaiseUnderAttack(double now)
     {
         _underAttackTimer = UNDER_ATTACK_FLASH_SECONDS;
-        if (_underAttackSoundReady && _gameSeconds - _underAttackLastSound >= UNDER_ATTACK_SOUND_COOLDOWN)
+        if (_underAttackSoundReady && now - _underAttackLastSound >= UNDER_ATTACK_SOUND_COOLDOWN)
         {
-            _underAttackLastSound = _gameSeconds;
+            _underAttackLastSound = now;
             try { _alarmSound.Play(); }
             catch { /* kein Audio-Gerät: die Warnung bleibt sichtbar */ }
         }
     }
 
     /// <summary>
-    /// Ein Geräusch der Spielwelt an <paramref name="worldPos"/> (Weltpixel).
+    /// Die Spielregeln melden ein Geräusch der Spielwelt an <paramref name="worldPos"/>
+    /// (Weltpixel); hörbar macht es <see cref="PlaySound"/>, sobald der Bildschirm die
+    /// Ereignisse darstellt.
+    /// </summary>
+    internal void EmitSound(string name, Vector2 worldPos)
+        => Emit(new SimEvent.Sound(name, worldPos));
+
+    /// <summary>
+    /// Ein Geräusch der Spielwelt an <paramref name="worldPos"/> (Weltpixel) hörbar machen.
     /// VERTRAG: zuerst SoundLog?.Add((name, worldPos)) - immer, auch ohne Ton. Dann nur,
     /// wenn _sounds nicht null ist und Spieler 0 die Kachel unter worldPos gerade sieht
     /// (WorldToGrid, dann tileMap.IsTileVisible(x, y, 0)): Lautstärke und Lage aus SoundMix
@@ -5987,7 +6111,7 @@ public partial class RTSGameplayScreen : GameScreen
     /// Ausklingstrecke SOUND_FADE_TILES * tileMap.TileSize; ist die Lautstärke größer 0,
     /// _sounds.Play(name, Lautstärke, Lage, _gameSeconds).
     /// </summary>
-    internal void EmitSound(string name, Vector2 worldPos)
+    internal void PlaySound(string name, Vector2 worldPos)
     {
         // Immer merken, auch ohne Ton - tools/spielablauf prüft die Liste
         SoundLog?.Add((name, worldPos));
@@ -6089,7 +6213,7 @@ public partial class RTSGameplayScreen : GameScreen
     /// (_unitMotion.GetValueOrDefault(unit).MovingFor &lt;= 0): t = animationTime +
     /// (unit.GetHashCode() &amp; 0xFF) / 40f - derselbe Takt wie in DrawVillager -, rate =
     /// ToolStyles[ToolFor(unit)].Rate; gilt StrikeLanded(t, dt, rate), dann
-    /// EmitSound(WorkSoundFor(unit), unit.Position). Update ruft es direkt nach
+    /// PlaySound(WorkSoundFor(unit), unit.Position). Update ruft es direkt nach
     /// UpdateUnitMotion auf - animationTime ist dann schon um dt weiter.
     /// </summary>
     private void UpdateWorkSounds(float dt)
@@ -6108,7 +6232,7 @@ public partial class RTSGameplayScreen : GameScreen
             float t = animationTime + (unit.GetHashCode() & 0xFF) / 40f;
             float rate = ToolStyles[ToolFor(unit)].Rate;
             if (StrikeLanded(t, dt, rate))
-                EmitSound(sound, unit.Position);
+                PlaySound(sound, unit.Position);
         }
     }
 
@@ -6158,16 +6282,11 @@ public partial class RTSGameplayScreen : GameScreen
     private void RegisterDamageTaken(int playerId, Vector2 worldPos)
     {
         if (playerId == 0)
-        {
             _lastDamageP0 = _gameSeconds;
-            RaiseUnderAttack();
-            // AM1: der Ort in Kacheln für die Minikarte
-            _attackAlerts.Report(worldPos.X / tileMap.TileSize, worldPos.Y / tileMap.TileSize, _gameSeconds);
-        }
         else
-        {
             _lastDamageP1 = _gameSeconds;
-        }
+        // Warnung und Minikartenkreis (AM1) zeigt der Bildschirm - nur für Spieler 0
+        Emit(new SimEvent.DamageTaken(playerId, worldPos, _gameSeconds));
     }
 
     /// <summary>

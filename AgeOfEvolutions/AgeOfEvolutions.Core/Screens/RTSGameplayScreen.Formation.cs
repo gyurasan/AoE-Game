@@ -40,19 +40,41 @@ public partial class RTSGameplayScreen
     private readonly Dictionary<Unit, float> _marchFactor = new();
 
     /// <summary>
-    /// Die gewählte Aufstellung der nächsten Aufstellungs-Marsche (Standard
-    /// <see cref="AoE.Core.Ai.FormationLayout.Angriff"/> = wie bisher;
-    /// <see cref="SetSelectedFormation"/> oder die Leistentaste schaltet um).
-    /// Bewusst kein Spielstand: die Auswahl und Aufstellung sind Spieler-Zustand
-    /// wie <c>placing</c> — ein geladenes Spiel marschiert wie ein neues.
+    /// Die gewählte Aufstellung der nächsten Aufstellungs-Marsche je Spieler (Standard
+    /// <see cref="AoE.Core.Ai.FormationLayout.Angriff"/> = wie bisher; <see cref="SetFormation"/>
+    /// schaltet um). Netzwerkspiel, Etappe 1: Zustand der Simulation je Spieler statt einer
+    /// Wahl des Bildschirms - vorher marschierte auch die KI in der Aufstellung, die der
+    /// Mensch gewählt hatte. Bewusst kein Spielstand: ein geladenes Spiel marschiert wie
+    /// ein neues.
     /// </summary>
-    private AoE.Core.Ai.FormationLayout _selectedFormation = AoE.Core.Ai.FormationLayout.Angriff;
+    private readonly Dictionary<int, AoE.Core.Ai.FormationLayout> _formationOf = new();
+
+    /// <summary>Die gewählte Aufstellung von <paramref name="ownerId"/>; ohne Wahl Angriff.</summary>
+    internal AoE.Core.Ai.FormationLayout FormationOf(int ownerId)
+        => _formationOf.TryGetValue(ownerId, out var layout) ? layout : AoE.Core.Ai.FormationLayout.Angriff;
 
     /// <summary>
-    /// Die Aufstellung der nächsten Aufstellungs-Marsche wählen (Leistentaste
-    /// „Angriff"/„Verteidigung" oder Befehl). Die Wahl bleibt, bis eine andere
-    /// Formation gewählt wird — der nächste Laufbefehl der Soldaten marschiert
-    /// danach in ihr.
+    /// Die Aufstellung der nächsten Aufstellungs-Marsche von <paramref name="ownerId"/>
+    /// wählen. Die Wahl bleibt, bis eine andere gewählt wird.
+    /// </summary>
+    internal void SetFormation(int ownerId, AoE.Core.Ai.FormationLayout layout)
+        => _formationOf[ownerId] = layout;
+
+    /// <summary>
+    /// Die Aufstellung des Menschen (Spieler 0): Leistentaste „Angriff"/„Verteidigung"
+    /// (RTSGameplayScreen.LayoutButtons) - der nächste Laufbefehl seiner Soldaten marschiert
+    /// in ihr.
+    /// </summary>
+    private AoE.Core.Ai.FormationLayout _selectedFormation
+    {
+        get => FormationOf(0);
+        set => SetFormation(0, value);
+    }
+
+    /// <summary>
+    /// Die Aufstellung des Menschen wählen (Leistentaste „Angriff"/„Verteidigung").
+    /// Die Wahl bleibt, bis eine andere Formation gewählt wird — der nächste Laufbefehl
+    /// der Soldaten marschiert danach in ihr.
     /// </summary>
     internal void SetSelectedFormation(AoE.Core.Ai.FormationLayout layout)
         => _selectedFormation = layout;
@@ -66,7 +88,7 @@ public partial class RTSGameplayScreen
     /// - Anker: <see cref="AoECoreAi.Formation.AnchorForCenter"/> auf der Klick-Kachel,
     ///   damit die MITTE der Aufstellung auf dem Klick liegt (SlotsByPosition).
     /// - Plätze: <see cref="AoECoreAi.Formation.SlotsByPosition"/> in der gewählten
-    ///   Aufstellung <see cref="_selectedFormation"/> — Angriff (Standard): Nahkämpfer vorn,
+    ///   Aufstellung ihres Besitzers (<see cref="FormationOf"/>) — Angriff (Standard): Nahkämpfer vorn,
     ///   Schützen und Belagerung dahinter, Reiter an den Flanken; Verteidigung: Schusslinie
     ///   vorn, Schild dahinter, Flanken gleich. Eine Kachel frei zwischen den Nachbarn;
     ///   jeder bekommt den Platz, der zu seiner Lage passt (keine Kreuzungen).
@@ -117,7 +139,7 @@ public partial class RTSGameplayScreen
         var anchor = AoECoreAi.Formation.AnchorForCenter(
             ((int)gridPos.X, (int)gridPos.Y), ((float)facing.X, (float)facing.Y), snapshots);
         var slots = AoECoreAi.Formation.SlotsByPosition(anchor,
-            ((float)facing.X, (float)facing.Y), snapshots, Walkable, _selectedFormation);
+            ((float)facing.X, (float)facing.Y), snapshots, Walkable, FormationOf(marchers[0].OwnerId));
 
         // Jede Einheit behält den Platz, den SlotsByPosition ihr gibt (Schlüssel von slots
         // sind die Ids aus idOf, 1..N — keine Indizes). Einen Ersatzplatz für einen

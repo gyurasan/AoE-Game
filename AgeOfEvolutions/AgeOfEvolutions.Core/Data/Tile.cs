@@ -267,6 +267,13 @@ public class Tile
 /// </summary>
 public class WildAnimal
 {
+    /// <summary>
+    /// Kompakte, für die Lebensdauer feste Nummer des Tiers, vergeben von der Welt
+    /// (<see cref="TileMap"/>) - wie <see cref="Unit.NetId"/>; wandert mit dem Tier von
+    /// Kachel zu Kachel.
+    /// </summary>
+    public int NetId { get; set; }
+
     /// <summary>Bildvariante und Versatz in der Kachel, fest ab dem Aufstellen.</summary>
     public int Look { get; set; }
 
