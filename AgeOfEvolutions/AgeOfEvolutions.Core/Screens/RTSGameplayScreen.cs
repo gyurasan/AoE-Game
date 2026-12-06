@@ -1064,6 +1064,8 @@ public partial class RTSGameplayScreen : GameScreen
         {
             var stand = LoadOptional("Einheiten/dorfbewohner" + colour);
             var walk = VillagerWalkCycle(stand, "Einheiten/", colour);
+            // Arbeitsbewegungen (AR1) wie die Gehphasen aus dem Ordner des Standbilds
+            var work = VillagerWorkCycles(stand, "Einheiten/", colour);
             for (int age = 0; age < AgeFolders.Length; age++)
             {
                 string folder = "Einheiten/" + AgeFolders[age] + "/";
@@ -1071,11 +1073,14 @@ public partial class RTSGameplayScreen : GameScreen
                 {
                     stand = dressed;
                     walk = VillagerWalkCycle(dressed, folder, colour);
+                    work = VillagerWorkCycles(dressed, folder, colour);
                 }
                 if (stand != null)
                     _villagerSprites[((Age)age, owner)] = stand;
                 if (walk != null)
                     _villagerWalk[((Age)age, owner)] = walk;
+                foreach (var (kind, frames) in work)
+                    _villagerWork[((Age)age, owner, kind)] = frames;
             }
         }
 
@@ -8731,6 +8736,12 @@ public partial class RTSGameplayScreen : GameScreen
         // Ein Soldat, der ein Gebäude oder eine Einheit angreift, schwingt seine Waffe (C4n, K7)
         var attack = unit.Core is CoreVillager ? null : _unitAttack.GetValueOrDefault((unit.Type, unit.OwnerId));
         bool striking = !moving && attack != null && IsStriking(unit);
+        // Ein arbeitender Dorfbewohner zeigt die Bilder seiner Arbeit, in denen Rumpf, Arme und
+        // Werkzeug zusammen gehen (AR1) - dann zeichnet DrawTool kein Werkzeug dazu
+        var stand = figure;
+        var workFrames = working && WorkFor(unit) is { } work
+            ? _villagerWork.GetValueOrDefault((AgeOf(unit.OwnerId), unit.OwnerId, work))
+            : null;
 
         float bob = 0f, tilt = 0f, stretch = 1f, hub = 0f;
         if (moving)
@@ -8749,7 +8760,7 @@ public partial class RTSGameplayScreen : GameScreen
                 bob = Gait.Bob(motion.Walked, Gait.VILLAGER_STRIDE) * 1.2f * cameraZoom;
             }
         }
-        else if (working && !hasTool && !striking)
+        else if (working && !hasTool && !striking && workFrames == null)
         {
             // Ohne Werkzeugbild holt die ganze Figur aus: kräftig nach vorn, verhalten zurück
             float swing = MathF.Sin(t * 7f);
@@ -8767,10 +8778,18 @@ public partial class RTSGameplayScreen : GameScreen
         if (striking)
             // ein Fernkämpfer zeigt die Schussbilder im Takt seines Abschusses (Bogenschuss)
             figure = attack[unit.AttackType == AttackType.Ranged ? ShotPhase(unit) : AttackPhase(unit.AttackTimer)];
+        // Bei der Arbeit im Takt des Werkzeugs: Bild 0 beim Aufschlag, wo es auch klingt
+        // (UpdateWorkSounds rechnet mit demselben t und derselben Rate)
+        if (workFrames != null)
+            figure = workFrames[WorkFrame(t, ToolStyles[tool].Rate, workFrames.Length)];
+        // Schlag- und Arbeitsbilder haben eine größere Leinwand im Maßstab des Standbilds (C4n, AR1)
+        int standHeight = striking ? _unitSprites[(unit.Type, unit.OwnerId)].Height
+                        : workFrames != null ? stand.Height
+                        : figure.Height;
 
         // Schlagschatten (C7): die Figur im Maßstab ihres Bilds an den Füßen - er bleibt
         // am Boden, während die Figur wippt
-        float shadowScale = (float)size / (striking ? _unitSprites[(unit.Type, unit.OwnerId)].Height : figure.Height);
+        float shadowScale = (float)size / standHeight;
         int shadowWidth = (int)(figure.Width * shadowScale), shadowHeight = (int)(figure.Height * shadowScale);
         DrawCastShadow(spriteBatch, figure,
                        new Rectangle((int)screenPos.X - shadowWidth / 2, (int)screenPos.Y - shadowHeight, shadowWidth, shadowHeight),
@@ -8778,8 +8797,9 @@ public partial class RTSGameplayScreen : GameScreen
 
         // Das Werkzeug liegt hinter der Figur: die Faust umschließt den Stiel, Kopf
         // und Hut verdecken ihn auf der Schulter. Beim Arbeiten holt es aus und
-        // schlägt zu, die Figur selbst steht dabei still.
-        if (hasTool)
+        // schlägt zu, die Figur selbst steht dabei still. In den Arbeitsbildern (AR1) steckt
+        // das Werkzeug schon in der Hand.
+        if (hasTool && workFrames == null)
         {
             float angle = working ? SwingAngle(ToolStyles[tool], t) : TOOL_REST;
             // das Werkzeug geht mit dem Körper um hub nach unten (C4m)
@@ -8788,9 +8808,10 @@ public partial class RTSGameplayScreen : GameScreen
         }
 
         // Das Sprite blickt nach rechts; nach links gespiegelt kippt es auch gespiegelt.
-        // Beim Schlagen gilt der Maßstab des Standbilds: die Schlagbilder haben eine größere
-        // Leinwand (das ausgeholte Schwert ragt hinaus), im selben Maßstab (C4n)
-        float scale = (float)size / (striking ? _unitSprites[(unit.Type, unit.OwnerId)].Height : figure.Height);
+        // Beim Schlagen und Arbeiten gilt der Maßstab des Standbilds: die Schlag- und Arbeitsbilder
+        // haben eine größere Leinwand (das ausgeholte Schwert, die Axt ragt hinaus), im selben
+        // Maßstab (C4n, AR1)
+        float scale = (float)size / standHeight;
         spriteBatch.Draw(figure, screenPos - new Vector2(0, bob), null, Color.White,
                          motion.FacingLeft ? -tilt : tilt,
                          new Vector2(figure.Width / 2f, figure.Height),

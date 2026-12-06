@@ -11,6 +11,11 @@ Maske ("maske" des Eintrags, wie qwen_image.py sie zeichnet) nimmt die Farbe des
 außerhalb, danach wird die Fläche weichgezeichnet (Gauß, Halbmesser 6). Erst danach läuft
 qwen_image.py für den Eintrag.
 
+"vorfuellen_hintergrund" (Liste von Vielecken [[x, y], ...]): was davon in der Maske liegt, wird
+weiß wie der Hintergrund statt in der Farbe ringsum gefüllt. So liegt die neue Kante dort, wo sie
+hingehört - ohne das liefe der Stoff bis zur Mitte eines entfernten Arms (Dorfbewohner ohne Arme
+für arbeit.py: Kittelkante an der Innenseite des hängenden Arms).
+
 Braucht numpy, scipy und Pillow - die Python von ComfyUI hat alles:
 
     D:/Apps/ComfyUI/ComfyUI_windows_portable/python_embeded/python.exe tools/bilder/vorfuellen.py soldaten kavalier_ohne_arm_v
@@ -20,7 +25,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 from scipy import ndimage
 
 # Die eingebettete Python von ComfyUI nimmt den Ordner des Skripts nicht in den Suchpfad auf
@@ -42,6 +47,12 @@ def main():
         _, (iy, ix) = ndimage.distance_transform_edt(maske, return_indices=True)
         voll = quelle.copy()
         voll[maske] = quelle[iy[maske], ix[maske]]
+        if e.get("vorfuellen_hintergrund"):
+            weiss = Image.new("L", (breite, hoehe), 0)
+            for punkte in e["vorfuellen_hintergrund"]:
+                ImageDraw.Draw(weiss).polygon([tuple(p) for p in punkte], fill=255)
+            weiss = maske & (np.array(weiss) > 127)
+            voll[weiss] = 255.0
         weich = np.stack([ndimage.gaussian_filter(voll[..., k], 6) for k in range(3)], -1)
         voll[maske] = weich[maske]
         Image.fromarray(voll.clip(0, 255).astype(np.uint8)).save(ordner / e["vorlage"])

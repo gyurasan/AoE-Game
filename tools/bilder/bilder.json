@@ -2250,6 +2250,488 @@
     },
     "prompt": "A well-dressed late medieval townsman in a bright blue doublet with puffed slashed sleeves, a white linen collar, a black velvet beret with a small white feather, a fine leather belt, dark black hose tucked into tall brown leather boots, friendly face, walking pose turned slightly to the right, holding nothing. Each leg is one continuous limb: the dark hose runs from the hip straight down into the top of its boot, no gap between hose and boot.",
     "negativ": "hoe, tool, stick, handle, staff, pole, rod, weapon, object in hand, armor, sword, cape, gap, floating boot, detached boot, extra leg, three legs, missing leg, bare skin"
+   },
+   {
+    "name": "dorfbewohner_ohne_arme",
+    "seed": 4061,
+    "vorfuellen": "dorfbewohner_frei_4101_roh.png",
+    "vorlage": "dorfbewohner_ohne_arme_vorlage.png",
+    "vorfuellen_hintergrund": [
+     [
+      [
+       250,
+       250
+      ],
+      [
+       345,
+       292
+      ],
+      [
+       372,
+       330
+      ],
+      [
+       386,
+       400
+      ],
+      [
+       380,
+       470
+      ],
+      [
+       378,
+       540
+      ],
+      [
+       384,
+       580
+      ],
+      [
+       388,
+       640
+      ],
+      [
+       380,
+       700
+      ],
+      [
+       250,
+       700
+      ]
+     ],
+     [
+      [
+       612,
+       290
+      ],
+      [
+       620,
+       330
+      ],
+      [
+       622,
+       400
+      ],
+      [
+       618,
+       470
+      ],
+      [
+       640,
+       520
+      ],
+      [
+       800,
+       520
+      ],
+      [
+       800,
+       250
+      ],
+      [
+       640,
+       250
+      ]
+     ]
+    ],
+    "staerke": 0.6,
+    "maske": {
+     "linien": [
+      [
+       352,
+       300,
+       334,
+       445,
+       118
+      ],
+      [
+       334,
+       445,
+       346,
+       600,
+       108
+      ],
+      [
+       605,
+       330,
+       655,
+       455,
+       90
+      ],
+      [
+       655,
+       455,
+       700,
+       345,
+       84
+      ]
+     ],
+     "ellipsen": [
+      [
+       350,
+       615,
+       52,
+       62
+      ],
+      [
+       688,
+       322,
+       50,
+       54
+      ]
+     ]
+    },
+    "prompt": "A medieval peasant villager in a bright blue tunic with a brown belt, brown trousers, leather shoes and a straw hat, friendly face, walking pose turned slightly to the right. Both his arms are held behind his back, out of view: at both sides of his body only his clothes are visible down to the hem, no arm, no sleeve and no hand at his sides or in front of his body.",
+    "negativ": "arm, hand, fist, finger, sleeve hanging down, arm hanging down, extra arm, extra hand, tool, stick, object in hand, shadow"
+   },
+   {
+    "name": "dorfbewohner_feudal_ohne_arme",
+    "seed": 4361,
+    "vorfuellen": "dorfbewohner_zeit_feudal_4330_roh.png",
+    "vorlage": "dorfbewohner_feudal_ohne_arme_vorlage.png",
+    "vorfuellen_hintergrund": [
+     [
+      [
+       250,
+       250
+      ],
+      [
+       345,
+       292
+      ],
+      [
+       372,
+       330
+      ],
+      [
+       386,
+       400
+      ],
+      [
+       380,
+       470
+      ],
+      [
+       378,
+       540
+      ],
+      [
+       384,
+       580
+      ],
+      [
+       388,
+       640
+      ],
+      [
+       380,
+       700
+      ],
+      [
+       250,
+       700
+      ]
+     ],
+     [
+      [
+       612,
+       290
+      ],
+      [
+       620,
+       330
+      ],
+      [
+       622,
+       400
+      ],
+      [
+       618,
+       470
+      ],
+      [
+       640,
+       520
+      ],
+      [
+       800,
+       520
+      ],
+      [
+       800,
+       250
+      ],
+      [
+       640,
+       250
+      ]
+     ]
+    ],
+    "staerke": 0.6,
+    "maske": {
+     "linien": [
+      [
+       352,
+       300,
+       334,
+       445,
+       118
+      ],
+      [
+       334,
+       445,
+       346,
+       600,
+       108
+      ],
+      [
+       605,
+       330,
+       655,
+       455,
+       90
+      ],
+      [
+       655,
+       455,
+       700,
+       345,
+       84
+      ]
+     ],
+     "ellipsen": [
+      [
+       350,
+       615,
+       52,
+       62
+      ],
+      [
+       688,
+       322,
+       50,
+       54
+      ]
+     ]
+    },
+    "prompt": "A medieval villager in a bright blue wool tunic with a brown leather jerkin laced over it, a brown belt with a small pouch, dark brown hose, leather shoes and a brown felt cap, friendly face, walking pose turned slightly to the right. Both his arms are held behind his back, out of view: at both sides of his body only his clothes are visible down to the hem, no arm, no sleeve and no hand at his sides or in front of his body.",
+    "negativ": "arm, hand, fist, finger, sleeve hanging down, arm hanging down, extra arm, extra hand, tool, stick, object in hand, shadow"
+   },
+   {
+    "name": "dorfbewohner_ritter_ohne_arme",
+    "seed": 4461,
+    "vorfuellen": "dorfbewohner_zeit_ritter_4432_roh.png",
+    "vorlage": "dorfbewohner_ritter_ohne_arme_vorlage.png",
+    "vorfuellen_hintergrund": [
+     [
+      [
+       648,
+       290
+      ],
+      [
+       648,
+       470
+      ],
+      [
+       660,
+       520
+      ],
+      [
+       800,
+       520
+      ],
+      [
+       800,
+       250
+      ],
+      [
+       660,
+       250
+      ]
+     ]
+    ],
+    "staerke": 0.6,
+    "maske": {
+     "linien": [
+      [
+       352,
+       300,
+       334,
+       445,
+       118
+      ],
+      [
+       334,
+       445,
+       346,
+       600,
+       108
+      ],
+      [
+       605,
+       330,
+       655,
+       455,
+       90
+      ],
+      [
+       655,
+       455,
+       700,
+       345,
+       84
+      ]
+     ],
+     "ellipsen": [
+      [
+       350,
+       615,
+       52,
+       62
+      ],
+      [
+       688,
+       322,
+       50,
+       54
+      ]
+     ]
+    },
+    "prompt": "A high medieval craftsman in a bright blue padded doublet with a row of buttons, a grey wool hood with a short cape over the shoulders, a leather belt, dark grey hose and leather shoes, friendly face, walking pose turned slightly to the right. The grey cape hangs down behind him to his knees. Both his arms are held behind his back, out of view: at both sides of his body only his clothes are visible down to the hem, no arm, no sleeve and no hand at his sides or in front of his body.",
+    "negativ": "arm, hand, fist, finger, sleeve hanging down, arm hanging down, extra arm, extra hand, tool, stick, object in hand, shadow"
+   },
+   {
+    "name": "dorfbewohner_imperial_ohne_arme",
+    "seed": 4561,
+    "vorfuellen": "dorfbewohner_zeit_imperial_bein_4554_roh.png",
+    "vorlage": "dorfbewohner_imperial_ohne_arme_vorlage.png",
+    "vorfuellen_hintergrund": [
+     [
+      [
+       250,
+       250
+      ],
+      [
+       345,
+       292
+      ],
+      [
+       372,
+       330
+      ],
+      [
+       386,
+       400
+      ],
+      [
+       380,
+       470
+      ],
+      [
+       378,
+       540
+      ],
+      [
+       384,
+       580
+      ],
+      [
+       388,
+       640
+      ],
+      [
+       380,
+       700
+      ],
+      [
+       250,
+       700
+      ]
+     ],
+     [
+      [
+       612,
+       290
+      ],
+      [
+       620,
+       330
+      ],
+      [
+       622,
+       400
+      ],
+      [
+       618,
+       470
+      ],
+      [
+       640,
+       520
+      ],
+      [
+       800,
+       520
+      ],
+      [
+       800,
+       250
+      ],
+      [
+       640,
+       250
+      ]
+     ]
+    ],
+    "staerke": 0.6,
+    "maske": {
+     "linien": [
+      [
+       352,
+       300,
+       334,
+       445,
+       118
+      ],
+      [
+       334,
+       445,
+       346,
+       600,
+       108
+      ],
+      [
+       605,
+       330,
+       655,
+       455,
+       90
+      ],
+      [
+       655,
+       455,
+       700,
+       345,
+       84
+      ]
+     ],
+     "ellipsen": [
+      [
+       350,
+       615,
+       52,
+       62
+      ],
+      [
+       688,
+       322,
+       50,
+       54
+      ]
+     ]
+    },
+    "prompt": "A well-dressed late medieval townsman in a bright blue doublet with puffed slashed sleeves, a white linen collar, a black velvet beret with a small white feather, a fine leather belt, dark black hose tucked into tall brown leather boots, friendly face, walking pose turned slightly to the right. Each leg is one continuous limb: the dark hose runs from the hip straight down into the top of its boot, no gap between hose and boot. Both his arms are held behind his back, out of view: at both sides of his body only his clothes are visible down to the hem, no arm, no sleeve and no hand at his sides or in front of his body.",
+    "negativ": "arm, hand, fist, finger, sleeve hanging down, arm hanging down, extra arm, extra hand, tool, stick, object in hand, shadow"
    }
   ]
  },
@@ -12186,6 +12668,1193 @@
     "seed": 13321,
     "ziel": "Boden/sand_kies.png",
     "prompt": "Coarse pale desert ground seen from above: light beige and grey-tan sand mixed with many small scattered pebbles and grit in sandy brown and grey, a few tiny dry twigs, spread evenly."
+   }
+  ]
+ },
+ "arbeit": {
+  "_hinweis": "Arbeitsbewegungen der Dorfbewohner (AR1) aus tools/bilder/arbeit.py (Rumpf ohne Arme, beide Arme per Zwei-Knochen-IK am Werkzeug, Schlüsselbilder in arbeit.json), nicht aus qwen_image.py. Je Arbeit eine gemeinsame Leinwand aller Zeitalter, symmetrisch um die Figurenmitte, Unterkante an den Füßen, im Maßstab des Standbilds: zielbreite aus ausgabe/arbeit/leinwand.json. Bild 1 ist der Treffer. Seed 1 ist nur das Namensschema.",
+  "spielerfarben": true,
+  "bilder": []
+ },
+ "arbeit_gemalt": {
+  "_hinweis": "Arbeitsbewegungen der Dorfbewohner (AR1), seit 2026-12-06 mit Qwen-Image neu gemalt: tools/bilder/arbeit_malen.py (Puppe aus arbeit.py als Vorlage, img2img + Canny-ControlNet, freigestellt und auf die Puppen-Leinwand zurückgesetzt). 6 Bilder je Arbeit, Bild 1 ist der Treffer; gemeinsame Leinwand aller Zeitalter, zielbreite aus ausgabe/arbeit_gemalt/leinwand.json. Seed 1 ist nur das Namensschema - welcher Malseed je Bild gilt, steht in arbeit.json (malen.wahl). Arbeiten, die noch nicht neu gemalt sind, stehen weiter in der Gruppe arbeit.",
+  "spielerfarben": true,
+  "bilder": [
+   {
+    "name": "dorfbewohner_holz1",
+    "seed": 1,
+    "ziel": "Einheiten/dorfbewohner_holz1.png",
+    "figur": "dorfbewohner_holz",
+    "zielbreite": 281
+   },
+   {
+    "name": "dorfbewohner_holz2",
+    "seed": 1,
+    "ziel": "Einheiten/dorfbewohner_holz2.png",
+    "figur": "dorfbewohner_holz",
+    "zielbreite": 281
+   },
+   {
+    "name": "dorfbewohner_holz3",
+    "seed": 1,
+    "ziel": "Einheiten/dorfbewohner_holz3.png",
+    "figur": "dorfbewohner_holz",
+    "zielbreite": 281
+   },
+   {
+    "name": "dorfbewohner_holz4",
+    "seed": 1,
+    "ziel": "Einheiten/dorfbewohner_holz4.png",
+    "figur": "dorfbewohner_holz",
+    "zielbreite": 281
+   },
+   {
+    "name": "dorfbewohner_holz5",
+    "seed": 1,
+    "ziel": "Einheiten/dorfbewohner_holz5.png",
+    "figur": "dorfbewohner_holz",
+    "zielbreite": 281
+   },
+   {
+    "name": "dorfbewohner_holz6",
+    "seed": 1,
+    "ziel": "Einheiten/dorfbewohner_holz6.png",
+    "figur": "dorfbewohner_holz",
+    "zielbreite": 281
+   },
+   {
+    "name": "dorfbewohner_feudal_holz1",
+    "seed": 1,
+    "ziel": "Einheiten/feudal/dorfbewohner_holz1.png",
+    "figur": "dorfbewohner_holz",
+    "zielbreite": 281
+   },
+   {
+    "name": "dorfbewohner_feudal_holz2",
+    "seed": 1,
+    "ziel": "Einheiten/feudal/dorfbewohner_holz2.png",
+    "figur": "dorfbewohner_holz",
+    "zielbreite": 281
+   },
+   {
+    "name": "dorfbewohner_feudal_holz3",
+    "seed": 1,
+    "ziel": "Einheiten/feudal/dorfbewohner_holz3.png",
+    "figur": "dorfbewohner_holz",
+    "zielbreite": 281
+   },
+   {
+    "name": "dorfbewohner_feudal_holz4",
+    "seed": 1,
+    "ziel": "Einheiten/feudal/dorfbewohner_holz4.png",
+    "figur": "dorfbewohner_holz",
+    "zielbreite": 281
+   },
+   {
+    "name": "dorfbewohner_feudal_holz5",
+    "seed": 1,
+    "ziel": "Einheiten/feudal/dorfbewohner_holz5.png",
+    "figur": "dorfbewohner_holz",
+    "zielbreite": 281
+   },
+   {
+    "name": "dorfbewohner_feudal_holz6",
+    "seed": 1,
+    "ziel": "Einheiten/feudal/dorfbewohner_holz6.png",
+    "figur": "dorfbewohner_holz",
+    "zielbreite": 281
+   },
+   {
+    "name": "dorfbewohner_ritter_holz1",
+    "seed": 1,
+    "ziel": "Einheiten/ritter/dorfbewohner_holz1.png",
+    "figur": "dorfbewohner_holz",
+    "zielbreite": 281
+   },
+   {
+    "name": "dorfbewohner_ritter_holz2",
+    "seed": 1,
+    "ziel": "Einheiten/ritter/dorfbewohner_holz2.png",
+    "figur": "dorfbewohner_holz",
+    "zielbreite": 281
+   },
+   {
+    "name": "dorfbewohner_ritter_holz3",
+    "seed": 1,
+    "ziel": "Einheiten/ritter/dorfbewohner_holz3.png",
+    "figur": "dorfbewohner_holz",
+    "zielbreite": 281
+   },
+   {
+    "name": "dorfbewohner_ritter_holz4",
+    "seed": 1,
+    "ziel": "Einheiten/ritter/dorfbewohner_holz4.png",
+    "figur": "dorfbewohner_holz",
+    "zielbreite": 281
+   },
+   {
+    "name": "dorfbewohner_ritter_holz5",
+    "seed": 1,
+    "ziel": "Einheiten/ritter/dorfbewohner_holz5.png",
+    "figur": "dorfbewohner_holz",
+    "zielbreite": 281
+   },
+   {
+    "name": "dorfbewohner_ritter_holz6",
+    "seed": 1,
+    "ziel": "Einheiten/ritter/dorfbewohner_holz6.png",
+    "figur": "dorfbewohner_holz",
+    "zielbreite": 281
+   },
+   {
+    "name": "dorfbewohner_imperial_holz1",
+    "seed": 1,
+    "ziel": "Einheiten/imperial/dorfbewohner_holz1.png",
+    "figur": "dorfbewohner_holz",
+    "zielbreite": 281
+   },
+   {
+    "name": "dorfbewohner_imperial_holz2",
+    "seed": 1,
+    "ziel": "Einheiten/imperial/dorfbewohner_holz2.png",
+    "figur": "dorfbewohner_holz",
+    "zielbreite": 281
+   },
+   {
+    "name": "dorfbewohner_imperial_holz3",
+    "seed": 1,
+    "ziel": "Einheiten/imperial/dorfbewohner_holz3.png",
+    "figur": "dorfbewohner_holz",
+    "zielbreite": 281
+   },
+   {
+    "name": "dorfbewohner_imperial_holz4",
+    "seed": 1,
+    "ziel": "Einheiten/imperial/dorfbewohner_holz4.png",
+    "figur": "dorfbewohner_holz",
+    "zielbreite": 281
+   },
+   {
+    "name": "dorfbewohner_imperial_holz5",
+    "seed": 1,
+    "ziel": "Einheiten/imperial/dorfbewohner_holz5.png",
+    "figur": "dorfbewohner_holz",
+    "zielbreite": 281
+   },
+   {
+    "name": "dorfbewohner_imperial_holz6",
+    "seed": 1,
+    "ziel": "Einheiten/imperial/dorfbewohner_holz6.png",
+    "figur": "dorfbewohner_holz",
+    "zielbreite": 281
+   },
+   {
+    "name": "dorfbewohner_abbau1",
+    "seed": 1,
+    "ziel": "Einheiten/dorfbewohner_abbau1.png",
+    "figur": "dorfbewohner_abbau",
+    "zielbreite": 320
+   },
+   {
+    "name": "dorfbewohner_abbau2",
+    "seed": 1,
+    "ziel": "Einheiten/dorfbewohner_abbau2.png",
+    "figur": "dorfbewohner_abbau",
+    "zielbreite": 320
+   },
+   {
+    "name": "dorfbewohner_abbau3",
+    "seed": 1,
+    "ziel": "Einheiten/dorfbewohner_abbau3.png",
+    "figur": "dorfbewohner_abbau",
+    "zielbreite": 320
+   },
+   {
+    "name": "dorfbewohner_abbau4",
+    "seed": 1,
+    "ziel": "Einheiten/dorfbewohner_abbau4.png",
+    "figur": "dorfbewohner_abbau",
+    "zielbreite": 320
+   },
+   {
+    "name": "dorfbewohner_abbau5",
+    "seed": 1,
+    "ziel": "Einheiten/dorfbewohner_abbau5.png",
+    "figur": "dorfbewohner_abbau",
+    "zielbreite": 320
+   },
+   {
+    "name": "dorfbewohner_abbau6",
+    "seed": 1,
+    "ziel": "Einheiten/dorfbewohner_abbau6.png",
+    "figur": "dorfbewohner_abbau",
+    "zielbreite": 320
+   },
+   {
+    "name": "dorfbewohner_feudal_abbau1",
+    "seed": 1,
+    "ziel": "Einheiten/feudal/dorfbewohner_abbau1.png",
+    "figur": "dorfbewohner_abbau",
+    "zielbreite": 320
+   },
+   {
+    "name": "dorfbewohner_feudal_abbau2",
+    "seed": 1,
+    "ziel": "Einheiten/feudal/dorfbewohner_abbau2.png",
+    "figur": "dorfbewohner_abbau",
+    "zielbreite": 320
+   },
+   {
+    "name": "dorfbewohner_feudal_abbau3",
+    "seed": 1,
+    "ziel": "Einheiten/feudal/dorfbewohner_abbau3.png",
+    "figur": "dorfbewohner_abbau",
+    "zielbreite": 320
+   },
+   {
+    "name": "dorfbewohner_feudal_abbau4",
+    "seed": 1,
+    "ziel": "Einheiten/feudal/dorfbewohner_abbau4.png",
+    "figur": "dorfbewohner_abbau",
+    "zielbreite": 320
+   },
+   {
+    "name": "dorfbewohner_feudal_abbau5",
+    "seed": 1,
+    "ziel": "Einheiten/feudal/dorfbewohner_abbau5.png",
+    "figur": "dorfbewohner_abbau",
+    "zielbreite": 320
+   },
+   {
+    "name": "dorfbewohner_feudal_abbau6",
+    "seed": 1,
+    "ziel": "Einheiten/feudal/dorfbewohner_abbau6.png",
+    "figur": "dorfbewohner_abbau",
+    "zielbreite": 320
+   },
+   {
+    "name": "dorfbewohner_ritter_abbau1",
+    "seed": 1,
+    "ziel": "Einheiten/ritter/dorfbewohner_abbau1.png",
+    "figur": "dorfbewohner_abbau",
+    "zielbreite": 320
+   },
+   {
+    "name": "dorfbewohner_ritter_abbau2",
+    "seed": 1,
+    "ziel": "Einheiten/ritter/dorfbewohner_abbau2.png",
+    "figur": "dorfbewohner_abbau",
+    "zielbreite": 320
+   },
+   {
+    "name": "dorfbewohner_ritter_abbau3",
+    "seed": 1,
+    "ziel": "Einheiten/ritter/dorfbewohner_abbau3.png",
+    "figur": "dorfbewohner_abbau",
+    "zielbreite": 320
+   },
+   {
+    "name": "dorfbewohner_ritter_abbau4",
+    "seed": 1,
+    "ziel": "Einheiten/ritter/dorfbewohner_abbau4.png",
+    "figur": "dorfbewohner_abbau",
+    "zielbreite": 320
+   },
+   {
+    "name": "dorfbewohner_ritter_abbau5",
+    "seed": 1,
+    "ziel": "Einheiten/ritter/dorfbewohner_abbau5.png",
+    "figur": "dorfbewohner_abbau",
+    "zielbreite": 320
+   },
+   {
+    "name": "dorfbewohner_ritter_abbau6",
+    "seed": 1,
+    "ziel": "Einheiten/ritter/dorfbewohner_abbau6.png",
+    "figur": "dorfbewohner_abbau",
+    "zielbreite": 320
+   },
+   {
+    "name": "dorfbewohner_imperial_abbau1",
+    "seed": 1,
+    "ziel": "Einheiten/imperial/dorfbewohner_abbau1.png",
+    "figur": "dorfbewohner_abbau",
+    "zielbreite": 320
+   },
+   {
+    "name": "dorfbewohner_imperial_abbau2",
+    "seed": 1,
+    "ziel": "Einheiten/imperial/dorfbewohner_abbau2.png",
+    "figur": "dorfbewohner_abbau",
+    "zielbreite": 320
+   },
+   {
+    "name": "dorfbewohner_imperial_abbau3",
+    "seed": 1,
+    "ziel": "Einheiten/imperial/dorfbewohner_abbau3.png",
+    "figur": "dorfbewohner_abbau",
+    "zielbreite": 320
+   },
+   {
+    "name": "dorfbewohner_imperial_abbau4",
+    "seed": 1,
+    "ziel": "Einheiten/imperial/dorfbewohner_abbau4.png",
+    "figur": "dorfbewohner_abbau",
+    "zielbreite": 320
+   },
+   {
+    "name": "dorfbewohner_imperial_abbau5",
+    "seed": 1,
+    "ziel": "Einheiten/imperial/dorfbewohner_abbau5.png",
+    "figur": "dorfbewohner_abbau",
+    "zielbreite": 320
+   },
+   {
+    "name": "dorfbewohner_imperial_abbau6",
+    "seed": 1,
+    "ziel": "Einheiten/imperial/dorfbewohner_abbau6.png",
+    "figur": "dorfbewohner_abbau",
+    "zielbreite": 320
+   },
+   {
+    "name": "dorfbewohner_ernte1",
+    "seed": 1,
+    "ziel": "Einheiten/dorfbewohner_ernte1.png",
+    "figur": "dorfbewohner_ernte",
+    "zielbreite": 191
+   },
+   {
+    "name": "dorfbewohner_ernte2",
+    "seed": 1,
+    "ziel": "Einheiten/dorfbewohner_ernte2.png",
+    "figur": "dorfbewohner_ernte",
+    "zielbreite": 191
+   },
+   {
+    "name": "dorfbewohner_ernte3",
+    "seed": 1,
+    "ziel": "Einheiten/dorfbewohner_ernte3.png",
+    "figur": "dorfbewohner_ernte",
+    "zielbreite": 191
+   },
+   {
+    "name": "dorfbewohner_ernte4",
+    "seed": 1,
+    "ziel": "Einheiten/dorfbewohner_ernte4.png",
+    "figur": "dorfbewohner_ernte",
+    "zielbreite": 191
+   },
+   {
+    "name": "dorfbewohner_ernte5",
+    "seed": 1,
+    "ziel": "Einheiten/dorfbewohner_ernte5.png",
+    "figur": "dorfbewohner_ernte",
+    "zielbreite": 191
+   },
+   {
+    "name": "dorfbewohner_ernte6",
+    "seed": 1,
+    "ziel": "Einheiten/dorfbewohner_ernte6.png",
+    "figur": "dorfbewohner_ernte",
+    "zielbreite": 191
+   },
+   {
+    "name": "dorfbewohner_feudal_ernte1",
+    "seed": 1,
+    "ziel": "Einheiten/feudal/dorfbewohner_ernte1.png",
+    "figur": "dorfbewohner_ernte",
+    "zielbreite": 191
+   },
+   {
+    "name": "dorfbewohner_feudal_ernte2",
+    "seed": 1,
+    "ziel": "Einheiten/feudal/dorfbewohner_ernte2.png",
+    "figur": "dorfbewohner_ernte",
+    "zielbreite": 191
+   },
+   {
+    "name": "dorfbewohner_feudal_ernte3",
+    "seed": 1,
+    "ziel": "Einheiten/feudal/dorfbewohner_ernte3.png",
+    "figur": "dorfbewohner_ernte",
+    "zielbreite": 191
+   },
+   {
+    "name": "dorfbewohner_feudal_ernte4",
+    "seed": 1,
+    "ziel": "Einheiten/feudal/dorfbewohner_ernte4.png",
+    "figur": "dorfbewohner_ernte",
+    "zielbreite": 191
+   },
+   {
+    "name": "dorfbewohner_feudal_ernte5",
+    "seed": 1,
+    "ziel": "Einheiten/feudal/dorfbewohner_ernte5.png",
+    "figur": "dorfbewohner_ernte",
+    "zielbreite": 191
+   },
+   {
+    "name": "dorfbewohner_feudal_ernte6",
+    "seed": 1,
+    "ziel": "Einheiten/feudal/dorfbewohner_ernte6.png",
+    "figur": "dorfbewohner_ernte",
+    "zielbreite": 191
+   },
+   {
+    "name": "dorfbewohner_ritter_ernte1",
+    "seed": 1,
+    "ziel": "Einheiten/ritter/dorfbewohner_ernte1.png",
+    "figur": "dorfbewohner_ernte",
+    "zielbreite": 191
+   },
+   {
+    "name": "dorfbewohner_ritter_ernte2",
+    "seed": 1,
+    "ziel": "Einheiten/ritter/dorfbewohner_ernte2.png",
+    "figur": "dorfbewohner_ernte",
+    "zielbreite": 191
+   },
+   {
+    "name": "dorfbewohner_ritter_ernte3",
+    "seed": 1,
+    "ziel": "Einheiten/ritter/dorfbewohner_ernte3.png",
+    "figur": "dorfbewohner_ernte",
+    "zielbreite": 191
+   },
+   {
+    "name": "dorfbewohner_ritter_ernte4",
+    "seed": 1,
+    "ziel": "Einheiten/ritter/dorfbewohner_ernte4.png",
+    "figur": "dorfbewohner_ernte",
+    "zielbreite": 191
+   },
+   {
+    "name": "dorfbewohner_ritter_ernte5",
+    "seed": 1,
+    "ziel": "Einheiten/ritter/dorfbewohner_ernte5.png",
+    "figur": "dorfbewohner_ernte",
+    "zielbreite": 191
+   },
+   {
+    "name": "dorfbewohner_ritter_ernte6",
+    "seed": 1,
+    "ziel": "Einheiten/ritter/dorfbewohner_ernte6.png",
+    "figur": "dorfbewohner_ernte",
+    "zielbreite": 191
+   },
+   {
+    "name": "dorfbewohner_imperial_ernte1",
+    "seed": 1,
+    "ziel": "Einheiten/imperial/dorfbewohner_ernte1.png",
+    "figur": "dorfbewohner_ernte",
+    "zielbreite": 191
+   },
+   {
+    "name": "dorfbewohner_imperial_ernte2",
+    "seed": 1,
+    "ziel": "Einheiten/imperial/dorfbewohner_ernte2.png",
+    "figur": "dorfbewohner_ernte",
+    "zielbreite": 191
+   },
+   {
+    "name": "dorfbewohner_imperial_ernte3",
+    "seed": 1,
+    "ziel": "Einheiten/imperial/dorfbewohner_ernte3.png",
+    "figur": "dorfbewohner_ernte",
+    "zielbreite": 191
+   },
+   {
+    "name": "dorfbewohner_imperial_ernte4",
+    "seed": 1,
+    "ziel": "Einheiten/imperial/dorfbewohner_ernte4.png",
+    "figur": "dorfbewohner_ernte",
+    "zielbreite": 191
+   },
+   {
+    "name": "dorfbewohner_imperial_ernte5",
+    "seed": 1,
+    "ziel": "Einheiten/imperial/dorfbewohner_ernte5.png",
+    "figur": "dorfbewohner_ernte",
+    "zielbreite": 191
+   },
+   {
+    "name": "dorfbewohner_imperial_ernte6",
+    "seed": 1,
+    "ziel": "Einheiten/imperial/dorfbewohner_ernte6.png",
+    "figur": "dorfbewohner_ernte",
+    "zielbreite": 191
+   },
+   {
+    "name": "dorfbewohner_schlachten1",
+    "seed": 1,
+    "ziel": "Einheiten/dorfbewohner_schlachten1.png",
+    "figur": "dorfbewohner_schlachten",
+    "zielbreite": 183
+   },
+   {
+    "name": "dorfbewohner_schlachten2",
+    "seed": 1,
+    "ziel": "Einheiten/dorfbewohner_schlachten2.png",
+    "figur": "dorfbewohner_schlachten",
+    "zielbreite": 183
+   },
+   {
+    "name": "dorfbewohner_schlachten3",
+    "seed": 1,
+    "ziel": "Einheiten/dorfbewohner_schlachten3.png",
+    "figur": "dorfbewohner_schlachten",
+    "zielbreite": 183
+   },
+   {
+    "name": "dorfbewohner_schlachten4",
+    "seed": 1,
+    "ziel": "Einheiten/dorfbewohner_schlachten4.png",
+    "figur": "dorfbewohner_schlachten",
+    "zielbreite": 183
+   },
+   {
+    "name": "dorfbewohner_schlachten5",
+    "seed": 1,
+    "ziel": "Einheiten/dorfbewohner_schlachten5.png",
+    "figur": "dorfbewohner_schlachten",
+    "zielbreite": 183
+   },
+   {
+    "name": "dorfbewohner_schlachten6",
+    "seed": 1,
+    "ziel": "Einheiten/dorfbewohner_schlachten6.png",
+    "figur": "dorfbewohner_schlachten",
+    "zielbreite": 183
+   },
+   {
+    "name": "dorfbewohner_feudal_schlachten1",
+    "seed": 1,
+    "ziel": "Einheiten/feudal/dorfbewohner_schlachten1.png",
+    "figur": "dorfbewohner_schlachten",
+    "zielbreite": 183
+   },
+   {
+    "name": "dorfbewohner_feudal_schlachten2",
+    "seed": 1,
+    "ziel": "Einheiten/feudal/dorfbewohner_schlachten2.png",
+    "figur": "dorfbewohner_schlachten",
+    "zielbreite": 183
+   },
+   {
+    "name": "dorfbewohner_feudal_schlachten3",
+    "seed": 1,
+    "ziel": "Einheiten/feudal/dorfbewohner_schlachten3.png",
+    "figur": "dorfbewohner_schlachten",
+    "zielbreite": 183
+   },
+   {
+    "name": "dorfbewohner_feudal_schlachten4",
+    "seed": 1,
+    "ziel": "Einheiten/feudal/dorfbewohner_schlachten4.png",
+    "figur": "dorfbewohner_schlachten",
+    "zielbreite": 183
+   },
+   {
+    "name": "dorfbewohner_feudal_schlachten5",
+    "seed": 1,
+    "ziel": "Einheiten/feudal/dorfbewohner_schlachten5.png",
+    "figur": "dorfbewohner_schlachten",
+    "zielbreite": 183
+   },
+   {
+    "name": "dorfbewohner_feudal_schlachten6",
+    "seed": 1,
+    "ziel": "Einheiten/feudal/dorfbewohner_schlachten6.png",
+    "figur": "dorfbewohner_schlachten",
+    "zielbreite": 183
+   },
+   {
+    "name": "dorfbewohner_ritter_schlachten1",
+    "seed": 1,
+    "ziel": "Einheiten/ritter/dorfbewohner_schlachten1.png",
+    "figur": "dorfbewohner_schlachten",
+    "zielbreite": 183
+   },
+   {
+    "name": "dorfbewohner_ritter_schlachten2",
+    "seed": 1,
+    "ziel": "Einheiten/ritter/dorfbewohner_schlachten2.png",
+    "figur": "dorfbewohner_schlachten",
+    "zielbreite": 183
+   },
+   {
+    "name": "dorfbewohner_ritter_schlachten3",
+    "seed": 1,
+    "ziel": "Einheiten/ritter/dorfbewohner_schlachten3.png",
+    "figur": "dorfbewohner_schlachten",
+    "zielbreite": 183
+   },
+   {
+    "name": "dorfbewohner_ritter_schlachten4",
+    "seed": 1,
+    "ziel": "Einheiten/ritter/dorfbewohner_schlachten4.png",
+    "figur": "dorfbewohner_schlachten",
+    "zielbreite": 183
+   },
+   {
+    "name": "dorfbewohner_ritter_schlachten5",
+    "seed": 1,
+    "ziel": "Einheiten/ritter/dorfbewohner_schlachten5.png",
+    "figur": "dorfbewohner_schlachten",
+    "zielbreite": 183
+   },
+   {
+    "name": "dorfbewohner_ritter_schlachten6",
+    "seed": 1,
+    "ziel": "Einheiten/ritter/dorfbewohner_schlachten6.png",
+    "figur": "dorfbewohner_schlachten",
+    "zielbreite": 183
+   },
+   {
+    "name": "dorfbewohner_imperial_schlachten1",
+    "seed": 1,
+    "ziel": "Einheiten/imperial/dorfbewohner_schlachten1.png",
+    "figur": "dorfbewohner_schlachten",
+    "zielbreite": 183
+   },
+   {
+    "name": "dorfbewohner_imperial_schlachten2",
+    "seed": 1,
+    "ziel": "Einheiten/imperial/dorfbewohner_schlachten2.png",
+    "figur": "dorfbewohner_schlachten",
+    "zielbreite": 183
+   },
+   {
+    "name": "dorfbewohner_imperial_schlachten3",
+    "seed": 1,
+    "ziel": "Einheiten/imperial/dorfbewohner_schlachten3.png",
+    "figur": "dorfbewohner_schlachten",
+    "zielbreite": 183
+   },
+   {
+    "name": "dorfbewohner_imperial_schlachten4",
+    "seed": 1,
+    "ziel": "Einheiten/imperial/dorfbewohner_schlachten4.png",
+    "figur": "dorfbewohner_schlachten",
+    "zielbreite": 183
+   },
+   {
+    "name": "dorfbewohner_imperial_schlachten5",
+    "seed": 1,
+    "ziel": "Einheiten/imperial/dorfbewohner_schlachten5.png",
+    "figur": "dorfbewohner_schlachten",
+    "zielbreite": 183
+   },
+   {
+    "name": "dorfbewohner_imperial_schlachten6",
+    "seed": 1,
+    "ziel": "Einheiten/imperial/dorfbewohner_schlachten6.png",
+    "figur": "dorfbewohner_schlachten",
+    "zielbreite": 183
+   },
+   {
+    "name": "dorfbewohner_pfluecken1",
+    "seed": 1,
+    "ziel": "Einheiten/dorfbewohner_pfluecken1.png",
+    "figur": "dorfbewohner_pfluecken",
+    "zielbreite": 171
+   },
+   {
+    "name": "dorfbewohner_pfluecken2",
+    "seed": 1,
+    "ziel": "Einheiten/dorfbewohner_pfluecken2.png",
+    "figur": "dorfbewohner_pfluecken",
+    "zielbreite": 171
+   },
+   {
+    "name": "dorfbewohner_pfluecken3",
+    "seed": 1,
+    "ziel": "Einheiten/dorfbewohner_pfluecken3.png",
+    "figur": "dorfbewohner_pfluecken",
+    "zielbreite": 171
+   },
+   {
+    "name": "dorfbewohner_pfluecken4",
+    "seed": 1,
+    "ziel": "Einheiten/dorfbewohner_pfluecken4.png",
+    "figur": "dorfbewohner_pfluecken",
+    "zielbreite": 171
+   },
+   {
+    "name": "dorfbewohner_pfluecken5",
+    "seed": 1,
+    "ziel": "Einheiten/dorfbewohner_pfluecken5.png",
+    "figur": "dorfbewohner_pfluecken",
+    "zielbreite": 171
+   },
+   {
+    "name": "dorfbewohner_pfluecken6",
+    "seed": 1,
+    "ziel": "Einheiten/dorfbewohner_pfluecken6.png",
+    "figur": "dorfbewohner_pfluecken",
+    "zielbreite": 171
+   },
+   {
+    "name": "dorfbewohner_feudal_pfluecken1",
+    "seed": 1,
+    "ziel": "Einheiten/feudal/dorfbewohner_pfluecken1.png",
+    "figur": "dorfbewohner_pfluecken",
+    "zielbreite": 171
+   },
+   {
+    "name": "dorfbewohner_feudal_pfluecken2",
+    "seed": 1,
+    "ziel": "Einheiten/feudal/dorfbewohner_pfluecken2.png",
+    "figur": "dorfbewohner_pfluecken",
+    "zielbreite": 171
+   },
+   {
+    "name": "dorfbewohner_feudal_pfluecken3",
+    "seed": 1,
+    "ziel": "Einheiten/feudal/dorfbewohner_pfluecken3.png",
+    "figur": "dorfbewohner_pfluecken",
+    "zielbreite": 171
+   },
+   {
+    "name": "dorfbewohner_feudal_pfluecken4",
+    "seed": 1,
+    "ziel": "Einheiten/feudal/dorfbewohner_pfluecken4.png",
+    "figur": "dorfbewohner_pfluecken",
+    "zielbreite": 171
+   },
+   {
+    "name": "dorfbewohner_feudal_pfluecken5",
+    "seed": 1,
+    "ziel": "Einheiten/feudal/dorfbewohner_pfluecken5.png",
+    "figur": "dorfbewohner_pfluecken",
+    "zielbreite": 171
+   },
+   {
+    "name": "dorfbewohner_feudal_pfluecken6",
+    "seed": 1,
+    "ziel": "Einheiten/feudal/dorfbewohner_pfluecken6.png",
+    "figur": "dorfbewohner_pfluecken",
+    "zielbreite": 171
+   },
+   {
+    "name": "dorfbewohner_ritter_pfluecken1",
+    "seed": 1,
+    "ziel": "Einheiten/ritter/dorfbewohner_pfluecken1.png",
+    "figur": "dorfbewohner_pfluecken",
+    "zielbreite": 171
+   },
+   {
+    "name": "dorfbewohner_ritter_pfluecken2",
+    "seed": 1,
+    "ziel": "Einheiten/ritter/dorfbewohner_pfluecken2.png",
+    "figur": "dorfbewohner_pfluecken",
+    "zielbreite": 171
+   },
+   {
+    "name": "dorfbewohner_ritter_pfluecken3",
+    "seed": 1,
+    "ziel": "Einheiten/ritter/dorfbewohner_pfluecken3.png",
+    "figur": "dorfbewohner_pfluecken",
+    "zielbreite": 171
+   },
+   {
+    "name": "dorfbewohner_ritter_pfluecken4",
+    "seed": 1,
+    "ziel": "Einheiten/ritter/dorfbewohner_pfluecken4.png",
+    "figur": "dorfbewohner_pfluecken",
+    "zielbreite": 171
+   },
+   {
+    "name": "dorfbewohner_ritter_pfluecken5",
+    "seed": 1,
+    "ziel": "Einheiten/ritter/dorfbewohner_pfluecken5.png",
+    "figur": "dorfbewohner_pfluecken",
+    "zielbreite": 171
+   },
+   {
+    "name": "dorfbewohner_ritter_pfluecken6",
+    "seed": 1,
+    "ziel": "Einheiten/ritter/dorfbewohner_pfluecken6.png",
+    "figur": "dorfbewohner_pfluecken",
+    "zielbreite": 171
+   },
+   {
+    "name": "dorfbewohner_imperial_pfluecken1",
+    "seed": 1,
+    "ziel": "Einheiten/imperial/dorfbewohner_pfluecken1.png",
+    "figur": "dorfbewohner_pfluecken",
+    "zielbreite": 171
+   },
+   {
+    "name": "dorfbewohner_imperial_pfluecken2",
+    "seed": 1,
+    "ziel": "Einheiten/imperial/dorfbewohner_pfluecken2.png",
+    "figur": "dorfbewohner_pfluecken",
+    "zielbreite": 171
+   },
+   {
+    "name": "dorfbewohner_imperial_pfluecken3",
+    "seed": 1,
+    "ziel": "Einheiten/imperial/dorfbewohner_pfluecken3.png",
+    "figur": "dorfbewohner_pfluecken",
+    "zielbreite": 171
+   },
+   {
+    "name": "dorfbewohner_imperial_pfluecken4",
+    "seed": 1,
+    "ziel": "Einheiten/imperial/dorfbewohner_pfluecken4.png",
+    "figur": "dorfbewohner_pfluecken",
+    "zielbreite": 171
+   },
+   {
+    "name": "dorfbewohner_imperial_pfluecken5",
+    "seed": 1,
+    "ziel": "Einheiten/imperial/dorfbewohner_pfluecken5.png",
+    "figur": "dorfbewohner_pfluecken",
+    "zielbreite": 171
+   },
+   {
+    "name": "dorfbewohner_imperial_pfluecken6",
+    "seed": 1,
+    "ziel": "Einheiten/imperial/dorfbewohner_pfluecken6.png",
+    "figur": "dorfbewohner_pfluecken",
+    "zielbreite": 171
+   },
+   {
+    "name": "dorfbewohner_bauen1",
+    "seed": 1,
+    "ziel": "Einheiten/dorfbewohner_bauen1.png",
+    "figur": "dorfbewohner_bauen",
+    "zielbreite": 145
+   },
+   {
+    "name": "dorfbewohner_bauen2",
+    "seed": 1,
+    "ziel": "Einheiten/dorfbewohner_bauen2.png",
+    "figur": "dorfbewohner_bauen",
+    "zielbreite": 145
+   },
+   {
+    "name": "dorfbewohner_bauen3",
+    "seed": 1,
+    "ziel": "Einheiten/dorfbewohner_bauen3.png",
+    "figur": "dorfbewohner_bauen",
+    "zielbreite": 145
+   },
+   {
+    "name": "dorfbewohner_bauen4",
+    "seed": 1,
+    "ziel": "Einheiten/dorfbewohner_bauen4.png",
+    "figur": "dorfbewohner_bauen",
+    "zielbreite": 145
+   },
+   {
+    "name": "dorfbewohner_bauen5",
+    "seed": 1,
+    "ziel": "Einheiten/dorfbewohner_bauen5.png",
+    "figur": "dorfbewohner_bauen",
+    "zielbreite": 145
+   },
+   {
+    "name": "dorfbewohner_bauen6",
+    "seed": 1,
+    "ziel": "Einheiten/dorfbewohner_bauen6.png",
+    "figur": "dorfbewohner_bauen",
+    "zielbreite": 145
+   },
+   {
+    "name": "dorfbewohner_feudal_bauen1",
+    "seed": 1,
+    "ziel": "Einheiten/feudal/dorfbewohner_bauen1.png",
+    "figur": "dorfbewohner_bauen",
+    "zielbreite": 145
+   },
+   {
+    "name": "dorfbewohner_feudal_bauen2",
+    "seed": 1,
+    "ziel": "Einheiten/feudal/dorfbewohner_bauen2.png",
+    "figur": "dorfbewohner_bauen",
+    "zielbreite": 145
+   },
+   {
+    "name": "dorfbewohner_feudal_bauen3",
+    "seed": 1,
+    "ziel": "Einheiten/feudal/dorfbewohner_bauen3.png",
+    "figur": "dorfbewohner_bauen",
+    "zielbreite": 145
+   },
+   {
+    "name": "dorfbewohner_feudal_bauen4",
+    "seed": 1,
+    "ziel": "Einheiten/feudal/dorfbewohner_bauen4.png",
+    "figur": "dorfbewohner_bauen",
+    "zielbreite": 145
+   },
+   {
+    "name": "dorfbewohner_feudal_bauen5",
+    "seed": 1,
+    "ziel": "Einheiten/feudal/dorfbewohner_bauen5.png",
+    "figur": "dorfbewohner_bauen",
+    "zielbreite": 145
+   },
+   {
+    "name": "dorfbewohner_feudal_bauen6",
+    "seed": 1,
+    "ziel": "Einheiten/feudal/dorfbewohner_bauen6.png",
+    "figur": "dorfbewohner_bauen",
+    "zielbreite": 145
+   },
+   {
+    "name": "dorfbewohner_ritter_bauen1",
+    "seed": 1,
+    "ziel": "Einheiten/ritter/dorfbewohner_bauen1.png",
+    "figur": "dorfbewohner_bauen",
+    "zielbreite": 145
+   },
+   {
+    "name": "dorfbewohner_ritter_bauen2",
+    "seed": 1,
+    "ziel": "Einheiten/ritter/dorfbewohner_bauen2.png",
+    "figur": "dorfbewohner_bauen",
+    "zielbreite": 145
+   },
+   {
+    "name": "dorfbewohner_ritter_bauen3",
+    "seed": 1,
+    "ziel": "Einheiten/ritter/dorfbewohner_bauen3.png",
+    "figur": "dorfbewohner_bauen",
+    "zielbreite": 145
+   },
+   {
+    "name": "dorfbewohner_ritter_bauen4",
+    "seed": 1,
+    "ziel": "Einheiten/ritter/dorfbewohner_bauen4.png",
+    "figur": "dorfbewohner_bauen",
+    "zielbreite": 145
+   },
+   {
+    "name": "dorfbewohner_ritter_bauen5",
+    "seed": 1,
+    "ziel": "Einheiten/ritter/dorfbewohner_bauen5.png",
+    "figur": "dorfbewohner_bauen",
+    "zielbreite": 145
+   },
+   {
+    "name": "dorfbewohner_ritter_bauen6",
+    "seed": 1,
+    "ziel": "Einheiten/ritter/dorfbewohner_bauen6.png",
+    "figur": "dorfbewohner_bauen",
+    "zielbreite": 145
+   },
+   {
+    "name": "dorfbewohner_imperial_bauen1",
+    "seed": 1,
+    "ziel": "Einheiten/imperial/dorfbewohner_bauen1.png",
+    "figur": "dorfbewohner_bauen",
+    "zielbreite": 145
+   },
+   {
+    "name": "dorfbewohner_imperial_bauen2",
+    "seed": 1,
+    "ziel": "Einheiten/imperial/dorfbewohner_bauen2.png",
+    "figur": "dorfbewohner_bauen",
+    "zielbreite": 145
+   },
+   {
+    "name": "dorfbewohner_imperial_bauen3",
+    "seed": 1,
+    "ziel": "Einheiten/imperial/dorfbewohner_bauen3.png",
+    "figur": "dorfbewohner_bauen",
+    "zielbreite": 145
+   },
+   {
+    "name": "dorfbewohner_imperial_bauen4",
+    "seed": 1,
+    "ziel": "Einheiten/imperial/dorfbewohner_bauen4.png",
+    "figur": "dorfbewohner_bauen",
+    "zielbreite": 145
+   },
+   {
+    "name": "dorfbewohner_imperial_bauen5",
+    "seed": 1,
+    "ziel": "Einheiten/imperial/dorfbewohner_bauen5.png",
+    "figur": "dorfbewohner_bauen",
+    "zielbreite": 145
+   },
+   {
+    "name": "dorfbewohner_imperial_bauen6",
+    "seed": 1,
+    "ziel": "Einheiten/imperial/dorfbewohner_bauen6.png",
+    "figur": "dorfbewohner_bauen",
+    "zielbreite": 145
+   },
+   {
+    "name": "dorfbewohner_angeln1",
+    "seed": 1,
+    "ziel": "Einheiten/dorfbewohner_angeln1.png",
+    "figur": "dorfbewohner_angeln",
+    "zielbreite": 319
+   },
+   {
+    "name": "dorfbewohner_angeln2",
+    "seed": 1,
+    "ziel": "Einheiten/dorfbewohner_angeln2.png",
+    "figur": "dorfbewohner_angeln",
+    "zielbreite": 319
+   },
+   {
+    "name": "dorfbewohner_angeln3",
+    "seed": 1,
+    "ziel": "Einheiten/dorfbewohner_angeln3.png",
+    "figur": "dorfbewohner_angeln",
+    "zielbreite": 319
+   },
+   {
+    "name": "dorfbewohner_angeln4",
+    "seed": 1,
+    "ziel": "Einheiten/dorfbewohner_angeln4.png",
+    "figur": "dorfbewohner_angeln",
+    "zielbreite": 319
+   },
+   {
+    "name": "dorfbewohner_angeln5",
+    "seed": 1,
+    "ziel": "Einheiten/dorfbewohner_angeln5.png",
+    "figur": "dorfbewohner_angeln",
+    "zielbreite": 319
+   },
+   {
+    "name": "dorfbewohner_angeln6",
+    "seed": 1,
+    "ziel": "Einheiten/dorfbewohner_angeln6.png",
+    "figur": "dorfbewohner_angeln",
+    "zielbreite": 319
+   },
+   {
+    "name": "dorfbewohner_feudal_angeln1",
+    "seed": 1,
+    "ziel": "Einheiten/feudal/dorfbewohner_angeln1.png",
+    "figur": "dorfbewohner_angeln",
+    "zielbreite": 319
+   },
+   {
+    "name": "dorfbewohner_feudal_angeln2",
+    "seed": 1,
+    "ziel": "Einheiten/feudal/dorfbewohner_angeln2.png",
+    "figur": "dorfbewohner_angeln",
+    "zielbreite": 319
+   },
+   {
+    "name": "dorfbewohner_feudal_angeln3",
+    "seed": 1,
+    "ziel": "Einheiten/feudal/dorfbewohner_angeln3.png",
+    "figur": "dorfbewohner_angeln",
+    "zielbreite": 319
+   },
+   {
+    "name": "dorfbewohner_feudal_angeln4",
+    "seed": 1,
+    "ziel": "Einheiten/feudal/dorfbewohner_angeln4.png",
+    "figur": "dorfbewohner_angeln",
+    "zielbreite": 319
+   },
+   {
+    "name": "dorfbewohner_feudal_angeln5",
+    "seed": 1,
+    "ziel": "Einheiten/feudal/dorfbewohner_angeln5.png",
+    "figur": "dorfbewohner_angeln",
+    "zielbreite": 319
+   },
+   {
+    "name": "dorfbewohner_feudal_angeln6",
+    "seed": 1,
+    "ziel": "Einheiten/feudal/dorfbewohner_angeln6.png",
+    "figur": "dorfbewohner_angeln",
+    "zielbreite": 319
+   },
+   {
+    "name": "dorfbewohner_ritter_angeln1",
+    "seed": 1,
+    "ziel": "Einheiten/ritter/dorfbewohner_angeln1.png",
+    "figur": "dorfbewohner_angeln",
+    "zielbreite": 319
+   },
+   {
+    "name": "dorfbewohner_ritter_angeln2",
+    "seed": 1,
+    "ziel": "Einheiten/ritter/dorfbewohner_angeln2.png",
+    "figur": "dorfbewohner_angeln",
+    "zielbreite": 319
+   },
+   {
+    "name": "dorfbewohner_ritter_angeln3",
+    "seed": 1,
+    "ziel": "Einheiten/ritter/dorfbewohner_angeln3.png",
+    "figur": "dorfbewohner_angeln",
+    "zielbreite": 319
+   },
+   {
+    "name": "dorfbewohner_ritter_angeln4",
+    "seed": 1,
+    "ziel": "Einheiten/ritter/dorfbewohner_angeln4.png",
+    "figur": "dorfbewohner_angeln",
+    "zielbreite": 319
+   },
+   {
+    "name": "dorfbewohner_ritter_angeln5",
+    "seed": 1,
+    "ziel": "Einheiten/ritter/dorfbewohner_angeln5.png",
+    "figur": "dorfbewohner_angeln",
+    "zielbreite": 319
+   },
+   {
+    "name": "dorfbewohner_ritter_angeln6",
+    "seed": 1,
+    "ziel": "Einheiten/ritter/dorfbewohner_angeln6.png",
+    "figur": "dorfbewohner_angeln",
+    "zielbreite": 319
+   },
+   {
+    "name": "dorfbewohner_imperial_angeln1",
+    "seed": 1,
+    "ziel": "Einheiten/imperial/dorfbewohner_angeln1.png",
+    "figur": "dorfbewohner_angeln",
+    "zielbreite": 319
+   },
+   {
+    "name": "dorfbewohner_imperial_angeln2",
+    "seed": 1,
+    "ziel": "Einheiten/imperial/dorfbewohner_angeln2.png",
+    "figur": "dorfbewohner_angeln",
+    "zielbreite": 319
+   },
+   {
+    "name": "dorfbewohner_imperial_angeln3",
+    "seed": 1,
+    "ziel": "Einheiten/imperial/dorfbewohner_angeln3.png",
+    "figur": "dorfbewohner_angeln",
+    "zielbreite": 319
+   },
+   {
+    "name": "dorfbewohner_imperial_angeln4",
+    "seed": 1,
+    "ziel": "Einheiten/imperial/dorfbewohner_angeln4.png",
+    "figur": "dorfbewohner_angeln",
+    "zielbreite": 319
+   },
+   {
+    "name": "dorfbewohner_imperial_angeln5",
+    "seed": 1,
+    "ziel": "Einheiten/imperial/dorfbewohner_angeln5.png",
+    "figur": "dorfbewohner_angeln",
+    "zielbreite": 319
+   },
+   {
+    "name": "dorfbewohner_imperial_angeln6",
+    "seed": 1,
+    "ziel": "Einheiten/imperial/dorfbewohner_angeln6.png",
+    "figur": "dorfbewohner_angeln",
+    "zielbreite": 319
    }
   ]
  }
