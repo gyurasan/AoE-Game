@@ -31,7 +31,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _bild import lies_bmp  # noqa: E402
 from _cs import melde  # noqa: E402
 
-EXE = Path("AgeOfEvolutions/AgeOfEvolutions.DesktopGL/bin/Debug/net10.0/AgeOfEvolutions.exe").resolve()
+EXE = Path("AgeOfEvolutions/AgeOfEvolutions.DesktopGL/bin/Debug/net11.0/AgeOfEvolutions.exe").resolve()
 FENSTER = Path(__file__).resolve().parent / "_fenster.ps1"
 LEISTE = 200                       # HUD_BOTTOM_HEIGHT
 MINIMAP = 346                      # MINIMAP_SIZE seit C11, ragt ueber die Leiste

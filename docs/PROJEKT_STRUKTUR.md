@@ -1,13 +1,13 @@
 # Projektstruktur
 
-Stand: 2026-10-09. Ziel: Retro-Echtzeitstrategie im Stil von Age of Empires I. C# auf MonoGame, .NET 10. Zielplattformen PC und Mac (Windows, macOS, Linux über DesktopGL); Android und iOS werden nicht unterstützt und wurden am 2026-09-23 entfernt.
+Stand: 2026-10-09. Ziel: Retro-Echtzeitstrategie im Stil von Age of Empires I. C# auf MonoGame, .NET 11. Zielplattformen PC und Mac (Windows, macOS, Linux über DesktopGL); Android und iOS werden nicht unterstützt und wurden am 2026-09-23 entfernt.
 
 ## Ordnerstruktur
 
 ```
 AgeOfEmpire.slnx - Root-Solution mit allen sechs Projekten
 README.md, TODO.md, .gitignore
-src/AoE.Core/ - net10.0, MonoGame-unabhängige Spiellogik:
+src/AoE.Core/ - net11.0, MonoGame-unabhängige Spiellogik:
     Combat/DamageCalculator.cs (233 Zeilen)
     Combat/BuildingCombat.cs (55) - Schaden an Gebäuden: ein Schlag alle 2 s, bei 0 zerstört
     Economy/VillagerLogic.cs (331) - enthält ResourcePool
@@ -22,13 +22,13 @@ src/AoE.Core/ - net10.0, MonoGame-unabhängige Spiellogik:
     Pathfinding/Pathfinding.cs (316) - A-Stern und Formationsbewegung
     Ai/ - Computergegner: EconomyAi.cs (1477) Regelwerk je Takt (Sparta als Kampfvolk: Kaserne zuerst, Milizen vor Dorfbewohnern); AiProfile.cs (221) die Stufen Defense, Normal, This is Sparta als Zahlensatz und Schalter; ArmyCommander.cs (1423) Heimgruppe und Wellen in Aufstellung, Kampf nach Rollen, Nachschub, Wirtschaftsziele, gezielte Erkundung, Kräftevergleich (Defense, Sparta); Formation.cs (425) Plätze der Aufstellung; IAi.cs, IAiWorld.cs, IWorldActions.cs Schnittstellen zum Spiel (AiBridge)
 AgeOfEvolutions/ - das MonoGame-Spiel:
-    AgeOfEvolutions.Core/ (net10.0) mit Audio/, Data/, Screens/, Effects/, Inputs/, ScreenManagers/, Localization/, Settings/, Content/
+    AgeOfEvolutions.Core/ (net11.0) mit Audio/, Data/, Screens/, Effects/, Inputs/, ScreenManagers/, Localization/, Settings/, Content/
         Content/ - Backgrounds/menu.png, Icons/, Gebaeude/ (je Zeitalter in dunkel/, feudal/, ritter/, imperial/), Einheiten/ (ab der Feudalzeit je Zeitalter in feudal/, ritter/, imperial/), Werkzeuge/, Boden/, Felder/, Baeume/, Rohstoffe/, Tiere/, Leiste/, Gras/, Nahrung/ (aus tools/bilder), Fonts/Hud und Fonts/Menu
-    AgeOfEvolutions.DesktopGL/ (net10.0) - Windows, macOS, Linux; RuntimeIdentifiers win-x64, osx-x64, osx-arm64, linux-x64
-    AgeOfEvolutions.WindowsDX/ (net10.0-windows) - nur Windows
-tests/AoE.Tests/ - net10.0, xUnit, 267 Tests, alle grün
+    AgeOfEvolutions.DesktopGL/ (net11.0) - Windows, macOS, Linux; RuntimeIdentifiers win-x64, osx-x64, osx-arm64, linux-x64
+    AgeOfEvolutions.WindowsDX/ (net11.0-windows) - nur Windows
+tests/AoE.Tests/ - net11.0, xUnit, 267 Tests, alle grün
     UnitTests.cs (15), CounterTriangleTests.cs (5), PathfindingTests.cs (3), FogOfWarTests.cs (8), GatherJobTests.cs (21), TrainingTests.cs (22), ConstructionTests.cs (74), AgeTests.cs (46), ResearchTests.cs (43), BuildingCombatTests.cs (9), AI/EconomyAiTests.cs (20), DebugBuild2.cs (1); seit 2026-11-07 auch AI/ArmyCommanderTests.cs (30), AI/ArmyMixTests.cs (18), AI/FormationTests.cs (18) - zusammen 621 Tests
-demo/DemoApp.csproj - net10.0, kleine Konsolen-Testapp
+demo/DemoApp.csproj - net11.0, kleine Konsolen-Testapp
 tools/ollama-agent/ - Harness, der TODO-Punkte an ein lokales Ollama-Modell verteilt
 tools/kartenpruefung/ - prüft Regeln des Kartengenerators über 50 erzeugte Karten
 tools/ai-pruefung/ - KI gegen KI ohne Grafik: Grundmodus (beide spielen und greifen an), gegenwehr, entwicklung (20 min Aufbau), stufen (Defense, Normal, This is Sparta gegeneinander; Aufstellung, Abstand, Reiter-Schwall, Druck und Verluste je Stufe gemessen, feste Karten mit seed N, Stufen.cs)
@@ -132,12 +132,12 @@ voll, ganz fern `SOUND_ZOOM_FAR` 5 %, je Mausrad-Rastung gleich viel). Werkzeuge
 
 | Projekt | Ziel | Status |
 |---|---|---|
-| AoE.Core | net10.0 | baut fehlerfrei |
-| AoE.Tests | net10.0 | 267/267 grün |
-| DemoApp | net10.0 | in Ordnung |
-| AgeOfEvolutions.Core | net10.0 | fehlerfrei |
-| DesktopGL | net10.0 | fehlerfrei, keine Warnungen |
-| WindowsDX | net10.0-windows | fehlerfrei |
+| AoE.Core | net11.0 | baut fehlerfrei |
+| AoE.Tests | net11.0 | 267/267 grün |
+| DemoApp | net11.0 | in Ordnung |
+| AgeOfEvolutions.Core | net11.0 | fehlerfrei |
+| DesktopGL | net11.0 | fehlerfrei, keine Warnungen |
+| WindowsDX | net11.0-windows | fehlerfrei |
 
 ## Anbindung an AoE.Core
 

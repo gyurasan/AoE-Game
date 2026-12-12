@@ -28,7 +28,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _cs import lies, melde  # noqa: E402
 
 SPIEL = Path("AgeOfEvolutions/AgeOfEvolutions.Core/AgeOfEvolutionsGame.cs")
-EXE = Path("AgeOfEvolutions/AgeOfEvolutions.WindowsDX/bin/Debug/net10.0-windows/AgeOfEvolutions.exe")
+EXE = Path("AgeOfEvolutions/AgeOfEvolutions.WindowsDX/bin/Debug/net11.0-windows/AgeOfEvolutions.exe")
 LAUFZEIT = 10
 
 fehler = []

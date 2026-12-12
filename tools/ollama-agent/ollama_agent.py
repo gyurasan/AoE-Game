@@ -130,7 +130,7 @@ TOOL_SPEC = [
 ]
 
 SYSTEM_PROMPT = """Du bist ein praeziser C#/.NET-Entwickler-Agent in einem MonoGame-Projekt
-(Age-of-Empires-Klon, .NET 10). Du arbeitest genau eine eng umrissene Aufgabe ab.
+(Age-of-Empires-Klon, .NET 11). Du arbeitest genau eine eng umrissene Aufgabe ab.
 
 Regeln:
 - Arbeite ausschliesslich mit den Werkzeugen. Gib niemals Code in der Chat-Antwort aus.

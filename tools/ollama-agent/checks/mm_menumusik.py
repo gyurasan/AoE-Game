@@ -28,8 +28,8 @@ CORE = Path("AgeOfEvolutions/AgeOfEvolutions.Core")
 CONTENT = CORE / "Content"
 MUSIC = CORE / "Audio/MenuMusic.cs"
 BACKGROUND = CORE / "Screens/BackgroundScreen.cs"
-GL = Path("AgeOfEvolutions/AgeOfEvolutions.DesktopGL/bin/Debug/net10.0")
-DX = Path("AgeOfEvolutions/AgeOfEvolutions.WindowsDX/bin/Debug/net10.0-windows")
+GL = Path("AgeOfEvolutions/AgeOfEvolutions.DesktopGL/bin/Debug/net11.0")
+DX = Path("AgeOfEvolutions/AgeOfEvolutions.WindowsDX/bin/Debug/net11.0-windows")
 LAUFZEIT = 10
 DAUER = 219  # Sekunden, ffprobe: 00:03:39.60
 

@@ -1,6 +1,6 @@
 # Age of Evolutions
 
-Ein Age-of-Empires-I-artiges Echtzeitstrategiespiel, implementiert in C# mit MonoGame unter .NET 10.
+Ein Age-of-Empires-I-artiges Echtzeitstrategiespiel, implementiert in C# mit MonoGame unter .NET 11.
 
 ![Hauptmenü vor einem Dorfplatz: Neues Spiel, Karte, KI-Stufe, Land, Spiel laden, Einstellungen, Beenden](docs/bilder/hauptmenue.jpg)
 

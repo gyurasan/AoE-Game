@@ -24,7 +24,7 @@ from _cs import lies, melde, methode  # noqa: E402
 
 CONTENT = Path("AgeOfEvolutions/AgeOfEvolutions.Core/Content")
 BOARD = Path("AgeOfEvolutions/AgeOfEvolutions.Core/Audio/SoundBoard.cs")
-GL = Path("AgeOfEvolutions/AgeOfEvolutions.DesktopGL/bin/Debug/net10.0")
+GL = Path("AgeOfEvolutions/AgeOfEvolutions.DesktopGL/bin/Debug/net11.0")
 NAMEN = ["axt", "spitzhacke", "hammer", "erde", "rascheln",
          "schwert", "treffer", "gebaeude", "bogen", "tod", "einsturz"]
 VARIANTEN = 3
