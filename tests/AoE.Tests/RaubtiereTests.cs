@@ -46,7 +46,8 @@ public class RaubtiereTests
         return alle;
     }
 
-    private static (int X, int Y) Lage(TileMap karte, WildAnimal tier) => karte.LocatePredator(tier).Value;
+    private static (int X, int Y) Lage(TileMap karte, WildAnimal tier)
+        => karte.LocatePredator(tier) ?? throw new Xunit.Sdk.XunitException("Das Tier steht nicht auf der Karte");
 
     // --- Aufstellen -----------------------------------------------------------
 

@@ -71,12 +71,6 @@ void Set(string name, object wert)
     if (f == null) throw new InvalidOperationException($"Feld {name} fehlt");
     f.SetValue(screen, wert);
 }
-object Get(string name)
-{
-    var f = T.GetField(name, F);
-    if (f == null) throw new InvalidOperationException($"Feld {name} fehlt");
-    return f.GetValue(screen);
-}
 object Call(string name, params object[] args)
 {
     var m = T.GetMethod(name, F);

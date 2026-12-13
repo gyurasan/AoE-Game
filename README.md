@@ -157,7 +157,7 @@ Spielbar sind Wirtschaft, Aufstieg durch die Zeitalter und Kampf gegen einen Com
 - Drei Kartengrößen, im Hauptmenü wählbar: Standard (90×90), Kontinent (128×128) und
   World (181×181, die doppelte Fläche einer Kontinent-Karte); die Karte nimmt das
   Seitenverhältnis des Fensters an. Direkt darunter wählt der Eintrag „Land" den Kartentyp:
-  **Europa** wie bisher, **Ägypten** als Wüste mit Oasen (Seen ohne Fische, 50 % mehr Schafe,
+  **Europa** mit Wiesen, Wald und Seen (Radius 4 bis 7 Kacheln), **Ägypten** als Wüste mit Oasen (Seen ohne Fische, 50 % mehr Schafe,
   grüne Ufer rund um das Wasser) und Palmen am Wasser, und **Wiking** als Inselgruppe, auf der die
   Startpositionen auf verschiedenen Inseln stehen und nur Schiffe hinüberbringen. Die Stufe des
   Computergegners (Defense, Normal, This is Sparta) steht unter „Einstellungen“; alles bleibt

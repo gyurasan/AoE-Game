@@ -97,7 +97,7 @@ public sealed class SaveGameStore
     /// wirft die Methode eine InvalidDataException mit deutscher Meldung (bei JsonException als
     /// InnerException).
     /// </summary>
-    public static SaveGame Deserialize(string json)
+    public static SaveGame Deserialize(string? json)
     {
         if (string.IsNullOrEmpty(json))
             throw new InvalidDataException("Der Spielstand ist leer oder fehlt.");

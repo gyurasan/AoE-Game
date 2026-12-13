@@ -62,6 +62,14 @@ public class MapSettings
     /// <summary>Seen auf der Karte (Min/Max, inclusive).</summary>
     public int LakesMin { get; set; } = 2;
     public int LakesMax { get; set; } = 4;
+    /// <summary>Faktor auf den Seeradius (gewürfelt 3 bis 5 Kacheln); Europa 1,4.</summary>
+    public float LakeScale { get; set; } = 1f;
+
+    /// <summary>
+    /// Seeradius auf der Europa-Karte (Nutzer 2026-12-13: „die seen in Europa etwa um 40% jeweils
+    /// grösser machen“, „die sind normalerweise recht klein“): 4,2 bis 7 statt 3 bis 5 Kacheln.
+    /// </summary>
+    public const float EUROPA_LAKE_SCALE = 1.4f;
 
     // --- Wiking: Inseln (nur im Stil Wiking wirksam) ---------------------
     /// <summary>Zusätzliche Inseln auf der Wiking-Karte (Min/Max, inclusive) —
@@ -301,6 +309,9 @@ public class MapSettings
         var s = ForSize(size);
         switch (style)
         {
+            case MapStyle.Europa:
+                s.LakeScale = EUROPA_LAKE_SCALE;
+                break;
             case MapStyle.Egypten:
                 s.WoodClustersMin = Math.Max(2, s.WoodClustersMin / 3);
                 s.WoodClustersMax = Math.Max(3, s.WoodClustersMax / 3);

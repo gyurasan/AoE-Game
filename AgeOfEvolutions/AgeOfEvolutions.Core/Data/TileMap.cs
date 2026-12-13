@@ -648,7 +648,7 @@ public partial class TileMap
     // --- Naturformen ------------------------------------------------------
     
     // Weicher Kreis (Radius^2-Dämpfung an den Rändern), wie natürliche Seen.
-    private bool InSoftCircle(int x, int y, int cx, int cy, int radius, Random rng)
+    private bool InSoftCircle(int x, int y, int cx, int cy, float radius, Random rng)
     {
         int dx = x - cx, dy = y - cy;
         float dist = (float)Math.Sqrt(dx * dx + dy * dy);
@@ -665,18 +665,22 @@ public partial class TileMap
             // Kein See in die Startzonen: ClearStartArea räumte ihn danach zu einem
             // Quadrat aus Wiese aus, mit schnurgeraden Ufern und Stränden. Ein See,
             // der hineinreicht, wird neu ausgewürfelt
-            int r, cx, cy, tries = 0;
+            // Radius 3 bis 5 Kacheln mal LakeScale (Europa 1,4); reach ist der ganzzahlige
+            // Umkreis, bis zu dem der weiche Rand reichen kann
+            float r;
+            int reach, cx, cy, tries = 0;
             do
             {
-                r = _random.Next(3, 6);
-                cx = _random.Next(4, Width - 4 - r);
-                cy = _random.Next(4, Height - 4 - r);
+                r = _random.Next(3, 6) * Settings.LakeScale;
+                reach = (int)MathF.Ceiling(r);
+                cx = _random.Next(4, Width - 4 - reach);
+                cy = _random.Next(4, Height - 4 - reach);
             } while (NearStartArea(cx, cy, r) && ++tries < 20);
             if (NearStartArea(cx, cy, r))
                 continue;
-            for (int x = cx - r; x <= cx + r; x++)
+            for (int x = cx - reach; x <= cx + reach; x++)
             {
-                for (int y = cy - r; y <= cy + r; y++)
+                for (int y = cy - reach; y <= cy + reach; y++)
                 {
                     if (x < 0 || y < 0 || x >= Width || y >= Height) continue;
                     if (!InSoftCircle(x, y, cx, cy, r, _random)) continue;
@@ -701,7 +705,7 @@ public partial class TileMap
     /// (ClearStartArea: 8 × 8 Kacheln ab zwei Kacheln vor dem Stadtzentrum) - mit
     /// Luft für den ausgefransten Rand und den Strand.
     /// </summary>
-    private bool NearStartArea(int cx, int cy, int r)
+    private bool NearStartArea(int cx, int cy, float r)
     {
         foreach (var (sx, sy) in new[] { (_startP1.x + 1.5f, _startP1.y + 1.5f), (_startP2.x + 1.5f, _startP2.y + 1.5f) })
         {
@@ -2731,7 +2735,7 @@ public partial class TileMap
     /// TileVisibility.Unexplored. Fehlt das Zeichen (Maske zu kurz oder null), gilt '0'. Was
     /// gerade sichtbar ist, rechnet der nächste <see cref="UpdateFogOfWarForPlayer"/>.
     /// </summary>
-    public void RestoreExplored(int playerId, string mask)
+    public void RestoreExplored(int playerId, string? mask)
     {
         for (int x = 0; x < Width; x++)
         {

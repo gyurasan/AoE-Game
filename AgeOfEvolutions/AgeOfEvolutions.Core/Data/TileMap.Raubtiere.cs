@@ -772,7 +772,7 @@ public partial class TileMap
     /// nach: die erste Kachel (x, y), deren GetTile(x, y)?.Animal per ReferenceEquals gleich
     /// animal ist, liefert (x, y). Keine → null.
     /// </summary>
-    public (int X, int Y)? LocatePredator(WildAnimal animal)
+    public (int X, int Y)? LocatePredator(WildAnimal? animal)
     {
         // Das Tier zieht mit seiner Kachel um; die Kachel finden wir über die Kachellisten.
         if (animal is null)

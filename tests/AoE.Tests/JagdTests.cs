@@ -44,7 +44,7 @@ public class JagdTests
 
     private static int AbstandZu(TileMap karte, WildAnimal tier, Vector2 punkt)
     {
-        var lage = karte.LocatePredator(tier).Value;
+        var lage = karte.LocatePredator(tier) ?? throw new Xunit.Sdk.XunitException("Das Tier steht nicht auf der Karte");
         var g = karte.WorldToGrid(punkt);
         return System.Math.Max(System.Math.Abs(lage.X - (int)g.X), System.Math.Abs(lage.Y - (int)g.Y));
     }
@@ -189,12 +189,12 @@ public class JagdTests
         var eber = Stelle(karte, FoodSource.Boar);
         var jaeger = Einheit(UnitType.Villager, Mitte(14, 10));   // 4 Kacheln weg, außer Reichweite
         karte.DamageAnimal(10, 10, 1, jaeger);                    // ein Schlag provoziert ihn
-        var start = karte.LocatePredator(eber).Value;
+        var start = karte.LocatePredator(eber) ?? throw new Xunit.Sdk.XunitException("Der Eber steht nicht auf der Karte");
 
         for (int i = 0; i < 60 * 4; i++)
             karte.UpdatePredators(1f / 60f, new List<Unit> { jaeger });
 
-        var jetzt = karte.LocatePredator(eber).Value;
+        var jetzt = karte.LocatePredator(eber) ?? throw new Xunit.Sdk.XunitException("Der Eber steht nicht mehr auf der Karte");
         Assert.True(System.Math.Abs(jetzt.X - 14) < System.Math.Abs(start.X - 14),
             $"Eber folgt nicht: {start} -> {jetzt}");
     }

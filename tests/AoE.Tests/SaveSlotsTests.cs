@@ -238,7 +238,7 @@ public class SaveSlotsTests
     /// </summary>
     private sealed class SpeicherOrdner : IDisposable
     {
-        private readonly string alterWert;
+        private readonly string? alterWert;
         public readonly string Pfad = Path.Combine(Path.GetTempPath(),
             "aoe_loeschen_" + Guid.NewGuid().ToString("N"));
 

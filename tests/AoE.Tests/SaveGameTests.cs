@@ -299,7 +299,7 @@ public class SaveGameTests
     [Fact]
     public void Restore_PrueftDenSpielstand()
     {
-        Assert.Throws<ArgumentNullException>(() => SaveGameMapper.Restore(null));
+        Assert.Throws<ArgumentNullException>(() => SaveGameMapper.Restore(null!));
 
         var falscheFassung = new Welt().Speichern();
         falscheFassung.Version = SaveGame.CURRENT_VERSION + 1;
@@ -431,7 +431,7 @@ public class SaveGameTests
 
         Assert.Contains("\"Feudal\"", json);
         Assert.DoesNotContain("\"Wear\":0,", json);
-        Assert.Throws<ArgumentNullException>(() => SaveGameStore.Serialize(null));
+        Assert.Throws<ArgumentNullException>(() => SaveGameStore.Serialize(null!));
     }
 
     [Theory]
@@ -440,7 +440,7 @@ public class SaveGameTests
     [InlineData("")]
     [InlineData(null)]
     [InlineData("{\"Tiles\": 5}")]
-    public void Json_Unlesbar_WirftInvalidData(string json)
+    public void Json_Unlesbar_WirftInvalidData(string? json)
     {
         Assert.Throws<InvalidDataException>(() => SaveGameStore.Deserialize(json));
     }

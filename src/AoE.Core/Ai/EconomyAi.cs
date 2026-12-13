@@ -863,7 +863,8 @@ public sealed class EconomyAi : IAi
 
         int cx, cy;
         if (state.TownCenter is { } tc) { cx = tc.X + tc.Width / 2; cy = tc.Y + tc.Height / 2; }
-        else { var u0 = state.Units.FirstOrDefault(); cx = u0.X; cy = u0.Y; }
+        else if (state.Units.FirstOrDefault() is { } u0) { cx = u0.X; cy = u0.Y; }
+        else return false;   // ohne Stadtzentrum und Einheiten gibt es nichts zu verteidigen
 
         // Vor allen anderen Bedingungen: ein sichtbarer feindlicher Soldat
         // (kein Gebäude), der gerade etwas des Owners angreift (IsAttackingUs),
@@ -1371,7 +1372,7 @@ public sealed class EconomyAi : IAi
             // Für jeden freien Arbeiter die günstigste Option suchen
             // (kleinste Quote; bei Gleichstand die höhere Vorrang-Ressource —
             // deterministisch, ohne Zufall).
-            UnitSnapshot bestWorker = null;
+            UnitSnapshot? bestWorker = null;
             Resource bestRes = order[0];
             (int X, int Y) bestSrc = (0, 0);
             double bestRatio = double.MaxValue;

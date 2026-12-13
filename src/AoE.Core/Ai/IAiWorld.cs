@@ -41,7 +41,7 @@ public interface IWorldState
     int VillagerTrainingCount { get; }
 
     /// <summary>Das Stadtzentrum des Spielers, oder null.</summary>
-    BuildingSnapshot TownCenter { get; }
+    BuildingSnapshot? TownCenter { get; }
 
     /// <summary>Alle Einheiten des Spielers.</summary>
     IReadOnlyList<UnitSnapshot> Units { get; }

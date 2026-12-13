@@ -1,7 +1,6 @@
 using AoE.Core.Ai;
 using AoE.Core.Economy;
 using AoE.Core.Entities;
-using System.Diagnostics.CodeAnalysis;
 using Xunit;
 
 namespace AoE.Tests;
@@ -27,7 +26,7 @@ public sealed class FakeWorld : IWorldState, IWorldActions
     public int PopulationCapacity { get; set; } = 5;
     public int VillagerTrainingCount { get; set; }
 
-    [AllowNull] public BuildingSnapshot? TownCenter { get; set; }
+    public BuildingSnapshot? TownCenter { get; set; }
     public IReadOnlyList<UnitSnapshot> Units => AllUnits;
     public IReadOnlyList<BuildingSnapshot> Buildings => AllBuildings;
 
@@ -382,7 +381,7 @@ public class EconomyAiTests
         ai.Tick(w, w, 0.1f, new AiContext(1));
 
         // Kein Haus darf mehr gebaut werden — es steht eines (im Bau)
-        Assert.Empty(w.Log.Where(s => s.StartsWith("build(House,")));
+        Assert.DoesNotContain(w.Log, s => s.StartsWith("build(House,"));
     }
 
     [Fact]
@@ -507,8 +506,8 @@ public class EconomyAiTests
         ai.Tick(w, w, 0.1f, new AiContext(1));
 
         Assert.True(w.Log.Any(s => s.StartsWith("build(House,")), string.Join(" | ", w.Log));
-        Assert.Empty(w.Log.Where(s => s.StartsWith("build(Farm,")));
-        Assert.Empty(w.Log.Where(s => s.StartsWith("build(LumberCamp,")));
+        Assert.DoesNotContain(w.Log, s => s.StartsWith("build(Farm,"));
+        Assert.DoesNotContain(w.Log, s => s.StartsWith("build(LumberCamp,"));
     }
 
     // -----------------------------------------------------------------
@@ -555,7 +554,7 @@ public class EconomyAiTests
 
         ai.Tick(w, w, 0.1f, new AiContext(1));
 
-        Assert.Empty(w.Log.Where(s => s.StartsWith($"attack({v},")));
+        Assert.DoesNotContain(w.Log, s => s.StartsWith($"attack({v},"));
     }
 
     [Fact]
@@ -572,7 +571,7 @@ public class EconomyAiTests
 
         ai.Tick(w, w, 0.1f, new AiContext(1));
 
-        Assert.Empty(w.Log.Where(s => s.StartsWith($"attack({working},")));
+        Assert.DoesNotContain(w.Log, s => s.StartsWith($"attack({working},"));
     }
 
     [Fact]
@@ -610,7 +609,7 @@ public class EconomyAiTests
 
         ai.Tick(w, w, 0.1f, new AiContext(1));
 
-        Assert.Empty(w.Log.Where(s => s.StartsWith($"attack({v},")));
+        Assert.DoesNotContain(w.Log, s => s.StartsWith($"attack({v},"));
     }
 
     [Fact]
@@ -630,7 +629,7 @@ public class EconomyAiTests
 
         ai.Tick(w, w, 0.1f, new AiContext(1));
 
-        Assert.Empty(w.Log.Where(s => s.StartsWith($"attack({v},")));
+        Assert.DoesNotContain(w.Log, s => s.StartsWith($"attack({v},"));
     }
 
     // -----------------------------------------------------------------
