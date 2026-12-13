@@ -1,3 +1,4 @@
+using AgeOfEvolutions.Core.Localization;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -2722,32 +2723,32 @@ public partial class RTSGameplayScreen : GameScreen
     internal string BuildingStatus(Data.Building b)
     {
         // Name, bei fremden Gebäuden mit Hinweis auf den Gegner
-        string text = b.Type + (b.OwnerId != 0 ? " (Gegner)" : "");
-        text += $"   {b.Health}/{b.MaxHealth} LP";
+        string text = Lang.T(b.Type) + (b.OwnerId != 0 ? Lang.T(" (Gegner)") : "");
+        text += "   " + Lang.F("{0}/{1} LP", b.Health, b.MaxHealth);
 
         // Baustelle: Bau-Fortschritt
         if (!b.IsComplete)
         {
-            text += $"   Bau {(int)(b.Construction.Progress * 100)} %";
+            text += "   " + Lang.F("Bau {0} %", (int)(b.Construction.Progress * 100));
             return text;
         }
 
         // Reparatur: Fortschritt der Wiederherstellung
         if (b.Repair is { } repair)
-            text += $"   Reparatur {(int)(repair.Progress * 100)} %";
+            text += "   " + Lang.F("Reparatur {0} %", (int)(repair.Progress * 100));
 
         // Fertiges Stadtzentrum, dessen Besitzer gerade aufsteigt
         var ages = (b.OwnerId == 0 ? player1 : player2).Ages;
         if (b.Core.BuildingType == BuildingType.TownCenter && ages.Target is { } target)
         {
-            text += $"   Aufstieg in die {AgeRules.NameOf(target)} {(int)(ages.Progress * 100)} %";
+            text += "   " + Lang.F("Aufstieg in die {0} {1} %", Lang.T(AgeRules.NameOf(target)), (int)(ages.Progress * 100));
             return text;
         }
 
         // Forscht das Gebäude gerade, zeigt die Leiste die Forschung (P2)
         if (b.Research.Current is { } tech)
         {
-            text += $"   forscht: {TechRules.NameOf(tech)} {(int)(b.Research.Progress * 100)} %";
+            text += "   " + Lang.F("forscht: {0} {1} %", Lang.T(TechRules.NameOf(tech)), (int)(b.Research.Progress * 100));
             return text;
         }
 
@@ -2756,15 +2757,15 @@ public partial class RTSGameplayScreen : GameScreen
         {
             if (b.Training.IsBlocked)
             {
-                text += "   wartet auf Platz (Häuser bauen)";
+                text += "   " + Lang.T("wartet auf Platz (Häuser bauen)");
             }
             else
             {
                 // Der Name kommt aus CoreUnits (P1: auch Miliz, Bogenschütze, Späher)
                 string unitName = CoreUnits.GermanName(b.Training.Units[0]);
-                text += $"   bildet aus: {unitName} {(int)(b.Training.Progress * 100)} %";
+                text += "   " + Lang.F("bildet aus: {0} {1} %", Lang.T(unitName), (int)(b.Training.Progress * 100));
                 if (b.Training.Count > 1)
-                    text += $"   +{b.Training.Count - 1} in der Warteschlange";
+                    text += "   " + Lang.F("+{0} in der Warteschlange", b.Training.Count - 1);
             }
         }
 
@@ -2772,9 +2773,9 @@ public partial class RTSGameplayScreen : GameScreen
         if (b.Core.BuildingType == BuildingType.Market)
         {
             var m = tileMap.Market;
-            text += "   je 100 kaufen/verkaufen:";
+            text += "   " + Lang.T("je 100 kaufen/verkaufen:");
             foreach (var good in MarketPrices.Goods)
-                text += $"   {ResourceName(good)} {m.BuyCost(good)}/{m.SellGain(good)} Gold";
+                text += "   " + Lang.F("{0} {1}/{2} Gold", ResourceName(good), m.BuyCost(good), m.SellGain(good));
         }
         return text;
     }
@@ -3128,7 +3129,7 @@ public partial class RTSGameplayScreen : GameScreen
         if (selectedBuilding == b)
             selectedBuilding = null;
 
-        ShowHudMessage($"{b.Type} zerstört");
+        ShowHudMessage(Lang.F("{0} zerstört", Lang.T(b.Type)));
     }
 
     /// <summary>
@@ -3188,7 +3189,7 @@ public partial class RTSGameplayScreen : GameScreen
             if (AoE.Core.Combat.SiegeRules.OnlyBuildings(a.Core.Type))
             {
                 if (a.OwnerId == 0)
-                    ShowHudMessage(TRIBOK_BUILDINGS_ONLY);
+                    ShowHudMessage(Lang.T(TRIBOK_BUILDINGS_ONLY));
                 continue;
             }
 
@@ -3487,7 +3488,7 @@ public partial class RTSGameplayScreen : GameScreen
         if (selectedUnits.Contains(victim))
             selectedUnits.Remove(victim);
 
-        ShowHudMessage($"{CoreUnits.GermanName(victim.Type)} besiegt");
+        ShowHudMessage(Lang.F("{0} besiegt", Lang.T(CoreUnits.GermanName(victim.Type))));
     }
 
     /// <summary>
@@ -3519,13 +3520,13 @@ public partial class RTSGameplayScreen : GameScreen
             return;
         }
         if (!AgeRules.IsUnlocked(type, player1.Ages.Current))
-            ShowHudMessage($"Erst ab der {AgeRules.NameOf(AgeRules.RequiredAgeOf(type))}");
+            ShowHudMessage(Lang.F("Erst ab der {0}", Lang.T(AgeRules.NameOf(AgeRules.RequiredAgeOf(type)))));
         else if (type == BuildingType.Farm && !tileMap.CanSow)
             ShowHudMessage(WinterFarmMessage());
         else if (VillagerSelected())
             placing = type;
         else
-            ShowHudMessage("Erst einen Dorfbewohner auswählen");
+            ShowHudMessage(Lang.T("Erst einen Dorfbewohner auswählen"));
     }
 
     /// <summary>
@@ -3755,7 +3756,7 @@ public partial class RTSGameplayScreen : GameScreen
         }
 
         if (fieldFull && ownerId == 0)
-            ShowHudMessage(FIELD_FULL_MESSAGE);
+            ShowHudMessage(Lang.T(FIELD_FULL_MESSAGE));
     }
 
     /// <summary>Meldung, wenn für einen Bauern keine Feldkachel mehr frei ist.</summary>
@@ -4559,10 +4560,10 @@ public partial class RTSGameplayScreen : GameScreen
 
         try
         {
-            ShowHudMessage($"{loserName} hat verloren - {winnerName} gewonnen!");
+            ShowHudMessage(Lang.F("{0} hat verloren - {1} gewonnen!", loserName, winnerName));
             ScreenManager?.AddScreen(new GameOverScreen(
-                winnerName + " gewonnen!",
-                $"{loserName}s Dorfzentrum ist zerstört - ein zweites ließ sich nicht bauen."
+                Lang.F("{0} gewonnen!", winnerName),
+                Lang.F("{0}s Dorfzentrum ist zerstört - ein zweites ließ sich nicht bauen.", loserName)
             ), null);
         }
         catch (System.Exception ex)
@@ -4584,7 +4585,7 @@ public partial class RTSGameplayScreen : GameScreen
         var townCenter = SelectedOwnTownCenter();
         if (townCenter == null)
         {
-            ShowHudMessage("Erst das Stadtzentrum auswählen");
+            ShowHudMessage(Lang.T("Erst das Stadtzentrum auswählen"));
             return;
         }
 
@@ -4615,13 +4616,13 @@ public partial class RTSGameplayScreen : GameScreen
 
         if (b.Training.Count >= AoE.Core.Economy.TrainingQueue<UnitType>.MAX_LENGTH)
         {
-            ShowHudMessage("Warteschlange voll");
+            ShowHudMessage(Lang.T("Warteschlange voll"));
             return false;
         }
 
         if (!b.Training.Enqueue(unit, entry.Cost, entry.Seconds, player1.Resources))
         {
-            ShowHudMessage($"Nicht genug Rohstoffe ({CostText(entry.Cost)})");
+            ShowHudMessage(Lang.F("Nicht genug Rohstoffe ({0})", CostText(entry.Cost)));
             return false;
         }
         return true;
@@ -4686,14 +4687,14 @@ public partial class RTSGameplayScreen : GameScreen
         // es ist beschäftigt
         if (b.Research.IsBusy || (b.Core.BuildingType == BuildingType.TownCenter && player1.Ages.IsResearching))
         {
-            ShowHudMessage("Das Gebäude ist beschäftigt");
+            ShowHudMessage(Lang.T("Das Gebäude ist beschäftigt"));
             return false;
         }
 
         // Kosten und Dauer kommen aus TechRules, bezahlt wird sofort
         if (!b.Research.TryStart(tech, player1.Ages.Current, player1.Techs, player1.Resources))
         {
-            ShowHudMessage($"Nicht genug Rohstoffe ({CostText(TechRules.CostOf(tech))})");
+            ShowHudMessage(Lang.F("Nicht genug Rohstoffe ({0})", CostText(TechRules.CostOf(tech))));
             return false;
         }
         return true;
@@ -4757,8 +4758,8 @@ public partial class RTSGameplayScreen : GameScreen
         int cost = market.BuyCost(good);
         int done = market.Trade(good, buy, lots, player1.Resources);
         if (done == 0)
-            ShowHudMessage(buy ? $"Nicht genug Gold ({cost} Gold für 100 {ResourceName(good)})"
-                               : $"Nicht genug {ResourceName(good)} (100 zum Verkaufen)");
+            ShowHudMessage(buy ? Lang.F("Nicht genug Gold ({0} Gold für 100 {1})", cost, ResourceName(good))
+                               : Lang.F("Nicht genug {0} (100 zum Verkaufen)", ResourceName(good)));
         return done;
     }
 
@@ -4802,23 +4803,23 @@ public partial class RTSGameplayScreen : GameScreen
         // Aufstieg nur im ausgewählten Stadtzentrum, nicht immer im ersten
         if (SelectedOwnTownCenter() == null)
         {
-            ShowHudMessage("Erst das Stadtzentrum auswählen");
+            ShowHudMessage(Lang.T("Erst das Stadtzentrum auswählen"));
             return;
         }
 
         // Forscht das ausgewählte Stadtzentrum gerade, ist es beschäftigt (P2)
         if (SelectedOwnTownCenter().Research.IsBusy)
         {
-            ShowHudMessage("Das Gebäude ist beschäftigt");
+            ShowHudMessage(Lang.T("Das Gebäude ist beschäftigt"));
             return;
         }
 
         if (ages.Target is { } target)
-            ShowHudMessage($"Aufstieg in die {AgeRules.NameOf(target)} läuft ({(int)(ages.Progress * 100)} %)");
+            ShowHudMessage(Lang.F("Aufstieg in die {0} läuft ({1} %)", Lang.T(AgeRules.NameOf(target)), (int)(ages.Progress * 100)));
         else if (AgeRules.Next(ages.Current) is not { } next)
-            ShowHudMessage("Letztes Zeitalter erreicht");
+            ShowHudMessage(Lang.T("Letztes Zeitalter erreicht"));
         else if (!ages.TryStart(player1.Resources))
-            ShowHudMessage($"{AgeRules.NameOf(next)} braucht {CostText(AgeRules.CostOf(next))}");
+            ShowHudMessage(Lang.F("{0} braucht {1}", Lang.T(AgeRules.NameOf(next)), CostText(AgeRules.CostOf(next))));
     }
 
     /// <summary>
@@ -4833,7 +4834,7 @@ public partial class RTSGameplayScreen : GameScreen
         float dts = dt * _productionSpeed;
         if (player1.Ages.Update(dts))
         {
-            ShowHudMessage($"{AgeRules.NameOf(player1.Ages.Current)} erreicht");
+            ShowHudMessage(Lang.F("{0} erreicht", Lang.T(AgeRules.NameOf(player1.Ages.Current))));
             tileMap.UpgradeRoads(TileMap.LevelOfAge(player1.Ages.Current));
             ConnectAllToRoads(0);
         }
@@ -4863,13 +4864,13 @@ public partial class RTSGameplayScreen : GameScreen
         else if (_frostWheat != null && _gameSeconds - _frostAt >= FROST_WITHER_SECONDS)
             _frostWheat = null;
         if (tileMap.UpdateSeason(_gameSeconds) > 0)
-            ShowHudMessage("Frost – die Ernte ist erfroren. Gesät wird erst wieder im Frühling");
+            ShowHudMessage(Lang.T("Frost – die Ernte ist erfroren. Gesät wird erst wieder im Frühling"));
         // Eis, das trägt: im Winter über den See, bricht es im Frühling, ertrinkt, wer noch darauf steht
         if (tileMap.UpdateLakeIce(_gameSeconds))
             DrownOnBrokenIce();
         else if (before == AoE.Core.World.Season.Winter && tileMap.Season == AoE.Core.World.Season.Spring
                  && tileMap.LakeIceHolds && units.Any(u => u.OwnerId == 0 && OnLake(u)))
-            ShowHudMessage(ICE_THAW_MESSAGE);
+            ShowHudMessage(Lang.T(ICE_THAW_MESSAGE));
     }
 
     /// <summary>Warnung bei Frühlingsbeginn, wenn eigene Einheiten auf dem Eis stehen.</summary>
@@ -4893,8 +4894,8 @@ public partial class RTSGameplayScreen : GameScreen
             DestroyUnit(u);
         }
         if (own > 0)
-            ShowHudMessage(own == 1 ? "Das Eis ist gebrochen – eine Einheit ist ertrunken"
-                                    : $"Das Eis ist gebrochen – {own} Einheiten sind ertrunken");
+            ShowHudMessage(own == 1 ? Lang.T("Das Eis ist gebrochen – eine Einheit ist ertrunken")
+                                    : Lang.F("Das Eis ist gebrochen – {0} Einheiten sind ertrunken", own));
     }
 
     /// <summary>Hinweis, warum im Winter keine Farm geht, mit der Zeit bis zum Frühling (JZ3).</summary>
@@ -4902,7 +4903,7 @@ public partial class RTSGameplayScreen : GameScreen
     {
         double rest = tileMap.Seasons.SecondsUntil(AoE.Core.World.Season.Spring, _gameSeconds);
         var span = TimeSpan.FromSeconds(Math.Ceiling(double.IsFinite(rest) ? rest : 0));
-        return $"Im Winter wird nicht gesät – Frühling in {(int)span.TotalMinutes}:{span.Seconds:00}";
+        return Lang.F("Im Winter wird nicht gesät – Frühling in {0}:{1:00}", (int)span.TotalMinutes, span.Seconds);
     }
 
     // Fertige Einheiten, die am Gebäude noch keinen Platz fanden (ein Schiff braucht offenes
@@ -4994,7 +4995,7 @@ public partial class RTSGameplayScreen : GameScreen
 
             // Für Spieler 0 meldet die Leiste die fertige Forschung
             if (b.OwnerId == 0)
-                ShowHudMessage($"{TechRules.NameOf(tech)} erforscht");
+                ShowHudMessage(Lang.F("{0} erforscht", Lang.T(TechRules.NameOf(tech))));
         }
     }
 
@@ -5067,7 +5068,7 @@ public partial class RTSGameplayScreen : GameScreen
         //    Meldung, der Nutzer sieht ja, wo er hinwollte.
         if (type == BuildingType.TownCenter || !CanPlace(0, type, cell))
         {
-            ShowHudMessage("Hier kann nicht gebaut werden");
+            ShowHudMessage(Lang.T("Hier kann nicht gebaut werden"));
             return;
         }
         // JZ3: im Winter wird nicht gesät (der Setzmodus kann aus dem Herbst stammen)
@@ -5091,7 +5092,7 @@ public partial class RTSGameplayScreen : GameScreen
                 if (habe < amt)
                     fehlt.Add($"{amt} {ResourceName(res)}");
             }
-            ShowHudMessage("Fehlende Rohstoffe: " + string.Join(" + ", fehlt));
+            ShowHudMessage(Lang.T("Fehlende Rohstoffe: ") + string.Join(" + ", fehlt));
             return;
         }
 
@@ -5530,7 +5531,7 @@ public partial class RTSGameplayScreen : GameScreen
                     foreach (var (res, amt) in cost)
                         if (owner.Resources[res] < amt)
                             fehlt.Add($"{amt} {ResourceName(res)}");
-                    ShowHudMessage($"Zur Reparatur fehlen: {string.Join(" + ", fehlt)}");
+                    ShowHudMessage(Lang.F("Zur Reparatur fehlen: {0}", string.Join(" + ", fehlt)));
                 }
                 return false;
             }
@@ -5538,7 +5539,7 @@ public partial class RTSGameplayScreen : GameScreen
                 BuildingRules.RepairSecondsOf(target.Core.BuildingType, target.Health, target.MaxHealth),
                 target.MaxHealth - target.Health);
             if (ownerId == 0)
-                ShowHudMessage($"{target.Type} wird repariert ({CostText(cost)})");
+                ShowHudMessage(Lang.F("{0} wird repariert ({1})", Lang.T(target.Type), CostText(cost)));
         }
 
         var villagers = (workers ?? new List<Unit>())
@@ -9537,8 +9538,8 @@ public partial class RTSGameplayScreen : GameScreen
 
 
         // Bevölkerung und Zeitalter
-        var popText = $"Bev. {player1.PopulationCount}/{player1.PopulationLimit}";
-        var ageText = AgeRules.NameOf(player1.Ages.Current);
+        var popText = Lang.F("Bev. {0}/{1}", player1.PopulationCount, player1.PopulationLimit);
+        var ageText = Lang.T(AgeRules.NameOf(player1.Ages.Current));
         var popSize = ScreenManager.Font.MeasureString(popText);
         var ageSize = ScreenManager.Font.MeasureString(ageText);
         var textX = screenBounds.Width - 10 - popSize.X - ageSize.X - 10;
@@ -9562,20 +9563,20 @@ public partial class RTSGameplayScreen : GameScreen
         else if (player1.Ages.Target is { } ageTarget)
         {
             // Aufstieg im Stadtzentrum - die Ausbildung wartet so lange
-            centerText = $"Aufstieg in die {AgeRules.NameOf(ageTarget)} {(int)(player1.Ages.Progress * 100)} %";
+            centerText = Lang.F("Aufstieg in die {0} {1} %", Lang.T(AgeRules.NameOf(ageTarget)), (int)(player1.Ages.Progress * 100));
             if (townCenter != null && townCenter.Training.Count > 0)
-                centerText += $"  (Dorfbewohner warten: {townCenter.Training.Count})";
+                centerText += "  " + Lang.F("(Dorfbewohner warten: {0})", townCenter.Training.Count);
         }
         else if (townCenter != null && townCenter.Training.Count > 0)
         {
             if (townCenter.Training.IsBlocked)
             {
-                centerText = "Bevölkerungslimit erreicht - Haus bauen mit H";
+                centerText = Lang.T("Bevölkerungslimit erreicht - Haus bauen mit H");
                 centerColor = LimitColor;
             }
             else
             {
-                centerText = $"Dorfbewohner {(int)(townCenter.Training.Progress * 100)} %";
+                centerText = Lang.F("Dorfbewohner {0} %", (int)(townCenter.Training.Progress * 100));
                 if (townCenter.Training.Count > 1)
                     centerText += $"  (+{townCenter.Training.Count - 1})";
             }
@@ -9621,35 +9622,35 @@ public partial class RTSGameplayScreen : GameScreen
         {
             // Zeiger auf einem Warteschlangen-Feld: was ein Klick dort tut
             var slot = queueSlots[slotIndex];
-            infoLine = $"{CoreUnits.GermanName(slot.Unit)}: {slot.Count} in der Warteschlange"
-                     + $"   Klick bricht eine Ausbildung ab   Shift+Klick {CANCEL_BATCH}   die Kosten kommen voll zurück";
+            infoLine = Lang.F("{0}: {1} in der Warteschlange", Lang.T(CoreUnits.GermanName(slot.Unit)), slot.Count)
+                     + "   " + Lang.F("Klick bricht eine Ausbildung ab   Shift+Klick {0}   die Kosten kommen voll zurück", CANCEL_BATCH);
         }
         else if (hovered.Name != null)
-            infoLine = (hovered.Label == hovered.Name ? hovered.Name : $"{hovered.Name} ({hovered.Label})")
+            infoLine = (hovered.Label == hovered.Name ? Lang.T(hovered.Name) : $"{Lang.T(hovered.Name)} ({hovered.Label})")
                      + $": {hovered.LiveHint?.Invoke() ?? hovered.Hint}";
         else if (selectedBuilding != null && selectedUnits.Count == 0)
             infoLine = BuildingStatus(selectedBuilding);
         else if (selectedUnits.Count > 1)
-            infoLine = $"{selectedUnits.Count} Einheiten ausgewählt";
+            infoLine = Lang.F("{0} Einheiten ausgewählt", selectedUnits.Count);
         else if (selectedUnits.Count == 1)
         {
             var u = selectedUnits[0];
-            infoLine = $"{u.Name}  {u.Health}/{u.MaxHealth} LP";
+            infoLine = Lang.T(u.Name) + "  " + Lang.F("{0}/{1} LP", u.Health, u.MaxHealth);
             if (u.Job != null)
-                infoLine += $"   Traglast {u.CarryingAmount}/{GatherJob.CARRY_CAPACITY} {ResourceName(u.Job.Resource)}";
+                infoLine += "   " + Lang.F("Traglast {0}/{1} {2}", u.CarryingAmount, GatherJob.CARRY_CAPACITY, ResourceName(u.Job.Resource));
             if (u.BuildSite is { IsComplete: false } site)
-                infoLine += $"   baut {site.Type} {(int)(site.Construction.Progress * 100)} %";
+                infoLine += "   " + Lang.F("baut {0} {1} %", Lang.T(site.Type), (int)(site.Construction.Progress * 100));
             if (u.Type == UnitType.TransportShip)
-                infoLine += $"   an Bord {u.Passengers.Count}/{AoE.Core.Entities.TransportShip.CAPACITY}   Linksklick auf Land: absetzen";
+                infoLine += "   " + Lang.F("an Bord {0}/{1}   Linksklick auf Land: absetzen", u.Passengers.Count, AoE.Core.Entities.TransportShip.CAPACITY);
         }
         else if (placing != null)
         {
             var entry = BuildMenu.First(e => e.Type == placing.Value);
-            infoLine = $"{entry.Name} setzen: Linksklick ({CostText(BuildingRules.CostOf(entry.Type))})   Abbrechen: Rechtsklick";
+            infoLine = Lang.F("{0} setzen: Linksklick ({1})   Abbrechen: Rechtsklick", Lang.T(entry.Name), CostText(BuildingRules.CostOf(entry.Type)));
         }
         else
         {
-            infoLine = "Links: bewegen/sammeln/bauen   Rechts: auswählen   Ziehen: Karte   Buchstaben: Befehle links unten   A: Zeitalter   .: untätig";
+            infoLine = Lang.T("Links: bewegen/sammeln/bauen   Rechts: auswählen   Ziehen: Karte   Buchstaben: Befehle links unten   A: Zeitalter   .: untätig");
         }
         // Im kleinsten Fenster ist der Platz schmaler als der Hilfetext - dann
         // bricht er an den Dreifach-Leerzeichen um, statt unter die Minimap zu laufen
@@ -9773,7 +9774,7 @@ public partial class RTSGameplayScreen : GameScreen
                 var b = building;
                 AddButton(ref x, size, gap, y, entry.Key.ToString(),
                           CoreUnits.GermanName(entry.Unit),
-                          $"{CostText(entry.Cost)}, {(int)entry.Seconds} s   Rechtsklick bricht eine Ausbildung ab",
+                          Lang.F("{0}, {1} s   Rechtsklick bricht eine Ausbildung ab", CostText(entry.Cost), (int)entry.Seconds),
                           null, () => Train(b, entry.Unit),
                           n => CancelTraining(b, entry.Unit, n));
             }
@@ -9785,7 +9786,7 @@ public partial class RTSGameplayScreen : GameScreen
                 var b = building;
                 AddButton(ref x, size, gap, y, key.ToString(),
                           TechRules.NameOf(tech),
-                          $"{CostText(TechRules.CostOf(tech))}, {(int)TechRules.SecondsOf(tech)} s   {TechRules.EffectOf(tech)}",
+                          $"{CostText(TechRules.CostOf(tech))}, {(int)TechRules.SecondsOf(tech)} s   {Lang.T(TechRules.EffectOf(tech))}",
                           () => Research(b, tech));
             }
             // Markt (F8): je Gut oben die Kaufen-, direkt darunter die Verkaufen-Taste
@@ -9803,7 +9804,7 @@ public partial class RTSGameplayScreen : GameScreen
         // solange ein nächstes Zeitalter folgt
         if (SelectedOwnTownCenter() != null && AgeRules.Next(age) is { } next)
             AddButton(ref x, size, gap, y, "A", "Zeitalter",
-                      $"{AgeRules.NameOf(next)}, {CostText(AgeRules.CostOf(next))}", AdvanceAge);
+                      $"{Lang.T(AgeRules.NameOf(next))}, {CostText(AgeRules.CostOf(next))}", AdvanceAge);
         if (builders)
         {
             // Erste Tastenreihe: nur die Einträge mit Row 0
@@ -9812,7 +9813,7 @@ public partial class RTSGameplayScreen : GameScreen
                           e.Name, CostText(BuildingRules.CostOf(e.Type)), e.Type,
                           () => TogglePlacing(e.Type));
         }
-        AddButton(ref x, size, gap, y, ".", "Untätig", "nächster untätiger Dorfbewohner",
+        AddButton(ref x, size, gap, y, ".", "Untätig", Lang.T("nächster untätiger Dorfbewohner"),
                   SelectNextIdleVillager);
         // Zweite Reihe: nur wenn builders, direkt unter der ersten, links bündig
         if (builders)
@@ -9847,7 +9848,7 @@ public partial class RTSGameplayScreen : GameScreen
             {
                 string name = CoreUnits.GermanName(t);
                 AddButton(ref xBottom, size, gap, yBottom, name, name,
-                          $"wählt in der Auswahl nur: {name}",
+                          Lang.F("wählt in der Auswahl nur: {0}", Lang.T(name)),
                           () => SelectOnlyType(t));
             }
             xBottom += 2 * gap;   // sichtbare Lücke zwischen Filter- und Formationstasten
@@ -9855,11 +9856,11 @@ public partial class RTSGameplayScreen : GameScreen
         if (armyCount >= 2)
         {
             AddButton(ref xBottom, size, gap, yBottom, "Angriff", "Angriff",
-                      "Nahkämpfer vorn, Schützen dahinter — gilt für den nächsten Marsch",
+                      Lang.T("Nahkämpfer vorn, Schützen dahinter — gilt für den nächsten Marsch"),
                       null, () => SetSelectedFormation(AoE.Core.Ai.FormationLayout.Angriff),
                       null, AoE.Core.Ai.FormationLayout.Angriff);
             AddButton(ref xBottom, size, gap, yBottom, "Verteidigung", "Verteidigung",
-                      "Schusslinie vorn, Schild dahinter — gilt für den nächsten Marsch",
+                      Lang.T("Schusslinie vorn, Schild dahinter — gilt für den nächsten Marsch"),
                       null, () => SetSelectedFormation(AoE.Core.Ai.FormationLayout.Verteidigung),
                       null, AoE.Core.Ai.FormationLayout.Verteidigung);
         }
@@ -9885,7 +9886,7 @@ public partial class RTSGameplayScreen : GameScreen
             _buttonIcons.TryGetValue(label, out icon);
         int width = icon != null
             ? size
-            : Math.Max(size, (int)(ScreenManager?.Font?.MeasureString(name).X ?? 0f) + 8);
+            : Math.Max(size, (int)(ScreenManager?.Font?.MeasureString(Lang.T(name)).X ?? 0f) + 8);
         _buttons.Add(new CommandButton
         {
             Rect = new Rectangle(x, y, width, size),
@@ -9904,11 +9905,12 @@ public partial class RTSGameplayScreen : GameScreen
     private void AddMarketButton(ref int x, int size, int gap, int y, Data.Building market,
                                  Resource good, bool buy, Keys key)
     {
-        string name = $"{ResourceName(good)} {(buy ? "kaufen" : "verkaufen")}";
+        // Der Name bleibt deutsch (Kennung wie bei allen Tasten), übersetzt wird beim Zeichnen
+        string name = $"{ResourceNameDe(good)} {(buy ? "kaufen" : "verkaufen")}";
         var icon = ResourceIconOf(good);
         int width = icon != null
             ? size
-            : Math.Max(size, (int)(ScreenManager?.Font?.MeasureString(name).X ?? 0f) + 8);
+            : Math.Max(size, (int)(ScreenManager?.Font?.MeasureString(Lang.T(name)).X ?? 0f) + 8);
         Action<int> trade = lots => TradeAtMarket(market, good, buy, lots);
         _buttons.Add(new CommandButton
         {
@@ -9927,8 +9929,8 @@ public partial class RTSGameplayScreen : GameScreen
         var m = tileMap.Market;
         int batch = TRADE_BATCH * MarketPrices.LOT;
         return buy
-            ? $"100 {ResourceName(good)} für {m.BuyCost(good)} Gold   Shift: {batch}   jeder Kauf macht {ResourceName(good)} teurer"
-            : $"100 {ResourceName(good)} für {m.SellGain(good)} Gold   Shift: {batch}   jeder Verkauf macht {ResourceName(good)} billiger";
+            ? Lang.F("100 {0} für {1} Gold   Shift: {2}   jeder Kauf macht {0} teurer", ResourceName(good), m.BuyCost(good), batch)
+            : Lang.F("100 {0} für {1} Gold   Shift: {2}   jeder Verkauf macht {0} billiger", ResourceName(good), m.SellGain(good), batch);
     }
 
     /// <summary>Das Rohstoffsymbol der oberen Leiste, oder null, wenn das Bild fehlt.</summary>
@@ -10007,8 +10009,9 @@ public partial class RTSGameplayScreen : GameScreen
             if (!b.Formation.HasValue)
             {
                 var at = new Vector2(r.Left + 5, r.Top + 2);
-                sb.DrawString(ScreenManager.Font, b.Label, at + new Vector2(1, 1), Color.Black);
-                sb.DrawString(ScreenManager.Font, b.Label, at, active ? new Color(255, 228, 120) : Color.White);
+                string key = ButtonLabel(b);
+                sb.DrawString(ScreenManager.Font, key, at + new Vector2(1, 1), Color.Black);
+                sb.DrawString(ScreenManager.Font, key, at, active ? new Color(255, 228, 120) : Color.White);
             }
             if (b.TradeArrow != 0)
                 DrawTradeArrow(sb, r, b.TradeArrow > 0);
@@ -10023,14 +10026,16 @@ public partial class RTSGameplayScreen : GameScreen
             }
             return;
         }
-        var labelSize = ScreenManager.Font.MeasureString(b.Label);
-        sb.DrawString(ScreenManager.Font, b.Label,
+        string label = ButtonLabel(b);
+        var labelSize = ScreenManager.Font.MeasureString(label);
+        sb.DrawString(ScreenManager.Font, label,
             new Vector2(r.Left + (r.Width - labelSize.X) / 2f, r.Top + 4),
             active ? new Color(255, 228, 120) : Color.White);
         // Unterkante des Namens auf die Unterkante der Taste - mit festen
         // 13 px ragte die gut 20 px hohe Schrift unten hinaus
-        var nameSize = ScreenManager.Font.MeasureString(b.Name);
-        sb.DrawString(ScreenManager.Font, b.Name,
+        string shownName = Lang.T(b.Name);
+        var nameSize = ScreenManager.Font.MeasureString(shownName);
+        sb.DrawString(ScreenManager.Font, shownName,
             new Vector2(r.Left + (r.Width - nameSize.X) / 2f, r.Bottom - nameSize.Y),
             active ? new Color(240, 210, 140) : new Color(214, 200, 170));
         if (active)
@@ -10176,7 +10181,8 @@ public partial class RTSGameplayScreen : GameScreen
         }
         else
         {
-            string kurz = name.Length > 3 ? name[..3] : name;
+            string shown = Lang.T(name);
+            string kurz = shown.Length > 3 ? shown[..3] : shown;
             var kurzSize = font.MeasureString(kurz);
             sb.DrawString(font, kurz, new Vector2(r.Left + (r.Width - kurzSize.X) / 2f, r.Top + (r.Height - kurzSize.Y) / 2f),
                           new Color(214, 200, 170));
@@ -10405,7 +10411,10 @@ public partial class RTSGameplayScreen : GameScreen
     // --- Ende Minimap ------------------------------------------------------------
 
 
-        private static string ResourceName(Resource resource) => resource switch
+        private static string ResourceName(Resource resource) => Lang.T(ResourceNameDe(resource));
+
+    /// <summary>Der deutsche Rohstoffname - Kennung (Tastennamen), angezeigt über <see cref="ResourceName"/>.</summary>
+    private static string ResourceNameDe(Resource resource) => resource switch
     {
         Resource.Food => "Nahrung",
         Resource.Wood => "Holz",
@@ -10413,6 +10422,10 @@ public partial class RTSGameplayScreen : GameScreen
         Resource.Stone => "Stein",
         _ => resource.ToString()
     };
+
+    /// <summary>Der Tastentext: das Kürzel, wie es ist; trägt die Taste ihren Namen als Text
+    /// (Auswahl-Filter, Aufstellung), der übersetzte Name.</summary>
+    private static string ButtonLabel(CommandButton b) => b.Label == b.Name ? Lang.T(b.Label) : b.Label;
 
     private Texture2D BuildArcherTexture(GraphicsDevice gd, Color playerColor)
     {

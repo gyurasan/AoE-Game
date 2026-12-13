@@ -1,3 +1,4 @@
+using AgeOfEvolutions.Core.Localization;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -74,7 +75,7 @@ public sealed class SaveGameStore
         // Vorher prüfen: File.ReadAllText allein würfe bei fehlendem Ordner
         // eine DirectoryNotFoundException.
         if (!File.Exists(FilePath))
-            throw new FileNotFoundException("Die Spielstand-Datei wurde nicht gefunden.", FilePath);
+            throw new FileNotFoundException(Lang.T("Die Spielstand-Datei wurde nicht gefunden."), FilePath);
         return Deserialize(File.ReadAllText(FilePath));
     }
 
@@ -100,7 +101,7 @@ public sealed class SaveGameStore
     public static SaveGame Deserialize(string? json)
     {
         if (string.IsNullOrEmpty(json))
-            throw new InvalidDataException("Der Spielstand ist leer oder fehlt.");
+            throw new InvalidDataException(Lang.T("Der Spielstand ist leer oder fehlt."));
 
         // Kompatibilität (2026-10-23): alte Spielstände kennen die früheren
         // Größen-Namen — „Groß“ heißt heute Standard, „Maximal“ Kontinent.
@@ -116,11 +117,11 @@ public sealed class SaveGameStore
         }
         catch (JsonException ex)
         {
-            throw new InvalidDataException("Der Spielstand ist kein gültiges JSON.", ex);
+            throw new InvalidDataException(Lang.T("Der Spielstand ist kein gültiges JSON."), ex);
         }
 
         if (game == null)
-            throw new InvalidDataException("Der Spielstand ergibt kein gültiges Ergebnis.");
+            throw new InvalidDataException(Lang.T("Der Spielstand ergibt kein gültiges Ergebnis."));
         return game;
     }
 
@@ -171,7 +172,7 @@ public sealed class SaveGameStore
     {
         // Vorher prüfen: ReadText allein würfe bei fehlendem Ordner eine DirectoryNotFoundException.
         if (!File.Exists(path))
-            throw new FileNotFoundException("Die Spielstand-Datei wurde nicht gefunden.", path);
+            throw new FileNotFoundException(Lang.T("Die Spielstand-Datei wurde nicht gefunden."), path);
 
         JsonDocument doc;
         try
@@ -180,29 +181,29 @@ public sealed class SaveGameStore
         }
         catch (JsonException ex)
         {
-            throw new InvalidDataException("Der Spielstand ist kein gültiges JSON.", ex);
+            throw new InvalidDataException(Lang.T("Der Spielstand ist kein gültiges JSON."), ex);
         }
 
         using (doc)
         {
             var root = doc.RootElement;
             if (root.ValueKind != JsonValueKind.Object)
-                throw new InvalidDataException("Der Spielstand ist kein gültiges JSON.");
+                throw new InvalidDataException(Lang.T("Der Spielstand ist kein gültiges JSON."));
 
             // Ohne Speicherzeit ist der Stand in der Liste wertlos.
             if (!root.TryGetProperty("SavedAt", out var savedAt)
                 || savedAt.ValueKind != JsonValueKind.String || !savedAt.TryGetDateTime(out var zeit))
-                throw new InvalidDataException("Der Spielstand hat keine Speicherzeit.");
+                throw new InvalidDataException(Lang.T("Der Spielstand hat keine Speicherzeit."));
 
             // GameSeconds 0 wird als Standardwert weggespart.
             double gameSeconds = root.TryGetProperty("GameSeconds", out var gs) && gs.TryGetDouble(out var sekunden)
                 ? sekunden : 0;
 
             if (!root.TryGetProperty("Players", out var players) || players.ValueKind != JsonValueKind.Array)
-                throw new InvalidDataException("Der Spielstand hat keine Spieler.");
+                throw new InvalidDataException(Lang.T("Der Spielstand hat keine Spieler."));
             var eintraege = players.EnumerateArray().ToList();
             if (eintraege.Count == 0)
-                throw new InvalidDataException("Der Spielstand hat keine Spieler.");
+                throw new InvalidDataException(Lang.T("Der Spielstand hat keine Spieler."));
 
             // Der Mensch (Id 0) - auch dann, wenn die 0 als Standardwert fehlt; keinen solchen: der erste.
             var spieler = default(JsonElement);
@@ -222,7 +223,7 @@ public sealed class SaveGameStore
             if (spieler.TryGetProperty("Ages", out var ages) && ages.ValueKind == JsonValueKind.Object
                 && ages.TryGetProperty("Current", out var current) && current.ValueKind == JsonValueKind.String
                 && !Enum.TryParse(current.GetString(), false, out age))
-                throw new InvalidDataException($"Das Zeitalter „{current.GetString()}“ gibt es nicht.");
+                throw new InvalidDataException(Lang.F("Das Zeitalter „{0}“ gibt es nicht.", current.GetString()));
 
             return new SaveSlot(path, zeit, gameSeconds, age);
         }
@@ -322,7 +323,7 @@ public sealed class SaveGameStore
                 nameof(filePath));
 
         if (!File.Exists(full))
-            throw new FileNotFoundException("Der Spielstand existiert nicht mehr: " + filePath, filePath);
+            throw new FileNotFoundException(Lang.T("Der Spielstand existiert nicht mehr: ") + filePath, filePath);
 
         File.Delete(full);
     }
@@ -345,5 +346,5 @@ public sealed record SaveSlot(string FilePath, DateTime SavedAt, double GameSeco
     /// Menüschrift hat (Ziffern, Punkte, Doppelpunkt, Leerzeichen, das Mittelhochpunkt ·).
     /// </summary>
     public string Label =>
-        $"{SavedAt:dd.MM.yyyy HH:mm} · {AgeRules.NameOf(Age)} · {GameSeconds / 60:0} min";
+        $"{SavedAt:dd.MM.yyyy HH:mm} · {Lang.T(AgeRules.NameOf(Age))} · {GameSeconds / 60:0} min";
 }

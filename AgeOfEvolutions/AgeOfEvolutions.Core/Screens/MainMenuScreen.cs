@@ -1,6 +1,7 @@
 using System;
 using AgeOfEvolutions.Core.Data;
 using AgeOfEvolutions.Core.Inputs;
+using AgeOfEvolutions.Core.Localization;
 using AgeOfEvolutions.Core.Settings;
 using AgeOfEvolutions.Core.Update;
 using AgeOfEvolutions.Screens;
@@ -24,7 +25,8 @@ public class MainMenuScreen : GameScreen
     // Entwurfshöhe der Maße unten; UiScale rechnet sie auf das Fenster um
     private const float DESIGN_HEIGHT = 1080f;
     private const int PANEL_WIDTH = 560, PANEL_TOP = 170;
-    private const int ENTRY_WIDTH = 440, ENTRY_HEIGHT = 64, ENTRY_STEP = 84, ENTRY_TOP = 330;
+    // Neun Einträge (mit „Sprache“ und „Update“) passen samt Versionszeile über den Fußtext
+    private const int ENTRY_WIDTH = 440, ENTRY_HEIGHT = 60, ENTRY_STEP = 74, ENTRY_TOP = 296;
 
     Texture2D menuButton;
     SoundEffect soundButton;
@@ -34,13 +36,14 @@ public class MainMenuScreen : GameScreen
     // „Update" erscheint nur, wenn ein neueres Release vorliegt (RefreshUpdateEntry)
     readonly (string Text, bool Enabled)[] menuOptions =
     {
-        ("Neues Spiel", true),
-        ("Karte", true),
-        ("Land", true),
-        ("Anzeige", true),
-        ("Spiel laden", false),
-        ("Einstellungen", true),
-        ("Beenden", true),
+        (Lang.N("Neues Spiel"), true),
+        (Lang.N("Karte"), true),
+        (Lang.N("Land"), true),
+        (Lang.N("Anzeige"), true),
+        (Lang.N("Sprache"), true),
+        (Lang.N("Spiel laden"), false),
+        (Lang.N("Einstellungen"), true),
+        (Lang.N("Beenden"), true),
         ("Update", false),
     };
     int selectedIndex = 0;
@@ -68,15 +71,21 @@ public class MainMenuScreen : GameScreen
     private const int DISPLAY_ENTRY = 3;
     bool fullScreen;
 
+    // Sprache (Nutzer 2026-12-13: „Im Hauptfenster sollte die Sprache auswählbar angezeigt
+    // werden. Deutsch (default) und Englisch“): jede Wahl wechselt die Sprache der Oberfläche
+    // (Lang.Current) und speichert sie (UiLanguage). Der Eintrag heißt in seiner Sprache
+    // „Sprache: Deutsch“ bzw. „Language: English“.
+    private const int LANGUAGE_ENTRY = 4;
+
     // „Spiel laden": öffnet die Liste aller Spielstände (LoadGameScreen)
-    private const int LOAD_ENTRY = 4;
-    private const int SETTINGS_ENTRY = 5, EXIT_ENTRY = 6;
+    private const int LOAD_ENTRY = 5;
+    private const int SETTINGS_ENTRY = 6, EXIT_ENTRY = 7;
 
     // Update (Nutzer 2026-10-18, Aussehen 2026-10-20: „nicht wie die anderen
     // menüs“): ein gewöhnlicher Menüeintrag unter „Beenden“, nur sichtbar, wenn
     // GitHubs neueste Version neuer ist; darunter eine kleine Zeile mit der
     // Version dieser Installation (UpdateService.VersionLine)
-    private const int UPDATE_ENTRY = 7;
+    private const int UPDATE_ENTRY = 8;
     readonly UpdateService updater = new UpdateService();
     bool updateEntryVisible;
     // Nach dem Update (Phase Done) beendet sich diese Version genau einmal
@@ -267,10 +276,12 @@ public class MainMenuScreen : GameScreen
     /// <summary>Text eines Eintrags; Karte, Land und Anzeige nennen die gewählte Größe, Landart und Darstellung.</summary>
     private string EntryText(int index) => index switch
     {
-        MAP_ENTRY => $"Karte: {MapSizes.Name(mapSize)}",
-        LAND_ENTRY => $"Land: {MapStyles.Name(land)}",
-        DISPLAY_ENTRY => $"Anzeige: {(fullScreen ? "Vollbild" : "Fenster")}",
-        _ => menuOptions[index].Text,
+        MAP_ENTRY => Lang.F("Karte: {0}", Lang.T(MapSizes.Name(mapSize))),
+        LAND_ENTRY => Lang.F("Land: {0}", Lang.T(MapStyles.Name(land))),
+        DISPLAY_ENTRY => Lang.F("Anzeige: {0}", fullScreen ? Lang.T("Vollbild") : Lang.T("Fenster")),
+        LANGUAGE_ENTRY => Lang.MenuEntry,
+        UPDATE_ENTRY => menuOptions[index].Text,   // kommt schon übersetzt aus dem UpdateService
+        _ => Lang.T(menuOptions[index].Text),
     };
 
     /// <summary>Die nächste Kartengröße im Wechsel Standard, Kontinent, World.</summary>
@@ -363,6 +374,14 @@ public class MainMenuScreen : GameScreen
             case DISPLAY_ENTRY: // Vollbild und Fenster umschalten und merken
                 ToggleDisplay();
                 break;
+            case LANGUAGE_ENTRY: // Deutsch und Englisch umschalten und merken
+                Lang.Current = Lang.IsEnglish ? UiLanguage.Deutsch : UiLanguage.English;
+                if (settingsManager != null)
+                {
+                    settingsManager.Settings.UiLanguage = (int)Lang.Current;
+                    settingsManager.Save();
+                }
+                break;
             case LOAD_ENTRY: // Spiel laden: die Liste aller Spielstände
                 ScreenManager.AddScreen(new LoadGameScreen(), ControllingPlayer);
                 break;
@@ -405,7 +424,7 @@ public class MainMenuScreen : GameScreen
     /// </summary>
     private void RefreshLoadEntry()
     {
-        menuOptions[LOAD_ENTRY] = ("Spiel laden", SaveGameStore.ListSaves().Count > 0);
+        menuOptions[LOAD_ENTRY] = (Lang.N("Spiel laden"), SaveGameStore.ListSaves().Count > 0);
         if (selectedIndex == LOAD_ENTRY && !menuOptions[LOAD_ENTRY].Enabled)
             selectedIndex = 0;
     }
@@ -489,7 +508,7 @@ public class MainMenuScreen : GameScreen
         DrawCentered(spriteBatch, line, versionRect.Center.ToVector2(), lineHeight,
                      new Color(196, 184, 160), alpha, shadow);
 
-        DrawCentered(spriteBatch, "Maus oder Pfeiltasten: wählen   Klick oder Enter: starten",
+        DrawCentered(spriteBatch, Lang.T("Maus oder Pfeiltasten: wählen   Klick oder Enter: starten"),
                      new Vector2(width / 2f, height - 36 * ui), 24 * ui, new Color(220, 210, 190), alpha, shadow);
 
         spriteBatch.End();

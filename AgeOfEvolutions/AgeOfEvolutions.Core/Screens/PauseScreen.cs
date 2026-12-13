@@ -1,3 +1,4 @@
+using AgeOfEvolutions.Core.Localization;
 using System;
 using AgeOfEvolutions.Core.Screens;
 
@@ -14,12 +15,12 @@ class PauseScreen : MenuScreen
     /// Initializes a new instance of the <see cref="PauseScreen"/> class.
     /// </summary>
     public PauseScreen()
-        : base("Pause")
+        : base(Lang.T("Pause"))
     {
         // Create our menu entries.
-        MenuEntry resumeGameMenuEntry = new MenuEntry("Fortsetzen");
-        MenuEntry saveGameMenuEntry = new MenuEntry("Spiel speichern");
-        MenuEntry quitGameMenuEntry = new MenuEntry("Beenden");
+        MenuEntry resumeGameMenuEntry = new MenuEntry(Lang.T("Fortsetzen"));
+        MenuEntry saveGameMenuEntry = new MenuEntry(Lang.T("Spiel speichern"));
+        MenuEntry quitGameMenuEntry = new MenuEntry(Lang.T("Beenden"));
 
         // Hook up menu event handlers.
         resumeGameMenuEntry.Selected += OnCancel;
@@ -50,11 +51,11 @@ class PauseScreen : MenuScreen
     /// <param name="e">The <see cref="PlayerIndexEventArgs"/> instance containing the event data.</param>
     private void QuitGameMenuEntrySelected(object sender, PlayerIndexEventArgs e)
     {
-        string message = "Spiel wirklich beenden?" + Environment.NewLine
-                       + "Nicht gespeicherter Fortschritt geht verloren." + Environment.NewLine
+        string message = Lang.T("Spiel wirklich beenden?") + Environment.NewLine
+                       + Lang.T("Nicht gespeicherter Fortschritt geht verloren.") + Environment.NewLine
                        + Environment.NewLine
-                       + "Ja: Enter oder Leertaste" + Environment.NewLine
-                       + "Nein: Esc";
+                       + Lang.T("Ja: Enter oder Leertaste") + Environment.NewLine
+                       + Lang.T("Nein: Esc");
 
         MessageBoxScreen confirmQuitMessageBox = new MessageBoxScreen(message, false, TimeSpan.Zero);
 

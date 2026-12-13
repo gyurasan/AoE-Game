@@ -1,3 +1,4 @@
+using AgeOfEvolutions.Core.Localization;
 using System;
 using System.Collections.Generic;
 using AgeOfEvolutions.Core;
@@ -38,7 +39,7 @@ class SettingsScreen : MenuScreen
     /// Initializes a new instance of the <see cref="SettingsScreen"/> class.
     /// </summary>
     public SettingsScreen()
-        : base("Einstellungen")
+        : base(Lang.T("Einstellungen"))
     {
         // Create our menu entries.
         backMenuEntry = new MenuEntry(string.Empty);
@@ -47,35 +48,35 @@ class SettingsScreen : MenuScreen
         backMenuEntry.Selected += OnCancel;
 
         // Die Gameplay-Optionen, jede ein eigener Eintrag
-        soundVolumeEntry = AddGameOption("Lautstärke", GameplayOptions.SoundVolume,
+        soundVolumeEntry = AddGameOption(Lang.T("Lautstärke"), GameplayOptions.SoundVolume,
             () => settingsManager.Settings.SoundVolume, v => settingsManager.Settings.SoundVolume = v,
             v => v.ToString() + " %");
         // Musik im Spiel, in Prozent der Menümusik (Standard 50)
-        musicVolumeEntry = AddGameOption("Musik im Spiel", GameplayOptions.MusicVolume,
+        musicVolumeEntry = AddGameOption(Lang.T("Musik im Spiel"), GameplayOptions.MusicVolume,
             () => settingsManager.Settings.MusicVolume, v => settingsManager.Settings.MusicVolume = v,
             v => v.ToString() + " %");
         // KI-Stufe: Defense, Normal, This is Sparta (ältere Dateien: 3 = Sparta)
-        aiDifficultyEntry = AddGameOption("KI", GameplayOptions.AiDifficulty,
+        aiDifficultyEntry = AddGameOption(Lang.T("KI"), GameplayOptions.AiDifficulty,
             () => System.Math.Clamp(settingsManager.Settings.AiDifficulty, 0, GameplayOptions.AiNames.Length - 1),
             v => settingsManager.Settings.AiDifficulty = v,
             v => GameplayOptions.AiName(v));
-        startingCapitalEntry = AddGameOption("Startkapital", GameplayOptions.StartingCapital,
+        startingCapitalEntry = AddGameOption(Lang.T("Startkapital"), GameplayOptions.StartingCapital,
             () => settingsManager.Settings.StartingCapital, v => settingsManager.Settings.StartingCapital = v,
-            v => GameplayOptions.CapitalNames[v]);
-        populationCapEntry = AddGameOption("Bevölkerungsgrenze", GameplayOptions.PopulationCap,
+            v => Lang.T(GameplayOptions.CapitalNames[v]));
+        populationCapEntry = AddGameOption(Lang.T("Bevölkerungsgrenze"), GameplayOptions.PopulationCap,
             () => settingsManager.Settings.PopulationCap, v => settingsManager.Settings.PopulationCap = v,
             v => v.ToString());
-        unitSpeedEntry = AddGameOption("Einheiten-Tempo", GameplayOptions.UnitSpeed,
+        unitSpeedEntry = AddGameOption(Lang.T("Einheiten-Tempo"), GameplayOptions.UnitSpeed,
             () => settingsManager.Settings.UnitSpeed, v => settingsManager.Settings.UnitSpeed = v,
             v => GameplayOptions.Percent(v));
-        gatherSpeedEntry = AddGameOption("Sammeln", GameplayOptions.GatherSpeed,
+        gatherSpeedEntry = AddGameOption(Lang.T("Sammeln"), GameplayOptions.GatherSpeed,
             () => settingsManager.Settings.GatherSpeed, v => settingsManager.Settings.GatherSpeed = v,
             v => GameplayOptions.Percent(v));
-        productionSpeedEntry = AddGameOption("Produktion", GameplayOptions.ProductionSpeed,
+        productionSpeedEntry = AddGameOption(Lang.T("Produktion"), GameplayOptions.ProductionSpeed,
             () => settingsManager.Settings.ProductionSpeed, v => settingsManager.Settings.ProductionSpeed = v,
             v => GameplayOptions.Percent(v));
         // JZ2: Jahreszeiten aus oder 12 / 20 / 40 min je Jahr; gilt ab dem nächsten neuen Spiel
-        seasonsEntry = AddGameOption("Jahreszeiten", GameplayOptions.SeasonYearMinutes,
+        seasonsEntry = AddGameOption(Lang.T("Jahreszeiten"), GameplayOptions.SeasonYearMinutes,
             () => settingsManager.Settings.SeasonYearMinutes, v => settingsManager.Settings.SeasonYearMinutes = v,
             v => GameplayOptions.YearLength(v));
 
@@ -177,8 +178,8 @@ class SettingsScreen : MenuScreen
     {
         // Deutsch statt der englischen Texte aus der Vorlage (Nutzer 2026-12-13: „Unter
         // Einstellung steht noch settings. Hier bitte alles auf Deutsch.“)
-        backMenuEntry.Text = "Zurück";
+        backMenuEntry.Text = Lang.T("Zurück");
 
-        Title = "Einstellungen";
+        Title = Lang.T("Einstellungen");
     }
 }

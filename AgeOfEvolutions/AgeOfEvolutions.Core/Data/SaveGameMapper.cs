@@ -1,3 +1,4 @@
+using AgeOfEvolutions.Core.Localization;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -260,13 +261,13 @@ public static class SaveGameMapper
         // 1. Prüfen.
         ArgumentNullException.ThrowIfNull(save);
         if (save.Version != SaveGame.CURRENT_VERSION)
-            throw new InvalidDataException("Der Spielstand hat eine andere Fassung und kann nicht geladen werden.");
+            throw new InvalidDataException(Lang.T("Der Spielstand hat eine andere Fassung und kann nicht geladen werden."));
         if (save.Width <= 0 || save.Height <= 0)
-            throw new InvalidDataException("Der Spielstand hat eine ungültige Kartenbreite oder -höhe.");
+            throw new InvalidDataException(Lang.T("Der Spielstand hat eine ungültige Kartenbreite oder -höhe."));
         if (save.Players.Count != 2)
-            throw new InvalidDataException("Der Spielstand muss genau zwei Spieler enthalten.");
+            throw new InvalidDataException(Lang.T("Der Spielstand muss genau zwei Spieler enthalten."));
         if (save.Tiles.Count != save.Width * save.Height)
-            throw new InvalidDataException("Die Anzahl der Kacheln im Spielstand passt nicht zur Kartenbreite und -höhe.");
+            throw new InvalidDataException(Lang.T("Die Anzahl der Kacheln im Spielstand passt nicht zur Kartenbreite und -höhe."));
 
         // 2. Leere Karte.
         TileMap map = TileMap.CreateBlank(save.Width, save.Height, save.TileSize, MapSettings.ForSize(save.MapSize));
@@ -348,7 +349,7 @@ public static class SaveGameMapper
         foreach (BuildingSave bs in save.Buildings)
         {
             Player owner = players.FirstOrDefault(p => p.Id == bs.OwnerId)
-                ?? throw new InvalidDataException("Der Spielstand enthält ein Gebäude mit unbekanntem Besitzer.");
+                ?? throw new InvalidDataException(Lang.T("Der Spielstand enthält ein Gebäude mit unbekanntem Besitzer."));
             Building building = map.AddBuilding(bs.X, bs.Y, bs.Type, bs.OwnerId, bs.Size);
             TechEffects.ApplyAll(owner.Techs, building.Core);
             building.Health = bs.Health;
@@ -364,7 +365,7 @@ public static class SaveGameMapper
         foreach (UnitSave us in save.Units)
         {
             Player owner = players.FirstOrDefault(p => p.Id == us.OwnerId)
-                ?? throw new InvalidDataException("Der Spielstand enthält eine Einheit mit unbekanntem Besitzer.");
+                ?? throw new InvalidDataException(Lang.T("Der Spielstand enthält eine Einheit mit unbekanntem Besitzer."));
             Unit unit = map.AddUnit(us.Type, 0, 0, us.OwnerId);
             unit.Id = us.Id;
             unit.Position = new Vector2(us.X, us.Y);

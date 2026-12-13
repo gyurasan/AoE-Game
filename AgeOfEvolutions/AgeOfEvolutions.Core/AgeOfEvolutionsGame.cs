@@ -267,6 +267,9 @@ namespace AgeOfEvolutions.Core
             }
             var selectedLanguage = languages[settingsManager.Settings.Language].Name;
             LocalizationManager.SetCulture(selectedLanguage);
+            // Sprache der Oberfläche (Hauptmenü „Sprache“): Deutsch, sonst Englisch
+            Lang.Current = settingsManager.Settings.UiLanguage == (int)UiLanguage.English
+                ? UiLanguage.English : UiLanguage.Deutsch;
 
             // Boot into the menu. The RTS mode is reachable from there, or directly
             // via the --rts command line switch (see below).

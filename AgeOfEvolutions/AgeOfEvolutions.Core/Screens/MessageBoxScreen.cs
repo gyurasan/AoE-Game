@@ -1,3 +1,4 @@
+using AgeOfEvolutions.Core.Localization;
 using System;
 using AgeOfEvolutions.Core;
 using AgeOfEvolutions.Core.Inputs;
@@ -65,7 +66,7 @@ class MessageBoxScreen : GameScreen
     /// <param name="toastMessage">Indicates whether this is a toast message.</param>
     public MessageBoxScreen(string message, bool includeUsageText, TimeSpan toastDuration, bool toastMessage = false)
     {
-        string usageText = $"{Environment.NewLine}{Environment.NewLine}{YES_HELP}{Environment.NewLine}{NO_HELP}";
+        string usageText = $"{Environment.NewLine}{Environment.NewLine}{Lang.T(YES_HELP)}{Environment.NewLine}{Lang.T(NO_HELP)}";
 
         if (includeUsageText && !toastMessage)
             this.message = message + usageText;
@@ -177,8 +178,8 @@ class MessageBoxScreen : GameScreen
         SpriteFont font = ScreenManager.MenuFontFor(lineHeight);
         Vector2 textSize = font.MeasureString(message) * (lineHeight / font.LineSpacing);
 
-        float yesWidth = MenuStyle.TextWidth(ScreenManager, YES_TEXT, lineHeight);
-        float noWidth = MenuStyle.TextWidth(ScreenManager, NO_TEXT, lineHeight);
+        float yesWidth = MenuStyle.TextWidth(ScreenManager, Lang.T(YES_TEXT), lineHeight);
+        float noWidth = MenuStyle.TextWidth(ScreenManager, Lang.T(NO_TEXT), lineHeight);
         float contentWidth = textSize.X;
         float contentHeight = textSize.Y;
         if (ShowsButtons)
@@ -228,9 +229,9 @@ class MessageBoxScreen : GameScreen
 
         if (ShowsButtons)
         {
-            MenuStyle.DrawText(ScreenManager, YES_TEXT, yesButtonRect.Center.ToVector2(), lineHeight,
+            MenuStyle.DrawText(ScreenManager, Lang.T(YES_TEXT), yesButtonRect.Center.ToVector2(), lineHeight,
                                Color.LimeGreen, alpha, shadow);
-            MenuStyle.DrawText(ScreenManager, NO_TEXT, noButtonRect.Center.ToVector2(), lineHeight,
+            MenuStyle.DrawText(ScreenManager, Lang.T(NO_TEXT), noButtonRect.Center.ToVector2(), lineHeight,
                                Color.OrangeRed, alpha, shadow);
         }
 

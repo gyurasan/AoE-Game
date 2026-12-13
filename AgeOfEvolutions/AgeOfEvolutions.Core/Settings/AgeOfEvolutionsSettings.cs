@@ -34,6 +34,7 @@ public class AgeOfEvolutionsSettings : INotifyPropertyChanged
     private int gatherSpeed = 100;
     private int productionSpeed = 100;
     private int seasonYearMinutes = 20;
+    private int uiLanguage = 0;
 
     /// <summary>
     /// Gets or sets whether the game is in full-screen mode.
@@ -182,6 +183,23 @@ public class AgeOfEvolutionsSettings : INotifyPropertyChanged
             if (musicVolume != value)
             {
                 musicVolume = value;
+                OnPropertyChanged();
+            }
+        }
+    }
+
+    /// <summary>
+    /// Sprache der Oberfläche (Localization.UiLanguage): 0 Deutsch (Standard), 1 Englisch - im
+    /// Hauptmenü umschaltbar. Nicht zu verwechseln mit <see cref="Language"/> aus der Vorlage.
+    /// </summary>
+    public int UiLanguage
+    {
+        get => uiLanguage;
+        set
+        {
+            if (uiLanguage != value)
+            {
+                uiLanguage = value;
                 OnPropertyChanged();
             }
         }

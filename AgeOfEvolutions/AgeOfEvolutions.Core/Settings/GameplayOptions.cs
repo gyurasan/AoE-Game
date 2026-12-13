@@ -1,3 +1,5 @@
+using AgeOfEvolutions.Core.Localization;
+
 namespace AgeOfEvolutions.Core.Settings;
 
 /// <summary>
@@ -26,11 +28,11 @@ public static class GameplayOptions
 
     /// <summary>Name einer gespeicherten KI-Stufe; ältere Einstellungen kannten noch
     /// Stufe 3 (Extrem), die heute This is Sparta ist.</summary>
-    public static string AiName(int level) => AiNames[System.Math.Clamp(level, 0, AiNames.Length - 1)];
+    public static string AiName(int level) => Lang.T(AiNames[System.Math.Clamp(level, 0, AiNames.Length - 1)]);
 
     // --- Startkapital (Index) ----------------------------------------------
     public static readonly int[] StartingCapital = { 0, 1, 2 };
-    public static readonly string[] CapitalNames = { "Arm", "Normal", "Reich" };
+    public static readonly string[] CapitalNames = { Lang.N("Arm"), "Normal", Lang.N("Reich") };
 
     // --- Bevölkerungsgrenze (Plätze) ----------------------------------------
     public static readonly int[] PopulationCap = { 100, 200, 400 };
@@ -49,7 +51,7 @@ public static class GameplayOptions
 
     /// <summary>Anzeige der Jahreslänge: 0 → "aus", 20 → "20 min je Jahr".</summary>
     public static string YearLength(int minutes)
-        => minutes <= 0 ? "aus" : minutes.ToString() + " min je Jahr";
+        => minutes <= 0 ? Lang.T("aus") : Lang.F("{0} min je Jahr", minutes);
 
     /// <summary>
     /// Die nächste Stufe nach <paramref name="current"/> in der Liste
@@ -70,5 +72,5 @@ public static class GameplayOptions
 
     /// <summary>Hundertstel-Kachel als Anzeige: 50 → "0.5 Kachel".</summary>
     public static string TileHunderts(int hunderts)
-        => (hunderts / 100f).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + " Kachel";
+        => (hunderts / 100f).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + Lang.T(" Kachel");
 }

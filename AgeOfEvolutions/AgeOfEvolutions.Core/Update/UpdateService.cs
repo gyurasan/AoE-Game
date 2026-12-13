@@ -1,3 +1,4 @@
+using AgeOfEvolutions.Core.Localization;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -315,13 +316,13 @@ public sealed class UpdateService
         if (asset is null)
         {
             OpenUpdate();
-            lock (_lock) _phaseMsg = "kein Paket für diesen Computer, Download-Seite geöffnet";
+            lock (_lock) _phaseMsg = Lang.N("kein Paket für diesen Computer, Download-Seite geöffnet");
             return false;
         }
         if (!Writable(InstallDir))
         {
             OpenUpdate();
-            lock (_lock) _phaseMsg = "Spielordner schreibgeschützt, Download-Seite geöffnet";
+            lock (_lock) _phaseMsg = Lang.N("Spielordner schreibgeschützt, Download-Seite geöffnet");
             return false;
         }
         if (Interlocked.CompareExchange(ref _updating, 1, 0) != 0)
@@ -374,7 +375,7 @@ public sealed class UpdateService
             string json = FetchJson(LatestApiUrl);
             string url = AssetUrl(json, asset);
             if (url is null)
-                throw new Exception($"Asset {asset} fehlt im Release");
+                throw new Exception(Lang.F("Asset {0} fehlt im Release", asset));
             SetPhase(Phase.Downloading, asset);
             Directory.CreateDirectory(work);
             long bytes = DownloadFile(url, tmp, (d, t) =>
@@ -386,14 +387,14 @@ public sealed class UpdateService
                 }
             });
             if (bytes <= 0 || !File.Exists(tmp))
-                throw new Exception("Download fehlgeschlagen");
+                throw new Exception(Lang.T("Download fehlgeschlagen"));
 
             // 2) Prüfsumme vergleichen (wenn im Release vorhanden)
             SetPhase(Phase.Verifying, "");
             string expected = ExpectedSha(json, asset);
             string actual = Sha256File(tmp);
             if (expected is not null && !string.Equals(expected, actual, StringComparison.OrdinalIgnoreCase))
-                throw new Exception("SHA256-Prüfsumme stimmt nicht überein");
+                throw new Exception(Lang.T("SHA256-Prüfsumme stimmt nicht überein"));
 
             // 3) Entpacken und Top-Ordner bestimmen
             SetPhase(Phase.Extracting, "");
@@ -402,7 +403,7 @@ public sealed class UpdateService
             ExtractZip(tmp, staging);
             string root = StagedRoot(staging);
             if (!File.Exists(Path.Combine(root, AppHostName)))
-                throw new Exception($"{AppHostName} fehlt in der Zip");
+                throw new Exception(Lang.F("{0} fehlt in der Zip", AppHostName));
 
             // 4) Installation an Ort und Stelle ersetzen
             SetPhase(Phase.Installing, "");
@@ -765,14 +766,14 @@ public sealed class UpdateService
         return phase switch
         {
             Phase.Downloading => total > 0
-                ? $"Lade {neu} … {Math.Min(100, done * 100 / total)} %"
-                : $"Lade {neu} … {Mb(done)} MB",
-            Phase.Verifying => $"Prüfe {neu} …",
-            Phase.Extracting => $"Entpacke {neu} …",
-            Phase.Installing => $"Installiere {neu} …",
-            Phase.Launching or Phase.Done => $"Starte {neu} …",
-            Phase.Failed => "Update erneut versuchen",
-            _ => $"Update auf {neu}",
+                ? Lang.F("Lade {0} … {1} %", neu, Math.Min(100, done * 100 / total))
+                : Lang.F("Lade {0} … {1} MB", neu, Mb(done)),
+            Phase.Verifying => Lang.F("Prüfe {0} …", neu),
+            Phase.Extracting => Lang.F("Entpacke {0} …", neu),
+            Phase.Installing => Lang.F("Installiere {0} …", neu),
+            Phase.Launching or Phase.Done => Lang.F("Starte {0} …", neu),
+            Phase.Failed => Lang.T("Update erneut versuchen"),
+            _ => Lang.F("Update auf {0}", neu),
         };
     }
 
@@ -804,16 +805,16 @@ public sealed class UpdateService
         {
             Status.UpdateAvailable => phase switch
             {
-                Phase.Failed => $"{cur} – Update fehlgeschlagen: {msg}",
-                Phase.Done => $"{cur} – {neu} startet, diese Version schließt sich",
+                Phase.Failed => Lang.F("{0} – Update fehlgeschlagen: {1}", cur, Lang.T(msg)),
+                Phase.Done => Lang.F("{0} – {1} startet, diese Version schließt sich", cur, neu),
                 Phase.Idle => string.IsNullOrEmpty(msg)
-                    ? $"{cur} – {neu} ist verfügbar"
-                    : $"{cur} – {msg}",
-                _ => $"{cur} – Update läuft, bitte warten",
+                    ? Lang.F("{0} – {1} ist verfügbar", cur, neu)
+                    : $"{cur} – {Lang.T(msg)}",
+                _ => Lang.F("{0} – Update läuft, bitte warten", cur),
             },
-            Status.UpToDate => $"{cur} – aktuell",
-            Status.Checking => $"{cur} – suche Updates …",
-            Status.Unavailable => $"{cur} – Update-Prüfung nicht möglich",
+            Status.UpToDate => Lang.F("{0} – aktuell", cur),
+            Status.Checking => Lang.F("{0} – suche Updates …", cur),
+            Status.Unavailable => Lang.F("{0} – Update-Prüfung nicht möglich", cur),
             _ => cur,
         };
     }

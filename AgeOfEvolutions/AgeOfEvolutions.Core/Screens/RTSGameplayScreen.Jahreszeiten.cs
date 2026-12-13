@@ -1,3 +1,4 @@
+using AgeOfEvolutions.Core.Localization;
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
@@ -493,7 +494,7 @@ public partial class RTSGameplayScreen
         var next = SeasonClock.Next(season);
         double rest = clock.SecondsUntilNext(_gameSeconds);
         var span = TimeSpan.FromSeconds(Math.Ceiling(rest));
-        string text = $"{SeasonRules.Name(season)} · {SeasonRules.Name(next)} in {(int)span.TotalMinutes}:{span.Seconds:00}";
+        string text = $"{Lang.T(SeasonRules.Name(season))} · {Lang.T(SeasonRules.Name(next))} in {(int)span.TotalMinutes}:{span.Seconds:00}";
         bool frost = next == Season.Winter && SeasonRules.HasWinter(tileMap.Climate) && rest < 60;
         var size = font.MeasureString(text);
         float x = right - size.X;

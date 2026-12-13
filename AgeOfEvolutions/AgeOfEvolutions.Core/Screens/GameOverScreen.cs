@@ -1,3 +1,4 @@
+using AgeOfEvolutions.Core.Localization;
 using System;
 using AgeOfEvolutions.Core.Inputs;
 using AgeOfEvolutions.Screens;
@@ -19,7 +20,7 @@ public class GameOverScreen : GameScreen
 
     public GameOverScreen(string title, string detail)
     {
-        this.title = string.IsNullOrEmpty(title) ? "Spiel beendet" : title;
+        this.title = string.IsNullOrEmpty(title) ? Lang.T("Spiel beendet") : title;
         this.detail = detail ?? string.Empty;
         TransitionOnTime = TimeSpan.FromSeconds(0.6);
         TransitionOffTime = TimeSpan.FromSeconds(0.4);
@@ -67,7 +68,7 @@ public class GameOverScreen : GameScreen
         Vector2 detailPos = (baseSize - detailSize) / 2f;
         detailPos.Y = titlePos.Y + titleSize.Y + 20f;
 
-        string hint = "Enter oder Klick - zurück zum Menü";
+        string hint = Lang.T("Enter oder Klick - zurück zum Menü");
         Vector2 hintSize = font.MeasureString(hint) * 1.1f;
         Vector2 hintPos = (baseSize - hintSize) / 2f;
         hintPos.Y = baseSize.Y * 0.84f;

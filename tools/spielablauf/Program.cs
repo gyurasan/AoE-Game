@@ -7638,7 +7638,10 @@ static void Speichern(int karte, List<string> verstoesse)
 // überlappen nicht; die Maus wählt beim Zeigen und startet beim Loslassen über
 // einem aktiven Eintrag, eine ruhende Maus überstimmt die Tastatur nicht, und
 // der gesperrte Eintrag „Spiel laden" lässt sich weder zeigen noch klicken noch
-// mit den Pfeiltasten erreichen. Ohne Grafik: EntryRect und EvaluateMouse
+// mit den Pfeiltasten erreichen. Seit 2026-12-13 steht unter „Anzeige“ die Sprache
+// (Nutzer: „Im Hauptfenster sollte die Sprache auswählbar angezeigt werden. Deutsch
+// (default) und Englisch“): ein Klick schaltet um, das Menü spricht sofort die neue
+// Sprache, und die Wahl steht in den Einstellungen. Ohne Grafik: EntryRect und EvaluateMouse
 // rechnen nur, MoveSelection spielt höchstens einen Ton, den es hier nicht gibt.
 // Entstanden am 2026-10-03: das Menü wertete die Maus gar nicht aus.
 static void Hauptmenue(List<string> verstoesse)
@@ -7664,7 +7667,7 @@ static void Hauptmenue(List<string> verstoesse)
         (int, bool) Maus2(MouseState jetzt, MouseState zuvor)
             => ((int, bool))Methode("EvaluateMouse").Invoke(menue, new object[] { jetzt, zuvor, bw, bh });
 
-        var platten = Enumerable.Range(0, 7).Select(Platte).ToList();
+        var platten = Enumerable.Range(0, 8).Select(Platte).ToList();
         for (int i = 0; i < platten.Count; i++)
         {
             var r = platten[i];
@@ -7679,13 +7682,14 @@ static void Hauptmenue(List<string> verstoesse)
         }
 
         var abseits = new Point(2, 2);
-        // Einträge: 0 Neues Spiel, 1 Karte, 2 Land, 3 Anzeige, 4 Spiel laden (gesperrt), 5 Einstellungen, 6 Beenden
+        // Einträge: 0 Neues Spiel, 1 Karte, 2 Land, 3 Anzeige, 4 Sprache, 5 Spiel laden (gesperrt),
+        // 6 Einstellungen, 7 Beenden
         auswahl.SetValue(menue, 0);
-        if (Maus2(Maus(platten[5].Center, false), Maus(abseits, false)) != (5, false))
+        if (Maus2(Maus(platten[6].Center, false), Maus(abseits, false)) != (6, false))
             verstoesse.Add($"{fenster}: Zeigen auf „Einstellungen“ wählt sie nicht aus");
-        if (Maus2(Maus(platten[5].Center, false), Maus(platten[5].Center, false)) != (0, false))
+        if (Maus2(Maus(platten[6].Center, false), Maus(platten[6].Center, false)) != (0, false))
             verstoesse.Add($"{fenster}: ruhende Maus überstimmt die Tastaturauswahl");
-        if (Maus2(Maus(platten[6].Center, false), Maus(platten[6].Center, true)) != (6, true))
+        if (Maus2(Maus(platten[7].Center, false), Maus(platten[7].Center, true)) != (7, true))
             verstoesse.Add($"{fenster}: Klick auf „Beenden“ startet ihn nicht");
         if (Maus2(Maus(platten[0].Center, false), Maus(platten[0].Center, true)) != (0, true))
             verstoesse.Add($"{fenster}: Klick auf „Neues Spiel“ startet es nicht");
@@ -7695,7 +7699,9 @@ static void Hauptmenue(List<string> verstoesse)
             verstoesse.Add($"{fenster}: Klick auf „Land“ wechselt die Landart nicht");
         if (Maus2(Maus(platten[3].Center, false), Maus(platten[3].Center, true)) != (3, true))
             verstoesse.Add($"{fenster}: Klick auf „Anzeige“ schaltet nicht um");
-        if (Maus2(Maus(platten[4].Center, false), Maus(platten[4].Center, true)) != (0, false))
+        if (Maus2(Maus(platten[4].Center, false), Maus(platten[4].Center, true)) != (4, true))
+            verstoesse.Add($"{fenster}: Klick auf „Sprache“ schaltet nicht um");
+        if (Maus2(Maus(platten[5].Center, false), Maus(platten[5].Center, true)) != (0, false))
             verstoesse.Add($"{fenster}: der gesperrte Eintrag „Spiel laden“ reagiert auf die Maus");
         if (Maus2(Maus(abseits, false), Maus(abseits, true)) != (0, false))
             verstoesse.Add($"{fenster}: Klick neben das Menü startet etwas");
@@ -7709,11 +7715,14 @@ static void Hauptmenue(List<string> verstoesse)
     if ((int)auswahl.GetValue(menue) != 3)
         verstoesse.Add($"{wer}: Pfeil nach unten von „Land“ landet auf {auswahl.GetValue(menue)}, erwartet 3 („Anzeige“)");
     Methode("MoveSelection").Invoke(menue, new object[] { 1 });
-    if ((int)auswahl.GetValue(menue) != 5)
-        verstoesse.Add($"{wer}: Pfeil nach unten von „Anzeige“ landet auf {auswahl.GetValue(menue)}, erwartet 5 (über das gesperrte „Spiel laden“ hinweg)");
+    if ((int)auswahl.GetValue(menue) != 4)
+        verstoesse.Add($"{wer}: Pfeil nach unten von „Anzeige“ landet auf {auswahl.GetValue(menue)}, erwartet 4 („Sprache“)");
+    Methode("MoveSelection").Invoke(menue, new object[] { 1 });
+    if ((int)auswahl.GetValue(menue) != 6)
+        verstoesse.Add($"{wer}: Pfeil nach unten von „Sprache“ landet auf {auswahl.GetValue(menue)}, erwartet 6 (über das gesperrte „Spiel laden“ hinweg)");
     Methode("MoveSelection").Invoke(menue, new object[] { -1 });
-    if ((int)auswahl.GetValue(menue) != 3)
-        verstoesse.Add($"{wer}: Pfeil nach oben von „Einstellungen“ landet auf {auswahl.GetValue(menue)}, erwartet 3 („Anzeige“)");
+    if ((int)auswahl.GetValue(menue) != 4)
+        verstoesse.Add($"{wer}: Pfeil nach oben von „Einstellungen“ landet auf {auswahl.GetValue(menue)}, erwartet 4 („Sprache“)");
 
     // Der Karteneintrag nennt die Größe und wechselt Standard, Kontinent, World im Kreis
     var groesse = typ.GetField("mapSize", F)
@@ -7773,12 +7782,12 @@ static void Hauptmenue(List<string> verstoesse)
     Directory.CreateDirectory(ordner);
     Environment.SetEnvironmentVariable("AOE_SPEICHER_ORDNER", ordner);
     string pfad = Path.Combine(ordner, SaveGameStore.FILE_NAME);
-    Rectangle Laden() => (Rectangle)Methode("EntryRect").Invoke(null, new object[] { 4, 1920, 1080 });
+    Rectangle Laden() => (Rectangle)Methode("EntryRect").Invoke(null, new object[] { 5, 1920, 1080 });
     (int, bool) Klick(Rectangle r) => ((int, bool))Methode("EvaluateMouse").Invoke(menue,
         new object[] { Maus(r.Center, false), Maus(r.Center, true), 1920, 1080 });
     try
     {
-        auswahl.SetValue(menue, 4);
+        auswahl.SetValue(menue, 5);
         Methode("RefreshLoadEntry").Invoke(menue, null);
         if ((int)auswahl.GetValue(menue) != 0)
             verstoesse.Add($"{wer}: ohne Spielstand bleibt die Auswahl auf dem gesperrten „Spiel laden“");
@@ -7793,12 +7802,12 @@ static void Hauptmenue(List<string> verstoesse)
             Players = { new PlayerSave { Id = 0, Name = "Spieler", Civilization = "Briten" } },
         });
         Methode("RefreshLoadEntry").Invoke(menue, null);
-        if (Klick(Laden()) != (4, true))
+        if (Klick(Laden()) != (5, true))
             verstoesse.Add($"{wer}: mit Spielstand startet ein Klick „Spiel laden“ nicht");
-        auswahl.SetValue(menue, 3);
+        auswahl.SetValue(menue, 4);
         Methode("MoveSelection").Invoke(menue, new object[] { 1 });
-        if ((int)auswahl.GetValue(menue) != 4)
-            verstoesse.Add($"{wer}: mit Spielstand führt Pfeil nach unten von „Anzeige“ auf {auswahl.GetValue(menue)} statt auf „Spiel laden“");
+        if ((int)auswahl.GetValue(menue) != 5)
+            verstoesse.Add($"{wer}: mit Spielstand führt Pfeil nach unten von „Sprache“ auf {auswahl.GetValue(menue)} statt auf „Spiel laden“");
 
         File.Delete(pfad);
         Methode("RefreshLoadEntry").Invoke(menue, null);
@@ -7811,6 +7820,11 @@ static void Hauptmenue(List<string> verstoesse)
         if (Directory.Exists(ordner))
             Directory.Delete(ordner, recursive: true);
     }
+
+    // Sprache: Deutsch ist der Anfang; ein Klick auf „Sprache“ schaltet auf Englisch, das Menü
+    // spricht sofort Englisch, und die Wahl steht in den gespeicherten Einstellungen; ein
+    // zweiter Klick schaltet zurück. Die Einstellungen liegen hier im Speicher, nicht auf der Platte.
+    Sprachwahl(verstoesse, menue, Methode, auswahl);
 
     // Einstellungen (Nutzer 2026-12-13): Lautstärke, daneben „Musik im Spiel“, die KI-Stufe;
     // Kampf-Abstand, Verbands-Abstand, Kamera-Tempo und die Anzeige stehen nicht mehr dort
@@ -7837,7 +7851,71 @@ static void Hauptmenue(List<string> verstoesse)
         verstoesse.Add($"Einstellungen: „Musik im Spiel“ steht nicht auf 50 %, sondern {new AgeOfEvolutionsSettings().MusicVolume}");
 
     if (verstoesse.Count == vorher)
-        Console.WriteLine($"  ok  {wer}: mittig, wächst mit dem Fenster, Zeigen wählt, Klick startet, „Spiel laden“ nur mit Spielstand, Karte wechselt die Größe, Land die Landart, Anzeige zeigt Vollbild/Fenster; Einstellungen mit Musik im Spiel (50 %) und KI");
+        Console.WriteLine($"  ok  {wer}: mittig, wächst mit dem Fenster, Zeigen wählt, Klick startet, „Spiel laden“ nur mit Spielstand, Karte wechselt die Größe, Land die Landart, Anzeige zeigt Vollbild/Fenster, Sprache schaltet Deutsch/Englisch und merkt es; Einstellungen mit Musik im Spiel (50 %) und KI");
+}
+
+// Die Sprachwahl im Hauptmenü (Teil der Gruppe menue). Am Ende steht die Sprache wieder auf
+// Deutsch, auch wenn etwas wirft - die übrigen Prüfungen vergleichen deutsche Texte.
+static void Sprachwahl(List<string> verstoesse, MainMenuScreen menue, Func<string, MethodInfo> Methode, FieldInfo auswahl)
+{
+    const string wer = "Sprache";
+    const BindingFlags F = BindingFlags.NonPublic | BindingFlags.Instance;
+    string Text(int i) => (string)Methode("EntryText").Invoke(menue, new object[] { i });
+    var speicher = new SpeicherEinstellungen();
+    var verwalterTyp = typeof(MainMenuScreen).Assembly.GetType("AgeOfEvolutions.Core.Settings.SettingsManager`1")!
+        .MakeGenericType(typeof(AgeOfEvolutionsSettings));
+    var verwalter = Activator.CreateInstance(verwalterTyp, speicher)!;
+    var feld = typeof(MainMenuScreen).GetField("settingsManager", F)
+        ?? throw new InvalidOperationException("Feld MainMenuScreen.settingsManager nicht gefunden");
+    var alt = feld.GetValue(menue);
+    try
+    {
+        feld.SetValue(menue, verwalter);
+        if (new AgeOfEvolutionsSettings().UiLanguage != 0 || AgeOfEvolutions.Core.Localization.Lang.IsEnglish)
+            verstoesse.Add($"{wer}: Deutsch ist nicht der Anfang");
+        if (Text(4) != "Sprache: Deutsch" || Text(0) != "Neues Spiel")
+            verstoesse.Add($"{wer}: auf Deutsch heißen die Einträge „{Text(4)}“, „{Text(0)}“");
+
+        auswahl.SetValue(menue, 4);
+        Methode("HandleMenuSelect").Invoke(menue, null);
+        var englisch = new[] { Text(0), Text(1), Text(2), Text(3), Text(4), Text(6), Text(7) };
+        var erwartet = new[] { "New Game", "Map: Standard", "Land: Europe", "Display: Window", "Language: English", "Settings", "Quit" };
+        if (!AgeOfEvolutions.Core.Localization.Lang.IsEnglish || !englisch.SequenceEqual(erwartet))
+            verstoesse.Add($"{wer}: nach dem Klick heißen die Einträge {string.Join(" | ", englisch)} statt {string.Join(" | ", erwartet)}");
+        if (speicher.Gespeichert?.UiLanguage != 1)
+            verstoesse.Add($"{wer}: Englisch steht nicht in den gespeicherten Einstellungen ({speicher.Gespeichert?.UiLanguage})");
+        // Die gespeicherte Datei trägt die Sprache - so liest das Spiel sie beim nächsten Start
+        var json = System.Text.Json.JsonSerializer.Serialize(speicher.Gespeichert);
+        if (System.Text.Json.JsonSerializer.Deserialize<AgeOfEvolutionsSettings>(json)?.UiLanguage != 1)
+            verstoesse.Add($"{wer}: die Sprache übersteht das Speichern als JSON nicht");
+        // Im Spiel: die Leiste spricht dieselbe Sprache
+        if (AgeOfEvolutions.Core.Localization.Lang.F("Bev. {0}/{1}", 4, 25) != "Pop. 4/25")
+            verstoesse.Add($"{wer}: die Bevölkerung heißt auf Englisch „{AgeOfEvolutions.Core.Localization.Lang.F("Bev. {0}/{1}", 4, 25)}“");
+        var fehlend = AgeOfEvolutions.Core.Localization.Lang.Missing;
+        if (fehlend.Count > 0)
+            verstoesse.Add($"{wer}: ohne Übersetzung angezeigt: {string.Join(", ", fehlend)}");
+
+        Methode("HandleMenuSelect").Invoke(menue, null);
+        if (AgeOfEvolutions.Core.Localization.Lang.IsEnglish || Text(4) != "Sprache: Deutsch" || Text(0) != "Neues Spiel"
+            || speicher.Gespeichert?.UiLanguage != 0)
+            verstoesse.Add($"{wer}: der zweite Klick schaltet nicht auf Deutsch zurück ({Text(4)}, gespeichert {speicher.Gespeichert?.UiLanguage})");
+    }
+    finally
+    {
+        AgeOfEvolutions.Core.Localization.Lang.Current = AgeOfEvolutions.Core.Localization.UiLanguage.Deutsch;
+        feld.SetValue(menue, alt);
+    }
+}
+
+/// <summary>Einstellungen nur im Speicher: die Prüfung schreibt nicht in die echte settings.json.</summary>
+sealed class SpeicherEinstellungen : ISettingsStorage
+{
+    public AgeOfEvolutionsSettings Gespeichert;
+    public string SettingsFileName { get; set; } = "settings.json";
+    public void SaveSettings<T>(T settings) where T : new()
+        => Gespeichert = System.Text.Json.JsonSerializer.Deserialize<AgeOfEvolutionsSettings>(System.Text.Json.JsonSerializer.Serialize(settings));
+    public T LoadSettings<T>() where T : new() => new T();
+    public bool SettingsExist() => false;
 }
 
 // Update-Hilfen (Gruppe updatehilfen, Teil von updatedienst): die Bausteine des

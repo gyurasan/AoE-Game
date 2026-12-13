@@ -1,3 +1,4 @@
+using AgeOfEvolutions.Core.Localization;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -262,11 +263,11 @@ public partial class RTSGameplayScreen
         if (boarders.Count == 0)
         {
             if (ship.OwnerId == 0)
-                ShowHudMessage(SHIP_NO_SHORE_MESSAGE);
+                ShowHudMessage(Lang.T(SHIP_NO_SHORE_MESSAGE));
             return;
         }
         if (boarders.Count < walkers.Count && ship.OwnerId == 0)
-            ShowHudMessage(SHIP_NO_WALK_MESSAGE);
+            ShowHudMessage(Lang.T(SHIP_NO_WALK_MESSAGE));
 
         // Das Schiff fährt an die Stelle, an der die meisten Einheiten warten
         (Point Water, Point Land) gewaehlt = spots[boarders[0]];
@@ -348,7 +349,7 @@ public partial class RTSGameplayScreen
                 {
                     u.BoardShip = null;
                     if (u.OwnerId == 0)
-                        ShowHudMessage(SHIP_NO_WALK_MESSAGE);
+                        ShowHudMessage(Lang.T(SHIP_NO_WALK_MESSAGE));
                 }
             }
             if (!u.IsShip)
@@ -380,7 +381,7 @@ public partial class RTSGameplayScreen
                 Board(walker, ship);
             }
             if (full)
-                ShowHudMessage(SHIP_FULL_MESSAGE);
+                ShowHudMessage(Lang.T(SHIP_FULL_MESSAGE));
         }
         if (unloading != null)
             foreach (var ship in unloading)
@@ -472,7 +473,7 @@ public partial class RTSGameplayScreen
         }
         ship.Passengers.Clear();
         if (ship.OwnerId == 0)
-            ShowHudMessage($"{CoreUnits.GermanName(ship.Type)} versenkt - {drowned} Einheiten ertrunken");
+            ShowHudMessage(Lang.F("{0} versenkt - {1} Einheiten ertrunken", Lang.T(CoreUnits.GermanName(ship.Type)), drowned));
     }
 
     /// <summary>
