@@ -69,6 +69,14 @@ public sealed class EconomyAi : IAi
     /// (die Farm kostet Holz, aber liefert Nahrung).</summary>
     public const int FarmMinimumFood = 200;
 
+    /// <summary>Jahreszeiten (JZ5): so viele Sekunden vor dem Winter legt die KI keine Farm mehr
+    /// an - der Frost nähme das Getreide, bevor es sich lohnt.</summary>
+    public const double FarmWinterCutoffSeconds = 90;
+
+    /// <summary>Jahreszeiten (JZ5): um so viel hebt die KI im Herbst die Nahrungsschwelle für neue
+    /// Felder - im Winter wächst nichts, und Beeren tragen nicht.</summary>
+    public const int WinterFoodReserve = 300;
+
     /// <summary>So viele Bauarbeiter pro Baustelle, bevor der Ertrag nicht mehr
     /// steigt (4 = 2× eines Arbeiters laut AoE-II-Regel).</summary>
     public const int MaxWorkersPerSite = 4;
@@ -352,7 +360,13 @@ public sealed class EconomyAi : IAi
         }
         bool anyFoodGatherer = state.Units.Any(u => u.Kind == UnitKind.Villager
                                                     && u.Gathering is { Resource: Resource.Food });
-        if (!farmPending
+        // Jahreszeiten (JZ5): im Winter wird nicht gesät, und kurz davor lohnt kein Feld mehr -
+        // der Frost nähme das Getreide. Im Herbst legt die KI dafür mehr Felder für den Vorrat an.
+        bool sowingTime = state.CanSow && state.SecondsUntilWinter > FarmWinterCutoffSeconds;
+        if (sowingTime && state.Season == AoE.Core.World.Season.Autumn)
+            farmThreshold += WinterFoodReserve;
+        if (sowingTime
+            && !farmPending
             && state.Resources.Food < farmThreshold
             && state.Resources.Wood >= 60)
         {

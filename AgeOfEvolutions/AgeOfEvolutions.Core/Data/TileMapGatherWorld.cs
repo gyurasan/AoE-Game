@@ -26,6 +26,9 @@ public sealed class TileMapGatherWorld : IGatherWorld
         // damit nicht mehr als Sammelziel.
         if (tile.Food.MustBeKilled() && tile.Animal is not { Slaughtered: true })
             return 0;
+        // JZ3: Beerenbüsche tragen im Winter nicht - der Vorrat bleibt bis zum Frühling
+        if (tile.Food == FoodSource.Berries && !_map.BerriesBear)
+            return 0;
         return tile.ResourceAmount;
     }
 
@@ -36,6 +39,8 @@ public sealed class TileMapGatherWorld : IGatherWorld
             return 0;
         if (tile.Food.MustBeKilled() && tile.Animal is not { Slaughtered: true })
             return 0;   // F11: lebendes Wild lässt sich nicht ernten
+        if (tile.Food == FoodSource.Berries && !_map.BerriesBear)
+            return 0;   // JZ3: im Winter keine Beeren
 
         int taken = Math.Min(amount, tile.ResourceAmount);
         tile.ResourceAmount -= taken;

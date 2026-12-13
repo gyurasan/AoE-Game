@@ -10,11 +10,12 @@ namespace AgeOfEvolutions.Core.Settings;
 /// when a property value changes, enabling data binding and UI updates.
 /// </summary>
 /// <remarks>
-/// Die zehn Spiel-Optionen gelten für jedes neue Spiel (das Menü wird im
+/// Die Spiel-Optionen gelten für jedes neue Spiel (das Menü wird im
 /// Hauptmenü gewählt, der Spielbildschirm übernimmt sie beim Bildaufbau).
 /// Alle sind Ints — System.Text.Json serialisiert sie verlustfrei, und eine
 /// alte settings.json ohne diese Felder liefert einfach die Werte hier als
-/// Default.
+/// Default. Felder, die es nicht mehr gibt (MeleeStopTiles, FormationSpacingTiles,
+/// CameraPanSpeed bis 2026-12-13), überliest das Laden.
 /// </remarks>
 public class AgeOfEvolutionsSettings : INotifyPropertyChanged
 {
@@ -25,15 +26,14 @@ public class AgeOfEvolutionsSettings : INotifyPropertyChanged
     private int mapSizeVersion;
     private int mapStyle;
     private int soundVolume = 60;
+    private int musicVolume = 50;
     private int aiDifficulty = 1;
     private int startingCapital = 1;
     private int populationCap = 200;
     private int unitSpeed = 100;
     private int gatherSpeed = 100;
     private int productionSpeed = 100;
-    private int meleeStopTiles = 50;
-    private int formationSpacingTiles = 50;
-    private int cameraPanSpeed = 800;
+    private int seasonYearMinutes = 20;
 
     /// <summary>
     /// Gets or sets whether the game is in full-screen mode.
@@ -149,7 +149,7 @@ public class AgeOfEvolutionsSettings : INotifyPropertyChanged
 
     // Add more settings as needed
 
-    // --- Die zehn wichtigsten Spiel-Optionen -------------------------------
+    // --- Die Spiel-Optionen ------------------------------------------------
     // Jede Option ist eine rohe Zahl in der Einheit der Klammer; die erlaubten
     // Wertschritte stehen in GameplayOptions (das Menü blätter sie durcheinander).
     // Alle Defaults sind EXAKT die bisher hartkodierten Werte im Code, damit ein
@@ -164,6 +164,24 @@ public class AgeOfEvolutionsSettings : INotifyPropertyChanged
             if (soundVolume != value)
             {
                 soundVolume = value;
+                OnPropertyChanged();
+            }
+        }
+    }
+
+    /// <summary>
+    /// Lautstärke der Musik im Spiel in Prozent der Menümusik (0–100; Standard 50, Nutzer
+    /// 2026-12-13: „per default mit 50% der Menü Lautstärke“). Im Menü folgt die Musik
+    /// allein der <see cref="SoundVolume"/>.
+    /// </summary>
+    public int MusicVolume
+    {
+        get => musicVolume;
+        set
+        {
+            if (musicVolume != value)
+            {
+                musicVolume = value;
                 OnPropertyChanged();
             }
         }
@@ -257,48 +275,18 @@ public class AgeOfEvolutionsSettings : INotifyPropertyChanged
     }
 
     /// <summary>
-    /// Angriffshalt-Abstand für Nahkämpfer in Hundertstel-Kacheln
-    /// (50 = 0,5 Kachel, der bisherige Wert).
+    /// Jahreszeiten (JZ2): Länge eines Spieljahrs in Minuten, 0 = keine Jahreszeiten.
+    /// Standard 20 (Frühling, Sommer, Herbst je 5:20 min, Winter 4 min; Nutzer 2026-12-13); ältere
+    /// Einstellungen ohne den Eintrag bekommen diesen Standard.
     /// </summary>
-    public int MeleeStopTiles
+    public int SeasonYearMinutes
     {
-        get => meleeStopTiles;
+        get => seasonYearMinutes;
         set
         {
-            if (meleeStopTiles != value)
+            if (seasonYearMinutes != value)
             {
-                meleeStopTiles = value;
-                OnPropertyChanged();
-            }
-        }
-    }
-
-    /// <summary>
-    /// Verbands-Abstand (Standplatz-Verteilung, Schlachtabstand) in
-    /// Hundertstel-Kacheln (50 = 0,5 Kachel, der bisherige Wert).
-    /// </summary>
-    public int FormationSpacingTiles
-    {
-        get => formationSpacingTiles;
-        set
-        {
-            if (formationSpacingTiles != value)
-            {
-                formationSpacingTiles = value;
-                OnPropertyChanged();
-            }
-        }
-    }
-
-    /// <summary>Kamera-Verschiebung in Bildschirm-Pixeln pro Sekunde.</summary>
-    public int CameraPanSpeed
-    {
-        get => cameraPanSpeed;
-        set
-        {
-            if (cameraPanSpeed != value)
-            {
-                cameraPanSpeed = value;
+                seasonYearMinutes = value;
                 OnPropertyChanged();
             }
         }

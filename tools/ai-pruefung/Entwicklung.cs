@@ -8,7 +8,12 @@
 //   * am Ende mindestens die Feudalzeit (ein laufender Aufstieg zählt)
 //   * am Ende mindestens AiProfile.Standard.RaidMinSoldiers Soldaten
 //
-//   dotnet run --project tools/ai-pruefung -- entwicklung [minuten]
+//   dotnet run --project tools/ai-pruefung -- entwicklung [minuten] [--jahreszeiten] [--profil defense|normal|sparta]
+//
+// Mit --jahreszeiten läuft die Jahresuhr wie im Spiel (20 min je Jahr, JZ5): im Winter erfriert
+// das Getreide, niemand sät, Beeren tragen nicht, Schnee bremst. Dieselben Forderungen gelten -
+// die KI muss über den Winter kommen. Der Stand alle 5 Minuten nennt die Jahreszeit.
+// --profil wählt die Stufe des Menüs (ohne: normal); JZ5 verlangt alle drei über zwei Winter.
 //
 // Entstanden am 2026-10-11: der Nutzer meldete, dass der Gegner sich nicht weiterentwickelt
 // und keine Soldaten ausbildet. Vorher: Dunkle Zeit nach 20 Minuten, höchstens 5 Milizen,
@@ -26,11 +31,24 @@ static class Entwicklung
     const BindingFlags F = BindingFlags.NonPublic | BindingFlags.Instance;
     static readonly Type T = typeof(RTSGameplayScreen);
     const int KARTEN = 3;
+    static bool _jahreszeiten;
+    static AiProfile _profil = AiProfile.Standard;
+    static string _profilName = "Normal";
 
     public static int Run(string[] args)
     {
         int minuten = args.Select(a => int.TryParse(a, out int m) ? m : 0).FirstOrDefault(m => m > 0);
         if (minuten == 0) minuten = 20;
+        _jahreszeiten = args.Contains("--jahreszeiten");
+        int p = Array.IndexOf(args, "--profil");
+        string profil = p >= 0 && p + 1 < args.Length ? args[p + 1].ToLowerInvariant() : "normal";
+        (_profil, _profilName) = profil switch
+        {
+            "defense" => (AiProfile.Defense, "Defense"),
+            "sparta" => (AiProfile.Sparta, "Sparta"),
+            "normal" => (AiProfile.Standard, "Normal"),
+            _ => throw new ArgumentException($"--profil {profil}: erwartet defense, normal oder sparta"),
+        };
         var verstoesse = new List<string>();
         for (int karte = 1; karte <= KARTEN; karte++)
         {
@@ -86,9 +104,16 @@ static class Entwicklung
         map.UpdateFogOfWarForPlayer(0, units);
         map.UpdateFogOfWarForPlayer(1, units);
         Call("UpdatePopulationLimits");
+        if (_jahreszeiten)
+        {
+            map.StartSeasons(AoE.Core.World.SeasonClock.FromMinutes(20), 0);
+            wer += " mit Jahreszeiten";
+        }
+        if (_profil != AiProfile.Standard)
+            wer += $", {_profilName}";
 
-        // Nur die KI spielt, mit dem Profil aus dem Spiel
-        screen.ActivateAi(new EconomyAi(), owner: 1);
+        // Nur die KI spielt, mit der gewählten Stufe (ohne --profil: Normal wie im Spiel)
+        screen.ActivateAi(new EconomyAi(_profil), owner: 1);
         var agent = screen.Agents[1];
         var bridge = new AgeOfEvolutions.Core.AI.AiBridge(screen) { Owner = 1 };
 
@@ -109,6 +134,8 @@ static class Entwicklung
             Call("UpdateResearch", dt);
             Call("UpdateAges", dt);
             Call("UpdateConstruction", dt);
+            if (_jahreszeiten)
+                Call("UpdateSeasons");
             map.RegrowCrop(dt);
             map.RegrowGrass(dt);
             // F11: Rehe fliehen vor Einheiten; Wildschweine takten im Screen (UpdatePredators),
@@ -132,7 +159,7 @@ static class Entwicklung
                 stillstandAb = minute - 1;
             zuvor = jetzt;
             if (minute % 5 == 0)
-                Console.WriteLine($"    {wer}, {minute} min: {Stand(bridge)}");
+                Console.WriteLine($"    {wer}, {minute} min{(_jahreszeiten ? ", " + AoE.Core.World.SeasonRules.Name(map.Season) : "")}: {Stand(bridge)}");
         }
 
         int soldaten = bridge.Units.Count(u => u.Kind != UnitKind.Villager && u.State != UnitStateKind.Dead);

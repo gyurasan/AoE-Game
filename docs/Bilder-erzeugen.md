@@ -47,6 +47,35 @@ einrichtet, legt die Dateien unter genau diesen Namen in die genannten Ordner
 Ollama-Sprachmodell (`qwen3.8:27b`, rund 27 GB) passen **nicht gleichzeitig**
 hinein – immer nur eins von beiden.
 
+### Auf dem Mac (Apple Silicon)
+
+Seit 2026-12-13 (JZ0) läuft dieselbe Kette auf dem Mac Studio (M5 Ultra, 96 GB gemeinsamer
+Speicher). Unterschiede zu Windows:
+
+| Was | Mac |
+|---|---|
+| Einrichten | `tools/bilder/comfyui_mac_einrichten.sh`: ComfyUI unter `~/Apps/ComfyUI`, eigene venv (Python 3.13 über Homebrew, PyTorch mit MPS), alle Modelle; Vorhandenes wird übersprungen |
+| Starten | `tools/bilder/comfyui_mac.sh` (entlädt vorher jedes geladene Ollama-Modell); bereit bei „To see the GUI go to: http://127.0.0.1:8188“ |
+| Modelle | **bf16** statt fp8 (MPS rechnet kein float8): `qwen_image_2512_bf16.safetensors`, `qwen_2.5_vl_7b.safetensors`; `qwen_image.py` wählt sie über `sys.platform`, `QWEN_MODELL` / `QWEN_TEXT_ENCODER` überschreiben |
+| Python für alle Skripte | `~/Apps/ComfyUI/venv/bin/python` (hat numpy und Pillow) |
+| Übernehmen | `uebernehmen.py` statt `uebernehmen.ps1` (dieselben Felder, dazu `ausschnitt`), z. B. `~/Apps/ComfyUI/venv/bin/python tools/bilder/uebernehmen.py --gruppe jz_baeume` |
+| Dauer | rund 3 min je Bild bei 50 Schritten (1104 × 1472) |
+
+**Speicher:** Qwen-Image bf16 braucht mit Text-Encoder rund 61 GB. Daneben ein geladenes
+Ollama-Modell, und macOS lagert aus – darum **nie beides zugleich**, wie unter Windows.
+
+**Seeds:** Derselbe Seed ergibt auf dem Mac (MPS, bf16) ein anderes Bild als unter Windows
+(CUDA, fp8). Vorhandene Bilder bleiben; neue Bilder werden auf dem Mac ausgesucht und ihre Seeds
+eingetragen.
+
+**Ausbessern über einem vorhandenen Bild** (kahle Winterbäume, Winterkleidung): Die Maske kann
+eine fertige Datei sein (`"maske": {"datei": "name.png"}` neben der `vorlage`).
+`tools/bilder/jahreszeiten_vorlagen.py <gruppe> [--pruefen]` setzt dafür das Content-Bild (Feld
+`sommer`) auf die Leinwand der Gruppe, zeichnet die Maske (Laub der Krone oder mit
+`"maske_art": "figur"` den ganzen Umriss) und trägt den `ausschnitt` ein. Mit diesem Ausschnitt
+schneidet `uebernehmen.py` das Ergebnis genau auf den Rahmen des Sommerbilds zurück. So bleiben
+Größe und Fußpunkt gleich.
+
 ## Kurzfassung: Grundgras neu erzeugen
 
 ```powershell

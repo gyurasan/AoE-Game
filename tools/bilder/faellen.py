@@ -21,6 +21,8 @@ Bild (der Anker wandert mit: Breite - ANKER.x).
     D:/Apps/ComfyUI/ComfyUI_windows_portable/python_embeded/python.exe tools/bilder/faellen.py [art ...] [--uebernehmen]
 
 Ohne --uebernehmen landen die Bilder in tools/bilder/ausgabe/faellen, mit in Content/Baeume.
+Die kahlen Winterbäume gehen genauso (Art laubbaum_kahl usw.); das Spiel braucht von ihnen nur
+<art>_kahl_gefaellt.png (die liegende Krone) - Stamm und Stumpf sind im Winter dieselben.
 Dazu entsteht dort pruefbogen.png: jede Art stehend und in allen Stufen, in Spielgröße (Zoom 2)
 auf Gras, darunter gespiegelt.
 """
@@ -274,7 +276,8 @@ def pruefbogen(alle, ziel):
     zoom = 2.0
     zeilen = []
     for art, (baum, aus, _) in alle.items():
-        einheit = ARTEN[art] / baum.height          # Welteinheiten je Pixel des stehenden Baums
+        # die kahlen Winterbäume (<art>_kahl, Jahreszeiten JZ7) stehen so hoch wie ihr Sommerbaum
+        einheit = ARTEN[art.removesuffix("_kahl")] / baum.height   # Welteinheiten je Pixel des stehenden Baums
         px = einheit * zoom                           # Bildschirmpixel je Pixel des stehenden Baums
         for spiegel in (False, True):
             stuecke = [skaliert(baum, baum.width * px, baum.height * px)]

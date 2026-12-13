@@ -4,6 +4,30 @@
 
 ## Wiederaufnahme — hier weitermachen
 
+**README-Bilder und deutsche Menütexte** (2026-12-13) — Wunsch: „das readme mit den Bildern aktualisieren. Da hier die Jahreszeiten nicht zu sehen sind“ und „Unter Einstellung steht noch settings. Hier bitte alles auf Deutsch.“ Neu `docs/bilder/jahreszeiten.jpg` (dieselbe Siedlung in allen vier Jahreszeiten, im Spiel aufgenommen mit Foto-Patch in einer Scratchpad-Kopie), `hauptmenue.jpg` neu (Anzeige statt KI); README-Texte zu Jahreszeiten, ziehendem Nebel, Musik im Spiel und KI unter „Einstellungen“. Einstellungen, Ja/Nein-Fenster und Ladebildschirm deutsch statt der englischen Vorlagentexte. Danach („im readme nach dem Menü das Bild zu einem Herbst Bild austauschen“): `spielszene.jpg` neu als Herbstszene (Langhaus ausgewählt und bildet aus, Ernte an der Mühle, Haus im Bau, Gold, Laub, Rehe, Bären, Wildschweine, Wolf), Bildunterschrift neu.
+**Als Nächstes:** Sprachwahl im Hauptmenü (Deutsch Standard, Englisch) - Wunsch „Im Hauptfenster sollte die Sprache auswählbar angezeigt werden. Deutsch (default) und Englisch“; geplant: Übersetzungstabelle mit Deutsch als Schlüssel (`Lang.T`), rund 230 Textstellen, Namen erst bei der Anzeige übersetzen (sie sind auch Kennungen, z. B. `b.Type == "Mühle"`).
+
+**Menü umgebaut, Musik im Spiel** (2026-12-13) — Wunsch: „KI in die Einstellungen verschieben. Kamera pan, Verbands Abstand und Kampfabstand kannst du rausnehmen (auf 0.5 lassen). Display Mode … direkt im Hauptmenu. Dann … Neben Lautstärke, Musiklautstärke einfügen. Ich würde gerne die Menü Musik (solange die andere Musik nicht vertig ist) auch im Spiel laufen lassen. Aber per default mit 50% der Menü Lautstärke.“
+**Umgesetzt:** Hauptmenü: Neues Spiel, Karte, Land, Anzeige (Vollbild/Fenster, zeigt den echten Zustand und merkt ihn), Spiel laden, Einstellungen, Beenden (+ Update). Einstellungen: Lautstärke, Musik im Spiel (Prozent der Menümusik, Standard 50), KI, Startkapital, Bevölkerungsgrenze, Einheiten-Tempo, Sammeln, Produktion, Jahreszeiten. Kampf- und Verbands-Abstand fest 0,5 Kachel, Kamera fest 800 px/s; die drei Felder sind aus den Einstellungen entfernt (alte Dateien laden trotzdem). Im Spiel startet `RTSGameplayScreen` das Haupt-Thema neu, blendet in 3 s ein und mit dem Verlassen aus (`MenuMusic.GameVolume`).
+**Prüfung:** xUnit 886/886 (neu: GameVolume, Standard 50 und alte Einstellungsdatei); spielablauf `menue update` grün (Hauptmenü-Positionen, Anzeigeeintrag, Einstellungsseite mit Musik und KI); Start mit `--rts`: Log „Menümusik: Sounds/MainTheme läuft“.
+**Als Nächstes:** eigene Spielmusik je Karte und Zeitalter (docs/Musikliste.md) ersetzt das Haupt-Thema im Spiel.
+
+**Nebel des Krieges als ziehender Nebel** (2026-12-13) — Wunsch: „Der "Nebel des Krieges" oder halt der Teil der Grossen Karte der Schwarz ist, können wir den Teil als animierten Nebel darstellen?“ Danach: „nein ich dachte wirklich an animierten Nebel. Dieser ist Statisch“, „der Nebel ist normalerweise heller“, „sieht irgendwie nicht wirklich Voluminös aus“, „eventuell sollte es etwas mehr nach rauch ausshen“ → Rauchschleier probiert, „nein das sieht schlechter aus“ → zurück zur Fassung mit Volumen.
+**Umgesetzt:** `Content/Effects/Nebel.fx` (in der mgcb) über der Nebelmaske in `DrawFog`: nie Entdecktes deckend unter hellem Nebel aus drei weichen Schichten, die verschieden schnell mit dem Wind ziehen (0,4 bis 0,8 Kacheln je s - „30% langsamer“; Schwaden 1,7-mal so groß und weich - „Nebel grösser und weicher“, dann „leicht verkleinern“, „noch etwas weicher“: Rauschen weichgezeichnet, Licht, Fetzen und Kante sanfter: eigenes Rauschen nur aus groben Oktaven, sanfteres Licht; `TEMPO` und `GROESSE` im Shader) und dabei die Form ändern; die Dichte als Höhe beleuchtet (Licht oben links, Täler dunkler), helle Fetzen obenauf mit Schatten, die Nebelbank wirft Schatten aufs sichtbare Land, die Kante franst aus und zieht mit. Bekanntes, nicht Sichtbares bleibt um `FOG_DARKEN` (0,43) abgedunkelt, darüber treiben dünne Fetzen. Die Maske hat jetzt zwei Kanäle (r nie entdeckt, g nicht sichtbar); ohne den Shader zeichnet `DrawFog` das Schwarz wie früher.
+**Prüfung:** DesktopGL-Build ohne Warnungen; Fotos (Scratchpad-Kopie mit `FOTO_NEBEL=1`, Folgen im Abstand von 2 s) zeigen Bewegung und Volumen. Die Windows-Fassung (fxc, ps_4_0) ist auf dem Mac nicht übersetzbar - dort zuerst prüfen.
+**Als Nächstes:** Urteil des Nutzers im Spiel; Minikarte zeigt Unentdecktes weiter schwarz.
+
+
+**Jahreszeiten im Spiel (Block J, JZ0–JZ9), Bilder teils noch in Arbeit** (2026-12-13) — Wunsch: „ich würde noch gerne jahreszeiten einbauen. Heisst wärend dem spiel ändert sich die jahres Zeit und im winter können keine Felder Bestellt werden. Auch die Farben der Bäume und wiesen ändert sich und es fählt schnee.“ Entscheidungen in Block J (20 min je Jahr, der Winter davon 4 min - „mache den Winter 20% Kürzer“, Frühling, Sommer, Herbst je 5:20 min -, Frost vernichtet die Ernte, Ägypten nur Farben, Schnee bremst, Seen frieren zu, Beeren ruhen, im Menü abschalt- und einstellbar).
+**Umgesetzt:** Jahresuhr und Regeln in `src/AoE.Core/World/Seasons.cs` (rein aus `GameSeconds`, `SeasonLook` für das Bild), Frost/Saat/Beeren in `TileMap.Jahreszeiten.cs`, Einstellung und Spielstand (`YearSeconds`, 0 = aus), Computergegner (Herbstvorrat +300 Nahrung, keine Farm ab 90 s vor dem Winter). Bild in `RTSGameplayScreen.Jahreszeiten.cs` und `Effects/Jahreszeit.fx` (zweiter Bodendurchgang, weil `Boden.fx` schon an der Grenze ist): Tönung, Laubstreu, Schnee, Matsch auf Pfaden, Eis auf Seen (`FreezingLakeTiles`: nicht am Kartenrand, höchstens 1200 Kacheln); Herbstfarben je Baumart und Schneeauflagen auf der CPU (`SeasonSprites`); kahle Laubbäume mit Schnee, Nadelbäume mit Schneehaube, Schnee auf Dächern und Haufen; Flocken und Laubfall mit dem Wind; Anzeige oben („Winter · Frühling in 1:40“, orange kurz vor dem Frost).
+**Bilder (lokal, ComfyUI auf dem Mac, bf16, rund 3 min je Bild):** die 5 kahlen Laubbäume (Ausbesserung über dem Sommerbild, Vorlage und Maske aus `tools/bilder/jahreszeiten_vorlagen.py`) und ihre liegenden Kronen (`faellen.py`) sowie die 3 kahlen Beerenbüsche sind übernommen und eingetragen. dürre Winterbüschel, `Boden/eis`, `Boden/laub` und die 4 Symbole sind ebenfalls übernommen; `Boden/schneematsch` (zweite Fassung, Klumpen und Pfützen ohne Richtung) ebenfalls.
+**Nachgebessert nach den Fotos:** Jedes neue Spiel begann verschneit, mit kahlen Bäumen und eine Minute lang gebremsten Einheiten (der Frühling ließ den Schnee eines Winters schmelzen, den es nie gab) - jetzt folgt der erste Frühling auf keinen Winter (`SeasonClock.FirstSpring`). Die Bäume treiben erst aus, wenn der Schnee weg ist (60 s Schmelze, dann 60 s Austrieb). Seen frieren mitten im Winter ganz zu (vorher blieben tiefe Stellen als Löcher offen). Grasbüschel sind schon bei 40 % Schnee weg (vorher grüne Tupfen im halben Schnee). Flocken und Laub treiben mit dem Wind und den Böen. Schnee auch auf Stein- und Goldhaufen; Dächer mit tieferer Kappe. Erfrorenes Getreide steht noch 8 s grau-braun. Winter 20 % kürzer (`SeasonClock.WINTER_SHARE` 0,2, `LengthOf`/`StartOf`; die Jahreslänge bleibt, wie eingestellt). Felder: nur im Winter nicht, in allen anderen Jahreszeiten schon - über zwei Jahre an jedem Jahreszeitbeginn, in der Mitte und am Ende geprüft (Taste und `PlaceBuildingFor`).
+**Neu gewünscht:** „soldaten und dorfbewohner müssen sich natürlich den witterungen entsprechend kleiden“ — Entscheidung: erst eine Probe. `jz_winterkleidung_probe` (10 Figuren aus allen Zeitaltern, laufend und arbeitend, dazu Miliz, Bogenschütze, Späher, Pikenier; je 2 Seeds) und `jz_gebaeude_probe` (3 Gebäude: die berechnete Schneekappe liegt nur am Umriss, die sichtbare Dachfläche bleibt Stroh oder Ziegel). Nach der Abnahme alle rund 550 Figurenbilder (etwa ein Tag Grafikkarte).
+**Prüfung:** `JahreszeitenTests` 71/71 (neu: erster Frühling, Austrieb nach der Schmelze, tiefe Schneekappe, Winter 20 % kürzer, Felder nur im Winter nicht - sekundengenau für 12, 20 und 40 min), `EconomyAiTests` mit 3 neuen Fällen, `GameSettingsTests` mit dem Menüeintrag; alle Tests 867/867 (der bekannte Wackler `HafenSchiffeTests.Kleine_Wiking_Startinseln_tragen_Holz_Stein_und_Gold` fällt auf HEAD wie neu etwa 1 von 10 aus). Spielablauf `jahreszeit` auf 3 Karten grün, dazu See und Wetter, erfrorenes Getreide und der Weg der Einstellung ins Spiel; Mutanten (Seerand-Prüfung weg, Dauerschneefall, kein Merken vor dem Frost, Einstellung ignoriert, keine Felder im Sommer) gefangen. `ai-pruefung entwicklung 40 --jahreszeiten` übersteht zwei Winter mit allen drei Stufen (Normal, Defense, Sparta). Alle 84 Spielablauf-Gruppen: 14 Fehler, alle schon vorher da oder Wackler (`Updatehilfen` auf dem Mac auch auf HEAD rot; `Spielstand` auf HEAD und neu je 2 von 8). Fotos je Jahreszeit (Europa, Ägypten) aus einer Scratchpad-Kopie mit Foto-Patch.
+**Eis trägt** (2026-12-13) — Wunsch: „wenn der See gefroren ist können die Dorfbewohner darüber laufen nehm ich an. Sonst bitte auch noch gleich machen. Bleibt er dort wenns taut stirbt er einfach“ (vorher war das Eis nur Bild). Ab `TileMap.ICE_HOLDS` (Eisdecke 0,5, im Standardjahr 40 s nach Winterbeginn) sind die Kacheln der zufrierenden Seen (`FreezingLakeTiles`) begehbar, die Wegsuche geht darüber, Schiffe darauf frieren fest (`IsNavigable`); 40 s nach Frühlingsbeginn bricht das Eis: jede Landeinheit auf dem See ertrinkt (beide Seiten), die Leiste meldet es; bei Frühlingsbeginn warnt sie, wenn eigene Einheiten auf dem Eis stehen. Ein Spielstand aus dem Winter lädt mit tragendem Eis. Meer, große Gewässer und Ägypten frieren nicht. Prüfung: Spielablauf `jahreszeit` (`EisTraegt`, Europa auf 3 Karten, Ägypten) grün, Mutant (kein Ertrinken) gefangen; Tests 886/886.
+**Winterkleidung:** Probe abgenommen („looks good“). Im Spiel verdrahtet: `WinterClothes` in `SeasonSprites.cs` (Name `_winter` vor der Farbe, Umziehen je Einheit zwischen 25 % und 75 % Schnee, eine Figur wechselt nur mit allen Bildern), `LoadWinterClothes`/`DressedForWeather` in `RTSGameplayScreen.Jahreszeiten.cs`; mit einem eingefärbten Testsatz im Foto geprüft. Die 168 Arbeitsbilder werden gemalt (Gruppe `jz_winterkleidung_arbeit`, ein Seed je Zeitalter und Arbeit). Stand-, Geh- und Schlagbilder brauchen die Rohbilder aus `tools/bilder/ausgabe` (einheiten, soldaten, gang, schlag) vom Windows-Rechner - sie sind nicht im Git.
+**Als Nächstes:** Rohbilder vom Windows-Rechner holen, dann Winter-Standbilder malen und `gang.py`/`schlag.py` darauf; Gebäude zweiter Versuch (nur Dach neu malen); restliche `jz_*`-Bilder sichten, übernehmen und in die mgcb; danach die Fotos je Jahreszeit (Europa, Wiking, Ägypten) für `docs/bilder/jahreszeiten.png`.
+
 **Weltgeräusche nach dem Zoom: ganz nah voll, ganz fern 5 % (ZL1)** (2026-12-06) — Wunsch: „zoomt man in die karte sollte die Lautstärke entsprechend lauter werden, zoomt man raus soll sie wieder leiser werden. Die aktuelle Lautstärke sollte nur wenn man ganz rein zoomt so stark sein wie jetzt überall. Zoomt man ganz raus hört man nur noch 10% der lautstärke“, gleich danach: „5% statt 10% wären besser“.
 **Umsetzung** (`RTSGameplayScreen.cs`): `EmitSound` multipliziert die Lautstärke aus `SoundMix` mit `ZoomLoudness(cameraZoom, MinZoom, MaxZoom)` = `SOUND_ZOOM_FAR` 0,05 + 0,95 · t, t = ln(zoom / MinZoom) / ln(MaxZoom / MinZoom), auf 0 bis 1 begrenzt. Logarithmisch, weil jede Mausrad-Rastung den Zoom um den festen Faktor `ZOOM_STEP` 1,12 ändert: so macht jede der 18 Rastungen gleich viel (+0,052) lauter. Beim Startzoom (1 · ZoomScale, ein Drittel des Wegs) klingt die Welt mit 37 % der bisherigen Lautstärke. Gilt für alle Fenstergrößen (beide Grenzen wachsen mit `ZoomScale`). Die Angriffswarnung und die Menümusik bleiben unberührt; die Lautstärke-Option wirkt wie bisher obendrauf.
 **Lokale KI:** Rumpf und Einbindung schrieb qwen3.8:27b im Scratchpad-Spiegel im ersten Lauf (22 s), gleich meiner Referenz; von Hand entfernt: zwei doppelte Kommentarzeilen nach dem Einbau.
@@ -2006,6 +2030,183 @@ vorbestellte Warteschlange in der Mühle wie in AoE II DE.
 - **Maus:** Spec Rechtsklick = Befehl; hier Linksklick = Befehl, Rechtsklick = Auswahl (C8b).
 - **Zivilisationen, Seekampf (Hafen, Schiffe), Kampagnen:** laut Spec kein Teil des Grundgerüsts.
 - **Bären und Wölfe** (RT) gehen über die Spec hinaus.
+
+---
+
+# Block J — Jahreszeiten (Plan 2026-12-13)
+
+Wunsch: „ich würde noch gerne jahreszeiten einbauen. Heisst wärend dem spiel ändert sich die jahres
+Zeit und im winter können keine Felder Bestellt werden. Auch die Farben der Bäume und wiesen ändert
+sich und es fählt schnee.“ Dazu: „die Bilder wie immer bitte lokal generieren und wenn nötig die
+tools installieren“.
+
+**Entscheidungen des Nutzers (2026-12-13):**
+- Ein Jahr dauert **20 min**, also 5 min je Jahreszeit (Frühling, Sommer, Herbst, Winter). Das Spiel
+  beginnt im Frühling.
+- **Frost vernichtet die Ernte:** Bei Winterbeginn ist alles stehende Getreide verloren. Im Winter
+  wird nicht gesät: keine neuen Farmen, kein Nachwachsen. Ab dem Frühling wachsen die Felder wieder.
+- **Ägypten:** nur Farben, kein Schnee; Felder gehen dort das ganze Jahr.
+- **Dazu im Winter** (Europa, Wiking): Schnee bremst Einheiten, Seen frieren zu (nur Bild), Beeren
+  tragen nicht.
+- **In den Einstellungen** sind die Jahreszeiten abschaltbar und einstellbar.
+
+**Reihenfolge:** Die Spielregeln (JZ1–JZ5) brauchen keine Bilder und gehen zuerst. JZ0 (Bildwerkzeuge
+auf dem Mac) läuft daneben. Danach JZ6 (Boden), JZ8 (Bilder), JZ7 (Bäume und Gebäude), JZ9
+(Schneefall, Anzeige).
+
+### JZ0 · Bildwerkzeuge auf dem Mac einrichten [L]
+
+Stand: Die Bilderzeugung lief bisher nur unter Windows (`D:\Apps\ComfyUI`, RTX 5090, fp8-Modelle).
+Auf dem Mac Studio (Apple M5 Ultra, 96 GB gemeinsamer Speicher) gibt es noch kein ComfyUI; Ollama ist
+da (`qwen4:35b-a3b-dflash2-nvfp4`, 36 GB).
+
+- [x] ComfyUI aus Git unter `~/Apps/ComfyUI`, eigene venv (Python 3.12 über Homebrew), PyTorch mit
+      MPS; Startskript `tools/bilder/comfyui_mac.sh`
+- [x] Modelle in **bf16 statt fp8** (MPS rechnet kein float8): Qwen-Image-2512, Text-Encoder
+      `qwen_2.5_vl_7b`, `qwen_image_vae`, BiRefNet für `LoadBackgroundRemovalModel`/`RemoveBackground`
+      (prüfen, ob Kern-ComfyUI oder Zusatzknoten). Rund 60 GB Download
+- [x] `qwen_image.py`: Modellnamen je Plattform oder über Umgebungsvariable statt fest (`MODELL`,
+      `TEXT_ENCODER`); Aufruf mit `python3` statt `py`
+- [x] `uebernehmen.ps1`: PowerShell 7 (`brew install powershell`), Windows-Pfade ersetzen;
+      `naht.py` und Co. mit dem Python der ComfyUI-venv (numpy, Pillow). Umgesetzt als Python-Port
+      `tools/bilder/uebernehmen.py` (dazu `ausschnitt` für Ausbesserungen); kein PowerShell nötig
+- [x] Speicherregel wie unter Windows: nie Ollama und ComfyUI zugleich (`ollama stop` vorher)
+- [ ] Abnahme: ein Bild der Gruppe `gras` und ein freigestelltes Sprite erzeugen und übernehmen,
+      Zeit je Bild messen; Mac-Abschnitt in `docs/Bilder-erzeugen.md`. Stand: freigestellte Sprites
+      laufen (kahle Bäume übernommen), rund 3 min je Bild bei 50 Schritten; der Mac-Abschnitt in
+      `docs/Bilder-erzeugen.md` steht. Offen: ein kachelbares Bild (`jz_boden` läuft)
+- Hinweis: Dieselben Seeds ergeben auf MPS/bf16 nicht dieselben Bilder wie unter Windows/fp8. Die
+  vorhandenen Bilder bleiben, neue Bilder werden auf dem Mac neu ausgesucht und ihre Seeds eingetragen.
+
+### JZ1 · Jahresuhr in AoE.Core [R]
+
+- [x] `src/AoE.Core/World/Seasons.cs`: `Season` (Frühling, Sommer, Herbst, Winter) und `SeasonClock`
+      (Jahreslänge, 0 = aus), rein aus der Spielzeit (`GameSeconds`): aktuelle Jahreszeit, Anteil
+      0–1, Sekunden bis zur nächsten. Kein eigener Zustand, darum nichts zusätzlich zu speichern
+- [x] Winter 20 % kürzer als ein Viertel (Nutzer 2026-12-13): `WINTER_SHARE` 0,2, die anderen drei
+      teilen sich den Rest; `LengthOf`, `StartOf`; Übergänge höchstens ein Drittel des Winters
+- [x] Weiche Übergänge als Kurven: `SnowCover` (in den ersten 60 s des Winters von 0 auf 1, in den
+      ersten 60 s des Frühlings zurück), `AutumnColour` (Laub färbt sich über die erste Hälfte des
+      Herbsts), `LeafLoss` (letztes Drittel Herbst), `SpringGreen`
+- [x] `SeasonRules` je Kartenstil: `CanSow`, `FrostAtWinterStart`, `BerriesBear`,
+      `SnowSpeedFactor` (0,85), `HasSnow`; Ägypten nur Farben
+- [x] Tests `SeasonTests` (Grenzen, aus, Jahreswechsel, Ägypten)
+
+### JZ2 · Einstellung und Spielstand [L]
+
+- [x] Einstellungen (`SettingsScreen`, `GameplayOptions`): „Jahreszeiten: 20 min / 12 min / 40 min /
+      aus“, Standard 20 min
+- [x] Spielstand: `YearSeconds`, wobei 0 = aus gilt. So laden ältere Stände ohne Jahreszeiten
+      unverändert. Ein neues Spiel übernimmt die Einstellung, ein geladener Stand behält seine eigene
+- [x] `tools/spielablauf` (Gruppen `menue`, `update`) an den neuen Eintrag anpassen. Nicht nötig: der
+      Eintrag steht im Einstellungsmenü, nicht im Hauptmenü; `menue` und `update` bleiben grün.
+      Geprüft sind dafür der Eintrag selbst (`GameSettingsTests`: Standard 20, Stufen, Blättern,
+      Beschriftung, alte Einstellungsdatei behält den Standard), sein Weg in den Spielbildschirm
+      (`Einstellung` in der Gruppe `jahreszeit`, Mutant gefangen) und der Spielstand (Laden mitten
+      im Winter)
+
+### JZ3 · Felder, Frost und Beeren [X]
+
+- [x] Winterbeginn (Europa, Wiking): Frost. Jede Feldkachel verliert ihr stehendes Getreide
+      (`ResourceAmount` 0), Meldung „Frost – die Ernte ist erfroren“. Bauern suchen wie bei einer
+      leeren Quelle die nächste Nahrung oder werden untätig
+- [x] Winter: `RegrowCrop` ruht; Farm im Baumenü gesperrt mit Hinweis „Im Winter wird nicht gesät –
+      Frühling in m:ss“. Eine Farm, die im Winter fertig wird, bleibt bis zum Frühling brach
+- [x] Frühling: Die Felder wachsen ab Frühlingsbeginn nach (`FARM_REGROW_SECONDS`). F18 (Neubestellung
+      kostet Holz) bleibt eine eigene Entscheidung
+- [x] Beeren: Im Winter sind sie keine Quelle (`TileMapGatherWorld`), der Vorrat bleibt; ab dem
+      Frühling wieder sammelbar
+- [x] Ägypten: keine dieser Regeln
+- [x] Prüfung: Spielablauf-Gruppe `jahreszeit` (Frost, Sperre, Nachwachsen, Beeren, Laden mitten im
+      Winter, Ägypten unberührt)
+
+### JZ4 · Schnee bremst [R]
+
+- [x] Einheiten auf verschneitem Boden laufen um bis zu 15 % langsamer (`SnowSpeedFactor` ×
+      `SnowCover`). Nicht auf Trampelpfaden und Wegen, nicht Schiffe; ein Verband wartet wie heute
+      auf die langsamste Einheit
+- [x] Prüfung: dieselbe Strecke im Sommer, im Winter und auf dem Weg messen (`SchneeBremst` in der
+      Spielablauf-Gruppe `jahreszeit`, 12 Wiesenkacheln; dazu `SeasonRules.SpeedFactor` in
+      `JahreszeitenTests`: 0, halb, voll, Weg, Ägypten)
+
+### JZ5 · Computergegner kennt die Jahreszeit [X]
+
+- [x] `IWorldState`: Jahreszeit und Sekunden bis zum Winter
+- [x] Herbst: Nahrung für den Winter vorhalten (Schwelle für neue Felder anheben), Felder vor dem Frost
+      abernten; ab 60 s vor dem Winter keine neue Farm
+- [x] Winter: Bauern auf Jagd, Fisch, Holz und Gold; Beeren meiden. Frühling: Felder wieder nutzen
+      (über die Welt: Beeren und Felder liefern im Winter nichts, die KI sucht wie bei leeren Quellen)
+- [x] Prüfung: `tools/ai-pruefung` über zwei Jahre, alle drei Stufen. Stand: `entwicklung 40
+      --jahreszeiten` (Standardprofil) übersteht zwei Winter auf allen drei Karten; Defense und
+      Sparta mit `--profil defense|sparta` ebenso (Defense nach 40 min überall Imperialzeit,
+      Sparta Ritter- oder Imperialzeit mit 29–30 Soldaten; Sparta ist bei Minute 20 auf zwei
+      Karten noch in der Dunklen Zeit - laut `AiProfile.Sparta` kommt es auch ohne
+      Jahreszeiten erst um Minute 23 in die Feudalzeit). Kein Stillstand im Winter (vor
+      allem bei Sparta: Milizgrenze und Aufstieg), dazu Tests in `EconomyAiTests`
+
+### JZ6 · Boden im Wechsel der Jahreszeiten [X]
+
+- [x] `Boden.fx`: Tönung des Grases je Jahreszeit (Frühling saftig hell, Sommer wie heute, Herbst
+      gelber mit mehr trockenem Gras, Winter braun unter dem Schnee); Laubstreu unter Bäumen im Herbst
+      (`live.g` Wald)
+- [x] Schneedecke nach `SnowCover` mit Rauschen: erst Flecken, dann geschlossen; unter Kronen weniger;
+      Trampelpfade bleiben als dunkler Matsch sichtbar; schmilzt im Frühling fleckig weg; Strand dünn
+      verschneit
+- [x] Seen frieren zu (nur Bild): Eis im Flachen und an den Ufern, tiefes Wasser bleibt offen, kein
+      Schaum, Fischschwärme unter dem Eis gedämpft. Schiffe und Wegfindung bleiben unverändert
+- [x] Ägypten: Sommer dürr (mehr `erde_trocken`), Winter grüner, kein Schnee, kein Eis
+- [x] Minimap folgt der Jahreszeit; Acker und Weizen (`Weizen.fx`) verschneit, erfrorenes Getreide
+      wird vor dem Verschwinden kurz grau-braun (`FrostWither`: 1,5 s bis grau-braun, ab 2 s schwindend,
+      nach 8 s weg; geprüft in der Gruppe `jahreszeit`, Mutant ohne Merken vor dem Frost gefangen)
+- [ ] Texturen: `Boden/schnee` (vorhanden aus F19, auf Eignung prüfen), neu `Boden/eis`, `Boden/laub`,
+      `Boden/schneematsch`
+- Risiko: Der Bodenshader ist schon groß (Befehlsgrenze von ps_3_0 unter OpenGL). Wird er zu groß,
+  kommen Schnee und Eis in einen zweiten Durchgang.
+
+### JZ7 · Bäume, Büsche und Gebäude im Wechsel [X]
+
+- [x] Laubbäume (`laubbaum`, `laubbaum2`, `buschbaum`, `buche`, `birke`): im Frühling hellgrün; im
+      Herbst gelb, orange und rot, jeder Baum mit eigenem Takt und Ton aus seinem Look; Ende Herbst
+      fallen die Blätter (Überblendung aufs kahle Bild); im Winter kahl mit Schnee auf den Ästen
+- [x] Nadelbäume (`nadelbaum`, `nadelbaum2`, `kiefer`): Schneehaube im Winter. Palmen bleiben
+- [x] Fällstufen: `gefaellt` bekommt eine kahle Fassung, Stämme und Stumpf nur Schnee
+- [x] Grasbüschel im Herbst gelb, im Winter verschneit; Beerenbüsche im Winter kahl (dazu dürre Büschel `Gras/bueschel_winter*` von Blattfall bis Austrieb)
+- [x] Gebäude, Stein- und Goldhaufen, Zäune: Schneekappe an den Oberkanten (`SeasonSprites.SnowOverlay`,
+      Tiefe je Art: Bäume 1, Haufen 1,6, Dächer 3,2 Welteinheiten). Trägt auf Dächern nur am Umriss,
+      die sichtbare Dachfläche bleibt frei; Probe mit gemalten Winterbildern: `jz_gebaeude_probe`
+- [ ] Winterkleidung der Figuren (Nutzer 2026-12-13: „soldaten und dorfbewohner müssen sich
+      natürlich den witterungen entsprechend kleiden“). Entscheidung: erst eine Probe
+      (`jz_winterkleidung_probe`, 10 Figuren), nach der Abnahme alle rund 550 Figurenbilder als
+      `<bild>_winter` (Inpainting über dem Sommerbild, Figurmaske aus `jahreszeiten_vorlagen.py`).
+      Das Spiel blendet im Winter (Europa, Wiking) auf die Winterbilder über
+- Technik: ein Sprite-Effekt `Jahreszeit.fx` (Laubfärbung nach Farbton, Schneekappe an Oberkanten).
+  Bäume, Gebäude und Figuren stehen in einer sortierten Tiefenschicht (`DrawUnits`). Deshalb gehen
+  die Steuerwerte über die Vertexfarbe statt über einen Effektwechsel je Sprite. Trägt die
+  Schneekappe auf Dächern nicht, werden Winterbilder für Stadtzentrum und Haus nachgemalt.
+
+### JZ8 · Bilder, lokal mit Qwen-Image (nach JZ0) [R]
+
+Neue Gruppe `jahreszeiten` in `bilder.json`. Fehlt ein Bild, bleibt das Sommerbild (`LoadOptional`).
+
+- [x] 5 kahle Laubbäume `<baum>_kahl`, als Ausbesserung (`vorlage` + `maske`) über dem Sommerbild,
+      damit Stamm, Größe und Fuß gleich bleiben
+- [x] 5 kahle Fällstufen, als `<baum>_kahl_gefaellt` aus `faellen.py` (nur die liegende Krone;
+      Stamm und Stumpf bleiben)
+- [ ] Boden, kachelbar: `eis`, `laub` (übernommen; Laubbild 3-mal dichter, `LEAF_TEX_REPEAT`), `schneematsch` (erste Fassung mit Fahrspuren verworfen, zweite ohne Richtung übernommen)
+- [x] `beerenbusch_kahl` (zu den drei Beerenbüschen), `bueschel_winter`, `bueschel_winter2`
+- [x] 4 Symbole: `fruehling`, `sommer`, `herbst`, `winter`
+- [ ] Nur falls die Farbverschiebung flach wirkt: 5 Herbstbäume als eigene Bilder
+- Zusammen rund 20 Bilder, dazu 5 optionale; alle in die mgcb eintragen.
+
+### JZ9 · Schneefall, fallendes Laub, Anzeige [R]
+
+- [x] Schneeflocken über der Welt und unter den Leisten. Zu Winterbeginn dicht, danach in Schauern;
+      sie treiben mit `Wind.Direction` und den Böen und werden beim Herauszoomen kleiner
+- [x] Herbst: Blätter lösen sich von sichtbaren Laubbäumen (umgesetzt als Laubfall über dem ganzen
+      Bild im späten Herbst, nicht an einzelne Bäume gebunden)
+- [x] Anzeige oben in der Leiste: Symbol der Jahreszeit und Zeit bis zur nächsten („Winter in 0:45“).
+      Sie ist nötig, weil der Frost sonst ohne Vorwarnung die Ernte nimmt
+- [ ] Prüfung: Fotos je Jahreszeit auf Europa, Wiking und Ägypten (`docs/bilder/jahreszeiten.png`)
 
 ---
 

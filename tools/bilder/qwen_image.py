@@ -19,7 +19,7 @@ der Nutzer.
 Ein Eintrag mit "vorlage" und "maske" malt nur einen Teil eines vorhandenen
 Bilds neu (Inpainting), etwa um der Figur ihr Werkzeug abzunehmen: "vorlage" ist
 eine Datei im Ausgabeordner der Gruppe, "maske" beschreibt die neu zu malende
-Fläche als Linien [x1, y1, x2, y2, Dicke], Ellipsen [x, y, rx, ry],
+Fläche als fertige Datei {"datei": "name.png"} im Ausgabeordner oder als Linien [x1, y1, x2, y2, Dicke], Ellipsen [x, y, rx, ry],
 Rechtecke [x, y, Breite, Höhe] und Bögen [cx, cy, rx, ry, Dicke] (obere
 Ellipsenhälfte als dicke Linie) in Pixeln der Vorlage; "ohne" nimmt Formen derselben Art
 wieder heraus (Anker beim Umkleiden: Faust, Speerschaft). Alles außerhalb der Maske
@@ -40,6 +40,7 @@ belegt sonst rund 27 GB Grafikspeicher.
 import argparse
 import json
 import math
+import os
 import random
 import sys
 import time
@@ -54,8 +55,17 @@ SERVER = "http://127.0.0.1:8188"
 HIER = Path(__file__).resolve().parent
 AUSGABE = HIER / "ausgabe"
 
-MODELL = "qwen_image_2512_fp8_e4m3fn.safetensors"
-TEXT_ENCODER = "qwen_2.5_vl_7b_fp8_scaled.safetensors"
+# Windows (RTX 5090): fp8. Auf dem Mac (Apple Silicon, MPS) laufen keine fp8-Gewichte - dort die
+# vollen bf16-Modelle, die tools/bilder/comfyui_mac_einrichten.sh lädt (JZ0, 2026-12-13). Gleiche
+# Seeds geben auf beiden Rechnern nicht dasselbe Bild. QWEN_MODELL / QWEN_TEXT_ENCODER überschreiben.
+if sys.platform == "darwin":
+    MODELL = "qwen_image_2512_bf16.safetensors"
+    TEXT_ENCODER = "qwen_2.5_vl_7b.safetensors"
+else:
+    MODELL = "qwen_image_2512_fp8_e4m3fn.safetensors"
+    TEXT_ENCODER = "qwen_2.5_vl_7b_fp8_scaled.safetensors"
+MODELL = os.environ.get("QWEN_MODELL", MODELL)
+TEXT_ENCODER = os.environ.get("QWEN_TEXT_ENCODER", TEXT_ENCODER)
 VAE = "qwen_image_vae.safetensors"
 
 
@@ -274,7 +284,12 @@ def erzeuge(eintrag: dict, gruppe: dict, seed: int, ziel: Path) -> Path:
         negativ = eintrag.get("negativ", "")
     if "vorlage" in eintrag:
         vorlage = ziel.parent / eintrag["vorlage"]
-        maske = maske_zeichnen(eintrag["maske"], breite, hoehe, ziel.parent / f"{eintrag['name']}_maske.png")
+        # "maske": {"datei": ...} nimmt eine fertige Maske aus dem Ausgabeordner der Gruppe
+        # (weiß = neu malen) - etwa die Kronenmasken aus jahreszeiten_vorlagen.py (JZ8)
+        if "datei" in eintrag["maske"]:
+            maske = ziel.parent / eintrag["maske"]["datei"]
+        else:
+            maske = maske_zeichnen(eintrag["maske"], breite, hoehe, ziel.parent / f"{eintrag['name']}_maske.png")
         graph = ausbesser_graph(prompt, negativ, hochladen(vorlage), hochladen(maske), seed,
                                 gruppe.get("schritte", 30), gruppe.get("cfg", 3.0), f"aoe_{eintrag['name']}",
                                 eintrag.get("staerke", 1.0))

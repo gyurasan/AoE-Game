@@ -2,19 +2,23 @@
 
 Ein Age-of-Empires-I-artiges Echtzeitstrategiespiel, implementiert in C# mit MonoGame unter .NET 11.
 
-![Hauptmenü vor einem Dorfplatz: Neues Spiel, Karte, KI-Stufe, Land, Spiel laden, Einstellungen, Beenden](docs/bilder/hauptmenue.jpg)
+![Hauptmenü vor einem Dorfplatz: Neues Spiel, Karte, Land, Anzeige, Spiel laden, Einstellungen, Beenden](docs/bilder/hauptmenue.jpg)
 
-*Das Hauptmenü: direkt unter „Neues Spiel“ stehen Kartengröße, Stufe des Computergegners und das
-Land (Europa, Ägypten, Wiking); unten zeigt es die Version und ob ein Update bereitliegt.*
+*Das Hauptmenü: direkt unter „Neues Spiel“ stehen Kartengröße und Land (Europa, Ägypten, Wiking),
+darunter „Anzeige“ für Vollbild oder Fenster. Unter „Einstellungen“ liegen Lautstärke, Musik im
+Spiel, die Stufe des Computergegners, Startkapital, Tempo und die Länge eines Jahres; unten zeigt
+das Menü die Version und ob ein Update bereitliegt.*
 
-![Am Stadtzentrum der Dunklen Zeit: das ausgewählte Langhaus bildet Dorfbewohner aus, an der Mühle wird ein Feld mit Weizen geerntet, zwei Dorfbewohner bauen ein Haus, daneben Häuser, Holzfäller- und Bergbaulager, Goldadern, Steinbruch, Schafe und ein See mit Strand](docs/bilder/spielszene.jpg)
+![Herbst in der Dunklen Zeit: das ausgewählte Langhaus bildet Dorfbewohner aus, Bauern ernten die drei Felder an der Mühle, zwei Dorfbewohner bauen ein Haus, zwei schürfen Gold; die Laubbäume gelb, orange und rot, Laub auf der Wiese, am Waldrand Rehe, Bären, Wildschweine und ein Wolf](docs/bilder/spielszene.jpg)
 
-*In der Dunklen Zeit ist das Stadtzentrum ein strohgedecktes Langhaus, hier ausgewählt: grüner Rahmen,
-Lebensbalken und unten in der Leiste sein Status - es bildet gerade Dorfbewohner aus, einer wartet
-noch. Zwei Dorfbewohner ernten das Feld an der Mühle, zwei bauen ein weiteres Haus, andere fällen
-Holz und schürfen Gold an den Lagern; Schafe ziehen über die Wiese, am See liegt ein Sandstrand, am
-Waldrand streifen ein Wildschwein und ein Wolf. Jedes Gebäude, jeder Baum und jede Figur wirft seinen
-Schatten in seiner eigenen Form, alle in dieselbe Richtung.*
+*Herbst in der Dunklen Zeit. Das Stadtzentrum ist ein strohgedecktes Langhaus, hier ausgewählt:
+grüner Rahmen, Lebensbalken und unten in der Leiste sein Status - es bildet gerade Dorfbewohner
+aus, einer wartet noch. Bauern ernten die drei Felder an der Mühle, zwei Dorfbewohner bauen ein
+weiteres Haus (Gerüst und Baubalken), zwei schürfen Gold. Die Laubbäume färben sich gelb, orange
+und rot, Blätter fallen und bleiben auf der Wiese liegen; oben rechts steht die Jahreszeit und wie
+lange es noch bis zum Winter dauert. Am Waldrand streifen Rehe, Bären, Wildschweine und ein Wolf.
+Jedes Gebäude, jeder Baum und jede Figur wirft seinen Schatten in seiner eigenen Form, alle in
+dieselbe Richtung.*
 
 ![Gefecht in der Ritterzeit: die blaue Armee in Aufstellung mit Katapult dahinter, die rote Miliz stürmt in ihre Reihe, an den Flanken kämpfen die Späher, rechts die rote Kaserne](docs/bilder/kampf.jpg)
 
@@ -42,6 +46,14 @@ mit Palmen.*
 *Dieselbe Siedlung in allen vier Zeitaltern: Gebäude, Kleidung der Dorfbewohner und die Leiste
 wechseln mit dem Aufstieg — vom Langhaus mit Strohdach über Holzbau und Burg bis zum Rathaus aus
 hellem Haustein, die Leiste von dunklem Holz über helles Holz und Mauerwerk bis Marmor.*
+
+![Dieselbe Siedlung im Frühling, Sommer, Herbst und Winter: grüne Wiese, trockene Flecken, buntes Laub, Schnee mit zugefrorenem See](docs/bilder/jahreszeiten.jpg)
+
+*Dieselbe Siedlung durch die vier Jahreszeiten, oben links beginnend: im **Frühling** ist die
+Wiese satt grün, im **Sommer** trocknet sie fleckig aus, im **Herbst** färben sich die Laubbäume je
+Art gelb, orange und rot und Laub liegt im Gras, im **Winter** liegt Schnee auf Land und Bäumen, die
+Laubbäume stehen kahl, der See ist zugefroren und die Felder liegen nach dem Frost leer. Oben
+rechts nennt die Leiste die Jahreszeit und wie lange sie noch dauert.*
 
 ![Alle Gebäude der Imperialzeit mit Mauerreihen, Hafen und Belagerungsgeräten, unten die zwei Tastenreihen der Dorfbewohner](docs/bilder/gebaeude.jpg)
 
@@ -73,6 +85,16 @@ Spielbar sind Wirtschaft, Aufstieg durch die Zeitalter und Kampf gegen einen Com
   baut einen Markt und tauscht, wenn ihm Gold, Nahrung oder Holz ausgeht
 - Zeitalter: Feudal-, Ritter- und Imperialzeit, je mit Kosten und Forschungszeit; Gebäude,
   Dorfbewohner und Leisten sehen in jedem Zeitalter anders aus
+- Jahreszeiten: ein Jahr dauert 20 Minuten - Frühling, Sommer und Herbst je 5:20, der Winter 4
+  Minuten; unter „Einstellungen“ auch 12 oder 40 Minuten oder ganz aus. Bei Winterbeginn erfriert
+  die Ernte auf allen Feldern, im Winter wird nicht gesät und Beeren tragen nicht, im Frühling
+  wachsen die Felder wieder nach. Auf Schnee laufen Einheiten bis zu 15 % langsamer, auf Wegen und
+  Trampelpfaden nicht. Wiese und Laubbäume wechseln die Farbe, im Herbst fällt Laub, im Winter
+  Schnee mit dem Wind, Laubbäume stehen kahl, Nadelbäume tragen eine Schneehaube. Seen frieren zu:
+  sobald das Eis trägt, laufen Dorfbewohner und Soldaten darüber und Schiffe frieren fest; bei
+  Frühlingsbeginn warnt die Leiste, wer noch auf dem Eis steht - bricht es, ertrinkt er. Der Computergegner legt im
+  Herbst Vorrat an und baut kurz vor dem Winter keine Felder mehr. In Ägypten wechseln nur die
+  Farben
 - Kampf: ein Linksklick auf einen Gegner oder ein fremdes Gebäude schickt die Auswahl hin. Nahkämpfer
   halten einen halben Schritt Abstand und blicken zum Gegner, Bogenschützen schießen aus vier Kacheln
   Entfernung. Getroffene Soldaten wehren sich von selbst, und wer seinen Gegner besiegt hat, greift
@@ -87,7 +109,7 @@ Spielbar sind Wirtschaft, Aufstieg durch die Zeitalter und Kampf gegen einen Com
 - Computergegner: eine eingebaute KI spielt die Gegenseite. Sie wirtschaftet, baut Lager an den
   Rohstoffen, schickt einen Kundschafter aus, steigt auf, bildet Soldaten aus, greift in Wellen an
   und verteidigt ihr Dorf. Wird die eigene Seite getroffen, glüht die obere Leiste rot und ein
-  Warnton erklingt. Drei Stufen (Hauptmenü, Eintrag „KI“ unter der Karte): **Defense** greift nie selbst an,
+  Warnton erklingt. Drei Stufen (Einstellungen, Eintrag „KI“): **Defense** greift nie selbst an,
   baut zwei Wachtürme und hält Nahkämpfer und Bogenschützen in Aufstellung vor dem Dorf; **Normal**
   greift in Wellen an; **This is Sparta** zieht in Aufstellung los - Nahkämpfer vorn, Bogenschützen
   dahinter, je eine Kachel Abstand -, Reiter greifen im Schwall an und ziehen sich hinter den Verband
@@ -113,8 +135,13 @@ Spielbar sind Wirtschaft, Aufstieg durch die Zeitalter und Kampf gegen einen Com
 - Geräusche: Axt, Spitzhacke, Hacke, Sichel und Hammer klingen im Takt der Arbeit, dazu Schwerter,
   Bogen, Treffer, Tod und einstürzende Gebäude. Zu hören ist nur, was man sieht - im Bild voll,
   daneben ausklingend, links und rechts nach der Lage auf dem Bildschirm
-- Nebel des Krieges, Minimap, Zoom und Kamera; ein Klick ins Schwarze wirkt immer - die Wegsuche
-  plant nur mit dem, was der Spieler schon gesehen hat
+- Musik: das Haupt-Thema läuft im Menü und, bis es eigene Spielmusik gibt, auch im Spiel - dort
+  leiser, nach der Einstellung „Musik im Spiel“ (Standard 50 % der Menümusik)
+- Nebel des Krieges als ziehender Nebel: nie Erkundetes liegt unter hellen, weichen Nebelbänken,
+  die mit dem Wind treiben und dabei ihre Form ändern, ihr Rand franst aus und wirft einen Schatten
+  aufs Land; was man kennt, aber gerade nicht sieht, ist abgedunkelt. Dazu Minimap, Zoom und
+  Kamera; ein Klick in den Nebel wirkt immer - die Wegsuche plant nur mit dem, was der Spieler
+  schon gesehen hat
 - Angriffswarnung: wird man angegriffen, glüht die obere Leiste rot, ein Warnsignal erklingt, und auf
   der Minimap pulsiert ein roter Kreis, wo der Angriff stattfindet - er verblasst einige Sekunden
   nach dem letzten Treffer
@@ -132,9 +159,9 @@ Spielbar sind Wirtschaft, Aufstieg durch die Zeitalter und Kampf gegen einen Com
   Seitenverhältnis des Fensters an. Direkt darunter wählt der Eintrag „Land" den Kartentyp:
   **Europa** wie bisher, **Ägypten** als Wüste mit Oasen (Seen ohne Fische, 50 % mehr Schafe,
   grüne Ufer rund um das Wasser) und Palmen am Wasser, und **Wiking** als Inselgruppe, auf der die
-  Startpositionen auf verschiedenen Inseln stehen und nur Schiffe hinüberbringen. Noch darunter
-  wählt der Eintrag „KI“ die Stufe des Computergegners (Defense, Normal, This is Sparta); alles
-  bleibt gespeichert
+  Startpositionen auf verschiedenen Inseln stehen und nur Schiffe hinüberbringen. Die Stufe des
+  Computergegners (Defense, Normal, This is Sparta) steht unter „Einstellungen“; alles bleibt
+  gespeichert
 - Schiffe (Hafen, Wiking-Karte): Der Hafen bildet Transportschiffe (bis zu fünf Einheiten, 100 HP)
   und Kriegsschiffe (120 HP) aus; Schiffe fahren nur auf Wasser. Eine oder mehrere Dorfbewohner
   (oder andere Landeinheiten) auswählen und aufs eigene Transportschiff klicken - sie laufen ans
@@ -293,7 +320,11 @@ Seeds und die Werkzeuge dafür liegen in `tools/bilder`, jedes Bild lässt sich 
 erzeugen; Einzelheiten in der [Projektstruktur](docs/PROJEKT_STRUKTUR.md#grafik). Gras, Sand und
 Wasser setzt ein Shader (`Content/Effects/Boden.fx`) aus diesen Bildern zusammen - das Gras aus fünf
 Sorten, die er nach Halmhöhe ineinander blendet, der Weizen wiegt sich in
-`Content/Effects/Weizen.fx`; Gehen, Schlagen, Wind und Fische rechnet das Spiel selbst.
+`Content/Effects/Weizen.fx`. Die Jahreszeiten legt `Content/Effects/Jahreszeit.fx` als zweiten
+Durchgang über den Boden (Tönung, Laub, Schnee, Matsch, Eis), Herbstlaub und Schnee auf Bäumen,
+Dächern und Haufen färbt das Spiel aus den gemalten Bildern, die kahlen Laubbäume und der Matsch
+sind eigene Bilder; den ziehenden Nebel zeichnet `Content/Effects/Nebel.fx`. Gehen, Schlagen, Wind
+und Fische rechnet das Spiel selbst.
 
 Die Geräusche sind echte Aufnahmen von [Freesound](https://freesound.org), alle unter CC0
 (gemeinfrei): eine Axt im Stamm eines Baums, eine Spitzhacke auf Stein, ein Hammer auf Nagel und

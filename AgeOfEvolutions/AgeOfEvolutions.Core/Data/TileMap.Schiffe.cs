@@ -19,12 +19,13 @@ public partial class TileMap
 {
     /// <summary>
     /// Ob ein Schiff die Kachel befahren kann: Wasser ohne Gebäude — ein Hafen sperrt seine
-    /// Fläche auch für Schiffe. Außerhalb der Karte false.
+    /// Fläche auch für Schiffe — und ohne Eis, das trägt (ein Schiff auf einem zugefrorenen See
+    /// friert fest, bis es taut). Außerhalb der Karte false.
     /// </summary>
     public bool IsNavigable(int x, int y)
     {
         var t = GetTile(x, y);
-        return t != null && t.Type == TileType.Water && string.IsNullOrEmpty(t.Building);
+        return t != null && t.Type == TileType.Water && string.IsNullOrEmpty(t.Building) && !IsFrozenLake(x, y);
     }
 
     // Gitter für die Schiffswege, wird wiederverwendet

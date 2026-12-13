@@ -46,6 +46,11 @@ public sealed class SaveGame
     /// <summary>Takt der Animationen (Wind, Wasser), Sekunden seit Spielbeginn.</summary>
     public float AnimationTime { get; set; }
 
+    /// <summary>Länge eines Spieljahrs in Sekunden (JZ2); 0 = keine Jahreszeiten - so laden
+    /// ältere Spielstände ohne das Feld wie bisher. Die Jahreszeit selbst folgt aus
+    /// <see cref="GameSeconds"/> (AoE.Core.World.SeasonClock).</summary>
+    public float YearSeconds { get; set; }
+
     /// <summary>Der Weltpunkt in der Mitte des Spielfelds zwischen den Leisten.</summary>
     public float CameraCenterX { get; set; }
     public float CameraCenterY { get; set; }

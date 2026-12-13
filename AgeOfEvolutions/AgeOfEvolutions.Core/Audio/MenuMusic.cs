@@ -16,8 +16,11 @@ namespace AgeOfEvolutions.Core.Audio;
 /// </code>
 /// Der BackgroundScreen - er liegt unter Hauptmenü, „Einstellungen“ und „Spiel laden“ und geht
 /// erst mit dem Spielstart - startet sie, blendet sie mit seiner Übergangsblende ein und aus und
-/// hält sie beim Entladen an; im Spiel bleibt es still. Fehlt die Datei oder das Audiogerät,
-/// bleibt es ebenfalls still - die Musik darf das Menü nicht umbringen.
+/// hält sie beim Entladen an. Im Spiel startet der RTSGameplayScreen dasselbe Lied mit einer
+/// eigenen Instanz neu, leiser (<see cref="GameVolume"/>; Nutzer 2026-12-13: „solange die andere
+/// Musik nicht vertig ist“). Beide wechseln nie gleichzeitig: der eine Bildschirm ist entladen,
+/// bevor der andere lädt. Fehlt die Datei oder das Audiogerät, bleibt es still - die Musik darf
+/// Menü und Spiel nicht umbringen.
 /// </summary>
 public sealed class MenuMusic
 {
@@ -48,6 +51,16 @@ public sealed class MenuMusic
     public static float Volume(int soundVolumePercent, float fade)
     {
         return Math.Clamp(soundVolumePercent, 0, 100) / 100f * LEVEL * Math.Clamp(fade, 0f, 1f);
+    }
+
+    /// <summary>
+    /// Lautstärke der Musik im Spiel: die der Menümusik (<see cref="Volume"/>) mal
+    /// <paramref name="musicPercent"/> (Option „Musik im Spiel“, Standard 50, auf 0 bis 100
+    /// begrenzt).
+    /// </summary>
+    public static float GameVolume(int soundVolumePercent, int musicPercent, float fade)
+    {
+        return Volume(soundVolumePercent, fade) * Math.Clamp(musicPercent, 0, 100) / 100f;
     }
 
     /// <summary>

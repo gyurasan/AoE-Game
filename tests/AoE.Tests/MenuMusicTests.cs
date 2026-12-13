@@ -32,6 +32,21 @@ public class MenuMusicTests
         Assert.Equal(expected, MenuMusic.Volume(percent, fade), 5);
     }
 
+    // Musik im Spiel (Nutzer 2026-12-13): Menümusik mal „Musik im Spiel“, Standard 50 %
+    [Theory]
+    [InlineData(100, 50, 1f, 0.5f * MenuMusic.LEVEL)]
+    [InlineData(60, 50, 1f, 0.3f * MenuMusic.LEVEL)]
+    [InlineData(100, 100, 1f, MenuMusic.LEVEL)]
+    [InlineData(100, 0, 1f, 0f)]
+    [InlineData(100, 50, 0.5f, 0.25f * MenuMusic.LEVEL)]
+    [InlineData(0, 100, 1f, 0f)]
+    [InlineData(100, 150, 1f, MenuMusic.LEVEL)]
+    [InlineData(100, -10, 1f, 0f)]
+    public void GameVolume_Ist_Menuemusik_Mal_Musik_Im_Spiel(int sound, int music, float fade, float expected)
+    {
+        Assert.Equal(expected, MenuMusic.GameVolume(sound, music, fade), 5);
+    }
+
     [Fact]
     public void Pegel_Bleibt_Unter_Voll()
     {

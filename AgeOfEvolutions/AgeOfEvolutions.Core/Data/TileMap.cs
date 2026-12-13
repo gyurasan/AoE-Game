@@ -1707,10 +1707,13 @@ public partial class TileMap
     /// (Standard FARM_FOOD, mit Pferdekummet mehr) und wächst nach Ernte über
     /// FARM_REGROW_SECONDS wieder nach. Die Kacheln bleiben begehbar
     /// — wie ein Beerenbusch —, nur <c>Buildable</c> wird gesperrt, damit nichts
-    /// anderes darauf baut.
+    /// anderes darauf baut. Im harten Winter (<see cref="CanSow"/> false, JZ3) bleibt
+    /// das neue Feld brach: kein Vorrat, der Countdown steht voll und läuft erst im
+    /// Frühling (das Spiel lässt dann gar keine Farm anlegen; das gilt für jeden Weg hierher).
     /// </summary>
     public void PlantCrop(int x, int y, int size, int food = FARM_FOOD)
     {
+        bool sow = CanSow;
         for (int bx = x; bx < x + size && bx < Width; bx++)
         {
             for (int by = y; by < y + size && by < Height; by++)
@@ -1718,13 +1721,13 @@ public partial class TileMap
                 var t = GetTile(bx, by);
                 if (t == null) continue;
                 t.Farm = true;
-                t.FarmRegrow = 0f;
+                t.FarmRegrow = sow ? 0f : FARM_REGROW_SECONDS;
                 t.FarmCol = bx - x;
                 t.FarmRow = by - y;
                 t.FarmSize = size;
-                t.ResourceType = AoE.Core.Entities.Resource.Food;
+                t.ResourceType = sow ? AoE.Core.Entities.Resource.Food : null;
                 t.FarmFood = food;
-                t.ResourceAmount = food;
+                t.ResourceAmount = sow ? food : 0;
                 t.Food = FoodSource.Farm;
                 t.Walkable = true;
                 t.Buildable = false;
@@ -1790,13 +1793,16 @@ public partial class TileMap
     /// Lässt geerntete Farm-Kacheln nachwachsen: jede Kachel mit <c>Farm ==
     /// true</c> und leerem Vorrat zählt <see cref="Tile.FarmRegrow"/> herunter;
     /// bei Null füllt sich die Kachel wieder auf 175. Eine gerade geerntete
-    /// Kachel (Regrow = 0, Vorrat 0) startet den Countdown hier.
+    /// Kachel (Regrow = 0, Vorrat 0) startet den Countdown hier. Im harten Winter
+    /// (<see cref="CanSow"/> false, JZ3) wächst nichts: der Countdown ruht.
     /// </summary>
     public void RegrowCrop(float dt)
     {
+        if (!CanSow)
+            return;
         for (int x = 0; x < Width; x++)
         {
-            for (int y = 0; y < Width && y < Height; y++)
+            for (int y = 0; y < Height; y++)
             {
                 var t = GetTile(x, y);
                 if (t == null || !t.Farm) continue;

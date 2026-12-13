@@ -68,6 +68,11 @@ public sealed class FakeWorld : IWorldState, IWorldActions
     /// Schadens bewertet. Im Fake frei wählbar.</summary>
     public double WorldTime { get; set; }
 
+    // Jahreszeiten (JZ5): Standard wie ohne Jahreszeiten
+    public AoE.Core.World.Season Season { get; set; } = AoE.Core.World.Season.Summer;
+    public bool CanSow { get; set; } = true;
+    public double SecondsUntilWinter { get; set; } = double.PositiveInfinity;
+
     private Dictionary<Resource, (int X, int Y)> _sources = new();
     public void AddSource(Resource t, int x, int y) => _sources[t] = (x, y);
     public (int X, int Y)? FindSource(Resource r, int fx, int fy, int md)
@@ -823,6 +828,53 @@ public class EconomyAiTests
         ai.Tick(w, w, 0.1f, new AiContext(1));
 
         Assert.Contains("ageup()", w.Log);
+    }
+
+    [Fact]
+    public void NoFarmInWinter()
+    {
+        // JZ5: im Winter wird nicht gesät - die Farm ließe sich gar nicht anlegen
+        var w = new FakeWorld { Resources = new ResourceVector(100, 300, 50, 200), PopulationCapacity = 20,
+                                Season = AoE.Core.World.Season.Winter, CanSow = false, SecondsUntilWinter = 1100 };
+        w.AddBuilding(BuildingType.TownCenter, 20, 20, complete: true);
+        w.AddVillager(18, 22);
+
+        ai.Tick(w, w, 0.1f, new AiContext(1));
+
+        Assert.DoesNotContain(w.Log, l => l.StartsWith("build(Farm,"));
+    }
+
+    [Theory]
+    [InlineData(60.0, false)]    // der Frost käme, bevor das Feld sich lohnt
+    [InlineData(89.0, false)]
+    [InlineData(120.0, true)]
+    public void NoFarmShortlyBeforeWinter(double bisWinter, bool baut)
+    {
+        var w = new FakeWorld { Resources = new ResourceVector(100, 300, 50, 200), PopulationCapacity = 20,
+                                Season = AoE.Core.World.Season.Autumn, SecondsUntilWinter = bisWinter };
+        w.AddBuilding(BuildingType.TownCenter, 20, 20, complete: true);
+        w.AddVillager(18, 22);
+
+        ai.Tick(w, w, 0.1f, new AiContext(1));
+
+        Assert.Equal(baut, w.Log.Any(l => l.StartsWith("build(Farm,")));
+    }
+
+    [Theory]
+    [InlineData(AoE.Core.World.Season.Summer, false)]
+    [InlineData(AoE.Core.World.Season.Autumn, true)]
+    public void AutumnBuildsFarmsForTheWinterReserve(AoE.Core.World.Season zeit, bool baut)
+    {
+        // 700 Nahrung reichen im Sommer (Schwelle 600 für die Feudalzeit); im Herbst kommt die
+        // Wintervorrat-Reserve dazu (900), und die KI legt noch ein Feld an
+        var w = new FakeWorld { Resources = new ResourceVector(700, 300, 50, 200), PopulationCapacity = 20,
+                                Season = zeit, SecondsUntilWinter = 200 };
+        w.AddBuilding(BuildingType.TownCenter, 20, 20, complete: true);
+        w.AddVillager(18, 22);
+
+        ai.Tick(w, w, 0.1f, new AiContext(1));
+
+        Assert.Equal(baut, w.Log.Any(l => l.StartsWith("build(Farm,")));
     }
 
     [Fact]

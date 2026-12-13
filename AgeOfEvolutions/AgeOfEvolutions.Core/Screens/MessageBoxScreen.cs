@@ -1,7 +1,6 @@
 using System;
 using AgeOfEvolutions.Core;
 using AgeOfEvolutions.Core.Inputs;
-using AgeOfEvolutions.Core.Localization;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input.Touch;
@@ -51,6 +50,12 @@ class MessageBoxScreen : GameScreen
     public MessageBoxScreen(string message)
         : this(message, true, TimeSpan.Zero) { }
 
+    // Deutsch statt der englischen Texte aus der Vorlage (Nutzer 2026-12-13: „alles auf Deutsch“)
+    private const string YES_TEXT = "[ Ja ]";
+    private const string NO_TEXT = "[ Nein ]";
+    private const string YES_HELP = "Ja = A-Taste, Leertaste, Enter";
+    private const string NO_HELP = "Nein = B-Taste, Esc";
+
     /// <summary>
     /// Initializes a new instance of the <see cref="MessageBoxScreen"/> class, allowing customization.
     /// </summary>
@@ -60,7 +65,7 @@ class MessageBoxScreen : GameScreen
     /// <param name="toastMessage">Indicates whether this is a toast message.</param>
     public MessageBoxScreen(string message, bool includeUsageText, TimeSpan toastDuration, bool toastMessage = false)
     {
-        string usageText = $"{Environment.NewLine}{Environment.NewLine}{Resources.YesButtonHelp}{Environment.NewLine}{Resources.NoButtonHelp}";
+        string usageText = $"{Environment.NewLine}{Environment.NewLine}{YES_HELP}{Environment.NewLine}{NO_HELP}";
 
         if (includeUsageText && !toastMessage)
             this.message = message + usageText;
@@ -172,8 +177,8 @@ class MessageBoxScreen : GameScreen
         SpriteFont font = ScreenManager.MenuFontFor(lineHeight);
         Vector2 textSize = font.MeasureString(message) * (lineHeight / font.LineSpacing);
 
-        float yesWidth = MenuStyle.TextWidth(ScreenManager, Resources.YesButtonText, lineHeight);
-        float noWidth = MenuStyle.TextWidth(ScreenManager, Resources.NoButtonText, lineHeight);
+        float yesWidth = MenuStyle.TextWidth(ScreenManager, YES_TEXT, lineHeight);
+        float noWidth = MenuStyle.TextWidth(ScreenManager, NO_TEXT, lineHeight);
         float contentWidth = textSize.X;
         float contentHeight = textSize.Y;
         if (ShowsButtons)
@@ -223,9 +228,9 @@ class MessageBoxScreen : GameScreen
 
         if (ShowsButtons)
         {
-            MenuStyle.DrawText(ScreenManager, Resources.YesButtonText, yesButtonRect.Center.ToVector2(), lineHeight,
+            MenuStyle.DrawText(ScreenManager, YES_TEXT, yesButtonRect.Center.ToVector2(), lineHeight,
                                Color.LimeGreen, alpha, shadow);
-            MenuStyle.DrawText(ScreenManager, Resources.NoButtonText, noButtonRect.Center.ToVector2(), lineHeight,
+            MenuStyle.DrawText(ScreenManager, NO_TEXT, noButtonRect.Center.ToVector2(), lineHeight,
                                Color.OrangeRed, alpha, shadow);
         }
 

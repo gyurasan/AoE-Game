@@ -1,6 +1,7 @@
 using AoE.Core.Entities;
 using MarketPrices = AoE.Core.Economy.MarketPrices;
 using Age = AoE.Core.Economy.Age;
+using Season = AoE.Core.World.Season;
 
 namespace AoE.Core.Ai;
 
@@ -78,6 +79,17 @@ public interface IWorldState
     /// keiner Landmasse (false). Ohne Inseln immer true.
     /// </summary>
     bool SameLand(int ax, int ay, int bx, int by) => true;
+
+    /// <summary>Die Jahreszeit (JZ5); ohne Jahreszeiten Sommer.</summary>
+    Season Season => Season.Summer;
+
+    /// <summary>Ob gerade gesät werden darf: im Winter des gemäßigten Klimas nicht (JZ3) - eine
+    /// Farm ließe sich dann nicht anlegen.</summary>
+    bool CanSow => true;
+
+    /// <summary>Sekunden bis zum nächsten Winter mit Frost; unendlich ohne Jahreszeiten und in der
+    /// Wüste. Beim Winterbeginn erfriert alles Getreide (JZ3).</summary>
+    double SecondsUntilWinter => double.PositiveInfinity;
 
     /// <summary>Die nächste Kachel mit einer offenen Menge von <paramref name="resource"/>,
     /// an der ein Arbeiter arbeiten kann, maximal <paramref name="maxDistance"/>

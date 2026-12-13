@@ -107,6 +107,14 @@ public sealed class AiBridge : IWorldState, IWorldActions
 
     public bool IsExplored(int x, int y) => _screen.tileMap.IsTileExplored(x, y, Owner);
 
+    // Jahreszeiten (JZ5): die KI sät nicht kurz vor dem Frost und legt im Herbst Vorrat an
+    public AoE.Core.World.Season Season => _screen.tileMap.Season;
+    public bool CanSow => _screen.tileMap.CanSow;
+    public double SecondsUntilWinter
+        => AoE.Core.World.SeasonRules.HasWinter(_screen.tileMap.Climate)
+            ? _screen.tileMap.Seasons.SecondsUntil(AoE.Core.World.Season.Winter, _screen.GameSeconds)
+            : double.PositiveInfinity;
+
     public bool CanPlace(BuildingType type, int x, int y, int size)
     {
         if (!_screen.CanPlace(Owner, type, new Vector2(x, y)))

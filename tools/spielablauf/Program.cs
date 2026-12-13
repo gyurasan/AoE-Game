@@ -55,6 +55,9 @@
 // 2026-11-27, Angriffsort.cs): jeder Treffer gegen Spieler 0 meldet seinen Ort (Kacheln, beim
 // Getroffenen) für den roten Kreis auf der Minikarte - Schuss, Schlag aufs Gebäude (Gebäudemitte),
 // Turmpfeil und Wolfsbiss; ein Treffer gegen Spieler 1 legt keinen Ort an.
+// jahreszeit (JZ3, Nutzer 2026-12-13, Jahreszeiten.cs): bei Winterbeginn erfriert die Ernte, im
+// Winter wächst nichts, keine neue Farm (Taste, Setzen, KI-Weg), Beeren tragen nicht; im Frühling
+// wächst das Feld wieder; Spielstand aus dem Winter ohne zweiten Frost; Ägypten ohne Winterregeln.
 //
 // Jede genannte Gruppe läuft auf drei frisch erzeugten Karten. Die Spielschleife
 // läuft Bild für Bild (60 je Sekunde) mit denselben Methoden, die Update() im Spiel
@@ -73,6 +76,7 @@ using System.Security.Cryptography;
 using AgeOfEvolutions.Core.Audio;
 using AgeOfEvolutions.Core.Data;
 using AgeOfEvolutions.Core.Screens;
+using AgeOfEvolutions.Core.Settings;
 using AgeOfEvolutions.Core.Update;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
@@ -326,6 +330,9 @@ for (int karte = 1; karte <= KARTEN; karte++)
     // folgen ihren Angreifern, Aas verdirbt
     if (gruppen.Contains("jagd"))
         Pruefe($"Karte {karte}, Jagd", () => Jagd.Pruefen(karte, verstoesse));
+    // Jahreszeiten (JZ3): Frost, keine Farm und keine Beeren im Winter, Frühling, Spielstand, Ägypten
+    if (gruppen.Contains("jahreszeit"))
+        Pruefe($"Karte {karte}, Jahreszeit", () => Jahreszeiten.Pruefen(karte, verstoesse));
     // Flucht vor Raubtieren (Nutzer 2026-11-13): gebissene Dorfbewohner fliehen und arbeiten
     // außerhalb der Bissweite weiter; Jäger, Soldaten und Wildschwein-Locker fliehen nicht
     if (gruppen.Contains("raubflucht"))
@@ -7672,7 +7679,7 @@ static void Hauptmenue(List<string> verstoesse)
         }
 
         var abseits = new Point(2, 2);
-        // Einträge: 0 Neues Spiel, 1 Karte, 2 KI, 3 Land, 4 Spiel laden (gesperrt), 5 Einstellungen, 6 Beenden
+        // Einträge: 0 Neues Spiel, 1 Karte, 2 Land, 3 Anzeige, 4 Spiel laden (gesperrt), 5 Einstellungen, 6 Beenden
         auswahl.SetValue(menue, 0);
         if (Maus2(Maus(platten[5].Center, false), Maus(abseits, false)) != (5, false))
             verstoesse.Add($"{fenster}: Zeigen auf „Einstellungen“ wählt sie nicht aus");
@@ -7685,9 +7692,9 @@ static void Hauptmenue(List<string> verstoesse)
         if (Maus2(Maus(platten[1].Center, false), Maus(platten[1].Center, true)) != (1, true))
             verstoesse.Add($"{fenster}: Klick auf „Karte“ wechselt die Größe nicht");
         if (Maus2(Maus(platten[2].Center, false), Maus(platten[2].Center, true)) != (2, true))
-            verstoesse.Add($"{fenster}: Klick auf „KI“ wechselt die Stufe nicht");
-        if (Maus2(Maus(platten[3].Center, false), Maus(platten[3].Center, true)) != (3, true))
             verstoesse.Add($"{fenster}: Klick auf „Land“ wechselt die Landart nicht");
+        if (Maus2(Maus(platten[3].Center, false), Maus(platten[3].Center, true)) != (3, true))
+            verstoesse.Add($"{fenster}: Klick auf „Anzeige“ schaltet nicht um");
         if (Maus2(Maus(platten[4].Center, false), Maus(platten[4].Center, true)) != (0, false))
             verstoesse.Add($"{fenster}: der gesperrte Eintrag „Spiel laden“ reagiert auf die Maus");
         if (Maus2(Maus(abseits, false), Maus(abseits, true)) != (0, false))
@@ -7697,16 +7704,16 @@ static void Hauptmenue(List<string> verstoesse)
     auswahl.SetValue(menue, 1);
     Methode("MoveSelection").Invoke(menue, new object[] { 1 });
     if ((int)auswahl.GetValue(menue) != 2)
-        verstoesse.Add($"{wer}: Pfeil nach unten von „Karte“ landet auf {auswahl.GetValue(menue)}, erwartet 2 („KI“)");
+        verstoesse.Add($"{wer}: Pfeil nach unten von „Karte“ landet auf {auswahl.GetValue(menue)}, erwartet 2 („Land“)");
     Methode("MoveSelection").Invoke(menue, new object[] { 1 });
     if ((int)auswahl.GetValue(menue) != 3)
-        verstoesse.Add($"{wer}: Pfeil nach unten von „KI“ landet auf {auswahl.GetValue(menue)}, erwartet 3 („Land“)");
+        verstoesse.Add($"{wer}: Pfeil nach unten von „Land“ landet auf {auswahl.GetValue(menue)}, erwartet 3 („Anzeige“)");
     Methode("MoveSelection").Invoke(menue, new object[] { 1 });
     if ((int)auswahl.GetValue(menue) != 5)
-        verstoesse.Add($"{wer}: Pfeil nach unten von „Land“ landet auf {auswahl.GetValue(menue)}, erwartet 5 (über das gesperrte „Spiel laden“ hinweg)");
+        verstoesse.Add($"{wer}: Pfeil nach unten von „Anzeige“ landet auf {auswahl.GetValue(menue)}, erwartet 5 (über das gesperrte „Spiel laden“ hinweg)");
     Methode("MoveSelection").Invoke(menue, new object[] { -1 });
     if ((int)auswahl.GetValue(menue) != 3)
-        verstoesse.Add($"{wer}: Pfeil nach oben von „Einstellungen“ landet auf {auswahl.GetValue(menue)}, erwartet 3 („Land“)");
+        verstoesse.Add($"{wer}: Pfeil nach oben von „Einstellungen“ landet auf {auswahl.GetValue(menue)}, erwartet 3 („Anzeige“)");
 
     // Der Karteneintrag nennt die Größe und wechselt Standard, Kontinent, World im Kreis
     var groesse = typ.GetField("mapSize", F)
@@ -7727,22 +7734,23 @@ static void Hauptmenue(List<string> verstoesse)
     if ((string)Methode("EntryText").Invoke(menue, new object[] { 0 }) != "Neues Spiel")
         verstoesse.Add($"{wer}: der erste Eintrag heißt nicht mehr „Neues Spiel“");
 
-    // Der KI-Eintrag unter der Karte nennt die Stufe und wechselt Defense, Normal, This is Sparta im Kreis
-    var stufe = typ.GetField("aiLevel", F)
-        ?? throw new InvalidOperationException("Feld MainMenuScreen.aiLevel nicht gefunden");
-    var stufen = new List<string>();
-    int st = 0;
-    for (int i = 0; i < 4; i++)
-    {
-        stufe.SetValue(menue, st);
-        stufen.Add((string)Methode("EntryText").Invoke(menue, new object[] { 2 }));
-        st = (int)Methode("NextAiLevel").Invoke(null, new object[] { st })!;
-    }
-    if (!stufen.SequenceEqual(new[] { "KI: Defense", "KI: Normal", "KI: This is Sparta", "KI: Defense" }))
-        verstoesse.Add($"{wer}: der KI-Eintrag zeigt {string.Join(" -> ", stufen)} statt KI: Defense -> KI: Normal -> KI: This is Sparta -> KI: Defense");
-    stufe.SetValue(menue, 1);
+    // Die KI-Stufe steht seit 2026-12-13 nicht mehr im Hauptmenü, sondern in „Einstellungen“
+    if (typ.GetField("aiLevel", F) != null || Enumerable.Range(0, 8).Any(i => ((string)Methode("EntryText").Invoke(menue, new object[] { i })).StartsWith("KI")))
+        verstoesse.Add($"{wer}: die KI-Stufe steht noch im Hauptmenü");
 
-    // Der Landeintrag unter der KI nennt die Landart und wechselt Europa, Ägypten, Wiking im Kreis
+    // Der Anzeigeeintrag nennt die Darstellung, wie das Spiel gerade läuft
+    var anzeige = typ.GetField("fullScreen", F)
+        ?? throw new InvalidOperationException("Feld MainMenuScreen.fullScreen nicht gefunden");
+    foreach (var (vollbild, text) in new[] { (false, "Anzeige: Fenster"), (true, "Anzeige: Vollbild") })
+    {
+        anzeige.SetValue(menue, vollbild);
+        string ist = (string)Methode("EntryText").Invoke(menue, new object[] { 3 });
+        if (ist != text)
+            verstoesse.Add($"{wer}: der Anzeigeeintrag heißt „{ist}“ statt „{text}“");
+    }
+    anzeige.SetValue(menue, false);
+
+    // Der Landeintrag unter der Karte nennt die Landart und wechselt Europa, Ägypten, Wiking im Kreis
     var landart = typ.GetField("land", F)
         ?? throw new InvalidOperationException("Feld MainMenuScreen.land nicht gefunden");
     var laender = new List<string>();
@@ -7750,7 +7758,7 @@ static void Hauptmenue(List<string> verstoesse)
     for (int i = 0; i < 4; i++)
     {
         landart.SetValue(menue, l);
-        laender.Add((string)Methode("EntryText").Invoke(menue, new object[] { 3 }));
+        laender.Add((string)Methode("EntryText").Invoke(menue, new object[] { 2 }));
         l = (MapStyle)Methode("NextLand").Invoke(null, new object[] { l })!;
     }
     if (!laender.SequenceEqual(new[] { "Land: Europa", "Land: Ägypten", "Land: Wiking", "Land: Europa" }))
@@ -7790,7 +7798,7 @@ static void Hauptmenue(List<string> verstoesse)
         auswahl.SetValue(menue, 3);
         Methode("MoveSelection").Invoke(menue, new object[] { 1 });
         if ((int)auswahl.GetValue(menue) != 4)
-            verstoesse.Add($"{wer}: mit Spielstand führt Pfeil nach unten von „Land“ auf {auswahl.GetValue(menue)} statt auf „Spiel laden“");
+            verstoesse.Add($"{wer}: mit Spielstand führt Pfeil nach unten von „Anzeige“ auf {auswahl.GetValue(menue)} statt auf „Spiel laden“");
 
         File.Delete(pfad);
         Methode("RefreshLoadEntry").Invoke(menue, null);
@@ -7804,8 +7812,32 @@ static void Hauptmenue(List<string> verstoesse)
             Directory.Delete(ordner, recursive: true);
     }
 
+    // Einstellungen (Nutzer 2026-12-13): Lautstärke, daneben „Musik im Spiel“, die KI-Stufe;
+    // Kampf-Abstand, Verbands-Abstand, Kamera-Tempo und die Anzeige stehen nicht mehr dort
+    var seitenTyp = typ.Assembly.GetType("AgeOfEvolutions.Screens.SettingsScreen")
+        ?? throw new InvalidOperationException("Klasse SettingsScreen nicht gefunden - umbenannt?");
+    var seite = Activator.CreateInstance(seitenTyp, nonPublic: true)!;
+    var optionen = ((System.Collections.IEnumerable)(seitenTyp.GetField("gameOptions", F)
+        ?? throw new InvalidOperationException("Feld SettingsScreen.gameOptions nicht gefunden")).GetValue(seite)!).Cast<object>().ToList();
+    string Feld(object o, string name) => o.GetType().GetField(name)!.GetValue(o)!.ToString()!;
+    var namen = optionen.Select(o => Feld(o, "Label")).ToList();
+    var erwartet = new[] { "Lautstärke", "Musik im Spiel", "KI", "Startkapital", "Bevölkerungsgrenze",
+                           "Einheiten-Tempo", "Sammeln", "Produktion", "Jahreszeiten" };
+    if (!namen.SequenceEqual(erwartet))
+        verstoesse.Add($"Einstellungen: Optionen {string.Join(", ", namen)} statt {string.Join(", ", erwartet)}");
+    var ki = optionen.FirstOrDefault(o => Feld(o, "Label") == "KI");
+    if (ki != null)
+    {
+        var format = (Func<int, string>)ki.GetType().GetField("Format")!.GetValue(ki)!;
+        var stufen = ((int[])ki.GetType().GetField("Steps")!.GetValue(ki)!).Select(format).ToList();
+        if (!stufen.SequenceEqual(new[] { "Defense", "Normal", "This is Sparta" }))
+            verstoesse.Add($"Einstellungen: die KI-Stufen heißen {string.Join(", ", stufen)}");
+    }
+    if (new AgeOfEvolutionsSettings().MusicVolume != 50)
+        verstoesse.Add($"Einstellungen: „Musik im Spiel“ steht nicht auf 50 %, sondern {new AgeOfEvolutionsSettings().MusicVolume}");
+
     if (verstoesse.Count == vorher)
-        Console.WriteLine($"  ok  {wer}: mittig, wächst mit dem Fenster, Zeigen wählt, Klick startet, „Spiel laden“ nur mit Spielstand, Karte wechselt die Größe, KI die Stufe, Land die Landart");
+        Console.WriteLine($"  ok  {wer}: mittig, wächst mit dem Fenster, Zeigen wählt, Klick startet, „Spiel laden“ nur mit Spielstand, Karte wechselt die Größe, Land die Landart, Anzeige zeigt Vollbild/Fenster; Einstellungen mit Musik im Spiel (50 %) und KI");
 }
 
 // Update-Hilfen (Gruppe updatehilfen, Teil von updatedienst): die Bausteine des

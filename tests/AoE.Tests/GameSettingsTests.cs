@@ -108,15 +108,14 @@ public class GameSettingsTests
         (int value, int[] steps)[] pairs =
         {
             (SettingsDefault().SoundVolume, GameplayOptions.SoundVolume),
+            (SettingsDefault().MusicVolume, GameplayOptions.MusicVolume),
             (SettingsDefault().AiDifficulty, GameplayOptions.AiDifficulty),
             (SettingsDefault().StartingCapital, GameplayOptions.StartingCapital),
             (SettingsDefault().PopulationCap, GameplayOptions.PopulationCap),
             (SettingsDefault().UnitSpeed, GameplayOptions.UnitSpeed),
             (SettingsDefault().GatherSpeed, GameplayOptions.GatherSpeed),
             (SettingsDefault().ProductionSpeed, GameplayOptions.ProductionSpeed),
-            (SettingsDefault().MeleeStopTiles, GameplayOptions.MeleeStopTiles),
-            (SettingsDefault().FormationSpacingTiles, GameplayOptions.FormationSpacingTiles),
-            (SettingsDefault().CameraPanSpeed, GameplayOptions.CameraPanSpeed),
+            (SettingsDefault().SeasonYearMinutes, GameplayOptions.SeasonYearMinutes),
         };
         foreach (var (value, steps) in pairs)
         {
@@ -128,6 +127,43 @@ public class GameSettingsTests
     }
 
     private static AgeOfEvolutionsSettings SettingsDefault() => new();
+
+    [Fact]
+    public void Musik_Im_Spiel_Standard_50_Und_Alte_Einstellungen_Mit_Entfernten_Optionen_Laden()
+    {
+        // Nutzer 2026-12-13: Musik im Spiel „per default mit 50% der Menü Lautstärke“; Kampf-Abstand,
+        // Verbands-Abstand und Kamera-Tempo sind keine Optionen mehr - alte Dateien mit diesen
+        // Feldern laden trotzdem, ohne Fehler und mit allen anderen Werten
+        Assert.Equal(50, SettingsDefault().MusicVolume);
+        const string alt = "{\"SoundVolume\": 75, \"AiDifficulty\": 2, \"MeleeStopTiles\": 150,"
+                         + " \"FormationSpacingTiles\": 100, \"CameraPanSpeed\": 1600}";
+        var geladen = System.Text.Json.JsonSerializer.Deserialize<AgeOfEvolutionsSettings>(alt)!;
+        Assert.Equal(75, geladen.SoundVolume);
+        Assert.Equal(2, geladen.AiDifficulty);
+        Assert.Equal(50, geladen.MusicVolume);
+        Assert.DoesNotContain("MeleeStopTiles", System.Text.Json.JsonSerializer.Serialize(geladen));
+    }
+
+    [Fact]
+    public void Jahreszeiten_Einstellung_Standard_20_Min_Abschaltbar_Und_Alte_Einstellungen_Behalten_Den_Standard()
+    {
+        // JZ2 (Nutzer 2026-12-13: „Das mit den Jahreszeiten soll im Untermenu auch ab und
+        // einstellbar sein“): aus, 12, 20 oder 40 min je Jahr, Standard 20
+        Assert.Equal(20, SettingsDefault().SeasonYearMinutes);
+        Assert.Equal(new[] { 0, 12, 20, 40 }, GameplayOptions.SeasonYearMinutes);
+        Assert.Equal(40, GameplayOptions.Next(20, GameplayOptions.SeasonYearMinutes));
+        Assert.Equal(0, GameplayOptions.Next(40, GameplayOptions.SeasonYearMinutes));
+        Assert.Equal(12, GameplayOptions.Next(0, GameplayOptions.SeasonYearMinutes));
+        Assert.Equal("aus", GameplayOptions.YearLength(0));
+        Assert.Equal("20 min je Jahr", GameplayOptions.YearLength(20));
+        // Eine Einstellungsdatei von vor JZ2 kennt den Eintrag nicht: sie bekommt den Standard
+        var alt = System.Text.Json.JsonSerializer.Deserialize<AgeOfEvolutionsSettings>("{\"PopulationCap\": 100}")!;
+        Assert.Equal(20, alt.SeasonYearMinutes);
+        // und abgeschaltet bleibt abgeschaltet
+        var aus = System.Text.Json.JsonSerializer.Deserialize<AgeOfEvolutionsSettings>(
+            System.Text.Json.JsonSerializer.Serialize(new AgeOfEvolutionsSettings { SeasonYearMinutes = 0 }))!;
+        Assert.Equal(0, aus.SeasonYearMinutes);
+    }
 
     [Fact]
     public void SoundBoard_MasterVolume_Default_Ist_Bisheriges_Volumen()

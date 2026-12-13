@@ -25,6 +25,9 @@ using Tech = AoE.Core.Economy.Tech;
 using TechRules = AoE.Core.Economy.TechRules;
 using TechEffects = AoE.Core.Economy.TechEffects;
 using MarketPrices = AoE.Core.Economy.MarketPrices;
+using SeasonClock = AoE.Core.World.SeasonClock;
+using SeasonRules = AoE.Core.World.SeasonRules;
+using SeasonLook = AoE.Core.World.SeasonLook;
 
 namespace AgeOfEvolutions.Core.Screens;
 
@@ -751,6 +754,21 @@ public partial class RTSGameplayScreen : GameScreen
     private Texture2D _soilTex;           // abgeerntetes Feld (Felder/acker), ein Bild je Feld
     private Texture2D _wheatTex;          // dasselbe Feld mit reifem Weizen (Felder/weizen)
     private Effect _wheatEffect;          // Weizen im Wind (Effects/Weizen); fehlt er, steht der Weizen still.
+    // Jahreszeiten auf dem Boden (JZ6): Effects/Jahreszeit über dem Bodenshader, die Bilder dazu
+    // und die Seenkarte (ein Texel je Kachel, weiß: friert ganz zu). Fehlen Effekt oder Schneebild,
+    // bleibt der Boden wie im Sommer - die Regeln (Frost, Saat, Schnee bremst) gelten trotzdem.
+    private Effect _seasonEffect;
+    // Nebel des Krieges als ziehender Nebel (Effects/Nebel); fehlt er, bleibt das Schwarz
+    private Effect _fogEffect;
+    private Texture2D _fogNoise;   // weiches Rauschbild für den Nebel (nur grobe Oktaven)
+    private Texture2D _snowTex, _iceTex, _leafTex, _slushTex, _lakeMap;
+    private bool[] _lakeTiles;
+    // Ziel * Quelle * 2: die Tönung des Grases, 0,5 lässt den Boden, wie er ist
+    private static readonly BlendState MultiplyTwice = new()
+    {
+        ColorSourceBlend = Blend.DestinationColor, ColorDestinationBlend = Blend.SourceColor,
+        AlphaSourceBlend = Blend.Zero, AlphaDestinationBlend = Blend.One,
+    };
     private (Texture2D Tex, float Height, bool Conifer)[] _treeSprites = Array.Empty<(Texture2D, float, bool)>();
     // Je Baumart in _treeSprites ihre Fällstufen [Art][Tile.TreeStage - 1]; null = fehlt
     private Texture2D[][] _treeFellSprites = Array.Empty<Texture2D[]>();
@@ -973,6 +991,8 @@ public partial class RTSGameplayScreen : GameScreen
             tileMap = new TileMap(mapDims.Width, mapDims.Height, 32, MapSettings.ForStyle(_mapStyle, _mapSize), _mapStyle);
             player1 = new Data.Player(0, "Player 1", "Briten", _capital);
             player2 = new Data.Player(1, "Player 2", "Azteken", _capital);
+            // Jahreszeiten (JZ2): ein neues Spiel nach der Einstellung, Beginn im Frühling
+            tileMap.StartSeasons(SeasonClock.FromMinutes(_seasonYearMinutes), 0);
         }
         gatherWorld = new TileMapGatherWorld(tileMap);
 
@@ -1037,6 +1057,10 @@ public partial class RTSGameplayScreen : GameScreen
         // Gesamtlautstärke der Weltgeräusche (Menü-Option „Sound"); die
         // Angriffswarnung spielt über _alarmSound und bleibt voll.
         _sounds.MasterVolume = _soundVolume;
+
+        // Musik im Spiel: das Haupt-Thema, bis es eigene Spielmusik gibt (Nutzer 2026-12-13);
+        // es blendet von 0 ein (UpdateMusic)
+        _music.Start(ScreenManager.Game.Content, 0f);
 
         // Symbole der Befehlstasten nach dem Namen der Einheit: dieselbe Taste
         // Q heißt je Gebäude etwas anderes (Dorfbewohner, Miliz, Bogenschütze,
@@ -1112,6 +1136,10 @@ public partial class RTSGameplayScreen : GameScreen
         _tallGrassTex = LoadOptional("Boden/gras_hoch");
         _bareEarthTex = LoadOptional("Boden/erde_trocken");
         _soilTex = LoadOptional("Felder/acker");
+        _snowTex = LoadOptional("Boden/schnee");
+        _iceTex = LoadOptional("Boden/eis");
+        _leafTex = LoadOptional("Boden/laub");
+        _slushTex = LoadOptional("Boden/schneematsch");
         _wheatTex = LoadOptional("Felder/weizen");
         _waterGroundTex = LoadOptional("Boden/wasser");
         try
@@ -1135,12 +1163,30 @@ public partial class RTSGameplayScreen : GameScreen
         catch (Microsoft.Xna.Framework.Content.ContentLoadException)
         {
         }
+        try
+        {
+            _seasonEffect = ScreenManager.Game.Content.Load<Effect>("Effects/Jahreszeit");
+        }
+        catch (Microsoft.Xna.Framework.Content.ContentLoadException)
+        {
+        }
+        try
+        {
+            _fogEffect = ScreenManager.Game.Content.Load<Effect>("Effects/Nebel");
+        }
+        catch (Microsoft.Xna.Framework.Content.ContentLoadException)
+        {
+        }
         if (_groundEffect != null && _grassTex != null && _sandTex != null)
         {
             _groundNoise = BuildNoiseTexture(graphicsDevice);
             _groundControl = BuildGroundControl(graphicsDevice);
             _groundLive = new Texture2D(graphicsDevice, tileMap.Width, tileMap.Height);
             _roadMap = new Texture2D(graphicsDevice, tileMap.Width, tileMap.Height);
+            // Seen, die im Winter ganz zufrieren (JZ6) - das Wasser ändert sich im Spiel nicht
+            _lakeTiles = tileMap.FreezingLakeTiles();
+            _lakeMap = new Texture2D(graphicsDevice, tileMap.Width, tileMap.Height);
+            _lakeMap.SetData(_lakeTiles.Select(l => l ? Color.White : Color.Black).ToArray());
             // Zu Spielbeginn und nach dem Laden ist der ganze Boden bekannt, auch im Nebel -
             // das Lebendbild legt UpdateGroundMemory an
             RefreshGroundLive(true);
@@ -1157,6 +1203,9 @@ public partial class RTSGameplayScreen : GameScreen
             trees = LoadTrees(TreeAssets);
         _treeSprites = trees.Select(t => (t.Tex, t.Height, t.Conifer)).ToArray();
         _treeFellSprites = trees.Select(t => FellStageSuffixes.Select(s => LoadOptional(t.Asset + s)).ToArray()).ToArray();
+        // Jahreszeiten (JZ7): kahle Laubbäume und Beerenbüsche für den Winter, Symbole (JZ9)
+        LoadSeasonSprites(trees);
+        LoadSeasonIcons();
         // Leistenbilder je Zeitalter laden; fehlt eines, bleibt die Leiste in diesem Zeitalter braun
         for (var i = 0; i < PanelAssets.Length; i++)
             _panelTex[i] = LoadOptional(PanelAssets[i]);
@@ -1246,6 +1295,8 @@ public partial class RTSGameplayScreen : GameScreen
                 }
             }
         }
+        // Winterkleidung der Dorfbewohner und Soldaten (JZ7), nach allen ihren Bildern
+        LoadWinterClothes();
         // Transport- und Kriegsschiff (RTSGameplayScreen.Schiffe)
         LoadShipSprites();
         // Rammbock, Katapult, Tribok und ihre Steine (RTSGameplayScreen.Belagerung)
@@ -1288,10 +1339,12 @@ public partial class RTSGameplayScreen : GameScreen
 
     public override void UnloadContent()
     {
+        _music.Stop();            // vor dem Menü, das seine Musik neu startet
+        UnloadSeasonOverlays();   // Herbst- und Schneeauflagen (JZ7)
         tileTexture?.Dispose();
         tileTexture = null;
         px?.Dispose(); px = null;
-        _fogMask?.Dispose(); _fogMask = null; _fogMaskBuf = null; _fogBlur = null; _fogRaw = null; _fogTemp = null;
+        _fogMask?.Dispose(); _fogMask = null; _fogMaskBuf = null; _fogBlur = null; _fogRaw = null; _fogTemp = null; _fogDarkRaw = null; _fogDarkBlur = null;
         _alarmSound?.Dispose(); _alarmSound = null;
         _alertDisc?.Dispose(); _alertDisc = null;   // Angriffskreis der Minikarte (AM1)
         foreach (var t in tileTex.Values) t?.Dispose();
@@ -1305,6 +1358,7 @@ public partial class RTSGameplayScreen : GameScreen
         _groundControl?.Dispose(); _groundControl = null;
         _groundLive?.Dispose(); _groundLive = null;
         _groundNoise?.Dispose(); _groundNoise = null;
+        _fogNoise?.Dispose(); _fogNoise = null;
     }
 
     // Fester Seed: die prozeduralen Texturen sollen bei jedem Start gleich aussehen.
@@ -1323,6 +1377,8 @@ public partial class RTSGameplayScreen : GameScreen
     public override void Update(GameTime gameTime, bool otherScreenHasFocus, bool coveredByOtherScreen)
     {
         base.Update(gameTime, otherScreenHasFocus, coveredByOtherScreen);
+        // auch im Pausenmenü und beim Verlassen: die Musik blendet ein und aus
+        UpdateMusic((float)gameTime.ElapsedGameTime.TotalSeconds);
 
         if (!IsActive)
             return;
@@ -1371,6 +1427,7 @@ public partial class RTSGameplayScreen : GameScreen
             _underAttackTimer -= (float)gameTime.ElapsedGameTime.TotalSeconds;
         _gameSeconds += gameTime.ElapsedGameTime.TotalSeconds;
         _attackAlerts.Prune(_gameSeconds);   // AM1: vorbei ist vorbei
+        UpdateSeasons();
 
         // Nebel des Krieges: Sicht von Spieler 0 im Takt FOG_INTERVAL neu rechnen
         fogTimer -= (float)gameTime.ElapsedGameTime.TotalSeconds;
@@ -1482,7 +1539,10 @@ public partial class RTSGameplayScreen : GameScreen
     {
         try
         {
-            return ScreenManager.Game.Content.Load<Texture2D>(asset);
+            var tex = ScreenManager.Game.Content.Load<Texture2D>(asset);
+            if (tex != null)
+                _assetOf[tex] = asset;   // für die Winterkleidung (JZ7): Bild → Name
+            return tex;
         }
         catch (Microsoft.Xna.Framework.Content.ContentLoadException)
         {
@@ -3232,17 +3292,23 @@ public partial class RTSGameplayScreen : GameScreen
     private const float COMBAT_SPACING_TILES = 0.5f;
 
     // --- Einstellbare Spielwerte (Hauptmenü → Einstellungen) ----------------
-    // Die Konstanten oben bleiben als DEFAULTS (und für die XML-Crefs); die
-    // Felder tragen die für DAS Spiel gültigen Werte. LoadContent liest sie
+    // Die Felder tragen die für DAS Spiel gültigen Werte. LoadContent liest sie
     // aus den Einstellungen — ohne ScreenManager (headless) behalten sie die
     // Defaults, also genau das bisherige Verhalten.
-    private float _meleeStopTiles = MELEE_STOP_TILES;
-    private float _combatSpacingTiles = COMBAT_SPACING_TILES;
-    private float _cameraPanSpeed = CAMERA_PAN_SPEED;
+    // Kampf-Abstand, Verbands-Abstand und Kamera-Tempo sind seit 2026-12-13 keine
+    // Optionen mehr (Nutzer: „Kamera pan, Verbands Abstand und Kampfabstand kannst du
+    // rausnehmen (auf 0.5 lassen)“) - sie bleiben fest auf den Konstanten oben.
+    private readonly float _meleeStopTiles = MELEE_STOP_TILES;
+    private readonly float _combatSpacingTiles = COMBAT_SPACING_TILES;
+    private readonly float _cameraPanSpeed = CAMERA_PAN_SPEED;
+    // JZ2: Jahreslänge eines neuen Spiels in Minuten (Einstellung), 0 = keine Jahreszeiten
+    private int _seasonYearMinutes = (int)(SeasonClock.STANDARD_YEAR_SECONDS / 60f);
     private float _unitSpeed = 1f;
     private float _gatherSpeed = 1f;
     private float _productionSpeed = 1f;
     private float _soundVolume = SoundBoard.VOLUME;
+    // Musik im Spiel in Prozent der Menümusik (Einstellung „Musik im Spiel“, Standard 50)
+    private int _musicPercent = 50;
     private int _populationCap = AoE.Core.Economy.Population.DEFAULT_LIMIT;
     private AoE.Core.Ai.AiProfile _aiProfile = AoE.Core.Ai.AiProfile.Standard;
     private AoE.Core.Economy.StartingCapital _capital = AoE.Core.Economy.StartingCapital.Normal;
@@ -3454,6 +3520,8 @@ public partial class RTSGameplayScreen : GameScreen
         }
         if (!AgeRules.IsUnlocked(type, player1.Ages.Current))
             ShowHudMessage($"Erst ab der {AgeRules.NameOf(AgeRules.RequiredAgeOf(type))}");
+        else if (type == BuildingType.Farm && !tileMap.CanSow)
+            ShowHudMessage(WinterFarmMessage());
         else if (VillagerSelected())
             placing = type;
         else
@@ -4277,7 +4345,8 @@ public partial class RTSGameplayScreen : GameScreen
     /// <summary>
     /// Das laufende Spiel als Spielstand (Pausenmenü → Spiel speichern). Ändert nichts am Spiel.
     /// VERTRAG: save = SaveGameMapper.Capture(tileMap, player1, player2, _mapSize); dazu
-    /// - SavedAt = DateTime.Now, GameSeconds = _gameSeconds, AnimationTime = animationTime;
+    /// - SavedAt = DateTime.Now, GameSeconds = _gameSeconds, AnimationTime = animationTime,
+    ///   YearSeconds = tileMap.Seasons.YearSeconds (JZ2);
     /// - AiDifficulty aus _aiProfile, die Zuordnung von ApplyGameSettings rückwärts:
     ///   AiProfile.LevelOf (Defense 0, Sparta 2, jedes andere 1);
     /// - AiEnabled = AiEnabled, BothSidesAi = BothSidesAi;
@@ -4295,6 +4364,7 @@ public partial class RTSGameplayScreen : GameScreen
         save.SavedAt = DateTime.Now;
         save.GameSeconds = _gameSeconds;
         save.AnimationTime = animationTime;
+        save.YearSeconds = tileMap.Seasons.YearSeconds;   // JZ2: die Jahreszeit folgt aus GameSeconds
         // KI-Schwierigkeit rückwärts aus dem Profil (die Profile sind feste Instanzen)
         save.AiDifficulty = AoE.Core.Ai.AiProfile.LevelOf(_aiProfile);
         save.AiEnabled = AiEnabled;
@@ -4311,7 +4381,8 @@ public partial class RTSGameplayScreen : GameScreen
     /// <summary>
     /// Baut die Welt aus einem Spielstand statt einer neuen Karte (LoadContent, Spiel laden).
     /// VERTRAG: (tileMap, player1, player2) = SaveGameMapper.Restore(save); _gameSeconds =
-    /// save.GameSeconds; animationTime = save.AnimationTime; _aiProfile nach save.AiDifficulty
+    /// save.GameSeconds; animationTime = save.AnimationTime; tileMap.StartSeasons(new
+    /// SeasonClock(save.YearSeconds), _gameSeconds) (JZ2); _aiProfile nach save.AiDifficulty
     /// genau wie in ApplyGameSettings (AiProfile.ForLevel: 0 Defense, 1 Normal, ab 2 Sparta); AiEnabled =
     /// save.AiEnabled; BothSidesAi = save.BothSidesAi; zuletzt RestoreFlee(save) (fliehende
     /// Dorfbewohner fliehen weiter). Sonst nichts - gatherWorld, units, die
@@ -4323,6 +4394,8 @@ public partial class RTSGameplayScreen : GameScreen
         (tileMap, player1, player2) = SaveGameMapper.Restore(save);
         _gameSeconds = save.GameSeconds;
         animationTime = save.AnimationTime;
+        // Jahreszeiten (JZ2) nach dem Spielstand; ältere Stände ohne Jahreslänge: aus
+        tileMap.StartSeasons(new SeasonClock(save.YearSeconds), _gameSeconds);
         // KI-Schwierigkeit wie in ApplyGameSettings (ältere Spielstände: 3 Extrem = Sparta)
         _aiProfile = AoE.Core.Ai.AiProfile.ForLevel(save.AiDifficulty);
         AiEnabled = save.AiEnabled;
@@ -4351,6 +4424,29 @@ public partial class RTSGameplayScreen : GameScreen
                                      HUD_TOP_HEIGHT / cameraZoom + FreeHeight / (2f * cameraZoom))
                          - new Vector2(save.CameraCenterX, save.CameraCenterY);
         ClampCamera();
+    }
+
+    // --- Musik im Spiel ---------------------------------------------------------
+    // Nutzer 2026-12-13: „Ich würde gerne die Menü Musik (solange die andere Musik nicht
+    // vertig ist) auch im Spiel laufen lassen. Aber per default mit 50% der Menü Lautstärke.“
+    // Die eigene Spielmusik je Karte und Zeitalter steht in docs/Musikliste.md.
+
+    /// <summary>Sekunden, in denen die Musik nach dem Laden einblendet.</summary>
+    internal const float MUSIC_FADE_IN_SECONDS = 3f;
+
+    private readonly MenuMusic _music = new MenuMusic();
+    private float _musicFade;
+
+    /// <summary>
+    /// Blendet die Musik nach dem Laden über <see cref="MUSIC_FADE_IN_SECONDS"/> ein und
+    /// beim Verlassen des Spiels mit dem Bildschirm (TransitionAlpha) aus; die Lautstärke ist
+    /// die der Menümusik mal „Musik im Spiel“ (MenuMusic.GameVolume).
+    /// </summary>
+    private void UpdateMusic(float dt)
+    {
+        _musicFade = Math.Min(1f, _musicFade + Math.Max(0f, dt) / MUSIC_FADE_IN_SECONDS);
+        int soundPercent = (int)MathF.Round(_soundVolume * 100f);
+        _music.SetVolume(MenuMusic.GameVolume(soundPercent, _musicPercent, _musicFade * TransitionAlpha));
     }
 
     /// <summary>
@@ -4398,9 +4494,8 @@ public partial class RTSGameplayScreen : GameScreen
         _unitSpeed = Math.Max(0.1f, s.UnitSpeed / 100f);
         _gatherSpeed = Math.Max(0.1f, s.GatherSpeed / 100f);
         _productionSpeed = Math.Max(0.1f, s.ProductionSpeed / 100f);
-        _meleeStopTiles = Math.Max(0.1f, s.MeleeStopTiles / 100f);
-        _combatSpacingTiles = Math.Max(0.1f, s.FormationSpacingTiles / 100f);
-        _cameraPanSpeed = Math.Max(50f, s.CameraPanSpeed);
+        _musicPercent = Math.Clamp(s.MusicVolume, 0, 100);
+        _seasonYearMinutes = Math.Max(0, s.SeasonYearMinutes);
     }
 
     /// <summary>
@@ -4755,6 +4850,61 @@ public partial class RTSGameplayScreen : GameScreen
         hudMessageTimer = HUD_MESSAGE_SECONDS;
     }
 
+    /// <summary>
+    /// Rückt die Jahreszeit zur Spielzeit vor (JZ3). Beginnt ein Winter, erfriert die Ernte auf
+    /// allen Feldern; trug eines Getreide, sagt es die Leiste.
+    /// </summary>
+    internal void UpdateSeasons()
+    {
+        var before = tileMap.Season;
+        // JZ6: festhalten, wie das Getreide vor dem Frost stand - es welkt danach noch sichtbar
+        if (AoE.Core.World.SeasonRules.FrostAtWinterStart(tileMap.Season, tileMap.Seasons.At(_gameSeconds), tileMap.Climate))
+            RememberWheatBeforeFrost();
+        else if (_frostWheat != null && _gameSeconds - _frostAt >= FROST_WITHER_SECONDS)
+            _frostWheat = null;
+        if (tileMap.UpdateSeason(_gameSeconds) > 0)
+            ShowHudMessage("Frost – die Ernte ist erfroren. Gesät wird erst wieder im Frühling");
+        // Eis, das trägt: im Winter über den See, bricht es im Frühling, ertrinkt, wer noch darauf steht
+        if (tileMap.UpdateLakeIce(_gameSeconds))
+            DrownOnBrokenIce();
+        else if (before == AoE.Core.World.Season.Winter && tileMap.Season == AoE.Core.World.Season.Spring
+                 && tileMap.LakeIceHolds && units.Any(u => u.OwnerId == 0 && OnLake(u)))
+            ShowHudMessage(ICE_THAW_MESSAGE);
+    }
+
+    /// <summary>Warnung bei Frühlingsbeginn, wenn eigene Einheiten auf dem Eis stehen.</summary>
+    internal const string ICE_THAW_MESSAGE = "Das Eis taut – runter vom See, bevor es bricht";
+
+    /// <summary>Steht die Landeinheit auf einer Seekachel, die im Winter zufriert?</summary>
+    private bool OnLake(Unit u)
+        => u.State != UnitState.Dead && !u.IsShip
+           && tileMap.IsFreezingLake((int)(u.Position.X / tileMap.TileSize), (int)(u.Position.Y / tileMap.TileSize));
+
+    /// <summary>
+    /// Das Eis ist gebrochen: jede Landeinheit, die noch auf dem See steht, ertrinkt (beide Seiten).
+    /// Für eigene Einheiten sagt es die Leiste.
+    /// </summary>
+    private void DrownOnBrokenIce()
+    {
+        int own = 0;
+        foreach (var u in units.Where(OnLake).ToList())
+        {
+            if (u.OwnerId == 0) own++;
+            DestroyUnit(u);
+        }
+        if (own > 0)
+            ShowHudMessage(own == 1 ? "Das Eis ist gebrochen – eine Einheit ist ertrunken"
+                                    : $"Das Eis ist gebrochen – {own} Einheiten sind ertrunken");
+    }
+
+    /// <summary>Hinweis, warum im Winter keine Farm geht, mit der Zeit bis zum Frühling (JZ3).</summary>
+    private string WinterFarmMessage()
+    {
+        double rest = tileMap.Seasons.SecondsUntil(AoE.Core.World.Season.Spring, _gameSeconds);
+        var span = TimeSpan.FromSeconds(Math.Ceiling(double.IsFinite(rest) ? rest : 0));
+        return $"Im Winter wird nicht gesät – Frühling in {(int)span.TotalMinutes}:{span.Seconds:00}";
+    }
+
     // Fertige Einheiten, die am Gebäude noch keinen Platz fanden (ein Schiff braucht offenes
     // Wasser ohne anderes Schiff darauf) - sie erscheinen, sobald einer frei wird
     private readonly Dictionary<Building, UnitType> _waitingSpawn = new();
@@ -4920,6 +5070,13 @@ public partial class RTSGameplayScreen : GameScreen
             ShowHudMessage("Hier kann nicht gebaut werden");
             return;
         }
+        // JZ3: im Winter wird nicht gesät (der Setzmodus kann aus dem Herbst stammen)
+        if (type == BuildingType.Farm && !tileMap.CanSow)
+        {
+            ShowHudMessage(WinterFarmMessage());
+            placing = null;
+            return;
+        }
 
         // 2) Rohstoffe fehlen: die fehlenden Mengen benennen, statt
         //    „Hier kann nicht gebaut werden" zu melden (Nutzer 2026-10-11:
@@ -4959,6 +5116,9 @@ public partial class RTSGameplayScreen : GameScreen
             return false;
 
         if (!CanPlace(ownerId, type, cell))
+            return false;
+        // JZ3: im Winter keine neue Farm - für Spieler und KI gleich
+        if (type == BuildingType.Farm && !tileMap.CanSow)
             return false;
         var owner = ownerId == 0 ? player1 : player2;
         var cost = BuildingRules.CostOf(type);
@@ -6348,10 +6508,13 @@ public partial class RTSGameplayScreen : GameScreen
         var before = tileMap.WorldToGrid(unit.Position);
         // Auf Wegen (Stufe 1 und höher, C12) laufen Einheiten 20 % schneller
         // als auf der Wiese — der Status der Kachel unter den Füßen zählt.
-        float wegBonus = tileMap.GetTile((int)before.X, (int)before.Y) is { RoadLevel: >= 1 }
-            ? 1.2f : 1f;
+        var unterFuss = tileMap.GetTile((int)before.X, (int)before.Y);
+        float wegBonus = unterFuss is { RoadLevel: >= 1 } ? 1.2f : 1f;
+        // JZ4: Schnee bremst um bis zu 15 % - nicht auf Wegen und Trampelpfaden, nicht auf dem Wasser
+        float schnee = unit.IsShip || unterFuss is null or { Type: TileType.Water } ? 1f
+            : SeasonRules.SpeedFactor(tileMap.SnowCover, unterFuss.RoadLevel >= 1 || unterFuss.IsPath, tileMap.Climate);
         // B3: Gleichschritt — das Tempo bleibt unter dem Marsch-Faktor
-        var next = unit.Position + direction * unit.MovementSpeed * 40 * MarchPace(unit, unit.Pace) * dt * _unitSpeed * wegBonus;
+        var next = unit.Position + direction * unit.MovementSpeed * 40 * MarchPace(unit, unit.Pace) * dt * _unitSpeed * wegBonus * schnee;
         var nextCell = tileMap.WorldToGrid(next);
         // dort ist etwas, das die Einheit erst jetzt sieht: nicht betreten, neuen Weg suchen
         if (nextCell != before && !tileMap.IsWalkable((int)nextCell.X, (int)nextCell.Y))
@@ -6376,6 +6539,9 @@ public partial class RTSGameplayScreen : GameScreen
     public override void Draw(GameTime gameTime)
     {
         spriteBatch = ScreenManager.SpriteBatch;
+        // Jahreszeiten (JZ6/JZ7): das Aussehen dieses Bilds und ein paar wartende Auflagen
+        _look = CurrentSeasonLook;
+        BuildSeasonOverlays();
 
         // Clear background — alles VOR der Karte (außerhalb ihrer Flächen,
         // an den Leistenrändern) bleibt schwarz. Die Karte selbst malt ihren
@@ -6391,6 +6557,9 @@ public partial class RTSGameplayScreen : GameScreen
         if (GroundShaded)
         {
             DrawGroundShaded(spriteBatch);
+            // Jahreszeiten (JZ6): Gras getönt, dann Laub, Schnee und Eis - unter den Wegen, die
+            // bleiben geräumt, und unter den Feldern (die bekommen ihren Schnee in DrawGround)
+            DrawSeasonGround(spriteBatch);
             // Die Wege als eigener Durchgang über dem Boden (C16)
             DrawRoads(spriteBatch);
             // Die Türwege unter den Gebäuden bis zu den Türen (T16)
@@ -6423,6 +6592,8 @@ public partial class RTSGameplayScreen : GameScreen
 
         // Pfeile im Flug über allem, was steht (A3)
         DrawArrows(spriteBatch);
+        // Fallender Schnee und Laub (JZ9), unter dem Nebel
+        DrawWeather(spriteBatch);
 
         // Nebel über Karte und Einheiten, unter Auswahlrahmen und Leisten.
         // Eigener linear-gesampelter Batch (fließende/gerundete Nebelkante) —
@@ -6468,6 +6639,8 @@ public partial class RTSGameplayScreen : GameScreen
     /// </summary>
     private void DrawGround(SpriteBatch spriteBatch)
     {
+        // Schnee auf den Feldern nur, wenn er auch sonst liegt (Jahreszeit-Shader da)
+        float fieldSnow = SeasonGroundShaded ? _look.Snow : 0f;
         for (int x = 0; x < tileMap.Width; x++)
         {
             for (int y = 0; y < tileMap.Height; y++)
@@ -6485,7 +6658,12 @@ public partial class RTSGameplayScreen : GameScreen
                 if (tile.Type == TileType.Water && _waterGroundTex != null)
                     DrawWater(spriteBatch, x, y, rect);
                 else if (tile.Farm && _soilTex != null && _wheatTex != null)
+                {
                     DrawField(spriteBatch, tile, rect);
+                    // Jahreszeiten (JZ6): Schnee auf dem Acker, die Furchen scheinen durch
+                    if (fieldSnow > 0f)
+                        DrawGroundImage(spriteBatch, _snowTex, x, y, rect, alpha: fieldSnow * 0.85f);
+                }
                 else if (tile.RoadLevel >= 1)
                 {
                     // Wege (C12): Feldweg, befestigt oder gepflastert je Stufe
@@ -6800,6 +6978,109 @@ public partial class RTSGameplayScreen : GameScreen
         ReleaseTextureUnits();
     }
 
+    // Das Laubbild (Boden/laub) zeigt nur rund 20 Blätter über die ganze Breite - in der
+    // Bilddichte des Grases wäre jedes Blatt so groß wie ein Kopf; so oft öfter wiederholt
+    private const float LEAF_TEX_REPEAT = 3f;
+
+    /// <summary>Was man gerade von der Jahreszeit sieht (JZ6); ohne Jahreszeiten wie im Sommer.</summary>
+    private SeasonLook CurrentSeasonLook => SeasonLook.At(tileMap.Seasons, _gameSeconds, tileMap.Climate);
+
+    /// <summary>Ob der Boden die Jahreszeit zeigt: Bodenshader, Effects/Jahreszeit und Schneebild da.</summary>
+    private bool SeasonGroundShaded => GroundShaded && _seasonEffect != null && _snowTex != null && _lakeMap != null;
+
+    /// <summary>
+    /// Die Jahreszeit auf dem Boden (JZ6), zwei Durchgänge von Effects/Jahreszeit über dem
+    /// Steuerbild, wie DrawGroundShaded über die ganze Karte.
+    /// VERTRAG:
+    /// - nichts, wenn SeasonGroundShaded false ist oder CurrentSeasonLook.IsPlain (Sommer, aus);
+    /// - Technik Toenung mit MultiplyTwice nur bei Green, Autumn oder Dry über 0; Technik Decke
+    ///   mit BlendState.AlphaBlend nur bei Snow, Ice oder Litter über 0;
+    /// - Parameter per ?.SetValue: MapTiles, je Bild Scale = TileSize * GROUND_TEXELS / Bildbreite
+    ///   (fehlt es: 1; das Laubbild dazu mal LEAF_TEX_REPEAT), die sechs Werte aus SeasonLook, HasIce/HasLeaves/HasSlush 1 oder 0,
+    ///   LiveTexture = _groundLive, LakeTexture = _lakeMap, NoiseTexture = _groundNoise, die vier
+    ///   Bilder (fehlende als null);
+    /// - nach jedem Durchgang ReleaseTextureUnits (C16: die Techniken legen das Rauschbild an
+    ///   verschiedene Units).
+    /// </summary>
+    private void DrawSeasonGround(SpriteBatch spriteBatch)
+    {
+        if (!SeasonGroundShaded)
+            return;
+        var look = CurrentSeasonLook;
+        if (look.IsPlain)
+            return;
+        var p = _seasonEffect.Parameters;
+        float Scale(Texture2D t) => t == null ? 1f : tileMap.TileSize * GROUND_TEXELS / (float)t.Width;
+        p["MapTiles"]?.SetValue(new Vector2(tileMap.Width, tileMap.Height));
+        p["SnowScale"]?.SetValue(Scale(_snowTex));
+        p["IceScale"]?.SetValue(Scale(_iceTex));
+        p["LeafScale"]?.SetValue(Scale(_leafTex) * LEAF_TEX_REPEAT);
+        p["SlushScale"]?.SetValue(Scale(_slushTex));
+        p["Green"]?.SetValue(look.Green);
+        p["Autumn"]?.SetValue(look.Autumn);
+        p["Dry"]?.SetValue(look.Dry);
+        p["Snow"]?.SetValue(look.Snow);
+        p["Ice"]?.SetValue(look.Ice);
+        p["Litter"]?.SetValue(look.Litter);
+        p["HasIce"]?.SetValue(_iceTex != null ? 1f : 0f);
+        p["HasLeaves"]?.SetValue(_leafTex != null ? 1f : 0f);
+        p["HasSlush"]?.SetValue(_slushTex != null ? 1f : 0f);
+        p["LiveTexture"]?.SetValue(_groundLive);
+        p["LakeTexture"]?.SetValue(_lakeMap);
+        p["NoiseTexture"]?.SetValue(_groundNoise);
+        p["SnowTexture"]?.SetValue(_snowTex);
+        p["IceTexture"]?.SetValue(_iceTex);
+        p["LeafTexture"]?.SetValue(_leafTex);
+        p["SlushTexture"]?.SetValue(_slushTex);
+
+        var rect = TileScreenRect(0, 0, tileMap.Width, tileMap.Height);
+        if (look.Green > 0f || look.Autumn > 0f || look.Dry > 0f)
+        {
+            _seasonEffect.CurrentTechnique = _seasonEffect.Techniques["Toenung"];
+            spriteBatch.Begin(SpriteSortMode.Immediate, MultiplyTwice, SamplerState.LinearClamp, null, null, _seasonEffect);
+            spriteBatch.Draw(_groundControl, rect, Color.White);
+            spriteBatch.End();
+            ReleaseTextureUnits();
+        }
+        if (look.Snow > 0f || look.Ice > 0f || look.Litter > 0f)
+        {
+            _seasonEffect.CurrentTechnique = _seasonEffect.Techniques["Decke"];
+            spriteBatch.Begin(SpriteSortMode.Immediate, BlendState.AlphaBlend, SamplerState.LinearClamp, null, null, _seasonEffect);
+            spriteBatch.Draw(_groundControl, rect, Color.White);
+            spriteBatch.End();
+            ReleaseTextureUnits();
+        }
+    }
+
+    /// <summary>
+    /// Die Farbe einer Kachel auf der Minikarte in der Jahreszeit (JZ6): Wiese herbstlich, dürr
+    /// oder frisch, Schnee auf Land, Eis auf den Seen, die ganz zufrieren. Gebäude, Felsen und
+    /// Gold bleiben, wie sie sind.
+    /// </summary>
+    private Color SeasonMinimapColour(Color c, Data.Tile tile, int x, int y, SeasonLook look)
+    {
+        if (look.IsPlain || !string.IsNullOrEmpty(tile.Building))
+            return c;
+        var schnee = new Color(232, 237, 242);
+        switch (tile.Type)
+        {
+            case TileType.Water:
+                _lakeTiles ??= tileMap.FreezingLakeTiles();
+                return _lakeTiles[y * tileMap.Width + x] ? Color.Lerp(c, new Color(200, 222, 234), look.Ice) : c;
+            case TileType.Grassland:
+                c = Color.Lerp(c, new Color(170, 148, 72), look.Autumn * 0.55f + look.Dry * 0.5f);
+                c = Color.Lerp(c, new Color(118, 188, 78), look.Green * 0.3f);
+                return Color.Lerp(c, schnee, look.Snow * 0.85f);
+            case TileType.Forest:
+                c = Color.Lerp(c, new Color(150, 108, 52), look.Autumn * (1f - look.Bare) * 0.35f);
+                return Color.Lerp(c, schnee, look.Snow * 0.45f);
+            case TileType.Sand:
+                return Color.Lerp(c, schnee, look.Snow * 0.7f);
+            default:
+                return c;
+        }
+    }
+
     /// <summary>
     /// Das Steuerbild des Bodenshaders: je Kachel GROUND_CONTROL_TEXELS² Texel, rot
     /// Sand, grün Wasser, blau die Wassertiefe. Jeder Texel mittelt die Kacheln um
@@ -6905,23 +7186,52 @@ public partial class RTSGameplayScreen : GameScreen
         return false;
     }
 
+    /// <summary>Kastenfilter mit Radius r, waagerecht und senkrecht, über den Rand hinweg kachelbar.</summary>
+    private static float[] BoxBlurWrap(float[] v, int size, int r)
+    {
+        var tmp = new float[v.Length];
+        var dst = new float[v.Length];
+        float inv = 1f / (2 * r + 1);
+        for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                float acc = 0f;
+                for (int k = -r; k <= r; k++)
+                    acc += v[y * size + ((x + k) % size + size) % size];
+                tmp[y * size + x] = acc * inv;
+            }
+        for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                float acc = 0f;
+                for (int k = -r; k <= r; k++)
+                    acc += tmp[((y + k) % size + size) % size * size + x];
+                dst[y * size + x] = acc * inv;
+            }
+        return dst;
+    }
+
     /// <summary>
     /// Kachelbares Rauschen für den Bodenshader, 256² Texel, in jedem Farbkanal ein
     /// eigenes: Wertrauschen in vier Oktaven ab einem 8×8-Gitter, auf gleichmäßig
     /// verteilte Werte von 0 bis 1 gebracht - so trifft eine Schwelle im Shader einen
     /// vorhersehbaren Anteil der Fläche. Mit Mipmaps, damit es beim Herauszoomen
     /// nicht flimmert; fester Seed, derselbe Boden bei jedem Start.
+    /// finestCells: das feinste Gitter (64 für den Boden; der Nebel nimmt nur 8 und 16 und ist
+    /// darum weich, Nutzer 2026-12-13: „Nebel grösser und weicher“). blur: so viele Texel weit
+    /// wird jeder Kanal vor dem Angleichen weichgezeichnet (dreimal Kastenfilter, kachelbar) -
+    /// das glättet auch die Knicke des Wertrauschens an den Gitterlinien („noch etwas weicher“).
     /// </summary>
-    private static Texture2D BuildNoiseTexture(GraphicsDevice gd)
+    private static Texture2D BuildNoiseTexture(GraphicsDevice gd, int finestCells = 64, int seed = 4711, int blur = 0)
     {
         const int size = 256;
-        var rng = new Random(4711);
+        var rng = new Random(seed);
         var level = new Vector4[size * size];
         for (int c = 0; c < 4; c++)
         {
             var v = new float[size * size];
             float amp = 1f;
-            for (int cells = 8; cells <= 64; cells *= 2, amp *= 0.5f)
+            for (int cells = 8; cells <= finestCells; cells *= 2, amp *= 0.5f)
             {
                 var grid = new float[cells * cells];
                 for (int i = 0; i < grid.Length; i++)
@@ -6941,6 +7251,8 @@ public partial class RTSGameplayScreen : GameScreen
                     }
                 }
             }
+            for (int pass = 0; blur > 0 && pass < 3; pass++)
+                v = BoxBlurWrap(v, size, blur);
             // Rang statt Wert: gleichmäßig verteilt
             var order = Enumerable.Range(0, v.Length).OrderBy(i => v[i]).ToArray();
             for (int i = 0; i < order.Length; i++)
@@ -7152,11 +7464,27 @@ public partial class RTSGameplayScreen : GameScreen
         if (!screenBounds.Intersects(cull))
             return;
         float sway = 3f * Wind.TreeSway(foot / tileMap.TileSize, animationTime, look);
-        foreach (var strip in Wind.SwayStrips(target, tex.Width, tex.Height, sway, height < 20 ? 1 : 3))
+        // Jahreszeiten (JZ7): im Herbst strohig, ab dem Blattfall dürr, unter dem Schnee weg
+        var (herbst, herbstAlpha, fade, duerr, duerrAnteil) = TuftSeason(tex, look);
+        alpha *= fade;
+        if (alpha <= 0.004f)
+            return;
+        var effekt = flip ? SpriteEffects.FlipHorizontally : SpriteEffects.None;
+        int streifen = height < 20 ? 1 : 3;
+        float gruen = alpha * (1f - duerrAnteil);
+        if (gruen > 0.004f)
         {
-            spriteBatch.Draw(tex, strip.Position, strip.Source, Color.White * alpha, 0f, Vector2.Zero, strip.Scale,
-                             flip ? SpriteEffects.FlipHorizontally : SpriteEffects.None, 0f);
+            foreach (var strip in Wind.SwayStrips(target, tex.Width, tex.Height, sway, streifen))
+            {
+                spriteBatch.Draw(tex, strip.Position, strip.Source, Color.White * gruen, 0f, Vector2.Zero, strip.Scale, effekt, 0f);
+                if (herbst != null)
+                    spriteBatch.Draw(herbst, strip.Position, strip.Source, Color.White * (gruen * herbstAlpha), 0f, Vector2.Zero, strip.Scale, effekt, 0f);
+            }
         }
+        // das dürre Büschel im selben Rahmen und Wind
+        if (duerr != null && alpha * duerrAnteil > 0.004f)
+            foreach (var strip in Wind.SwayStrips(target, duerr.Width, duerr.Height, sway, streifen))
+                spriteBatch.Draw(duerr, strip.Position, strip.Source, Color.White * (alpha * duerrAnteil), 0f, Vector2.Zero, strip.Scale, effekt, 0f);
     }
 
     /// <summary>Ein Grasbüschel k der Kachel (x, y) nach TuftSpot, in voller Deckkraft.</summary>
@@ -7206,7 +7534,11 @@ public partial class RTSGameplayScreen : GameScreen
     private void DrawBerryBush(SpriteBatch spriteBatch, int x, int y, bool hover = false)
     {
         int h = unchecked(x * 73856093 ^ y * 19349663 ^ 0x2545F491) & 0x7FFFFFFF;
-        var tex = _berrySprites[(h >> 5) % _berrySprites.Length];
+        int index = (h >> 5) % _berrySprites.Length;
+        var tex = _berrySprites[index];
+        // Jahreszeiten (JZ7): im Winter kahl und verschneit, im Herbst rotes Laub
+        var (seasonTex, auflage, auflageAlpha) = BerrySeason(index, tex, tex.Width / (tileMap.TileSize * BERRY_WIDTH));
+        tex = seasonTex;
         int width = (int)(TileScreenRect(x, y).Width * BERRY_WIDTH);
         int height = width * tex.Height / tex.Width;
         var foot = BerryFoot(x, y);
@@ -7217,6 +7549,8 @@ public partial class RTSGameplayScreen : GameScreen
         // Schlagschatten (C7)
         DrawCastShadow(spriteBatch, tex, target, effekt, false, 0, TREE_SHADOW_DENSITY);
         spriteBatch.Draw(tex, target, null, Color.White, 0f, Vector2.Zero, effekt, 0f);
+        if (auflage != null)
+            spriteBatch.Draw(auflage, target, null, Color.White * auflageAlpha, 0f, Vector2.Zero, effekt, 0f);
         // C17: hover - dasselbe Bild additiv darüber (Alpha 0)
         if (hover)
             spriteBatch.Draw(tex, target, null, HoverLift, 0f, Vector2.Zero, effekt, 0f);
@@ -7417,6 +7751,8 @@ public partial class RTSGameplayScreen : GameScreen
                 if (!rect.Intersects(screenBounds))
                     continue;
                 var (growth, tint) = WheatLook(tile);
+                if (growth <= 0f && FrostWither(x, y) is { } welk)
+                    (growth, tint) = welk;   // JZ6: erfroren, steht noch kurz grau-braun
                 if (growth <= 0f)
                     continue;
                 var part = FieldPart(tile, _wheatTex.Width, _wheatTex.Height);
@@ -7492,6 +7828,9 @@ public partial class RTSGameplayScreen : GameScreen
             // Schlagschatten (C7): von jedem Steinfuß aus
             DrawCastShadow(spriteBatch, tex, target, SpriteEffects.None, true);
             spriteBatch.Draw(tex, target, Color.White);
+            // Jahreszeiten (JZ7): Schnee auf den Brocken
+            if (PileSnow(tex, target) is { } schnee)
+                spriteBatch.Draw(schnee, target, Color.White * _look.Snow);
             // C17: hover - derselbe Haufen additiv darüber (Alpha 0)
             if (hover)
                 spriteBatch.Draw(tex, target, HoverLift);
@@ -7795,7 +8134,7 @@ public partial class RTSGameplayScreen : GameScreen
         if (stage != Data.Tile.TREE_STANDING && sprite < _treeFellSprites.Length
             && _treeFellSprites[sprite][stage - 1] is { } fell)
         {
-            DrawFelledTree(spriteBatch, fell, tex, height, foot, FellsLeft(look), hover);
+            DrawFelledTree(spriteBatch, SeasonFelled(sprite, stage, fell), tex, height, foot, FellsLeft(look), hover);
             return;
         }
         var screen = WorldToScreen(foot);
@@ -7809,14 +8148,18 @@ public partial class RTSGameplayScreen : GameScreen
         if (!screenBounds.Intersects(cull)) return;
         float sway = Wind.TreeSway(foot / tileMap.TileSize, animationTime, look);
         // Schlagschatten (C7, Wind): der Schatten wiegt sich mit dem Baum - jedes Band
-        // rückt genau so, wie der Baumstreifen auf seiner Höhe
-        DrawSwayCastShadow(spriteBatch, tex, target, SpriteEffects.None, 0, TREE_SHADOW_DENSITY, sway);
+        // rückt genau so, wie der Baumstreifen auf seiner Höhe; im Winter wirft der kahle Baum ihn
+        DrawSwayCastShadow(spriteBatch, TreeShadowTex(sprite), target, SpriteEffects.None, 0, TREE_SHADOW_DENSITY, sway);
+        // Jahreszeiten (JZ7): kahl, Herbstlaub und Schnee als gleich große Schichten übereinander
+        var layers = TreeLayers(sprite);
+        var shown = TreeShadowTex(sprite);
         foreach (var strip in Wind.SwayStrips(target, tex.Width, tex.Height, sway))
         {
-            spriteBatch.Draw(tex, strip.Position, strip.Source, Color.White, 0f, Vector2.Zero, strip.Scale, SpriteEffects.None, 0f);
+            foreach (var (layer, alpha) in layers)
+                spriteBatch.Draw(layer, strip.Position, strip.Source, Color.White * alpha, 0f, Vector2.Zero, strip.Scale, SpriteEffects.None, 0f);
             // C17: hover - derselbe Streifen noch einmal additiv (Alpha 0) dar
             if (hover)
-                spriteBatch.Draw(tex, strip.Position, strip.Source, HoverLift, 0f, Vector2.Zero, strip.Scale, SpriteEffects.None, 0f);
+                spriteBatch.Draw(shown, strip.Position, strip.Source, HoverLift, 0f, Vector2.Zero, strip.Scale, SpriteEffects.None, 0f);
         }
     }
 
@@ -8010,6 +8353,9 @@ public partial class RTSGameplayScreen : GameScreen
                 DrawWavingFlag(spriteBatch, sprite, area, cloth, phase);
             else
                 spriteBatch.Draw(sprite, area, Color.White);
+            // Jahreszeiten (JZ7): Schnee auf Dächern und Simsen
+            if (BuildingSnow(sprite, area) is { } schnee)
+                spriteBatch.Draw(schnee, area, Color.White * _look.Snow);
             // C17: hover - das Gebäudebild additiv darüber (Alpha 0); die wehende
             // Fahne steht dabei still, bei 40/255 Aufhellung unsichtbar anders
             if (hover)
@@ -8812,6 +9158,9 @@ public partial class RTSGameplayScreen : GameScreen
         // (UpdateWorkSounds rechnet mit demselben t und derselben Rate)
         if (workFrames != null)
             figure = workFrames[WorkFrame(t, ToolStyles[tool].Rate, workFrames.Length)];
+        // Winterkleidung (JZ7): wer bei diesem Schnee schon umgezogen ist, zeigt dasselbe Bild in
+        // Winterkleidung (gleiche Größe, gleiche Lage - Schatten, Werkzeug und Maßstab bleiben)
+        figure = DressedForWeather(unit, figure);
         // Schlag- und Arbeitsbilder haben eine größere Leinwand im Maßstab des Standbilds (C4n, AR1)
         int standHeight = striking ? _unitSprites[(unit.Type, unit.OwnerId)].Height
                         : workFrames != null ? stand.Height
@@ -8984,11 +9333,16 @@ public partial class RTSGameplayScreen : GameScreen
 
 
     /// <summary>
-    /// Nebel des Krieges für Spieler 0: nie Gesehenes schwarz, einmal Gesehenes
-    /// abgedunkelt – dort zeigt die Karte den letzten bekannten Stand.
+    /// Nebel des Krieges für Spieler 0: nie Gesehenes unter ziehendem Nebel (Effects/Nebel,
+    /// Nutzer 2026-12-13: „können wir den Teil als animierten Nebel darstellen?“; ohne den
+    /// Shader schwarz wie früher), einmal Gesehenes abgedunkelt – dort zeigt die Karte den
+    /// letzten bekannten Stand.
     /// Weiche, fließende Kante + abgerundete Ecken (Nutzer 2026-10-11): 1-Farb-
     /// Textur pro Kachel wird GPU-bilinear hochskaliert – die weiche Mischzone
     /// liegt dabei auf der Kachel selbst (nicht auf dem schwarzen Bereich).
+    /// VERTRAG mit Effects/Nebel: Maske r = nie entdeckt, g = gerade nicht sichtbar (beide
+    /// weichgezeichnet), Parameter MapTiles, Time = animationTime, Drift = Wind.Direction,
+    /// Darken = FOG_DARKEN, NoiseTexture; danach ReleaseTextureUnits.
     /// </summary>
     private void DrawFog(SpriteBatch spriteBatch)
     {
@@ -9003,17 +9357,39 @@ public partial class RTSGameplayScreen : GameScreen
             _fogMaskBuf = new Color[mw * mh];
         }
 
-        // Maske: 0 = frei sichtbar, 0.43 = bekannt aber gerade nicht sichtbar,
-        // 1 = nie entdeckt. Der Gauß-Weichzug rundet alle Kanten/Ecken, dadurch
+        // Masken: nie entdeckt (r) und gerade nicht sichtbar (g), je 0 oder 1 je Kachel.
+        // Der Gauß-Weichzug rundet alle Kanten/Ecken, dadurch
         // ist kein hartes Rechteck mehr sichtbar (Nutzer 2026-10-11:
         // „Übergang fließender ins Schwarze, Ecken runder").
         BuildFogMaskBlur();
+        bool drifting = _fogEffect != null;
         for (int i = 0; i < mw * mh; i++)
-            _fogMaskBuf[i] = new Color(0, 0, 0, (int)(_fogBlur[i] * 255f));
+            _fogMaskBuf[i] = drifting
+                ? new Color((int)(_fogBlur[i] * 255f + 0.5f), (int)(_fogDarkBlur[i] * 255f + 0.5f), 0, 255)
+                // ohne Shader wie früher: 0 sichtbar, FOG_DARKEN bekannt, 1 nie entdeckt
+                : new Color(0, 0, 0, (int)((FOG_DARKEN * _fogDarkBlur[i] + (1f - FOG_DARKEN) * _fogBlur[i]) * 255f));
         _fogMask.SetData(_fogMaskBuf);
 
         var mapRect = TileScreenRect(0, 0, tw, th);
         if (!mapRect.Intersects(screenBounds)) return;
+
+        if (drifting)
+        {
+            // eigenes, weiches Rauschen: nur die groben Oktaven, keine feine Körnung
+            _fogNoise ??= BuildNoiseTexture(graphicsDevice, finestCells: 16, seed: 4712, blur: 5);
+            var p = _fogEffect.Parameters;
+            p["MapTiles"]?.SetValue(new Vector2(tw, th));
+            p["Time"]?.SetValue(animationTime);
+            p["Drift"]?.SetValue(Wind.Direction);
+            p["Darken"]?.SetValue(FOG_DARKEN);
+            p["NoiseTexture"]?.SetValue(_fogNoise);
+            spriteBatch.Begin(SpriteSortMode.Immediate, BlendState.AlphaBlend,
+                              SamplerState.LinearClamp, null, null, _fogEffect);
+            spriteBatch.Draw(_fogMask, mapRect, Color.White);
+            spriteBatch.End();
+            ReleaseTextureUnits();
+            return;
+        }
 
         // Eigener Batch mit linearem Sampler: so interpoliert die GPU über jede
         // Grenze hinweg → fließender Übergang + runde Ecken. (Eigene Begin/End,
@@ -9025,12 +9401,15 @@ public partial class RTSGameplayScreen : GameScreen
         spriteBatch.End();
     }
 
+    /// <summary>So stark dunkelt der Nebel des Krieges bekanntes, gerade nicht sichtbares Land ab.</summary>
+    internal const float FOG_DARKEN = 0.43f;
+
     /// <summary>
-    /// Macht aus der harten pro-Kachel-Maske (frei = 0, abgedunkelt = 0.43,
-    /// nie entdeckt = 1) weiche, fließende Grenzen: ein separabler Gauß-Blauf
-    /// (Kern 1,4,6,4,1, einmal waagrecht + einmal senkrecht) glättet jede
-    /// Kante. So "fließt" das Schwarz in die bekannte Fläche hinein und die
-    /// Kachel-Ecken werden zu sanften Rundungen (Nutzer 2026-10-11).
+    /// Macht aus den harten pro-Kachel-Masken weiche, fließende Grenzen: _fogBlur = nie
+    /// entdeckt (1) oder nicht, _fogDarkBlur = gerade nicht sichtbar (1, auch wo nie entdeckt)
+    /// oder sichtbar (0). Ein separabler Gauß-Blauf (Kern 1,4,6,4,1, einmal waagrecht + einmal
+    /// senkrecht) glättet jede Kante. So "fließt" der Nebel in die bekannte Fläche hinein und
+    /// die Kachel-Ecken werden zu sanften Rundungen (Nutzer 2026-10-11).
     /// </summary>
     private void BuildFogMaskBlur()
     {
@@ -9038,13 +9417,25 @@ public partial class RTSGameplayScreen : GameScreen
         if (_fogRaw  == null || _fogRaw.Length   != n) _fogRaw  = new float[n];
         if (_fogBlur == null || _fogBlur.Length  != n) _fogBlur = new float[n];
         if (_fogTemp == null || _fogTemp.Length  != n) _fogTemp = new float[n];
+        if (_fogDarkRaw == null || _fogDarkRaw.Length != n) _fogDarkRaw = new float[n];
+        if (_fogDarkBlur == null || _fogDarkBlur.Length != n) _fogDarkBlur = new float[n];
 
         // 1) Quelle befragen
         for (int y = 0; y < th; y++)
             for (int x = 0; x < tw; x++)
-                _fogRaw[y * tw + x] = tileMap.IsTileExplored(x, y, 0)
-                    ? (tileMap.IsTileVisible(x, y, 0) ? 0f : 0.43f)
-                    : 1f;
+            {
+                bool explored = tileMap.IsTileExplored(x, y, 0);
+                _fogRaw[y * tw + x] = explored ? 0f : 1f;
+                _fogDarkRaw[y * tw + x] = explored && tileMap.IsTileVisible(x, y, 0) ? 0f : 1f;
+            }
+        BlurFog(_fogRaw, _fogBlur);
+        BlurFog(_fogDarkRaw, _fogDarkBlur);
+    }
+
+    /// <summary>Gauß 1,4,6,4,1 waagerecht und senkrecht von src nach dst (über _fogTemp).</summary>
+    private void BlurFog(float[] src, float[] dst)
+    {
+        int tw = tileMap.Width, th = tileMap.Height;
 
         // 2) waagerechter Gauss-Pass (Kern 1,4,6,4,1, /16)  -> _fogTemp
         float[] w = { 1f, 4f, 6f, 4f, 1f };
@@ -9058,7 +9449,7 @@ public partial class RTSGameplayScreen : GameScreen
                 {
                     int xx = x + k;
                     if (xx < 0) xx = 0; else if (xx >= tw) xx = tw - 1;
-                    acc += w[k + 2] * _fogRaw[y * tw + xx];
+                    acc += w[k + 2] * src[y * tw + xx];
                 }
                 _fogTemp[y * tw + x] = acc * inv;
             }
@@ -9076,7 +9467,7 @@ public partial class RTSGameplayScreen : GameScreen
                     if (yy < 0) yy = 0; else if (yy >= th) yy = th - 1;
                     acc += w[k + 2] * _fogTemp[yy * tw + x];
                 }
-                _fogBlur[y * tw + x] = acc * inv;
+                dst[y * tw + x] = acc * inv;
             }
         }
     }
@@ -9086,6 +9477,8 @@ public partial class RTSGameplayScreen : GameScreen
     private float[]   _fogBlur;
     private float[]   _fogRaw;
     private float[]   _fogTemp;
+    private float[]   _fogDarkRaw;
+    private float[]   _fogDarkBlur;
 
     private void DrawUI(SpriteBatch spriteBatch)
     {
@@ -9154,6 +9547,8 @@ public partial class RTSGameplayScreen : GameScreen
         float topTextY = (HUD_TOP_HEIGHT - ScreenManager.Font.LineSpacing) / 2f;
         spriteBatch.DrawString(ScreenManager.Font, popText, new Vector2(textX, topTextY), popColor);
         spriteBatch.DrawString(ScreenManager.Font, ageText, new Vector2(textX + popSize.X + 10, topTextY), Color.White);
+        // Jahreszeit (JZ9) links neben Bevölkerung und Zeitalter
+        DrawSeasonHud(spriteBatch, textX - 24, topTextY);
 
         // Mitte der oberen Leiste: Hinweis oder Ausbildung im Stadtzentrum
         string centerText = null;
@@ -9881,6 +10276,7 @@ public partial class RTSGameplayScreen : GameScreen
         sb.Draw(px, r, new Color(12, 12, 12));
 
         int mapW = tileMap.Width, mapH = tileMap.Height;
+        var look = CurrentSeasonLook;
         for (int y = 0; y < mapH; y++)
         {
             for (int x = 0; x < mapW; x++)
@@ -9893,6 +10289,7 @@ public partial class RTSGameplayScreen : GameScreen
                     c = IsoSheep;
                 else if (tile.Farm && tile.ResourceAmount > 0)
                     c = IsoFarm;
+                c = SeasonMinimapColour(c, tile, x, y, look);
                 if (!tileMap.IsTileVisible(x, y, 0))
                     c = new Color(c.R * 96 / 255, c.G * 96 / 255, c.B * 96 / 255);
                 // Aus den Eckpunkten der Kachel - schließt lückenlos an die Nachbarn an
