@@ -5675,6 +5675,108 @@
 /processorParam:Quality=Best
 /build:Sounds/MainTheme.mp3
 
+#begin Sounds/Europa_1_Dunkel.mp3
+/importer:Mp3Importer
+/processor:SongProcessor
+/processorParam:Quality=Best
+/build:Sounds/Europa_1_Dunkel.mp3
+
+#begin Sounds/Europa_2_Feudal.mp3
+/importer:Mp3Importer
+/processor:SongProcessor
+/processorParam:Quality=Best
+/build:Sounds/Europa_2_Feudal.mp3
+
+#begin Sounds/Europa_3_Ritter.mp3
+/importer:Mp3Importer
+/processor:SongProcessor
+/processorParam:Quality=Best
+/build:Sounds/Europa_3_Ritter.mp3
+
+#begin Sounds/Europa_4_Imperial.mp3
+/importer:Mp3Importer
+/processor:SongProcessor
+/processorParam:Quality=Best
+/build:Sounds/Europa_4_Imperial.mp3
+
+#begin Sounds/Aegypten_1_Dunkel.mp3
+/importer:Mp3Importer
+/processor:SongProcessor
+/processorParam:Quality=Best
+/build:Sounds/Aegypten_1_Dunkel.mp3
+
+#begin Sounds/Aegypten_2_Feudal.mp3
+/importer:Mp3Importer
+/processor:SongProcessor
+/processorParam:Quality=Best
+/build:Sounds/Aegypten_2_Feudal.mp3
+
+#begin Sounds/Aegypten_3_Ritter.mp3
+/importer:Mp3Importer
+/processor:SongProcessor
+/processorParam:Quality=Best
+/build:Sounds/Aegypten_3_Ritter.mp3
+
+#begin Sounds/Aegypten_4_Imperial.mp3
+/importer:Mp3Importer
+/processor:SongProcessor
+/processorParam:Quality=Best
+/build:Sounds/Aegypten_4_Imperial.mp3
+
+#begin Sounds/Wiking_1_Dunkel.mp3
+/importer:Mp3Importer
+/processor:SongProcessor
+/processorParam:Quality=Best
+/build:Sounds/Wiking_1_Dunkel.mp3
+
+#begin Sounds/Wiking_2_Feudal.mp3
+/importer:Mp3Importer
+/processor:SongProcessor
+/processorParam:Quality=Best
+/build:Sounds/Wiking_2_Feudal.mp3
+
+#begin Sounds/Wiking_3_Ritter.mp3
+/importer:Mp3Importer
+/processor:SongProcessor
+/processorParam:Quality=Best
+/build:Sounds/Wiking_3_Ritter.mp3
+
+#begin Sounds/Wiking_4_Imperial.mp3
+/importer:Mp3Importer
+/processor:SongProcessor
+/processorParam:Quality=Best
+/build:Sounds/Wiking_4_Imperial.mp3
+
+#begin Sounds/Angriff_Europa.mp3
+/importer:Mp3Importer
+/processor:SongProcessor
+/processorParam:Quality=Best
+/build:Sounds/Angriff_Europa.mp3
+
+#begin Sounds/Angriff_Aegypten.mp3
+/importer:Mp3Importer
+/processor:SongProcessor
+/processorParam:Quality=Best
+/build:Sounds/Angriff_Aegypten.mp3
+
+#begin Sounds/Angriff_Wiking.mp3
+/importer:Mp3Importer
+/processor:SongProcessor
+/processorParam:Quality=Best
+/build:Sounds/Angriff_Wiking.mp3
+
+#begin Sounds/Einspieler_Sieg.mp3
+/importer:Mp3Importer
+/processor:SongProcessor
+/processorParam:Quality=Best
+/build:Sounds/Einspieler_Sieg.mp3
+
+#begin Sounds/Einspieler_Niederlage.mp3
+/importer:Mp3Importer
+/processor:SongProcessor
+/processorParam:Quality=Best
+/build:Sounds/Einspieler_Niederlage.mp3
+
 #begin Sounds/PlayerFall.wav
 /importer:WavImporter
 /processor:SoundEffectProcessor

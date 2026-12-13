@@ -1059,9 +1059,9 @@ public partial class RTSGameplayScreen : GameScreen
         // Angriffswarnung spielt über _alarmSound und bleibt voll.
         _sounds.MasterVolume = _soundVolume;
 
-        // Musik im Spiel: das Haupt-Thema, bis es eigene Spielmusik gibt (Nutzer 2026-12-13);
-        // es blendet von 0 ein (UpdateMusic)
-        _music.Start(ScreenManager.Game.Content, 0f);
+        // Musik im Spiel: das Standardstück der Karte und des Start-Zeitalters (GameMusic,
+        // docs/Musikliste.md); es wechselt mit dem Aufstieg und bei Angriffen, blendet von 0 ein
+        _music.Start(ScreenManager.Game.Content, 0f, _mapStyle, player1.Ages.Current);
 
         // Symbole der Befehlstasten nach dem Namen der Einheit: dieselbe Taste
         // Q heißt je Gebäude etwas anderes (Dorfbewohner, Miliz, Bogenschütze,
@@ -4430,24 +4430,37 @@ public partial class RTSGameplayScreen : GameScreen
     // --- Musik im Spiel ---------------------------------------------------------
     // Nutzer 2026-12-13: „Ich würde gerne die Menü Musik (solange die andere Musik nicht
     // vertig ist) auch im Spiel laufen lassen. Aber per default mit 50% der Menü Lautstärke.“
-    // Die eigene Spielmusik je Karte und Zeitalter steht in docs/Musikliste.md.
+    // Seitdem die eigene Spielmusik je Karte und Zeitalter (docs/Musikliste.md): GameMusic
+    // spielt das Standardstück der laufenden Zeit, solange man getroffen wird das
+    // Angriffsstück der Karte, und zum Spielende den Sieg-/Niederlage-Einspieler. Das
+    // Haupt-Thema bleibt dem Menü vorbehalten (MenuMusic).
 
     /// <summary>Sekunden, in denen die Musik nach dem Laden einblendet.</summary>
     internal const float MUSIC_FADE_IN_SECONDS = 3f;
 
-    private readonly MenuMusic _music = new MenuMusic();
+    private readonly GameMusic _music = new GameMusic();
     private float _musicFade;
 
     /// <summary>
+    /// Aktuelle Spielmusik-Lautstärke: die der Menümusik mal „Musik im Spiel“
+    /// (MenuMusic.GameVolume) mal der Einblend-Transition. UpdateMusic und der
+    /// End-Einspieler (CheckDefeat) teilen sich sie.
+    /// </summary>
+    private float GameMusicVolume()
+    {
+        int soundPercent = (int)MathF.Round(_soundVolume * 100f);
+        return MenuMusic.GameVolume(soundPercent, _musicPercent, _musicFade * TransitionAlpha);
+    }
+
+    /// <summary>
     /// Blendet die Musik nach dem Laden über <see cref="MUSIC_FADE_IN_SECONDS"/> ein und
-    /// beim Verlassen des Spiels mit dem Bildschirm (TransitionAlpha) aus; die Lautstärke ist
-    /// die der Menümusik mal „Musik im Spiel“ (MenuMusic.GameVolume).
+    /// beim Verlassen des Spiels mit dem Bildschirm (TransitionAlpha) aus; GameMusic.Update
+    /// wählt nebenbei das Stück: Standard je Karte und Zeitalter, Angriff unter Beschuss.
     /// </summary>
     private void UpdateMusic(float dt)
     {
         _musicFade = Math.Min(1f, _musicFade + Math.Max(0f, dt) / MUSIC_FADE_IN_SECONDS);
-        int soundPercent = (int)MathF.Round(_soundVolume * 100f);
-        _music.SetVolume(MenuMusic.GameVolume(soundPercent, _musicPercent, _musicFade * TransitionAlpha));
+        _music.Update(_gameSeconds, _mapStyle, player1.Ages.Current, GameMusicVolume());
     }
 
     /// <summary>
@@ -4557,6 +4570,10 @@ public partial class RTSGameplayScreen : GameScreen
         int winnerId  = loser == 0 ? 1 : 0;
         var winnerName = (winnerId == 0 ? player1 : player2).Name;
         var loserName  = (loser   == 0 ? player1 : player2).Name;
+
+        // Musik: der Sieg- bzw. Niederlage-Einspieler unterbricht das laufende Lied
+        // (docs/Musikliste.md, optional). Fehlt die Datei, bleibt es still.
+        _music.PlayEinspieler(winnerId == 0 ? GameMusic.SIEG : GameMusic.NIEDERLAGE, GameMusicVolume());
 
         try
         {
@@ -6352,6 +6369,8 @@ public partial class RTSGameplayScreen : GameScreen
         {
             _lastDamageP0 = _gameSeconds;
             RaiseUnderAttack();
+            // Die Angriffsmusik läuft, solange Treffer kommen (GameMusic.NotifyHit)
+            _music.NotifyHit(_gameSeconds);
             // AM1: der Ort in Kacheln für die Minikarte
             _attackAlerts.Report(worldPos.X / tileMap.TileSize, worldPos.Y / tileMap.TileSize, _gameSeconds);
         }
