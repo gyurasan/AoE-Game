@@ -28,11 +28,13 @@ public sealed class MenuMusic
     public const string ASSET = "Sounds/MainTheme";
 
     /// <summary>
-    /// Pegel bei voller Menü-Lautstärke (Option „Lautstärke“ 100 %). Das Stück ist laut
-    /// gemastert (im Mittel −17,5 dB, Spitzen −2,3 dB) und soll unter dem Klick der
-    /// Menüeinträge bleiben; beim Standard 60 % ergibt das 0,36.
+    /// Pegel der Menümusik. Das Stück ist laut gemastert (im Mittel −17,5 dB, Spitzen −2,3 dB)
+    /// und soll unter dem Klick der Menüeinträge bleiben. Seit 2026-12-16 fest (Nutzer: die
+    /// Einstellung heißt „FX Lautstärke“ und gilt nur für die Geräusche, „Musik im Spiel“ hat ihre
+    /// eigene): 0,36 ist der Pegel, den die Musik vorher bei der Standardeinstellung hatte
+    /// (60 % von 0,6) - mit den Standardwerten klingt alles wie bisher.
     /// </summary>
-    public const float LEVEL = 0.6f;
+    public const float LEVEL = 0.36f;
 
     private Song _song;
     private bool _playing;
@@ -43,24 +45,24 @@ public sealed class MenuMusic
     public bool Playing => _playing;
 
     /// <summary>
-    /// Lautstärke der Musik für den MediaPlayer. <paramref name="soundVolumePercent"/> ist die
-    /// Option „Lautstärke“ (AgeOfEvolutionsSettings.SoundVolume), <paramref name="fade"/> die
-    /// TransitionAlpha des BackgroundScreen (0 unsichtbar, 1 ganz da).
-    /// VERTRAG: return Math.Clamp(soundVolumePercent, 0, 100) / 100f * LEVEL * Math.Clamp(fade, 0f, 1f);
+    /// Lautstärke der Menümusik für den MediaPlayer. <paramref name="fade"/> ist die
+    /// TransitionAlpha des BackgroundScreen (0 unsichtbar, 1 ganz da). Die „FX Lautstärke“
+    /// spielt keine Rolle - sie gilt nur für die Geräusche.
+    /// VERTRAG: return LEVEL * Math.Clamp(fade, 0f, 1f);
     /// </summary>
-    public static float Volume(int soundVolumePercent, float fade)
+    public static float Volume(float fade)
     {
-        return Math.Clamp(soundVolumePercent, 0, 100) / 100f * LEVEL * Math.Clamp(fade, 0f, 1f);
+        return LEVEL * Math.Clamp(fade, 0f, 1f);
     }
 
     /// <summary>
     /// Lautstärke der Musik im Spiel: die der Menümusik (<see cref="Volume"/>) mal
     /// <paramref name="musicPercent"/> (Option „Musik im Spiel“, Standard 50, auf 0 bis 100
-    /// begrenzt).
+    /// begrenzt) - allein diese Einstellung, nicht die „FX Lautstärke“.
     /// </summary>
-    public static float GameVolume(int soundVolumePercent, int musicPercent, float fade)
+    public static float GameVolume(int musicPercent, float fade)
     {
-        return Volume(soundVolumePercent, fade) * Math.Clamp(musicPercent, 0, 100) / 100f;
+        return Volume(fade) * Math.Clamp(musicPercent, 0, 100) / 100f;
     }
 
     /// <summary>

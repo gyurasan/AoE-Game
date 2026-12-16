@@ -5,6 +5,7 @@ using AgeOfEvolutions.Core;
 using AgeOfEvolutions.Core.Settings;
 using AgeOfEvolutions.ScreenManagers;
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Audio;
 
 namespace AgeOfEvolutions.Screens;
 
@@ -35,6 +36,9 @@ class SettingsScreen : MenuScreen
 
     private SettingsManager<AgeOfEvolutionsSettings> settingsManager;
 
+    // Hörprobe beim Umstellen der FX Lautstärke: der Klick des Hauptmenüs in der neuen Stufe
+    private SoundEffect sampleSound;
+
     /// <summary>
     /// Initializes a new instance of the <see cref="SettingsScreen"/> class.
     /// </summary>
@@ -48,9 +52,13 @@ class SettingsScreen : MenuScreen
         backMenuEntry.Selected += OnCancel;
 
         // Die Gameplay-Optionen, jede ein eigener Eintrag
-        soundVolumeEntry = AddGameOption(Lang.T("Lautstärke"), GameplayOptions.SoundVolume,
+        // „FX Lautstärke“ (Nutzer 2026-12-16): nur die Geräusche - Welt, Menüklick, Angriffswarnung;
+        // die Musik im Spiel hat ihre eigene Einstellung, die Menümusik spielt fest
+        soundVolumeEntry = AddGameOption(Lang.T("FX Lautstärke"), GameplayOptions.SoundVolume,
             () => settingsManager.Settings.SoundVolume, v => settingsManager.Settings.SoundVolume = v,
             v => v.ToString() + " %");
+        // Hörprobe in der neuen Stufe (Nutzer 2026-12-16: die Lautstärke hatte „scheinbar keine Wirkung“)
+        soundVolumeEntry.Selected += (sender, e) => PlaySample();
         // Musik im Spiel, in Prozent der Menümusik (Standard 50)
         musicVolumeEntry = AddGameOption(Lang.T("Musik im Spiel"), GameplayOptions.MusicVolume,
             () => settingsManager.Settings.MusicVolume, v => settingsManager.Settings.MusicVolume = v,
@@ -169,6 +177,18 @@ class SettingsScreen : MenuScreen
 
         SetMenuTexts();
         SetGameOptionTexts();
+
+        try { sampleSound = ScreenManager.Game.Content.Load<SoundEffect>("Sounds/PlayerGemCollected"); }
+        catch { sampleSound = null; }
+    }
+
+    /// <summary>Spielt die Hörprobe in der eingestellten FX Lautstärke (ohne Klang oder Audiogerät still).</summary>
+    private void PlaySample()
+    {
+        if (sampleSound == null || settingsManager?.Settings is null)
+            return;
+        try { sampleSound.Play(AgeOfEvolutions.Core.Audio.SoundBoard.EffectVolume(settingsManager.Settings.SoundVolume), 0f, 0f); }
+        catch { /* kein Audiogerät */ }
     }
 
     /// <summary>

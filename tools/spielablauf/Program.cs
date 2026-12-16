@@ -8,7 +8,8 @@
 // Stufen), werkstatt (Belagerungswerkstatt: Rammbock und
 // Katapult ab der Ritterzeit, Tribok ab der Imperialzeit, auch in der Burg), hafen (Wiking-Karte: Hafen am
 // Ufer, Transport- und Kriegsschiff, Einsteigen, Übersetzen, Untergang, Fährdienst der KI), fischerboot (Ausbildung
-// am Hafen, Fang am Schwarm, Abgabe am Hafen, nächster Schwarm, Laden, KI-Fischerei), warteschlange (Ausbildung abbrechen: Klick
+// am Hafen, Fang am Schwarm, Abgabe am Hafen, nächster Schwarm, Laden, KI-Fischerei), lautstaerke (Lautstärken
+// wirken sofort im laufenden Spiel, auch unter Pause → Einstellungen), warteschlange (Ausbildung abbrechen: Klick
 // aufs Feld der Warteschlange, Shift+Klick fünf, Rechtsklick auf die Ausbildungstaste),
 // land (Landarten: Karte 1 Ägypten — Wüste, Oasen (Wasser bei den Palmen, grün am
 // Ufer); Karte 2 Wiking —
@@ -306,6 +307,9 @@ for (int karte = 1; karte <= KARTEN; karte++)
     if (gruppen.Contains("zielwechsel"))
         Pruefe($"Karte {karte}, Zielwechsel", () => Zielwechsel(karte, verstoesse));
     // Die Drossel und die reinen Rechnungen hängen nicht von der Karte ab
+    // Lautstärke (2026-12-16): Änderungen in den Einstellungen wirken sofort im laufenden Spiel
+    if (gruppen.Contains("lautstaerke") && karte == 1)
+        Pruefe("Lautstärke", () => Lautstaerke.Pruefen(verstoesse));
     if (gruppen.Contains("klangbrett") && karte == 1)
         Pruefe("Klangbrett", () => Klangbrett(verstoesse));
     if (gruppen.Contains("zoomklang") && karte == 1)
@@ -7830,7 +7834,7 @@ static void Hauptmenue(List<string> verstoesse)
     // zweiter Klick schaltet zurück. Die Einstellungen liegen hier im Speicher, nicht auf der Platte.
     Sprachwahl(verstoesse, menue, Methode, auswahl);
 
-    // Einstellungen (Nutzer 2026-12-13): Lautstärke, daneben „Musik im Spiel“, die KI-Stufe;
+    // Einstellungen (Nutzer 2026-12-13): Lautstärke - seit 2026-12-16 „FX Lautstärke“ -, daneben „Musik im Spiel“, die KI-Stufe;
     // Kampf-Abstand, Verbands-Abstand, Kamera-Tempo und die Anzeige stehen nicht mehr dort
     var seitenTyp = typ.Assembly.GetType("AgeOfEvolutions.Screens.SettingsScreen")
         ?? throw new InvalidOperationException("Klasse SettingsScreen nicht gefunden - umbenannt?");
@@ -7839,7 +7843,7 @@ static void Hauptmenue(List<string> verstoesse)
         ?? throw new InvalidOperationException("Feld SettingsScreen.gameOptions nicht gefunden")).GetValue(seite)!).Cast<object>().ToList();
     string Feld(object o, string name) => o.GetType().GetField(name)!.GetValue(o)!.ToString()!;
     var namen = optionen.Select(o => Feld(o, "Label")).ToList();
-    var erwartet = new[] { "Lautstärke", "Musik im Spiel", "KI", "Startkapital", "Bevölkerungsgrenze",
+    var erwartet = new[] { "FX Lautstärke", "Musik im Spiel", "KI", "Startkapital", "Bevölkerungsgrenze",
                            "Einheiten-Tempo", "Sammeln", "Produktion", "Jahreszeiten" };
     if (!namen.SequenceEqual(erwartet))
         verstoesse.Add($"Einstellungen: Optionen {string.Join(", ", namen)} statt {string.Join(", ", erwartet)}");
@@ -11837,6 +11841,9 @@ class Welt
 
     /// <summary>Die KI-Brücke des Spiels für <paramref name="owner"/> - wie AiAgent sie anlegt (F8).</summary>
     public AgeOfEvolutions.Core.AI.AiBridge KiBruecke(int owner) => new(_screen) { Owner = owner };
+
+    /// <summary>Der Spielbildschirm selbst - für öffentliche Methoden wie Update.</summary>
+    public RTSGameplayScreen Bildschirm => _screen;
 
     public List<Unit> Auswahl() => (List<Unit>)Feld("selectedUnits").GetValue(_screen);
 

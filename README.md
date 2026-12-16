@@ -5,7 +5,7 @@ Ein Age-of-Empires-I-artiges Echtzeitstrategiespiel, implementiert in C# mit Mon
 ![Hauptmenü vor einem Dorfplatz: Neues Spiel, Karte, Land, Anzeige, Spiel laden, Einstellungen, Beenden](docs/bilder/hauptmenue.jpg)
 
 *Das Hauptmenü: direkt unter „Neues Spiel“ stehen Kartengröße und Land (Europa, Ägypten, Wiking),
-darunter „Anzeige“ für Vollbild oder Fenster. Unter „Einstellungen“ liegen Lautstärke, Musik im
+darunter „Anzeige“ für Vollbild oder Fenster. Unter „Einstellungen“ liegen FX Lautstärke, Musik im
 Spiel, die Stufe des Computergegners, Startkapital, Tempo und die Länge eines Jahres; unten zeigt
 das Menü die Version und ob ein Update bereitliegt.*
 
@@ -134,9 +134,13 @@ Spielbar sind Wirtschaft, Aufstieg durch die Zeitalter und Kampf gegen einen Com
   Sieger
 - Geräusche: Axt, Spitzhacke, Hacke, Sichel und Hammer klingen im Takt der Arbeit, dazu Schwerter,
   Bogen, Treffer, Tod und einstürzende Gebäude. Zu hören ist nur, was man sieht - im Bild voll,
-  daneben ausklingend, links und rechts nach der Lage auf dem Bildschirm
+  daneben ausklingend, links und rechts nach der Lage auf dem Bildschirm. Die Einstellung
+  „FX Lautstärke“ ist das Maximum aller Geräusche - Dorfbewohner, Soldaten, Menüklick,
+  Angriffswarnung -, nicht der Musik; sie wirkt sofort, auch über Pause → Einstellungen im laufenden
+  Spiel, und beim Umstellen spielt eine Hörprobe
 - Musik: das Haupt-Thema läuft im Menü und, bis es eigene Spielmusik gibt, auch im Spiel - dort
-  leiser, nach der Einstellung „Musik im Spiel“ (Standard 50 % der Menümusik)
+  leiser, allein nach der Einstellung „Musik im Spiel“ (Standard 50 % der Menümusik, sofort wirksam);
+  die Menümusik spielt in festem Pegel
 - Nebel des Krieges als ziehender Nebel: nie Erkundetes liegt unter hellen, weichen Nebelbänken,
   die mit dem Wind treiben und dabei ihre Form ändern, ihr Rand franst aus und wirft einen Schatten
   aufs Land; was man kennt, aber gerade nicht sieht, ist abgedunkelt. Dazu Minimap, Zoom und

@@ -1387,6 +1387,8 @@ public partial class RTSGameplayScreen : GameScreen
     public override void Update(GameTime gameTime, bool otherScreenHasFocus, bool coveredByOtherScreen)
     {
         base.Update(gameTime, otherScreenHasFocus, coveredByOtherScreen);
+        // Lautstärken wirken sofort - auch wenn Pause → Einstellungen gerade über dem Spiel liegt
+        FollowVolumeSettings();
         // auch im Pausenmenü und beim Verlassen: die Musik blendet ein und aus
         UpdateMusic((float)gameTime.ElapsedGameTime.TotalSeconds);
 
@@ -4458,13 +4460,12 @@ public partial class RTSGameplayScreen : GameScreen
 
     /// <summary>
     /// Aktuelle Spielmusik-Lautstärke: die der Menümusik mal „Musik im Spiel“
-    /// (MenuMusic.GameVolume) mal der Einblend-Transition. UpdateMusic und der
-    /// End-Einspieler (CheckDefeat) teilen sich sie.
+    /// (MenuMusic.GameVolume) mal der Einblend-Transition - die „FX Lautstärke“ zählt hier
+    /// nicht (Nutzer 2026-12-16). UpdateMusic und der End-Einspieler (CheckDefeat) teilen sich sie.
     /// </summary>
     private float GameMusicVolume()
     {
-        int soundPercent = (int)MathF.Round(_soundVolume * 100f);
-        return MenuMusic.GameVolume(soundPercent, _musicPercent, _musicFade * TransitionAlpha);
+        return MenuMusic.GameVolume(_musicPercent, _musicFade * TransitionAlpha);
     }
 
     /// <summary>
@@ -4492,6 +4493,7 @@ public partial class RTSGameplayScreen : GameScreen
                 return;
             var manager = ScreenManager.Game.Services
                 .GetService<AgeOfEvolutions.Core.Settings.SettingsManager<AgeOfEvolutions.Core.Settings.AgeOfEvolutionsSettings>>();
+            _settingsManager = manager;
             if (manager?.Settings is { } settings)
                 ApplyGameSettings(settings);
         }
@@ -4510,7 +4512,7 @@ public partial class RTSGameplayScreen : GameScreen
     /// </summary>
     internal void ApplyGameSettings(AgeOfEvolutions.Core.Settings.AgeOfEvolutionsSettings s)
     {
-        _soundVolume = Math.Clamp(s.SoundVolume, 0, 100) / 100f;
+        ApplyVolumeSettings(s);
         // 0 Defense, 1 Normal, 2 This is Sparta (ältere Einstellungen: 3 Extrem = Sparta)
         _aiProfile = AoE.Core.Ai.AiProfile.ForLevel(s.AiDifficulty);
         _capital = s.StartingCapital switch
@@ -4523,8 +4525,35 @@ public partial class RTSGameplayScreen : GameScreen
         _unitSpeed = Math.Max(0.1f, s.UnitSpeed / 100f);
         _gatherSpeed = Math.Max(0.1f, s.GatherSpeed / 100f);
         _productionSpeed = Math.Max(0.1f, s.ProductionSpeed / 100f);
-        _musicPercent = Math.Clamp(s.MusicVolume, 0, 100);
         _seasonYearMinutes = Math.Max(0, s.SeasonYearMinutes);
+    }
+
+    // Die Einstellungen des Spiels (Dienst), gemerkt in ApplyStoredGameSettings: die Lautstärken liest
+    // Update daraus in jedem Bild neu; alles andere gilt ab dem nächsten Spiel
+    private AgeOfEvolutions.Core.Settings.SettingsManager<AgeOfEvolutions.Core.Settings.AgeOfEvolutionsSettings> _settingsManager;
+
+    /// <summary>
+    /// Lautstärken aus den Einstellungen (Nutzer 2026-12-16: „Die Sound (nicht die Musik) lässt sich
+    /// zwar im Menü umstellen, hat aber scheinbar keine Wirkung“ - das Spiel las sie nur beim Laden;
+    /// dann: „Musik im Spiel hat eine eigene Einstellung … umbenennen in FX Lautstärke“).
+    /// VERTRAG: _soundVolume = SoundVolume („FX Lautstärke“, auf 0 bis 100 begrenzt) / 100;
+    /// _musicPercent = MusicVolume („Musik im Spiel“, 0 bis 100); ist _sounds geladen,
+    /// _sounds.MasterVolume = _soundVolume - das Maximum aller Geräusche, auch der Angriffswarnung;
+    /// die Musik (GameMusicVolume) liest allein _musicPercent.
+    /// </summary>
+    internal void ApplyVolumeSettings(AgeOfEvolutions.Core.Settings.AgeOfEvolutionsSettings s)
+    {
+        _soundVolume = Math.Clamp(s.SoundVolume, 0, 100) / 100f;
+        _musicPercent = Math.Clamp(s.MusicVolume, 0, 100);
+        if (_sounds != null)
+            _sounds.MasterVolume = _soundVolume;
+    }
+
+    /// <summary>Update: die Lautstärken der gemerkten Einstellungen übernehmen (ohne Dienst nichts).</summary>
+    private void FollowVolumeSettings()
+    {
+        if (_settingsManager?.Settings is { } s)
+            ApplyVolumeSettings(s);
     }
 
     /// <summary>
@@ -6175,7 +6204,8 @@ public partial class RTSGameplayScreen : GameScreen
         if (_underAttackSoundReady && _gameSeconds - _underAttackLastSound >= UNDER_ATTACK_SOUND_COOLDOWN)
         {
             _underAttackLastSound = _gameSeconds;
-            try { _alarmSound.Play(); }
+            // Die Warnung spielt in der „FX Lautstärke“ - dem Maximum aller Geräusche, bei 0 still
+            try { _alarmSound.Play(Math.Clamp(_soundVolume, 0f, 1f), 0f, 0f); }
             catch { /* kein Audio-Gerät: die Warnung bleibt sichtbar */ }
         }
     }

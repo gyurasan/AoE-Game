@@ -37,7 +37,7 @@ public static partial class Lang
         ["Wiking"] = "Viking",
 
         // --- Einstellungen -----------------------------------------------------------------
-        ["Lautstärke"] = "Volume",
+        ["FX Lautstärke"] = "FX Volume",
         ["Musik im Spiel"] = "In-game music",
         ["KI"] = "AI",
         ["Startkapital"] = "Starting resources",

@@ -156,7 +156,11 @@ public class AgeOfEvolutionsSettings : INotifyPropertyChanged
     // Alle Defaults sind EXAKT die bisher hartkodierten Werte im Code, damit ein
     // Spiel ohne Einstellungen sich genauso verhält wie vorher.
 
-    /// <summary>Lautstärke der Weltgeräusche in Prozent (0–100).</summary>
+    /// <summary>
+    /// „FX Lautstärke“ in Prozent (0–100): alle Geräusche - Welt, Menüklick, Angriffswarnung -,
+    /// nicht die Musik (Nutzer 2026-12-16). Der Name SoundVolume bleibt, damit gespeicherte
+    /// Einstellungen gelten.
+    /// </summary>
     public int SoundVolume
     {
         get => soundVolume;
@@ -172,8 +176,8 @@ public class AgeOfEvolutionsSettings : INotifyPropertyChanged
 
     /// <summary>
     /// Lautstärke der Musik im Spiel in Prozent der Menümusik (0–100; Standard 50, Nutzer
-    /// 2026-12-13: „per default mit 50% der Menü Lautstärke“). Im Menü folgt die Musik
-    /// allein der <see cref="SoundVolume"/>.
+    /// 2026-12-13: „per default mit 50% der Menü Lautstärke“). Die Menümusik spielt fest
+    /// (MenuMusic.LEVEL), die <see cref="SoundVolume"/> betrifft keine Musik.
     /// </summary>
     public int MusicVolume
     {

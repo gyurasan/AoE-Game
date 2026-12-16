@@ -193,7 +193,7 @@ public class MainMenuScreen : GameScreen
         if (selected != selectedIndex)
         {
             selectedIndex = selected;
-            soundButton?.Play();
+            PlayClick();
         }
         if (activate)
         {
@@ -210,6 +210,14 @@ public class MainMenuScreen : GameScreen
             HandleMenuSelect();
     }
 
+    /// <summary>Der Menüklick in der „FX Lautstärke“ (vorher immer voll).</summary>
+    private void PlayClick()
+    {
+        int percent = settingsManager?.Settings?.SoundVolume ?? 60;
+        try { soundButton?.Play(Core.Audio.SoundBoard.EffectVolume(percent), 0f, 0f); }
+        catch { /* kein Audiogerät */ }
+    }
+
     private static bool WasPressed(KeyboardState current, KeyboardState previous, Keys key)
     {
         return current.IsKeyDown(key) && previous.IsKeyUp(key);
@@ -221,7 +229,7 @@ public class MainMenuScreen : GameScreen
         do
             selectedIndex = (selectedIndex + step + menuOptions.Length) % menuOptions.Length;
         while (!EntryEnabled(selectedIndex));
-        soundButton?.Play();
+        PlayClick();
     }
 
     /// <summary>
@@ -347,7 +355,7 @@ public class MainMenuScreen : GameScreen
     {
         if (!EntryEnabled(selectedIndex))
             return;
-        soundButton?.Play();
+        PlayClick();
 
         switch (selectedIndex)
         {
