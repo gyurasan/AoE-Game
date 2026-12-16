@@ -7,6 +7,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using UnitState = AoE.Core.Entities.UnitState;
 using CoreTransportShip = AoE.Core.Entities.TransportShip;
+using Resource = AoE.Core.Entities.Resource;
 
 namespace AgeOfEvolutions.Core.Screens;
 
@@ -45,6 +46,8 @@ public partial class RTSGameplayScreen
     {
         (UnitType.TransportShip, "Einheiten/transportschiff", 64f, 0.97f),
         (UnitType.WarShip, "Einheiten/kriegsschiff", 72f, 0.79f),
+        // Fischerboot (2026-12-16): kleiner als die Fähre, gut eine Kachel lang
+        (UnitType.FishingBoat, "Einheiten/fischerboot", 44f, 0.86f),
     };
     private readonly Dictionary<(UnitType Unit, int Owner), Texture2D> _shipSprites = new();
 
@@ -159,11 +162,20 @@ public partial class RTSGameplayScreen
         int index = 0;
         foreach (var ship in ships)
         {
+            // Ein Fischerboot behält seinen Fang, wenn es wieder auf Fisch geschickt wird
+            int caught = ship.Job is { Resource: Resource.Food } old ? old.Carrying : 0;
             ship.Job = null;
             ship.BuildSite = null;
             foreach (var u in units)
                 if (u.BoardShip == ship)
                     u.BoardShip = null;
+
+            // Fischerboot auf einen erkundeten Fischschwarm: es fängt dort (RTSGameplayScreen.Fischerboote)
+            if (ship.Type == UnitType.FishingBoat && FishSourceAt(gridPos, ship.OwnerId) is { } fish)
+            {
+                StartFishing(ship, fish, caught);
+                continue;
+            }
 
             if (land && ship.Passengers.Count > 0)
             {

@@ -190,6 +190,7 @@ public static partial class Lang
         ["Mönch"] = "Monk",
         ["Transportschiff"] = "Transport Ship",
         ["Kriegsschiff"] = "War Ship",
+        ["Fischerboot"] = "Fishing Boat",
         ["other"] = "other",
 
         // --- Forschungen -------------------------------------------------------------------

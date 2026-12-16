@@ -18,7 +18,8 @@ namespace AgeOfEvolutions.Core.AI;
 /// Brücke den Befehl hierher (<see cref="Request"/>): die Einheit wartet auf ein Transportschiff,
 /// steigt ein, wird an der Küste nahe dem Ziel abgesetzt und läuft von dort weiter.
 /// Dazu baut der Dienst auf Inselkarten selbst einen Hafen und hält TRANSPORTS Transportschiffe
-/// bereit, ab der Feudalzeit auch WARSHIPS Kriegsschiffe, die den Hafen schützen.
+/// bereit, danach FISHING_BOATS Fischerboote, solange am Hafen Fisch liegt, ab der Feudalzeit auch
+/// WARSHIPS Kriegsschiffe, die den Hafen schützen. Untätige Fischerboote schickt er fischen.
 /// </summary>
 public sealed class AiFerry
 {
@@ -27,6 +28,9 @@ public sealed class AiFerry
 
     /// <summary>So viele Kriegsschiffe baut die KI ab der Feudalzeit.</summary>
     public const int WARSHIPS = 2;
+
+    /// <summary>So viele Fischerboote hält die KI bereit, wenn es am Hafen Fisch gibt (2026-12-16).</summary>
+    public const int FISHING_BOATS = 3;
 
     /// <summary>Sekunden, die ein Schiff höchstens auf Nachzügler wartet, bevor es ablegt.</summary>
     public const float LOAD_PATIENCE = 20f;
@@ -229,6 +233,7 @@ public sealed class AiFerry
             _islandMap = IsIslandMap();
             if (_islandMap)
                 UpdateShipyard();
+            SendIdleBoats();
         }
 
         // 5. Seeerkundung
@@ -366,7 +371,8 @@ public sealed class AiFerry
     /// VERTRAG: ohne eigenen Hafen (auch keine Baustelle) und mit mindestens DOCK_VILLAGERS
     /// Dorfbewohnern und Holz für Hafen plus WOOD_RESERVE legt sie einen an (FindDockSite) und
     /// schickt die zwei nächsten Dorfbewohner hin. Mit fertigem Hafen bildet sie Transportschiffe
-    /// aus, bis TRANSPORTS da oder bestellt sind, danach ab der Feudalzeit Kriegsschiffe bis
+    /// aus, bis TRANSPORTS da oder bestellt sind, danach Fischerboote bis FISHING_BOATS, solange vom
+    /// Hafen aus ein Schwarm erreichbar ist (HasFishNear), danach ab der Feudalzeit Kriegsschiffe bis
     /// WARSHIPS - immer nur, wenn danach noch WOOD_RESERVE Holz übrig ist.
     /// </summary>
     private void UpdateShipyard()
@@ -407,10 +413,43 @@ public sealed class AiFerry
                 _screen.TrainSoldierForOwner(Owner, dock, UnitType.TransportShip);
             return;
         }
+        int boats = _screen.units.Count(u => u.OwnerId == Owner && u.Type == UnitType.FishingBoat);
+        if (boats < FISHING_BOATS && HasFishNear(dock))
+        {
+            if (wood >= 75 + WOOD_RESERVE)
+                _screen.TrainSoldierForOwner(Owner, dock, UnitType.FishingBoat);
+            return;
+        }
         int warships = _screen.units.Count(u => u.OwnerId == Owner && u.Type == UnitType.WarShip);
         if (warships < WARSHIPS && player.Ages.Current >= AoE.Core.Economy.Age.Feudal
             && wood >= 90 + WOOD_RESERVE && player.Resources[Resource.Gold] >= 30)
             _screen.TrainSoldierForOwner(Owner, dock, UnitType.WarShip);
+    }
+
+    /// <summary>
+    /// Liegt ein Fischschwarm im Gewässer des Hafens, höchstens RTSGameplayScreen.BOAT_FISH_SEARCH
+    /// Kacheln von einer befahrbaren Kachel an seinem Rand entfernt (BoatGatherWorld.FindNearestSource)?
+    /// </summary>
+    private bool HasFishNear(Building dock)
+    {
+        var map = _screen.tileMap;
+        for (int x = dock.X - 1; x <= dock.X + dock.Width; x++)
+            for (int y = dock.Y - 1; y <= dock.Y + dock.Height; y++)
+                if (map.IsNavigable(x, y))
+                    return _screen.BoatWorld.FindNearestSource(new AoE.Core.Entities.Position(x, y), Resource.Food,
+                                                               RTSGameplayScreen.BOAT_FISH_SEARCH) != null;
+        return false;
+    }
+
+    /// <summary>
+    /// Untätige Fischerboote des Owners (Idle, ohne Auftrag) fahren zum nächsten Schwarm
+    /// (RTSGameplayScreen.SendBoatFishing) - nach der Ausbildung und wenn ihr Gewässer leergefischt war.
+    /// </summary>
+    private void SendIdleBoats()
+    {
+        foreach (var boat in _screen.units.Where(u => u.OwnerId == Owner && u.Type == UnitType.FishingBoat
+                                                       && u.State == UnitState.Idle && u.Job == null).ToList())
+            _screen.SendBoatFishing(boat);
     }
 
     /// <summary>

@@ -145,7 +145,7 @@ Spielbar sind Wirtschaft, Aufstieg durch die Zeitalter und Kampf gegen einen Com
 - Angriffswarnung: wird man angegriffen, glüht die obere Leiste rot, ein Warnsignal erklingt, und auf
   der Minimap pulsiert ein roter Kreis, wo der Angriff stattfindet - er verblasst einige Sekunden
   nach dem letzten Treffer
-- Lebendige Landschaft: weiche Ufer und Sandstrände, Wasser mit Tiefe, Wellen, Schaum und
+- Lebendige Landschaft: weiche Ufer und Sandstrände, im Sand Flecken mit Dünenrippeln und Kies, Wasser mit Tiefe, Wellen, Schaum und
   Fischschwärmen; eine Wiese aus fünf Grassorten von kurzem Klee bis hüfthohem Gras, dazu Blumen
   und ausgedörrte Erde, im hohen Gras stecken die Figuren bis zur Hüfte; Beerenbüsche und
   Trampelpfade, wo oft jemand läuft; Weizen und Bäume wiegen sich in denselben Windböen; Waldkacheln
@@ -171,6 +171,11 @@ Spielbar sind Wirtschaft, Aufstieg durch die Zeitalter und Kampf gegen einen Com
   behält ihren Auftrag, und die Leiste meldet es. Die KI-Armee überquert die Inseln ebenfalls mit
   Schiffen: die Welle setzt in Gruppen zu je fünf über, sammelt sich am Brückenkopf und marschiert
   weiter mit denen, die drüben sind
+- Fischerboot: Der Hafen bildet es schon in der Dunklen Zeit aus (Taste E, 75 Holz, 40 s, 60 HP).
+  Es fährt von selbst zum nächsten Fischschwarm im selben Gewässer, fängt anderthalbmal so schnell
+  wie ein Dorfbewohner am Ufer, lädt bis zu 15 Nahrung und bringt sie zum eigenen Hafen; ist ein
+  Schwarm leer, sucht es den nächsten. Mit dem Linksklick auf einen Schwarm schickt man es gezielt
+  dorthin. Die KI baut bis zu drei Fischerboote, wenn vor ihrem Hafen Fisch schwimmt
 - Belagerung: die Belagerungswerkstatt bildet ab der Ritterzeit Rammbock (160 Holz, 75 Gold,
   36 s) und Katapult (160 Holz, 135 Gold, 46 s) aus, ab der Imperialzeit den Tribok (200 Holz,
   200 Gold, 50 s), den auch die Burg baut. Die Geräte rollen über die Karte, der Tribok abgebaut

@@ -76,11 +76,15 @@ public sealed class GatherJob
 
     /// <summary>
     /// Neuer Auftrag: der Dorfbewohner läuft zuerst zur Quelle. Die mitgebrachte
-    /// Traglast wird auf 0 bis CARRY_CAPACITY begrenzt.
+    /// Traglast wird auf 0 bis <paramref name="capacity"/> begrenzt.
+    /// <paramref name="capacity"/> ist die Traglast der Einheit - CARRY_CAPACITY für den
+    /// Dorfbewohner, mehr für das Fischerboot (FishingBoat.CARRY_CAPACITY); Werte unter 1
+    /// gelten als CARRY_CAPACITY.
     /// </summary>
-    public GatherJob(int ownerId, Resource resource, Position source, int carrying = 0)
+    public GatherJob(int ownerId, Resource resource, Position source, int carrying = 0, int capacity = CARRY_CAPACITY)
     {
-        Carrying = Math.Clamp(carrying, 0, CARRY_CAPACITY);
+        Capacity = capacity < 1 ? CARRY_CAPACITY : capacity;
+        Carrying = Math.Clamp(carrying, 0, Capacity);
         OwnerId = ownerId;
         Resource = resource;
         Source = source;
@@ -101,6 +105,12 @@ public sealed class GatherJob
 
     /// <summary>Aktuelle Traglast.</summary>
     public int Carrying { get; private set; }
+
+    /// <summary>
+    /// Wie viel die Einheit trägt, bevor sie zur Abgabestelle geht: CARRY_CAPACITY für den
+    /// Dorfbewohner, FishingBoat.CARRY_CAPACITY für das Fischerboot.
+    /// </summary>
+    public int Capacity { get; }
 
     /// <summary>
     /// Wohin das Spiel die Einheit gerade bewegen soll: <see cref="Source"/> in
@@ -200,7 +210,7 @@ public sealed class GatherJob
         _progress += dt * RateOf(Resource);
 
         // Ganze Einheiten entnehmen, nie über die Traglast hinaus.
-        while (_progress >= 1 && Carrying < CARRY_CAPACITY)
+        while (_progress >= 1 && Carrying < Capacity)
         {
             int taken = world.Harvest(Source, Resource, 1);
             if (taken == 0)
@@ -210,7 +220,7 @@ public sealed class GatherJob
         }
 
         // Volle Traglast geht vor erschöpfter Quelle.
-        if (Carrying >= CARRY_CAPACITY)
+        if (Carrying >= Capacity)
             GoToDropOff(world);
         else if (world.AmountAt(Source, Resource) == 0)
             FindNextSource(world);
@@ -275,16 +285,17 @@ public sealed class GatherJob
     /// Stellt einen Auftrag aus einem Spielstand wieder her.
     /// VERTRAG: ein neuer Auftrag, dessen OwnerId, Resource, Source, DropOff und Phase genau die
     /// Werte aus <paramref name="state"/> sind; Carrying ist state.Carrying, begrenzt auf 0 bis
-    /// <see cref="CARRY_CAPACITY"/>; die angesammelten Bruchteile (_progress) sind
+    /// <paramref name="capacity"/> (die Traglast der Einheit - sie steht nicht im Stand, sie folgt
+    /// aus dem Einheitentyp; unter 1 gilt <see cref="CARRY_CAPACITY"/>); die angesammelten Bruchteile (_progress) sind
     /// state.Progress, begrenzt auf 0 bis unter 1 (negativ wird 0, ab 1 wird 0.999f). Danach
     /// verhält sich der Auftrag bei <see cref="Update"/> und <see cref="Arrive"/> genau wie der,
     /// aus dem der Stand kam.
     /// </summary>
     /// <exception cref="ArgumentNullException"><paramref name="state"/> ist null.</exception>
-    public static GatherJob FromState(GatherJobState state)
+    public static GatherJob FromState(GatherJobState state, int capacity = CARRY_CAPACITY)
     {
         ArgumentNullException.ThrowIfNull(state);
-        var job = new GatherJob(state.OwnerId, state.Resource, state.Source, state.Carrying);
+        var job = new GatherJob(state.OwnerId, state.Resource, state.Source, state.Carrying, capacity);
         job.DropOff = state.DropOff;
         job.Phase = state.Phase;
         job._progress = state.Progress < 0 ? 0f : Math.Min(state.Progress, 0.999f);

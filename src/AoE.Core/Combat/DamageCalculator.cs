@@ -113,6 +113,7 @@ public static class DamageCalculator
             "Monk" => UnitClass.Monk,
             "TransportShip" => UnitClass.Ship,
             "WarShip" => UnitClass.Ship,
+            "FishingBoat" => UnitClass.Ship,
             "Building" => UnitClass.Building,
             _ => UnitClass.Infantry
         };

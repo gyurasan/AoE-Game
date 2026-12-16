@@ -244,7 +244,7 @@ public static class SaveGameMapper
     /// 6. Einheiten in Listenreihenfolge: map.AddUnit(Type, 0, 0, OwnerId), dann Id, Position
     ///    (X, Y), TargetPosition, Path (neue Liste von Vector2), Pace, State; dann
     ///    TechEffects.ApplyAll(Besitzer.Techs, unit.Core) und erst danach Health; AttackTimer;
-    ///    Job = GatherJob.FromState(...) oder null; ResumeJob ebenso aus us.ResumeJob. Die Einheiten kommen NICHT in
+    ///    Job = GatherJob.FromState(us.Job, CoreUnits.CarryCapacity(Type)) oder null; ResumeJob ebenso aus us.ResumeJob. Die Einheiten kommen NICHT in
     ///    player.Units (das macht der Spielbildschirm wie beim neuen Spiel).
     /// 7. Querverweise, erst wenn alle Gebäude und Einheiten stehen: BuildSite und
     ///    AttackTarget = map.Buildings[Index], UnitTarget = map.Units[Index]; null, wenn der
@@ -376,8 +376,9 @@ public static class SaveGameMapper
             TechEffects.ApplyAll(owner.Techs, unit.Core);
             unit.Health = us.Health;
             unit.AttackTimer = us.AttackTimer;
-            unit.Job = us.Job is null ? null : GatherJob.FromState(us.Job);
-            unit.ResumeJob = us.ResumeJob is null ? null : GatherJob.FromState(us.ResumeJob);
+            // Die Traglast folgt aus dem Typ (Fischerboot 15, sonst 10) - sie steht nicht im Stand
+            unit.Job = us.Job is null ? null : GatherJob.FromState(us.Job, CoreUnits.CarryCapacity(unit.Type));
+            unit.ResumeJob = us.ResumeJob is null ? null : GatherJob.FromState(us.ResumeJob, CoreUnits.CarryCapacity(unit.Type));
             unit.Deployed = us.Deployed;   // F15: alter Stand ohne Feld = abgebaut
         }
 

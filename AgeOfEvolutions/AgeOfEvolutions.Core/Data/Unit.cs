@@ -47,7 +47,8 @@ public enum UnitType
 
     // Schiffe (Hafen) - am Ende, damit gespeicherte Zahlenwerte gleich bleiben
     TransportShip,
-    WarShip
+    WarShip,
+    FishingBoat
 }
 
 /// <summary>
@@ -163,8 +164,12 @@ public class Unit
 
     // --- Schiffe (Wiking-Karte, Nutzer 2026-11-07) ---------------------------
 
-    /// <summary>Ein Schiff fährt nur auf Wasser (Transport- und Kriegsschiff aus dem Hafen).</summary>
-    public bool IsShip => Type is UnitType.TransportShip or UnitType.WarShip;
+    /// <summary>Ein Schiff fährt nur auf Wasser (Transport-, Kriegsschiff und Fischerboot aus dem Hafen).</summary>
+    public bool IsShip => IsShipType(Type);
+
+    /// <summary>Ob der Typ ein Schiff ist: Transportschiff, Kriegsschiff, Fischerboot.</summary>
+    public static bool IsShipType(UnitType type)
+        => type is UnitType.TransportShip or UnitType.WarShip or UnitType.FishingBoat;
 
     private List<Unit> _passengers;
 

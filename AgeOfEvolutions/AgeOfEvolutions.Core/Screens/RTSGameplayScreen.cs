@@ -274,6 +274,9 @@ public partial class RTSGameplayScreen : GameScreen
          new Dictionary<Resource, int> { [Resource.Wood] = 125 }, 46f, Age.Dark),
         (BuildingType.Dock, Keys.W, UnitType.WarShip,
          new Dictionary<Resource, int> { [Resource.Wood] = 90, [Resource.Gold] = 30 }, 60f, Age.Feudal),
+        // Fischerboot (Nutzer 2026-12-16): wie in AoE II 75 Holz, 40 s, schon in der Dunklen Zeit
+        (BuildingType.Dock, Keys.E, UnitType.FishingBoat,
+         new Dictionary<Resource, int> { [Resource.Wood] = 75 }, 40f, Age.Dark),
     };
 
     // Forschungen (P2): je Forschung ihre Taste im ausgewählten Gebäude. Gebäude, Kosten,
@@ -299,6 +302,7 @@ public partial class RTSGameplayScreen : GameScreen
         ("Bogenschütze", "Icons/bogenschuetze"), ("Späher", "Icons/spaeher"),
         ("Rammbock", "Icons/rammbock"), ("Katapult", "Icons/mangonel"), ("Tribok", "Icons/trebuchet"),
         ("Transportschiff", "Icons/transportschiff"), ("Kriegsschiff", "Icons/kriegsschiff"),
+        ("Fischerboot", "Icons/fischerboot"),
         ("Webstuhl", "Icons/webstuhl"), ("Pferdekummet", "Icons/pferdekummet"),
         ("Doppelaxt", "Icons/doppelaxt"), ("Goldbergbau", "Icons/goldbergbau"),
         ("Schmiedekunst", "Icons/schmiedekunst"), ("Befiederte Pfeile", "Icons/befiederte_pfeile"),
@@ -744,6 +748,9 @@ public partial class RTSGameplayScreen : GameScreen
     private const int WALK_CYCLES_PER_STEP = 2;   // Doppelschritte der Beine je Kachelschritt
     private Texture2D _grassTex;
     private Texture2D _sandTex;
+    // Sandsorten (2026-12-16): Dünenrippeln und Kies mischen sich im Bodenshader in den Sand
+    private Texture2D _sandDuneTex;
+    private Texture2D _sandGravelTex;
     private Texture2D _road1Tex;   // Pflasterstraße aus Stein und Zement (Feudalzeit; ohne Bild prozedural)
     private Texture2D _road2Tex;   // Erde, Schlamm und Kies (Ritterzeit)
     private Texture2D _road3Tex;   // verdichteter Schotter (Imperialzeit)
@@ -1128,6 +1135,8 @@ public partial class RTSGameplayScreen : GameScreen
 
         _grassTex = LoadOptional("Boden/gras");
         _sandTex = LoadOptional("Boden/sand");
+        _sandDuneTex = LoadOptional("Boden/sand_duene");
+        _sandGravelTex = LoadOptional("Boden/sand_kies");
         _road1Tex = LoadOptional("Boden/weg_feudal");
         _road2Tex = LoadOptional("Boden/weg_ritter");
         _road3Tex = LoadOptional("Boden/weg_imperial");
@@ -3850,6 +3859,12 @@ public partial class RTSGameplayScreen : GameScreen
     /// </summary>
     internal void FollowJob(Unit unit)
     {
+        // Fischerboote fahren auf dem Wasser zum Schwarm und zum Hafen (RTSGameplayScreen.Fischerboote)
+        if (unit.IsShip)
+        {
+            FollowBoatJob(unit);
+            return;
+        }
         var job = unit.Job;
         switch (job.Phase)
         {
@@ -4327,7 +4342,7 @@ public partial class RTSGameplayScreen : GameScreen
     /// </summary>
     private void ArriveWithJob(Unit unit)
     {
-        int delivered = unit.Job.Arrive(gatherWorld);
+        int delivered = unit.Job.Arrive(GatherWorldFor(unit));
         if (delivered > 0)
             PlayerOf(unit).Resources.Add(unit.Job.Resource, delivered);
         FollowJob(unit);
@@ -4972,7 +4987,7 @@ public partial class RTSGameplayScreen : GameScreen
     /// dort kein Platz frei ist.</summary>
     private bool Spawn(Building building, UnitType type, Player player)
     {
-        var cell = type is UnitType.TransportShip or UnitType.WarShip
+        var cell = Unit.IsShipType(type)
             ? ShipSpawnCell(building)
             : SpawnCell(building);
         if (cell == null)
@@ -4982,6 +4997,9 @@ public partial class RTSGameplayScreen : GameScreen
         player.AddUnit(unit);
         // Was der Spieler schon erforscht hat, gilt auch für die neue Einheit (P2)
         TechEffects.ApplyAll(player.Techs, unit.Core);
+        // Ein Fischerboot fährt gleich zum nächsten Schwarm, statt untätig am Hafen zu warten
+        if (type == UnitType.FishingBoat)
+            SendBoatFishing(unit);
         return true;
     }
 
@@ -5949,7 +5967,10 @@ public partial class RTSGameplayScreen : GameScreen
                     }
                     // Doppelaxt und Goldbergbau (P2): der Auftrag läuft schneller,
                     // je nach den Forschungen des Besitzers und der gesammelten Ressource
-                    unit.Job.Update(dt * _gatherSpeed * TechEffects.GatherFactor(unit.OwnerId == 0 ? player1.Techs : player2.Techs, unit.Job.Resource), gatherWorld);
+                    // Das Fischerboot fängt schneller als ein Dorfbewohner am Ufer und sucht auf dem Wasser
+                    unit.Job.Update(dt * _gatherSpeed * GatherFactorOf(unit)
+                                    * TechEffects.GatherFactor(unit.OwnerId == 0 ? player1.Techs : player2.Techs, unit.Job.Resource),
+                                    GatherWorldFor(unit));
                     if (unit.Job.Phase != GatherPhase.Gathering)
                         FollowJob(unit);
                     break;
@@ -6982,6 +7003,11 @@ public partial class RTSGameplayScreen : GameScreen
         p["LiveTexture"]?.SetValue(_groundLive);
         p["GrassTexture"]?.SetValue(_grassTex);
         p["SandTexture"]?.SetValue(_sandTex);
+        // Dünen und Kies nur, wenn beide Bilder da sind - sonst bleibt der Sand wie bisher
+        bool variety = _sandDuneTex != null && _sandGravelTex != null;
+        p["SandVariety"]?.SetValue(variety ? 1f : 0f);
+        p["DuneTexture"]?.SetValue(_sandDuneTex ?? _sandTex);
+        p["GravelTexture"]?.SetValue(_sandGravelTex ?? _sandTex);
         // Fehlt ein Bild, steht das Grundgras dafür
         p["DryGrassTexture"]?.SetValue(_dryGrassTex ?? _grassTex);
         p["LushGrassTexture"]?.SetValue(_lushGrassTex ?? _grassTex);
@@ -9656,7 +9682,7 @@ public partial class RTSGameplayScreen : GameScreen
             var u = selectedUnits[0];
             infoLine = Lang.T(u.Name) + "  " + Lang.F("{0}/{1} LP", u.Health, u.MaxHealth);
             if (u.Job != null)
-                infoLine += "   " + Lang.F("Traglast {0}/{1} {2}", u.CarryingAmount, GatherJob.CARRY_CAPACITY, ResourceName(u.Job.Resource));
+                infoLine += "   " + Lang.F("Traglast {0}/{1} {2}", u.CarryingAmount, u.Job.Capacity, ResourceName(u.Job.Resource));
             if (u.BuildSite is { IsComplete: false } site)
                 infoLine += "   " + Lang.F("baut {0} {1} %", Lang.T(site.Type), (int)(site.Construction.Progress * 100));
             if (u.Type == UnitType.TransportShip)

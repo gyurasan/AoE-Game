@@ -7,7 +7,8 @@
 // (Ausbildung in Kaserne, Schießstand und Stall), faellen (Bäume fallen beim Holzschlagen in
 // Stufen), werkstatt (Belagerungswerkstatt: Rammbock und
 // Katapult ab der Ritterzeit, Tribok ab der Imperialzeit, auch in der Burg), hafen (Wiking-Karte: Hafen am
-// Ufer, Transport- und Kriegsschiff, Einsteigen, Übersetzen, Untergang, Fährdienst der KI), warteschlange (Ausbildung abbrechen: Klick
+// Ufer, Transport- und Kriegsschiff, Einsteigen, Übersetzen, Untergang, Fährdienst der KI), fischerboot (Ausbildung
+// am Hafen, Fang am Schwarm, Abgabe am Hafen, nächster Schwarm, Laden, KI-Fischerei), warteschlange (Ausbildung abbrechen: Klick
 // aufs Feld der Warteschlange, Shift+Klick fünf, Rechtsklick auf die Ausbildungstaste),
 // land (Landarten: Karte 1 Ägypten — Wüste, Oasen (Wasser bei den Palmen, grün am
 // Ufer); Karte 2 Wiking —
@@ -219,6 +220,9 @@ for (int karte = 1; karte <= KARTEN; karte++)
     // Hafen und Schiffe auf der Wiking-Karte (eigene Karte, einmal)
     if (gruppen.Contains("hafen") && karte == 1)
         Pruefe("Hafen", () => Hafen(verstoesse));
+    // Fischerboote (2026-12-16): Ausbildung am Hafen, Fang, Abgabe, nächster Schwarm, Laden, KI
+    if (gruppen.Contains("fischerboot") && karte == 1)
+        Pruefe("Fischerboot", () => Fischerboote.Pruefen(verstoesse));
     // Dorfbewohner steigen ins Transportschiff ein: Auswahl + Klick aufs Schiff,
     // auch aus dem Inselinneren, verstreut, Schiff in freiem Wasser, Klick am Schiffsrand
     if (gruppen.Contains("anlegen") && karte == 1)
@@ -7905,17 +7909,6 @@ static void Sprachwahl(List<string> verstoesse, MainMenuScreen menue, Func<strin
         AgeOfEvolutions.Core.Localization.Lang.Current = AgeOfEvolutions.Core.Localization.UiLanguage.Deutsch;
         feld.SetValue(menue, alt);
     }
-}
-
-/// <summary>Einstellungen nur im Speicher: die Prüfung schreibt nicht in die echte settings.json.</summary>
-sealed class SpeicherEinstellungen : ISettingsStorage
-{
-    public AgeOfEvolutionsSettings Gespeichert;
-    public string SettingsFileName { get; set; } = "settings.json";
-    public void SaveSettings<T>(T settings) where T : new()
-        => Gespeichert = System.Text.Json.JsonSerializer.Deserialize<AgeOfEvolutionsSettings>(System.Text.Json.JsonSerializer.Serialize(settings));
-    public T LoadSettings<T>() where T : new() => new T();
-    public bool SettingsExist() => false;
 }
 
 // Update-Hilfen (Gruppe updatehilfen, Teil von updatedienst): die Bausteine des

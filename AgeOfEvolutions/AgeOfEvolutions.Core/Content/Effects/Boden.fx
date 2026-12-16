@@ -20,6 +20,7 @@ float2 MapTiles;      // Kartengröße in Kacheln
 float Time;           // Sekunden, Takt von Wellen und Schaum
 float DetailScale;    // Bodenbild-Koordinate je Kachel (TileSize * GROUND_TEXELS / Bildbreite)
 float GrassScale;     // Grasbild-Koordinate je Kachel (TileSize * GRASS_TEXELS / Breite des Grasbilds)
+float SandVariety;    // 1: Dünen und Kies mischen sich in den Sand, 0: nur das Sandbild (Bilder fehlen)
 
 Texture2D SpriteTexture;   // das Steuerbild, setzt der SpriteBatch
 sampler2D ControlSampler = sampler_state
@@ -108,6 +109,29 @@ Texture2D BareEarthTexture;
 sampler2D BareSampler = sampler_state
 {
 	Texture = <BareEarthTexture>;
+	AddressU = Wrap;
+	AddressV = Wrap;
+	MagFilter = Linear;
+	MinFilter = Linear;
+	MipFilter = Linear;
+};
+
+// Sandsorten (2026-12-16): Dünenrippeln und Kies, 1328 px breit wie das Gras
+Texture2D DuneTexture;
+sampler2D DuneSampler = sampler_state
+{
+	Texture = <DuneTexture>;
+	AddressU = Wrap;
+	AddressV = Wrap;
+	MagFilter = Linear;
+	MinFilter = Linear;
+	MipFilter = Linear;
+};
+
+Texture2D GravelTexture;
+sampler2D GravelSampler = sampler_state
+{
+	Texture = <GravelTexture>;
 	AddressU = Wrap;
 	AddressV = Wrap;
 	MagFilter = Linear;
@@ -378,6 +402,18 @@ float4 MainPS(VertexShaderOutput input) : COLOR
 
 	// --- Sand ------------------------------------------------------------
 	float3 sand = tex2D(SandSampler, g).rgb * (0.94 + nm.g * 0.1);
+	// Sandsorten (2026-12-16): Dünenrippeln und Kiesflächen in Flecken von einigen Kacheln.
+	// Von ihren Bildern zählt nur die Zeichnung - geteilt durch die mittlere Farbe des Bilds
+	// (gemessen: Düne Luma 0,653, Kies 0,795/0,722/0,587) -, die Farbe bleibt die des Sands.
+	// 0,77 = 1024 / 1328: dieselbe Bilddichte wie das Sandbild
+	float4 ns = tex2D(NoiseSampler, tile * 0.023 + 0.71);
+	// Mittleres und feines Rauschen fransen die Ränder aus - das grobe allein zieht gerade Kanten
+	float dune = smoothstep(0.48, 0.68, ns.r + (nm.r - 0.5) * 0.2 + (nf.g - 0.5) * 0.1) * SandVariety;
+	float gravel = smoothstep(0.52, 0.72, ns.b + (nm.b - 0.5) * 0.25 + (nf.a - 0.5) * 0.12) * (1.0 - dune) * SandVariety;
+	float ripple = Luma(tex2D(DuneSampler, g * 0.77).rgb) / 0.653;
+	float3 pebbles = tex2D(GravelSampler, g * 0.77).rgb / float3(0.795, 0.722, 0.587);
+	sand *= lerp(1.0, ripple, dune * 0.9);
+	sand *= lerp(float3(1.0, 1.0, 1.0), pebbles, gravel * 0.65);
 	// Nass und dunkler, wo das Wasser nah ist
 	float wet = smoothstep(0.25, 0.47, ctrl.g + (nf.a - 0.5) * 0.08);
 	sand = lerp(sand, sand * float3(0.8, 0.76, 0.7), wet * 0.8);
