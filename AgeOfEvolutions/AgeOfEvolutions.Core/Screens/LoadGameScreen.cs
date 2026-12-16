@@ -8,7 +8,7 @@ namespace AgeOfEvolutions.Screens;
 
 /// <summary>
 /// „Spiel laden“ als Liste: ein Eintrag je Spielstand (neuester zuerst, Text ist
-/// <see cref="SaveSlot.Label"/> - Speicherzeit, Zeitalter, Spieldauer), darunter
+/// <see cref="SaveSlot.Label"/> - Speicherzeit, Karte, Zeitalter, Spieldauer), darunter
 /// „Zurück“. Die Löschtaste (Entf / Y) auf einem Platz löst sein Löschen aus -
 /// nach Ja/Nein-Bestätigung (<see cref="SaveGameStore.DeleteSlot"/>), und die Liste
 /// baut sich frisch auf.

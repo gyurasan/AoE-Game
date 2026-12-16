@@ -165,8 +165,14 @@ public sealed class SaveGameStore
     ///   "Players" mit "Id" 0 - fehlt dort ein "Id", gilt 0 (auch 0 ist Standardwert
     ///   und wird weggespart); es gibt keinen Eintrag mit Id 0, den ersten.
     ///   "Players" fehlt oder ist leer: InvalidDataException mit deutscher Meldung.
+    /// - Style aus "MapStyle", Size aus "MapSize" (Namen der Aufzählungen). Fehlt ein Wert
+    ///   (Europa und Standard sind Standardwerte und werden weggespart), der Standardwert;
+    ///   die alten Größen-Namen "Large" und "Max" gelten als Standard und Continent (wie in
+    ///   <see cref="Deserialize"/>). Ein unbekannter Name gilt ebenfalls als Standardwert -
+    ///   die Karte ist nur Anzeige, und ein Stand, der in der Liste fehlt, ließe sich im
+    ///   Spiel nicht mehr löschen.
     /// Rückgabe: neuer <see cref="SaveSlot"/> mit <paramref name="path"/>, SavedAt,
-    /// GameSeconds, Age.
+    /// GameSeconds, Age, Style, Size.
     /// </summary>
     public static SaveSlot ReadHeader(string path)
     {
@@ -225,7 +231,22 @@ public sealed class SaveGameStore
                 && !Enum.TryParse(current.GetString(), false, out age))
                 throw new InvalidDataException(Lang.F("Das Zeitalter „{0}“ gibt es nicht.", current.GetString()));
 
-            return new SaveSlot(path, zeit, gameSeconds, age);
+            // Die Karte: Europa und Standard werden als Standardwerte weggespart.
+            var style = MapStyle.Europa;
+            if (root.TryGetProperty("MapStyle", out var st) && st.ValueKind == JsonValueKind.String
+                && Enum.TryParse(st.GetString(), false, out MapStyle gelesenerStil))
+                style = gelesenerStil;
+
+            var size = MapSize.Standard;
+            if (root.TryGetProperty("MapSize", out var sz) && sz.ValueKind == JsonValueKind.String)
+            {
+                // Alte Größen-Namen wie in Deserialize: „Large“ ist heute Standard, „Max“ Kontinent.
+                string name = sz.GetString() switch { "Large" => "Standard", "Max" => "Continent", var n => n };
+                if (Enum.TryParse(name, false, out MapSize geleseneGroesse))
+                    size = geleseneGroesse;
+            }
+
+            return new SaveSlot(path, zeit, gameSeconds, age, style, size);
         }
     }
 
@@ -337,14 +358,20 @@ public sealed class SaveGameStore
 /// <param name="SavedAt">Wann gespeichert wurde (Ortszeit).</param>
 /// <param name="GameSeconds">Spielzeit in Sekunden.</param>
 /// <param name="Age">Zeitalter des Spielers (Id 0) beim Speichern.</param>
-public sealed record SaveSlot(string FilePath, DateTime SavedAt, double GameSeconds, Age Age)
+/// <param name="Style">Das Land der Karte (Europa, Ägypten, Wiking).</param>
+/// <param name="Size">Die Kartengröße (Standard, Kontinent, World).</param>
+public sealed record SaveSlot(string FilePath, DateTime SavedAt, double GameSeconds, Age Age,
+                              MapStyle Style = MapStyle.Europa, MapSize Size = MapSize.Standard)
 {
     /// <summary>
-    /// Anzeige für die Menüeinträge, z. B. „22.10.2026 21:14 · Ritterzeit · 37 min“.
-    /// VERTRAG: <c>{SavedAt:dd.MM.yyyy HH:mm} · {AgeRules.NameOf(Age)} · {n} min</c> mit
-    /// n = GameSeconds durch 60, auf ganze Minuten gerundet. Nur Zeichen, die die
-    /// Menüschrift hat (Ziffern, Punkte, Doppelpunkt, Leerzeichen, das Mittelhochpunkt ·).
+    /// Anzeige für die Menüeinträge, z. B. „22.10.2026 21:14 · Ägypten (Kontinent) · Ritterzeit · 37 min“.
+    /// VERTRAG: <c>{SavedAt:dd.MM.yyyy HH:mm} · {MapStyles.Name(Style)} ({MapSizes.Name(Size)}) ·
+    /// {AgeRules.NameOf(Age)} · {n} min</c> mit n = GameSeconds durch 60, auf ganze Minuten
+    /// gerundet; die Namen übersetzt (Lang.T). Nur Zeichen, die die Menüschrift hat
+    /// (Latin-1: Ziffern, Buchstaben mit Umlauten, Punkte, Doppelpunkt, Klammern,
+    /// Leerzeichen, das Mittelhochpunkt ·).
     /// </summary>
     public string Label =>
-        $"{SavedAt:dd.MM.yyyy HH:mm} · {Lang.T(AgeRules.NameOf(Age))} · {GameSeconds / 60:0} min";
+        $"{SavedAt:dd.MM.yyyy HH:mm} · {Lang.T(MapStyles.Name(Style))} ({Lang.T(MapSizes.Name(Size))}) · "
+        + $"{Lang.T(AgeRules.NameOf(Age))} · {GameSeconds / 60:0} min";
 }
