@@ -277,6 +277,10 @@ public partial class RTSGameplayScreen : GameScreen
         // Fischerboot (Nutzer 2026-12-16): wie in AoE II 75 Holz, 40 s, schon in der Dunklen Zeit
         (BuildingType.Dock, Keys.E, UnitType.FishingBoat,
          new Dictionary<Resource, int> { [Resource.Wood] = 75 }, 40f, Age.Dark),
+        // Mönch (F16, Nutzer 2026-12-17): im Kloster ab der Ritterzeit, wie in AoE II 100 Gold, 51 s;
+        // er heilt eigene Verwundete (RTSGameplayScreen.Kloster)
+        (BuildingType.Monastery, Keys.Q, UnitType.Monk,
+         new Dictionary<Resource, int> { [Resource.Gold] = 100 }, 51f, Age.Castle),
     };
 
     // Forschungen (P2): je Forschung ihre Taste im ausgewählten Gebäude. Gebäude, Kosten,
@@ -302,7 +306,7 @@ public partial class RTSGameplayScreen : GameScreen
         ("Bogenschütze", "Icons/bogenschuetze"), ("Späher", "Icons/spaeher"),
         ("Rammbock", "Icons/rammbock"), ("Katapult", "Icons/mangonel"), ("Tribok", "Icons/trebuchet"),
         ("Transportschiff", "Icons/transportschiff"), ("Kriegsschiff", "Icons/kriegsschiff"),
-        ("Fischerboot", "Icons/fischerboot"),
+        ("Fischerboot", "Icons/fischerboot"), ("Mönch", "Icons/moench"),
         ("Webstuhl", "Icons/webstuhl"), ("Pferdekummet", "Icons/pferdekummet"),
         ("Doppelaxt", "Icons/doppelaxt"), ("Goldbergbau", "Icons/goldbergbau"),
         ("Schmiedekunst", "Icons/schmiedekunst"), ("Befiederte Pfeile", "Icons/befiederte_pfeile"),
@@ -319,6 +323,7 @@ public partial class RTSGameplayScreen : GameScreen
         (UnitType.Militia, "Einheiten/miliz", 1f),
         (UnitType.Archer, "Einheiten/bogenschuetze", 1f),
         (UnitType.Scout, "Einheiten/spaeher", 1.35f),
+        (UnitType.Monk, "Einheiten/moench", 1f),   // F16: Stand und Gang; er kämpft nicht
     };
     private readonly Dictionary<(UnitType Unit, int Owner), Texture2D> _unitSprites = new();
     private readonly Dictionary<(UnitType Unit, int Owner), Texture2D[]> _unitWalk = new();
@@ -2944,6 +2949,11 @@ public partial class RTSGameplayScreen : GameScreen
             // (IssueCommand → BoardUnits), statt das Schiff auszuwählen. Ohne
             // Auswahl an Landeinheiten bleibt der Linksklick die Schiffswahl.
             IssueCommand(gridPos);
+        else if (HealPatientUnder(worldPos) is { } patient)
+            // F16: mit ausgewählten Mönchen ist der Klick auf eine eigene verwundete Einheit
+            // ein Heilauftrag statt der Auswahl - wie der Klick aufs Transportschiff (B2).
+            // Die übrigen Ausgewählten behalten ihren Auftrag.
+            HealUnit(SelectedMonks(), patient);
         else if (OwnUnitAt(worldPos) != null)
             SelectSingleUnit(worldPos);
         else if (selectedUnits.Count == 0 && BuildingUnder(worldPos) is { } building)
@@ -3604,6 +3614,7 @@ public partial class RTSGameplayScreen : GameScreen
             StopFlee(u);
             _marchFactor.Remove(u);
             u.RepairTarget = null;   // F15: jeder neue Befehl beendet eine Geräte-Reparatur
+            u.HealTarget = null;     // F16: und das Heilen eines Mönchs
         }
         // Klick der Landeinheiten auf das eigene Transportschiff: sie steigen ein
         if (selectedUnits.Any(u => !u.IsShip) && OwnTransportAt(gridPos, ownerId) is { } ferry)
@@ -5850,6 +5861,9 @@ public partial class RTSGameplayScreen : GameScreen
         // Sichtbare, angreifende Feinde beantworten die nahen Soldaten (2026-10-18)
         AutoRespond(dt);
 
+        // Untätige Mönche heilen Verwundete in der Nähe (F16)
+        AutoHeal(dt);
+
         // Bären und Wölfe schlagen zu, wer ihnen zu nahe kommt; Soldaten wehren sich (RT)
         UpdatePredators(dt);
         UpdateFallen(dt);
@@ -5896,10 +5910,13 @@ public partial class RTSGameplayScreen : GameScreen
                         else if (unit.RepairTarget is { } device && device.State != UnitState.Dead
                                  && Vector2.Distance(unit.Position, device.Position) <= 1.5f * tileMap.TileSize)
                             unit.State = UnitState.Building;   // am Gerät angekommen (F15)
+                        else if (unit.HealTarget is { } patient0 && patient0.State != UnitState.Dead)
+                            unit.State = UnitState.Healing;    // beim Patienten angekommen (F16) - HandleHeal prüft den Rest
                         else
                         {
                             unit.BuildSite = null;
                             unit.RepairTarget = null;   // F15: Gerät doch nicht erreicht - Auftrag fallen lassen
+                            unit.HealTarget = null;     // F16: Patient gestorben - der Mönch sucht neu
                             unit.State = UnitState.Idle;
                         }
                     }
@@ -5966,6 +5983,11 @@ public partial class RTSGameplayScreen : GameScreen
                         unit.Path.Clear();
                         unit.State = UnitState.Idle;
                     }
+                    break;
+
+                case UnitState.Healing:
+                    // Ein Mönch heilt seinen Patienten oder läuft ihm nach (F16)
+                    HandleHeal(unit, dt);
                     break;
 
                 case UnitState.Building:
@@ -9056,6 +9078,8 @@ public partial class RTSGameplayScreen : GameScreen
             if (show)
                 DrawBuildingHealth(spriteBatch, b);
         }
+        // Mönche heilen: grüne Kreuze über den Patienten (F16)
+        DrawHealing(spriteBatch);
         // — UI über den Figuren: Auswahlrahmen und Lebensbalken —
         foreach (var obj in list)
         {
@@ -9148,6 +9172,11 @@ public partial class RTSGameplayScreen : GameScreen
             {
                 // Blickrichtung zum angegriffenen Raubtier (RT)
                 toward = PreyCenter(prey.X, prey.Y) - unit.Position;
+            }
+            else if (unit.State == UnitState.Healing && unit.HealTarget is { } patient)
+            {
+                // Der Mönch blickt den an, den er heilt (F16)
+                toward = patient.Position - unit.Position;
             }
             else if (unit.State == UnitState.Building && unit.BuildSite is { } site)
             {

@@ -190,12 +190,19 @@ Spielbar sind Wirtschaft, Aufstieg durch die Zeitalter und Kampf gegen einen Com
   (`S`, 4 s, Abbauen 2 s); der Rammbock richtet gegen Einheiten fast nichts aus. Rammbock und
   Katapult belegen zwei Plätze der Bevölkerung, der Tribok drei. Beschädigte Geräte reparieren
   Dorfbewohner per Klick
+- Kloster und Mönche: Das Kloster bildet ab der Ritterzeit Mönche aus (Taste Q, 100 Gold, 51 s,
+  30 HP). Ein Mönch heilt eigene verwundete Einheiten in bis zu vier Kacheln Abstand, einen
+  Lebenspunkt je Sekunde; mehrere Mönche heilen zusammen schneller, über dem Geheilten steigen grüne
+  Kreuze auf. Steht er untätig, sucht er sich Verwundete in der Nähe von selbst; mit ausgewählten
+  Mönchen schickt ein Linksklick auf eine eigene verwundete Einheit sie gezielt hin, und sie folgen
+  ihr, wenn sie weitergeht. Belagerungsgeräte, Schiffe, Gebäude und sich selbst heilt ein Mönch
+  nicht, kämpfen kann er nicht
 - Spielstände: mehrere Plätze (Spielstand 1, 2, 3, …), im Hauptmenü laden, im Pausenmenü
   speichern oder überschreiben; einen Platz löscht man in der Liste mit der Löschtaste
   (Entf, am Gamepad Y) — einmal Ja/Nein bestätigen, und der Platz ist weg,
   die Nummer wird beim nächsten Speichern wieder frei
 
-Noch nicht da sind Handelskarren, Einheiten aus dem Kloster und die Einzigartigen der Burg, siehe
+Noch nicht da sind Handelskarren, Bekehren und Reliquien im Kloster und die Einzigartigen der Burg, siehe
 [TODO](TODO.md).
 
 ## Steuerung

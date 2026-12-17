@@ -43,7 +43,8 @@ public static class SaveGameMapper
     ///   PointSave(p.X, p.Y), Pace, State, Health, AttackTimer, Job = unit.Job?.ToState();
     ///   BuildSite und AttackTarget = Index des Gebäudes in map.Buildings (IndexOf), UnitTarget =
     ///   Index der Einheit in map.Units - jeweils null, wenn kein Ziel gesetzt ist oder es nicht
-    ///   (mehr) in der Liste steht; AutoTarget; UnloadX/UnloadY = UnloadAt des Schiffs oder null;
+    ///   (mehr) in der Liste steht; AutoTarget; HealTarget = Index von unit.HealTarget in map.Units
+    ///   (Mönch, F16; null wie oben); UnloadX/UnloadY = UnloadAt des Schiffs oder null;
     ///   ResumeJob = unit.ResumeJob?.ToState(), ResumeSite = Index von unit.ResumeSite in
     ///   map.Buildings (IndexOf, null wie oben) - die Arbeit vor einer Flucht. Den Fluchtzustand
     ///   selbst (Fleeing, FleeFrom, ...) trägt der Spielbildschirm nach (CaptureFlee).
@@ -181,6 +182,7 @@ public static class SaveGameMapper
                 AttackTarget = IndexOf(map.Buildings, unit.AttackTarget),
                 UnitTarget = IndexOf(map.Units, unit.UnitTarget),
                 AutoTarget = unit.AutoTarget,
+                HealTarget = IndexOf(map.Units, unit.HealTarget),   // F16: wen der Mönch heilt
                 UnloadX = unit.UnloadAt?.X,
                 UnloadY = unit.UnloadAt?.Y,
                 ResumeJob = unit.ResumeJob?.ToState(),
@@ -249,6 +251,7 @@ public static class SaveGameMapper
     /// 7. Querverweise, erst wenn alle Gebäude und Einheiten stehen: BuildSite und
     ///    AttackTarget = map.Buildings[Index], UnitTarget = map.Units[Index]; null, wenn der
     ///    Index null ist oder außerhalb der Liste liegt. AutoTarget nur mit UnitTarget.
+    ///    HealTarget = map.Units[Index] ebenso (Mönch, F16; null bei null oder außerhalb).
     ///    ResumeSite = map.Buildings[Index] ebenso (null bei null oder außerhalb).
     /// 7b. Passagiere (Aboard = Index eines Schiffs): aus map.Units in die Passagierliste des
     ///    Schiffs, Position = Lage des Schiffs; UnloadAt aus UnloadX/UnloadY.
@@ -394,6 +397,8 @@ public static class SaveGameMapper
             unit.UnitTarget = us.UnitTarget is null || us.UnitTarget < 0 || us.UnitTarget >= map.Units.Count
                 ? null : map.Units[us.UnitTarget.Value];
             unit.AutoTarget = unit.UnitTarget != null && us.AutoTarget;
+            unit.HealTarget = us.HealTarget is null || us.HealTarget < 0 || us.HealTarget >= map.Units.Count
+                ? null : map.Units[us.HealTarget.Value];
             unit.ResumeSite = us.ResumeSite is null || us.ResumeSite < 0 || us.ResumeSite >= map.Buildings.Count
                 ? null : map.Buildings[us.ResumeSite.Value];
             if (us.UnloadX is int ux && us.UnloadY is int uy)

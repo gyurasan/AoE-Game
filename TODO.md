@@ -4,6 +4,12 @@
 
 ## Wiederaufnahme — hier weitermachen
 
+**Mönche im Kloster heilen (F16, Teil 1)** (2026-12-17) — Frage: „haben alle gebäude bis auf Weltwunder auch einen Sinn. Zum Beispiel kloster haben mönche die Heilen, oder Schmide das Pfeile weiterentwickeln kann“ → Bestandsaufnahme: nur Kloster und Wunder ohne Wirkung (Universität, Burg, Stall dünn) → „ja“ zum Heilen. Dazu: „für Programmieraufgaben bitte immer lokale ki verwenden. Du überwachst dann nur!“ (Modelle: `qwen4:35b-a3b-mlx-8bit` oder `qwen3.8:27b-q8_0`).
+**Jetzt:** Kloster Taste Q ab der Ritterzeit: Mönch (100 Gold, 51 s; Kern `Monk`, 30 HP, kein Angriff). Regeln in `src/AoE.Core/Combat/HealRules.cs`: Reichweite 4 Kacheln, 1 LP/s (mehrere Mönche addieren sich), untätige Mönche suchen bis 6 Kacheln im Takt von 1 s; nur eigene, lebende, verwundete Einheiten, nicht sich selbst, keine Belagerungsgeräte, Schiffe, Gebäude. Spiel: `RTSGameplayScreen.Kloster.cs` (HealUnit, HealStandPoint 2 Kacheln vor dem Patienten, HandleHeal, AutoHeal, grüne aufsteigende Kreuze über dem Patienten), Zustand `UnitState.Healing`, `Unit.HealTarget`/`HealCarry`, Blick zum Patienten. Mit ausgewählten Mönchen ist der Linksklick auf eine eigene Verwundete ein Heilauftrag statt der Auswahl (wie das Transportschiff, B2); jeder Befehl über IssueCommand beendet das Heilen; der Mönch folgt dem Patienten. Spielstand: `UnitSave.HealTarget` (Index wie UnitTarget). Bilder: vorhandene `Einheiten/moench` (Stand + 8 Lauf; die 2 Schlagbilder bleiben ungenutzt), `Icons/moench`.
+**Lokale KI:** Verträge, Tests, Prüfgruppe und Einbindung von Claude (die Einbindung noch vor der Anweisung „immer lokale KI“); die Rümpfe von `qwen3.8:27b-q8_0` über `tools/ollama-agent`: MO1 (HealRules, 39 s) und MO2 (HandleHeal, AutoHeal, 37 s), beide auf Anhieb angenommen. Auf dem Mac fehlt `py` für die Abnahmen: beim Aufruf ein Shim `py` → `python3` vorn in den PATH.
+**Prüfung:** Abnahmen zuerst gegen die leeren Rümpfe rot (26 Tests, Gruppe `kloster` mit NotImplementedException) · Build DesktopGL 0 Fehler, 0 Warnungen · `dotnet test` 955/955 (neu `HealRulesTests`, 26) · neue Spielablauf-Gruppe `kloster` auf 3 Karten grün (Ausbildung 51 s, von selbst +10 LP in 10 s, Klick auf eine Miliz 10 Kacheln weg: nach 7 s am Patienten, folgt ihr 7 Kacheln, Rammbock/Gegner/sich selbst bleiben, Laufbefehl beendet, Laden mitten im Heilen, kämpft nicht) · 21 Nachbargruppen grün (soldaten, werkstatt, linksklick, zielen, verteidigung, sichtkontakt, kampfbild, formation, typauswahl, hover, speichern, fischerboot, hafen, schiffsklick, flucht, angriff, reparatur, raubtiere, warteschlange, leiste, auswahl) · Strukturprüfungen: dieselben 48 alten rot wie auf HEAD, neu `mo2_kloster.py` grün. Nicht geprüft: das Bild im laufenden Spiel (Kreuze, Mönchsfigur).
+**Offen:** Bekehren und Glaube, Reliquien (F16), die KI bildet keine Mönche aus.
+
 **FX Lautstärke wirkt jetzt, Musik getrennt** (2026-12-16) — Meldung: „Die Sound (nicht die Musik) lässt sich zwar im Menü umstellen, hat aber scheinbar keine Wirkung“, dann: „Musik im Spiel hat eine eigene Einstellung … Du musst unter Lautstärke das ändern. Und umbenennen in FX Lautstärke“ und „Lautstärke FX ist dann das Maximum der Lautstärke für Geräusche die Dorfbewohner und Soldaten etc machen. Musik ändert nur die Musiklautstärke“.
 **Ursachen:** (1) Das Spiel las „Lautstärke“ und „Musik im Spiel“ nur beim Laden (`ApplyStoredGameSettings`), über Pause → Einstellungen geändert, wirkte nichts bis zum nächsten Spiel. (2) Die Musik hing an der Lautstärke: die Menümusik ganz (`MenuMusic.Volume(SoundVolume, …)`), die Spielmusik als Faktor (`GameVolume(SoundVolume, MusicVolume, …)`) - im Menü änderte die Lautstärke hörbar nur die Musik. (3) Menüklick und Angriffswarnung spielten immer voll.
 **Jetzt:** Option „FX Lautstärke“ (Feld bleibt `SoundVolume`, gespeicherte Einstellungen gelten; englisch „FX Volume“) = Maximum aller Geräusche: Weltgeräusche `MasterVolume` (mal Lage und Zoom, beide höchstens 1), Menüklick `SoundBoard.EffectVolume`, Angriffswarnung genau die FX Lautstärke; beim Umstellen eine Hörprobe in den Einstellungen. Musik: `MenuMusic.Volume(fade)` fest auf `LEVEL` 0,36 (= vorher bei der Standardeinstellung 60 % × 0,6, mit Standardwerten klingt alles wie bisher), Spielmusik `GameVolume(MusicVolume, fade)` allein nach „Musik im Spiel“. `RTSGameplayScreen.FollowVolumeSettings` übernimmt beide Werte in jedem Bild über den gemerkten Einstellungsdienst, vor `IsActive` - also auch unter Pause und Einstellungen. Alle anderen Einstellungen gelten weiter ab dem nächsten Spiel.
@@ -2006,11 +2012,16 @@ Einheiten.
 
 ### F16 · Kloster: Mönche, Bekehrung, Reliquien [X]
 
-Spec zählt das zu „bewusst nicht nötig fürs Grundgerüst" - das Kloster ist aber schon baubar
-und tut nichts.
+Spec zählt das zu „bewusst nicht nötig fürs Grundgerüst" - das Kloster war aber schon baubar
+und tat nichts. Seit 2026-12-17 bildet es Mönche aus, die heilen.
 
-- [ ] Mönch heilt eigene Einheiten und bekehrt fremde (Zeit, Zufall, Reichweite; Gebäude und
-      Belagerung immun); Forschung Glaube
+- [x] Mönch im Kloster (Taste Q, Ritterzeit, 100 Gold, 51 s) heilt eigene Verwundete: Reichweite 4,
+      1 LP/s, von selbst bis 6 Kacheln, auf Linksklick gezielt, folgt dem Patienten; keine Geräte,
+      Schiffe, Gebäude, nicht sich selbst *(2026-12-17: `HealRules`, `RTSGameplayScreen.Kloster.cs`,
+      `HealRulesTests`, Spielablauf `kloster`; Rümpfe von der lokalen KI, Aufgaben MO1/MO2)*
+- [ ] Mönch bekehrt fremde Einheiten (Zeit, Zufall, Reichweite 9; Gebäude und Belagerung immun);
+      Forschung Glaube
+- [ ] KI bildet Mönche aus und lässt ihre Armee heilen
 - [ ] Reliquien auf der Karte; ein Mönch trägt sie ins Kloster, jede bringt laufend Gold;
       danach Reliquien-Sieg zu F9
 

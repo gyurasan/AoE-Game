@@ -227,6 +227,10 @@ public sealed class UnitSave
     /// <summary>Die Einheit hat UnitTarget von selbst gewählt (Unit.AutoTarget); fehlt in alten Ständen = false.</summary>
     public bool AutoTarget { get; set; }
 
+    /// <summary>Mönch (F16): Index der Einheit, die er heilt (Unit.HealTarget), in
+    /// <see cref="SaveGame.Units"/>, oder null; fehlt in alten Ständen.</summary>
+    public int? HealTarget { get; set; }
+
     /// <summary>Tribok: aufgebaut (Unit.Deployed, F15); fehlt in alten Ständen = false.
     /// Ein laufender Auf-/Abbau wird nicht getragen — geladen steht das Gerät
     /// abgebaut und baut sich beim nächsten Gebäudeangriff von selbst wieder auf.</summary>

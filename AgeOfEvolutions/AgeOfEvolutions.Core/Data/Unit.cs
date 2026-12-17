@@ -204,6 +204,16 @@ public class Unit
     /// </summary>
     public Unit RepairTarget { get; set; }
 
+    /// <summary>
+    /// Mönch (F16): die eigene verwundete Einheit, die er heilt (State Healing) oder zu der
+    /// er unterwegs ist (State Moving), oder null. Im Spielstand als Index wie UnitTarget.
+    /// </summary>
+    public Unit HealTarget { get; set; }
+
+    /// <summary>Mönch (F16): der Bruchteil eines Lebenspunkts, der beim Heilen noch aussteht
+    /// (AoE.Core.Combat.HealRules.Tick); bewusst nicht im Spielstand.</summary>
+    public float HealCarry { get; set; }
+
     /// <summary>Landeinheit: das eigene Schiff, zu dem sie läuft, um einzusteigen, oder null.</summary>
     public Unit BoardShip { get; set; }
 
