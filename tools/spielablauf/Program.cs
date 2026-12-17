@@ -8,7 +8,9 @@
 // Stufen), werkstatt (Belagerungswerkstatt: Rammbock und
 // Katapult ab der Ritterzeit, Tribok ab der Imperialzeit, auch in der Burg), kloster (F16: Mönch im
 // Kloster, heilt verwundete eigene Einheiten von selbst und auf Linksklick, folgt ihnen, nie Geräte,
-// Gegner oder sich selbst, Laufbefehl beendet es, Laden behält es, kämpft nicht), hafen (Wiking-Karte: Hafen am
+// Gegner oder sich selbst, Laufbefehl beendet es, Laden behält es, kämpft nicht), konter (F2: Taste W bildet
+// in Kaserne, Schießstand und Stall Speerkämpfer, Plänkler und Ritter aus, vorher gesperrt, Bilder und
+// Symbole, Konter im Kampf, Laden), hafen (Wiking-Karte: Hafen am
 // Ufer, Transport- und Kriegsschiff, Einsteigen, Übersetzen, Untergang, Fährdienst der KI), fischerboot (Ausbildung
 // am Hafen, Fang am Schwarm, Abgabe am Hafen, nächster Schwarm, Laden, KI-Fischerei), lautstaerke (Lautstärken
 // wirken sofort im laufenden Spiel, auch unter Pause → Einstellungen), warteschlange (Ausbildung abbrechen: Klick
@@ -223,6 +225,9 @@ for (int karte = 1; karte <= KARTEN; karte++)
     // Kloster (F16, 2026-12-17): Mönch ausbilden, heilt von selbst und auf Klick, folgt, nichts Falsches, Laden
     if (gruppen.Contains("kloster"))
         Pruefe($"Karte {karte}, Kloster", () => Kloster.Pruefen(karte, verstoesse));
+    // Konter-Einheiten (F2, 2026-12-17): Speerkämpfer, Plänkler, Ritter mit W, gesperrt vorher, Bilder, Kämpfe, Laden
+    if (gruppen.Contains("konter"))
+        Pruefe($"Karte {karte}, Konter", () => Konter.Pruefen(karte, verstoesse));
     // Hafen und Schiffe auf der Wiking-Karte (eigene Karte, einmal)
     if (gruppen.Contains("hafen") && karte == 1)
         Pruefe("Hafen", () => Hafen(verstoesse));

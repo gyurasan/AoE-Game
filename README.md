@@ -74,8 +74,11 @@ Spielbar sind Wirtschaft, Aufstieg durch die Zeitalter und Kampf gegen einen Com
   das Wunder. Mauern setzt man Stück für Stück in einer Reihe. Fehlen Rohstoffe, nennt das Spiel,
   welche und wie viele
 - Ausbildung im ausgewählten Gebäude: Dorfbewohner im Stadtzentrum, Miliz in der Kaserne, ab der
-  Feudalzeit Bogenschützen im Schießstand und Späher im Stall. Die Bevölkerungsgrenze ergibt sich
-  aus den Gebäuden
+  Feudalzeit Bogenschützen im Schießstand und Späher im Stall. Mit `W` dazu die Konter-Einheiten:
+  ab der Feudalzeit Speerkämpfer in der Kaserne (stark gegen Reiter) und Plänkler im Schießstand
+  (stark gegen Bogenschützen), ab der Ritterzeit Ritter im Stall (stark gegen Bogenschützen und
+  Fußvolk; drei Speerkämpfer bringen ihn zu Fall). Die Bevölkerungsgrenze ergibt sich aus den
+  Gebäuden
 - Forschungen: Webstuhl im Stadtzentrum, Pferdekummet in der Mühle, Doppelaxt im Holzfällerlager,
   Goldbergbau im Bergbaulager, Schmiedekunst, Befiederte Pfeile und Schuppenpanzer in der Schmiede,
   Maurerkunst in der Universität
@@ -216,7 +219,7 @@ Noch nicht da sind Handelskarren, Bekehren und Reliquien im Kloster und die Einz
 | Pfeiltasten, Bildrand | Kamera schwenken |
 | Klick in die Minimap | Kamera dorthin |
 | `Q` | Im ausgewählten Gebäude ausbilden oder forschen; ohne Auswahl Dorfbewohner im Stadtzentrum |
-| `W` `E` | Weitere Forschungen: Webstuhl im Stadtzentrum, Befiederte Pfeile und Schuppenpanzer in der Schmiede; in der Belagerungswerkstatt Katapult und Tribok (`Q` Rammbock, in der Burg `Q` Tribok) |
+| `W` `E` | Weitere Forschungen: Webstuhl im Stadtzentrum, Befiederte Pfeile und Schuppenpanzer in der Schmiede; `W` Speerkämpfer in der Kaserne, Plänkler im Schießstand, Ritter im Stall; in der Belagerungswerkstatt Katapult und Tribok (`Q` Rammbock, in der Burg `Q` Tribok) |
 | `A` | Aufstieg ins nächste Zeitalter |
 | `S` | Mit Triboks in der Auswahl: aufbauen bzw. abbauen (sonst Schießstand bauen) |
 | `Q` `W` `E` / `Y` `X` `C` | Am ausgewählten Markt: 100 Nahrung, Holz, Stein kaufen / verkaufen, mit `Shift` 500 |

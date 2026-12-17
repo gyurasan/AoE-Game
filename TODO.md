@@ -4,6 +4,12 @@
 
 ## Wiederaufnahme — hier weitermachen
 
+**Konter-Einheiten: Speerkämpfer, Plänkler, Ritter (F2)** (2026-12-17) — Frage „was ist noch offen?“ → Vorschlag F2, weil die Bilder schon da waren → „ja“.
+**Jetzt:** Taste `W` bildet in der Kaserne den Speerkämpfer (35 Nahrung + 25 Holz, 22 s), im Schießstand den Plänkler (25 Nahrung + 35 Holz, 22 s), beide ab der Feudalzeit, und im Stall ab der Ritterzeit den Ritter (60 Nahrung + 75 Gold, 30 s) aus; `Q` bleibt Miliz, Bogenschütze, Späher. Drei Einträge in `Products`, `NameIcons` und `SoldierSprites` (Ritter Maßstab 1,4; Speer und Ritter mit Stoß-/Schlagbildern, der Plänkler wirft aus dem Stand). Kampfwerte unverändert aus AoE.Core, wie 2026-10-18 abgestimmt (ein Ritter schlägt einen Speerkämpfer allein; Speer trifft den Ritter mit 16 je Stoß, die Miliz mit 14).
+**Lokale KI:** KO1 mit `qwen4:35b-a3b-mlx-8bit`, 94 s, 6 Züge, beim ersten Versuch angenommen (ein Fehlgriff mit leerem Pfad wurde von der Freigabeliste abgewiesen); Diff genau die 12 verlangten Zeilen. Claude: Prüfgruppe `konter` (`tools/spielablauf/Konter.cs`), `checks/ko1_konter.py`, Aufgabe, Durchsicht.
+**Prüfung:** Abnahme vorher rot (54 Verstöße: Tasten, Kosten, Bilder, Symbole; die Kämpfe schon grün) · Build 0 Fehler · `dotnet test` 955/955 · `konter` auf 9 Karten grün (Plänkler schlägt Bogenschützen mit 26/30 LP, Ritter schlägt Bogenschützen und Miliz, drei Speere fällen den Ritter in 7 s ohne Verlust, vorher gesperrt, Laden) - ein früher Fehlschlag kam von gegnerischen Dorfbewohnern neben dem Kampfplatz, die Prüfung räumt ihn jetzt leer · 24 Nachbargruppen grün bis auf drei, die schon vorher wackeln, gemessen im Vergleich HEAD gegen HEAD+KO1: `kampfklang` je 4 von 6 Läufen rot, `speichern` je 3 von 8, `forschung` auch auf HEAD rot (Schmiedekunst, Doppelaxt). Nicht geprüft: das Bild im laufenden Spiel.
+**Offen:** die KI bildet die drei nicht aus (`AiBridge` setzt `UnitKind.Cavalry` auf den Späher); die wackelnden Gruppen `kampfklang`, `speichern`, `forschung` haben keine Ursache gefunden bekommen.
+
 **Mönche im Kloster heilen (F16, Teil 1)** (2026-12-17) — Frage: „haben alle gebäude bis auf Weltwunder auch einen Sinn. Zum Beispiel kloster haben mönche die Heilen, oder Schmide das Pfeile weiterentwickeln kann“ → Bestandsaufnahme: nur Kloster und Wunder ohne Wirkung (Universität, Burg, Stall dünn) → „ja“ zum Heilen. Dazu: „für Programmieraufgaben bitte immer lokale ki verwenden. Du überwachst dann nur!“ (Modelle: `qwen4:35b-a3b-mlx-8bit` oder `qwen3.8:27b-q8_0`).
 **Jetzt:** Kloster Taste Q ab der Ritterzeit: Mönch (100 Gold, 51 s; Kern `Monk`, 30 HP, kein Angriff). Regeln in `src/AoE.Core/Combat/HealRules.cs`: Reichweite 4 Kacheln, 1 LP/s (mehrere Mönche addieren sich), untätige Mönche suchen bis 6 Kacheln im Takt von 1 s; nur eigene, lebende, verwundete Einheiten, nicht sich selbst, keine Belagerungsgeräte, Schiffe, Gebäude. Spiel: `RTSGameplayScreen.Kloster.cs` (HealUnit, HealStandPoint 2 Kacheln vor dem Patienten, HandleHeal, AutoHeal, grüne aufsteigende Kreuze über dem Patienten), Zustand `UnitState.Healing`, `Unit.HealTarget`/`HealCarry`, Blick zum Patienten. Mit ausgewählten Mönchen ist der Linksklick auf eine eigene Verwundete ein Heilauftrag statt der Auswahl (wie das Transportschiff, B2); jeder Befehl über IssueCommand beendet das Heilen; der Mönch folgt dem Patienten. Spielstand: `UnitSave.HealTarget` (Index wie UnitTarget). Bilder: vorhandene `Einheiten/moench` (Stand + 8 Lauf; die 2 Schlagbilder bleiben ungenutzt), `Icons/moench`.
 **Lokale KI:** Verträge, Tests, Prüfgruppe und Einbindung von Claude (die Einbindung noch vor der Anweisung „immer lokale KI“); die Rümpfe von `qwen3.8:27b-q8_0` über `tools/ollama-agent`: MO1 (HealRules, 39 s) und MO2 (HandleHeal, AutoHeal, 37 s), beide auf Anhieb angenommen. Auf dem Mac fehlt `py` für die Abnahmen: beim Aufruf ein Shim `py` → `python3` vorn in den PATH.
@@ -1835,16 +1841,25 @@ Stand: ausbildbar sind nur Dorfbewohner, Miliz, Bogenschütze und Späher (`Prod
 Ausbildung und ohne Bilder. Ohne sie läuft das Konter-Dreieck der Spec ins Leere, und die
 goldfreien Einheiten fürs Endspiel fehlen.
 
-- [ ] Werte und Boni in AoE.Core: Speerkämpfer +15 gegen Kavallerie, Plänkler +3 gegen
-      Bogenschützen, Ritter 100 LP / 10 Angriff / 2/2 Rüstung (Richtwerte der Spec)
-- [ ] Ausbildung: Kaserne Speerkämpfer (Feudal), Schießstand Plänkler (Feudal), Stall Ritter (Ritterzeit)
+- [x] Werte und Boni in AoE.Core - bleiben, wie der Nutzer sie 2026-10-18 abgestimmt hat (Ritter
+      120 LP / 12 Angriff, Speer +10 gegen Reiter: ein Ritter schlägt einen Speerkämpfer allein,
+      drei Speere fällen ihn; Plänkler +3 gegen und +3 Rüstung gegen Bogenschützen), nicht die
+      Richtwerte der Spec (Speer +15, Ritter 100/10, 2/2 Rüstung) *(`CounterTriangleTests`)*
+- [x] Ausbildung mit Taste W: Kaserne Speerkämpfer (35 Nahrung + 25 Holz, 22 s, Feudal), Schießstand
+      Plänkler (25 Nahrung + 35 Holz, 22 s, Feudal), Stall Ritter (60 Nahrung + 75 Gold, 30 s,
+      Ritterzeit); Bilder in `SoldierSprites` (Ritter 1,4), Symbole in `NameIcons`
+      *(2026-12-17: Aufgabe KO1 der lokalen KI, `qwen4:35b-a3b-mlx-8bit`, 94 s; Spielablauf `konter`)*
 - [x] Bilder je Spielerfarbe und Zeitalter: Stand, Lauf, Schlag (Qwen-Image, `tools/bilder`, Seitenansicht)
       — `Einheiten/speerkaempfer`, `plaenkler`, `ritter` (je Stand + 8 Lauf, Speer und Ritter + 8 Schlag);
       ein Aussehen je Einheit wie bei Miliz und Bogenschütze, der Plänkler schießt aus dem Standbild.
-      Noch nicht in `SoldierSprites` eingetragen (Maßstab Ritter 1,4)
+      Seit 2026-12-17 in `SoldierSprites` (Maßstab Ritter 1,4)
 - [ ] KI stellt ihre Wellen nach dem zusammen, was sie vom Gegner sieht
-- [ ] Abnahme: Kampfgruppen in `tools/spielablauf` - Speer schlägt Ritter, Plänkler schlägt Bogen,
-      Miliz schlägt Speer
+- [x] Abnahme: Gruppe `konter` in `tools/spielablauf` - Plänkler schlägt Bogenschützen, Ritter schlägt
+      Bogenschützen und Miliz, Speer trifft Reiter am härtesten, drei Speere fällen einen Ritter.
+      „Miliz schlägt Speer“ ist mit den Werten von 2026-10-18 knapp (12 gegen 14 Schläge) und
+      deshalb nicht verlangt
+- [ ] KI bildet Speerkämpfer, Plänkler und Ritter aus (heute: Miliz, Bogenschütze, Späher; `AiBridge`
+      setzt `UnitKind.Cavalry` auf den Späher)
 
 ### F3 · Aufstieg braucht zwei Gebäude des laufenden Zeitalters [R]
 

@@ -258,6 +258,14 @@ public partial class RTSGameplayScreen : GameScreen
          new Dictionary<Resource, int> { [Resource.Wood] = 25, [Resource.Gold] = 45 }, 35f, Age.Feudal),
         (BuildingType.Stable, Keys.Q, UnitType.Scout,
          new Dictionary<Resource, int> { [Resource.Food] = 80 }, 30f, Age.Feudal),
+        // Konter-Einheiten (F2, Nutzer 2026-12-17), Taste W, Kosten und Zeiten wie in AoE II:
+        // Speerkämpfer und Plänkler ab der Feudalzeit, der Ritter ab der Ritterzeit
+        (BuildingType.Barracks, Keys.W, UnitType.SpearMan,
+         new Dictionary<Resource, int> { [Resource.Food] = 35, [Resource.Wood] = 25 }, 22f, Age.Feudal),
+        (BuildingType.ArcheryRange, Keys.W, UnitType.Skirmisher,
+         new Dictionary<Resource, int> { [Resource.Food] = 25, [Resource.Wood] = 35 }, 22f, Age.Feudal),
+        (BuildingType.Stable, Keys.W, UnitType.Cavalry,
+         new Dictionary<Resource, int> { [Resource.Food] = 60, [Resource.Gold] = 75 }, 30f, Age.Castle),
         // Belagerung (F15): Rammbock und Katapult (Mangonel) ab der Ritterzeit, der Tribok
         // (Trebuchet) ab der Imperialzeit - in der Werkstatt, der Tribok auch in der Burg
         (BuildingType.SiegeWorkshop, Keys.Q, UnitType.Ram,
@@ -307,6 +315,7 @@ public partial class RTSGameplayScreen : GameScreen
         ("Rammbock", "Icons/rammbock"), ("Katapult", "Icons/mangonel"), ("Tribok", "Icons/trebuchet"),
         ("Transportschiff", "Icons/transportschiff"), ("Kriegsschiff", "Icons/kriegsschiff"),
         ("Fischerboot", "Icons/fischerboot"), ("Mönch", "Icons/moench"),
+        ("Speerkämpfer", "Icons/speerkaempfer"), ("Plänkler", "Icons/plaenkler"), ("Ritter", "Icons/ritter"),
         ("Webstuhl", "Icons/webstuhl"), ("Pferdekummet", "Icons/pferdekummet"),
         ("Doppelaxt", "Icons/doppelaxt"), ("Goldbergbau", "Icons/goldbergbau"),
         ("Schmiedekunst", "Icons/schmiedekunst"), ("Befiederte Pfeile", "Icons/befiederte_pfeile"),
@@ -324,6 +333,9 @@ public partial class RTSGameplayScreen : GameScreen
         (UnitType.Archer, "Einheiten/bogenschuetze", 1f),
         (UnitType.Scout, "Einheiten/spaeher", 1.35f),
         (UnitType.Monk, "Einheiten/moench", 1f),   // F16: Stand und Gang; er kämpft nicht
+        (UnitType.SpearMan, "Einheiten/speerkaempfer", 1f),   // F2: Stand, Gang und Stoß
+        (UnitType.Skirmisher, "Einheiten/plaenkler", 1f),     // F2: Stand und Gang, wirft aus dem Stand
+        (UnitType.Cavalry, "Einheiten/ritter", 1.4f),         // F2: der Ritter zu Pferd, etwas größer als der Späher
     };
     private readonly Dictionary<(UnitType Unit, int Owner), Texture2D> _unitSprites = new();
     private readonly Dictionary<(UnitType Unit, int Owner), Texture2D[]> _unitWalk = new();
