@@ -4,6 +4,11 @@
 
 ## Wiederaufnahme — hier weitermachen
 
+**Wildschwein halb so widerstandsfähig** (2026-12-17) — Nutzer: „die Wildschweine sind übrigens zu stark. Hier sollten sie nur halb so resistent gegen angriffe sein“.
+**Jetzt:** `MapSettings.BoarHealth` 30 statt 60 (Rüstung hat das Wildschwein keine, also halbe Lebenspunkte = halb so viele Treffer); Biss (5, bei Dorfbewohnern höchstens 1), Verfolgung und 300 Nahrung bleiben. `SaveGameMapper.Restore` begrenzt die Lebenspunkte geladener Tiere auf `PredatorMaxHealth` ihrer Art - alte Spielstände mit 60er-Wildschweinen laden sie mit 30, verwundete behalten ihre.
+**Lokale KI:** WS1 mit `qwen4:35b-a3b-mlx-8bit`, 18 s, 4 Züge, beim ersten Versuch angenommen; Diff genau wie vorgegeben.
+**Prüfung:** neu `WildschweinStaerkeTests` (30 auf jeder Karte und Größe, 10 Dorfbewohner-Schläge, alter Spielstand 60 → 30, verwundet 12 bleibt, Wolf unberührt) und in der Gruppe `jagd` „Wildschwein allein erlegt“, beide vorher rot (60 LP, 20 Schläge) · `dotnet test` 958/958 · `jagd`, `raubtiere`, `raubflucht`, `wild` zweimal auf je 3 Karten grün: 10 Schläge in 22 s, Jäger behält 14/25 LP. Nicht im laufenden Spiel angesehen.
+
 **Konter-Einheiten: Speerkämpfer, Plänkler, Ritter (F2)** (2026-12-17) — Frage „was ist noch offen?“ → Vorschlag F2, weil die Bilder schon da waren → „ja“.
 **Jetzt:** Taste `W` bildet in der Kaserne den Speerkämpfer (35 Nahrung + 25 Holz, 22 s), im Schießstand den Plänkler (25 Nahrung + 35 Holz, 22 s), beide ab der Feudalzeit, und im Stall ab der Ritterzeit den Ritter (60 Nahrung + 75 Gold, 30 s) aus; `Q` bleibt Miliz, Bogenschütze, Späher. Drei Einträge in `Products`, `NameIcons` und `SoldierSprites` (Ritter Maßstab 1,4; Speer und Ritter mit Stoß-/Schlagbildern, der Plänkler wirft aus dem Stand). Kampfwerte unverändert aus AoE.Core, wie 2026-10-18 abgestimmt (ein Ritter schlägt einen Speerkämpfer allein; Speer trifft den Ritter mit 16 je Stoß, die Miliz mit 14).
 **Lokale KI:** KO1 mit `qwen4:35b-a3b-mlx-8bit`, 94 s, 6 Züge, beim ersten Versuch angenommen (ein Fehlgriff mit leerem Pfad wurde von der Freigabeliste abgewiesen); Diff genau die 12 verlangten Zeilen. Claude: Prüfgruppe `konter` (`tools/spielablauf/Konter.cs`), `checks/ko1_konter.py`, Aufgabe, Durchsicht.
@@ -1953,6 +1958,9 @@ beißen zurück und folgen ihren Angreifern, und Aas verdirbt (2026-11-04, Grupp
 - [x] Wildschwein greift den Jäger an (Raubtier-Logik aus RT) und lässt sich zum Stadtzentrum
       locken: Biß in Reichweite, 6 s lange Verfolgung des Angreifers (8 Kacheln weit, Gebäude
       halten es nicht auf)
+- [x] Wildschwein halb so widerstandsfähig: 30 statt 60 Lebenspunkte, ein Dorfbewohner erlegt es
+      allein mit 10 Schlägen *(2026-12-17, Nutzer: „die Wildschweine sind übrigens zu stark“;
+      Aufgabe WS1 der lokalen KI; `WildschweinStaerkeTests`, Spielablauf `jagd`)*
 - [x] Erlegtes Wild verliert langsam Nahrung (0,4 je Sekunde, Aasstufen 75/50/25 wie R2);
       Schafe und Kaninchen verderben nicht
 - [x] Bilder (2026-11-04): `Tiere/reh_flucht1`, `_flucht2` (Sprung, eigene Leinwand im Maßstab

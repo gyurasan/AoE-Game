@@ -170,7 +170,9 @@ public class MapSettings
     public float BoarWanderSecondsMax { get; set; } = 5.0f;
     public int BoarWanderRadius { get; set; } = 1;
     /// <summary>Lebenspunkte, Schaden je Biss und Sekunden zwischen zwei Bissen des Wildschweins (F11).</summary>
-    public int BoarHealth { get; set; } = 60;
+    // 30 statt 60 (Nutzer 2026-12-17: „die Wildschweine sind übrigens zu stark. Hier sollten sie nur
+    // halb so resistent gegen angriffe sein“) - ein Dorfbewohner erlegt es mit 10 statt 20 Schlägen
+    public int BoarHealth { get; set; } = 30;
     public int BoarDamage { get; set; } = 5;
     public float BoarReloadSeconds { get; set; } = 2.0f;
     /// <summary>

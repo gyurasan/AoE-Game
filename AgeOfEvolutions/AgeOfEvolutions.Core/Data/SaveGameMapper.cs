@@ -227,7 +227,8 @@ public static class SaveGameMapper
     /// 2. map = TileMap.CreateBlank(Width, Height, TileSize, MapSettings.ForSize(save.MapSize)).
     /// 3. Kacheln: jede Kachel map.GetTile(x, y) bekommt alle Werte ihres TileSave (Index
     ///    y · Width + x); Animal null bleibt null, sonst ein neues WildAnimal mit den neun
-    ///    Werten (Strike bleibt 0). GroundType = ts.GroundType ?? ts.Type (ältere Spielstände ohne den Boden
+    ///    Werten (Strike bleibt 0; Health höchstens map.PredatorMaxHealth(ts.Food), wenn das größer 0 ist -
+    ///    ältere Wildschweine mit 60). GroundType = ts.GroundType ?? ts.Type (ältere Spielstände ohne den Boden
     ///    der Kartenerzeugung, G15). ResourceStart = ts.ResourceStart ?? für Stein
     ///    TileMap.STONE_AMOUNT · 5 / 4, für Gold TileMap.GOLD_AMOUNT · 5 / 4, für Holz
     ///    TileMap.WOOD_AMOUNT (der kleinste Startvorrat), sonst 0 (R2).
@@ -311,7 +312,9 @@ public static class SaveGameMapper
                     FromY = ts.Animal.FromY,
                     Glide = ts.Animal.Glide,
                     Slaughtered = ts.Animal.Slaughtered,
-                    Health = ts.Animal.Health,
+                    // Ältere Spielstände (Wildschwein früher 60, seit 2026-12-17 30): nie über den vollen
+                    // Lebenspunkten der Art; Arten ohne Lebenspunkte (PredatorMaxHealth 0) wie gespeichert
+                    Health = map.PredatorMaxHealth(ts.Food) > 0 ? Math.Min(ts.Animal.Health, map.PredatorMaxHealth(ts.Food)) : ts.Animal.Health,
                     AttackCooldown = ts.Animal.AttackCooldown,
                 };
                 tile.Wear = ts.Wear;

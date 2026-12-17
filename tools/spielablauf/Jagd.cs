@@ -9,7 +9,8 @@ using UnitType = AgeOfEvolutions.Core.Data.UnitType;
 /// erlegt werden", „Wildschwein greift den Jäger an und lässt sich zum Stadtzentrum
 /// locken" und „Erlegtes Wild verliert langsam Nahrung". Die Abläufe: ein Dorfbewohner
 /// erlegt das fliehende Reh per Klick und zerlegt das Aas, ein Wildschwein beißt zu,
-/// ein Bogenschütze lockt es über die Karte, und Aas schrumpft.
+/// ein Bogenschütze lockt es über die Karte, und Aas schrumpft. Seit 2026-12-17 („die Wildschweine
+/// sind übrigens zu stark“) erlegt ein Dorfbewohner ein Wildschwein allein mit 10 Schlägen.
 /// </summary>
 static class Jagd
 {
@@ -19,6 +20,7 @@ static class Jagd
         EberWehrtSich(karte, verstoesse);
         EberLaesstSichLocken(karte, verstoesse);
         AasVerdirbt(karte, verstoesse);
+        EberAllein(karte, verstoesse);
     }
 
     /// <summary>
@@ -186,6 +188,59 @@ static class Jagd
             return -1f;
         var mitte = w.Map.GridToWorld(new Vector2(lage.X, lage.Y));
         return Vector2.Distance(mitte, einheit.Position) / w.Map.TileSize;
+    }
+
+    // 5. Halb so widerstandsfähig (Nutzer 2026-12-17: „die Wildschweine sind übrigens zu stark.
+    //    Hier sollten sie nur halb so resistent gegen angriffe sein“): 30 statt 60 Lebenspunkte.
+    //    Ein Dorfbewohner, per Klick auf den Eber geschickt, erlegt ihn allein mit 10 Schlägen
+    //    (3 je Schlag, früher 20) und überlebt; danach liegt der Eber als Fleisch da.
+    static void EberAllein(int karte, List<string> verstoesse)
+    {
+        string wer = $"Karte {karte}, Wildschwein allein erlegt";
+        int vorher = verstoesse.Count;
+        TileMap.TestNoFog = true;
+        try
+        {
+            var w = Raubtiere.NeueWelt();
+            var p = Raubtiere.Platz(w);
+            var eber = Wild(w, FoodSource.Boar, p.X, p.Y);
+            var jaeger = Raubtiere.Neu(w, UnitType.Villager, p.X + p.D * 3, p.Y);
+            jaeger.Job = null;
+            jaeger.State = UnitState.Idle;
+            if (eber.Health != 30)
+                verstoesse.Add($"{wer}: das Wildschwein hat {eber.Health} Lebenspunkte, erwartet 30");
+
+            w.Call("IssueCommand", 0, new List<Unit> { jaeger }, new Vector2(p.X, p.Y));
+            int schlaege = 0, lp = eber.Health;
+            float zeit = w.LaufeBis(() =>
+            {
+                if (eber.Health < lp)
+                {
+                    schlaege++;
+                    lp = eber.Health;
+                }
+                return eber.Slaughtered || jaeger.State == UnitState.Dead || !w.Map.Units.Contains(jaeger);
+            }, 90f);
+            if (!eber.Slaughtered)
+            {
+                verstoesse.Add($"{wer}: nach {zeit:0} s nicht erlegt (Eber {eber.Health} LP nach {schlaege} Schlägen, Jäger {jaeger.Health} LP, {jaeger.State})");
+                return;
+            }
+            if (schlaege != 10)
+                verstoesse.Add($"{wer}: erlegt nach {schlaege} Schlägen, erwartet 10");
+            if (jaeger.State == UnitState.Dead || jaeger.Health <= 0)
+                verstoesse.Add($"{wer}: der Jäger stirbt dabei");
+            var lage = w.Map.LocatePredator(eber);
+            var t = lage is { } l ? w.Map.GetTile(l.X, l.Y) : null;
+            if (t == null || t.ResourceType != Resource.Food || t.ResourceAmount <= 0)
+                verstoesse.Add($"{wer}: der erlegte Eber liegt nicht als Fleisch da");
+            if (verstoesse.Count == vorher)
+                Console.WriteLine($"  ok  {wer}: {schlaege} Schläge in {zeit:0} s, Jäger {jaeger.Health}/{jaeger.MaxHealth} LP, Fleisch {t.ResourceAmount}");
+        }
+        finally
+        {
+            TileMap.TestNoFog = false;
+        }
     }
 
     // 4. Erlegtes Wild verdirbt: liegt es unangetastet, geht die Nahrung langsam weg.

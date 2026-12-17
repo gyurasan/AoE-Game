@@ -124,7 +124,8 @@ Spielbar sind Wirtschaft, Aufstieg durch die Zeitalter und Kampf gegen einen Com
 - Wilde Tiere: Schafe, Rehe, Kaninchen und Wildschweine zum Jagen, dazu Bären und Wolfsrudel.
   Rehe laufen vor näherenden Einheiten davon und müssen mit einem Angriff erlegt werden; ein
   getroffenes Wildschwein wehrt sich und jagt seinen Angreifer 6 s lang bis zu 8 Kacheln - so lockt
-  man es in das Dorf. Ein einzelner Wolf oder ein einzelnes Wildschwein richtet an Dorfbewohnern nur
+  man es in das Dorf. Mit 30 Lebenspunkten erlegt es ein Dorfbewohner auch allein, mit zehn Schlägen.
+  Ein einzelner Wolf oder ein einzelnes Wildschwein richtet an Dorfbewohnern nur
   halb so viel Schaden an wie diese an ihm - vier oder mehr können einen besiegen, Soldaten und Bären
   bleiben davon unberührt. Von Gebäuden halten Raubtiere fünf Kacheln Abstand und ziehen sich vor
   neuen zurück. Getroffene Soldaten wehren sich, ein Klick setzt die Auswahl auf ein Raubtier an -
