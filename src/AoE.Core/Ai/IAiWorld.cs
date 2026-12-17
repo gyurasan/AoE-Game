@@ -185,6 +185,10 @@ public enum UnitKind
     Archer,
     Cavalry,
     Catapult,
+    // F2 (2026-12-17): nur als Ausbildungswunsch der KI (CounterChoice) - im Lagebild zählt ein
+    // Plänkler als Archer und ein Ritter als Cavalry (AiBridge.KindOf)
+    Skirmisher,
+    Knight,
 }
 
 /// <summary>Zustand einer Einheit aus Sicht der KI — nur die für die Wirtschaft

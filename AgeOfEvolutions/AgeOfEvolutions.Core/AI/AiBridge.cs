@@ -333,6 +333,8 @@ public sealed class AiBridge : IWorldState, IWorldActions
             UnitKind.Archer   => Data.UnitType.Archer,
             UnitKind.Cavalry  => Data.UnitType.Scout,
             UnitKind.Catapult => Data.UnitType.Catapult,   // F15: Katapult aus der Belagerungswerkstatt
+            UnitKind.Skirmisher => Data.UnitType.Skirmisher,   // F2: Plänkler aus dem Schießstand
+            UnitKind.Knight => Data.UnitType.Cavalry,          // F2: Ritter aus dem Stall (Ritterzeit)
             _                 => null,
         };
         if (unitType is null) return;

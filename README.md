@@ -117,7 +117,10 @@ Spielbar sind Wirtschaft, Aufstieg durch die Zeitalter und Kampf gegen einen Com
   greift in Wellen an; **This is Sparta** zieht in Aufstellung los - Nahkämpfer vorn, Bogenschützen
   dahinter, je eine Kachel Abstand -, Reiter greifen im Schwall an und ziehen sich hinter den Verband
   zurück; sie greift schon in der Dunklen Zeit an, schickt Nachschub zur laufenden Welle, sucht den
-  Gegner gezielt, zieht dorthin, wo seine Dorfbewohner arbeiten, und weicht klar stärkerer Abwehr aus. Als
+  Gegner gezielt, zieht dorthin, wo seine Dorfbewohner arbeiten, und weicht klar stärkerer Abwehr aus. Alle
+  Stufen kontern, was sie vom Gegner gesehen haben: gegen Reiter bilden sie ab der Feudalzeit Speerkämpfer
+  statt Milizen aus; Defense und This is Sparta stellen gegen Bogenschützen Plänkler auf, und This is Sparta
+  holt ab der Ritterzeit Ritter statt Späher aus dem Stall, solange das Gold reicht. Als
   Kampfvolk baut sie zuerst die Kaserne, bildet Milizen vor Dorfbewohnern aus und überfällt den Gegner oft
   schon vor der zehnten Minute - dafür steigt sie später auf. Wie sie im Vergleich zum Original arbeitet, steht in
   [Der Computergegner](docs/AoE-Computergegner.md)

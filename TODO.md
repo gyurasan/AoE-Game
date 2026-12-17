@@ -4,6 +4,12 @@
 
 ## Wiederaufnahme — hier weitermachen
 
+**Die KI bildet Speerkämpfer, Plänkler und Ritter aus (F2)** (2026-12-17) — Nutzer: „ok, mach weiter“ (offener F2-Punkt: die KI bildet die Konter-Einheiten nicht aus).
+**Jetzt:** `EconomyAi` merkt sich das zuletzt gesehene feindliche Heer (`_seen`, ein `EnemyPicture` aus `VisibleEnemies()` ohne Dorfbewohner und Gebäude; ohne Soldaten im Blick gilt das alte Bild weiter). Jeder Ausbildungswunsch geht über `CounterChoice.For` (neu, `src/AoE.Core/Ai/CounterChoice.cs`): Miliz → Speerkämpfer ab der Feudalzeit, wenn mindestens 2 Reiter und ein Drittel des Bilds Reiter sind; Bogenschütze → Plänkler ebenso bei Schützen; Späher → Ritter ab der Ritterzeit, wenn 60 Nahrung und 75 Gold da sind. Die Rollen und Anteile der Stufen bleiben. `UnitKind` hat dafür `Skirmisher` und `Knight` (nur als Wunsch; im Lagebild zählen sie als Archer/Cavalry), `AiBridge.TrainSoldier` setzt sie auf `UnitType.Skirmisher` und `UnitType.Cavalry`. Normal bildet nur in der Kaserne aus (den Schießstand nur ohne Kaserne) und hat keinen Stall - dort wirkt praktisch nur der Speerkämpfer.
+**Lokale KI:** KI1 (Regel, neue Datei aus dem Vertrag) 53 s, KI2 (9 vorgegebene Ersetzungen in `EconomyAi` und `AiBridge`) 27 s, beide mit `qwen4:35b-a3b-mlx-8bit` beim ersten Versuch angenommen; Diffs genau wie vorgegeben.
+**Prüfung:** neu `CounterChoiceTests`, `KonterKiTests` (Normal und Sparta, Feudal und Ritterzeit, Gedächtnis, Gold knapp, Miliz-Rückfall) und Spielablauf-Gruppe `konterki` (echte Brücke; die KI sieht drei Ritter des Spielers und bildet Speerkämpfer, ohne Reiter Milizen), vorher an genau diesen Stellen rot · `dotnet test` 974/974 · `konterki`, `konter`, `soldaten`, `markt`, `verteidigung`, `warteschlange`, `werkstatt`, `formation`, `autoantwort`, `sichtkontakt` grün · `tools/ai-pruefung stufen 30 sparta karten 2 seed 100` neu und auf HEAD: gleiche Bilanz (Normal greift in beiden nicht selbst an); die Partien sind auch auf HEAD mit gleicher Saat nicht wiederholbar (zwei Läufe gehen ab Minute 2 auseinander), ein Stärkevergleich mit 2 Spielen ist daher Rauschen. In diesen Partien kam kein Konter zum Zug: Normal zeigt nur Milizen, Spartas Heer hat knapp unter einem Drittel Reiter. Nicht im laufenden Spiel angesehen.
+**Offen:** `kloster` wackelt auch auf HEAD (je 3 Läufe: neu 0/2/4, HEAD 0/5/0 Verstöße - mal heilt der Mönch den 14 Kacheln entfernten Bogenschützen nach Klick nicht, mal folgt er der weggehenden Miliz nicht); `_seen` wird nicht gespeichert, nach dem Laden kontert die KI erst wieder, wenn sie Soldaten sieht; die Anteile richten sich nicht nach dem Gegner (F2: „KI stellt ihre Wellen nach dem zusammen, was sie vom Gegner sieht“).
+
 **Wildschwein halb so widerstandsfähig** (2026-12-17) — Nutzer: „die Wildschweine sind übrigens zu stark. Hier sollten sie nur halb so resistent gegen angriffe sein“.
 **Jetzt:** `MapSettings.BoarHealth` 30 statt 60 (Rüstung hat das Wildschwein keine, also halbe Lebenspunkte = halb so viele Treffer); Biss (5, bei Dorfbewohnern höchstens 1), Verfolgung und 300 Nahrung bleiben. `SaveGameMapper.Restore` begrenzt die Lebenspunkte geladener Tiere auf `PredatorMaxHealth` ihrer Art - alte Spielstände mit 60er-Wildschweinen laden sie mit 30, verwundete behalten ihre.
 **Lokale KI:** WS1 mit `qwen4:35b-a3b-mlx-8bit`, 18 s, 4 Züge, beim ersten Versuch angenommen; Diff genau wie vorgegeben.
@@ -1863,8 +1869,12 @@ goldfreien Einheiten fürs Endspiel fehlen.
       Bogenschützen und Miliz, Speer trifft Reiter am härtesten, drei Speere fällen einen Ritter.
       „Miliz schlägt Speer“ ist mit den Werten von 2026-10-18 knapp (12 gegen 14 Schläge) und
       deshalb nicht verlangt
-- [ ] KI bildet Speerkämpfer, Plänkler und Ritter aus (heute: Miliz, Bogenschütze, Späher; `AiBridge`
-      setzt `UnitKind.Cavalry` auf den Späher)
+- [x] KI bildet Speerkämpfer, Plänkler und Ritter aus: jeder Ausbildungswunsch der `EconomyAi` geht über
+      `CounterChoice.For` - gegen gesehene Reiter (mindestens 2 und ein Drittel des zuletzt gesehenen Heers)
+      ab der Feudalzeit Speerkämpfer statt Miliz, gegen Schützen ebenso Plänkler statt Bogenschütze, ab der
+      Ritterzeit Ritter statt Späher, wenn 60 Nahrung und 75 Gold da sind; `AiBridge` kennt `UnitKind.Skirmisher`
+      und `Knight` *(2026-12-17: Aufgaben KI1 und KI2 der lokalen KI, `qwen4:35b-a3b-mlx-8bit`; `CounterChoiceTests`,
+      `KonterKiTests`, Spielablauf `konterki`)*
 
 ### F3 · Aufstieg braucht zwei Gebäude des laufenden Zeitalters [R]
 

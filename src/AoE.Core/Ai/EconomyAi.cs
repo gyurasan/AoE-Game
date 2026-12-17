@@ -233,6 +233,10 @@ public sealed class EconomyAi : IAi
     /// im Nebel (K8). Bei der Wahl des nächsten Ziels scheiden sie aus.</summary>
     private readonly HashSet<(int X, int Y)> _scoutUnreachable = new();
 
+    /// <summary>Das zuletzt gesehene gegnerische Heer (F2): danach kontert die Ausbildung
+    /// (<see cref="CounterChoice"/>). Sieht die KI gerade keine Soldaten, gilt es weiter.</summary>
+    private EnemyPicture _seen;
+
     public void Tick(IWorldState state, IWorldActions actions, float dt, AiContext ctx)
     {
         ctx.Advance(dt);
@@ -953,10 +957,16 @@ public sealed class EconomyAi : IAi
     /// Bogenschützen. Die KI reihst ein, solange <see cref="SoldierTarget"/>
     /// (im Feld plus in Produktion) noch nicht erreicht sind und die
     /// Bevölkerungsgrenze Platz lässt. Dorfbewohnerbildung bleibt die
-    /// Rücklage — Soldaten nur, wenn Pop und Rohstoffe übrig sind.
+    /// Rücklage — Soldaten nur, wenn Pop und Rohstoffe übrig sind. F2: zuerst wird das Lagebild
+    /// (_seen) aus den sichtbaren Feinden aufgefrischt, und jeder Wunsch geht über CounterChoice.For -
+    /// gegen gesehene Reiter Speerkämpfer, gegen Schützen Plänkler, ab der Ritterzeit Ritter.
     /// </summary>
     private void TrainSoldiers(IWorldState state, IWorldActions actions, AiContext ctx)
     {
+        // F2: das Lagebild auffrischen, sobald gegnerische Soldaten zu sehen sind
+        var sight = EnemyPicture.Of(state.VisibleEnemies());
+        if (sight.Soldiers > 0)
+            _seen = sight;
         if (state.TownCenter is null) return;
         if (state.AgeTarget is not null) return;              // Aufstieg blockiert
         if (state.PopulationCount >= state.PopulationCapacity) return;
@@ -983,13 +993,13 @@ public sealed class EconomyAi : IAi
             b.Type == BuildingType.Barracks && b.IsComplete);
         if (barracks is not null)
         {
-            actions.TrainSoldier(BuildingType.Barracks, UnitKind.Militia);
+            actions.TrainSoldier(BuildingType.Barracks, CounterChoice.For(UnitKind.Militia, state.Age, _seen, state.Resources));
             return;
         }
         var range = state.Buildings.FirstOrDefault(b =>
             b.Type == BuildingType.ArcheryRange && b.IsComplete);
         if (range is not null)
-            actions.TrainSoldier(BuildingType.ArcheryRange, UnitKind.Archer);
+            actions.TrainSoldier(BuildingType.ArcheryRange, CounterChoice.For(UnitKind.Archer, state.Age, _seen, state.Resources));
     }
 
     /// <summary>
@@ -1012,6 +1022,8 @@ public sealed class EconomyAi : IAi
     /// - Fehlbetrag eines Kandidaten (double): Anteil * (total + 1) / 100.0 - Bestand.
     /// - Jeder Kandidat mit Fehlbetrag größer 0 bekommt actions.TrainSoldier(Gebäude, Art), absteigend
     ///   nach Fehlbetrag, bei Gleichstand in der Kandidatenreihenfolge (stabil sortieren).
+    /// - F2: jeder Ausbildungswunsch geht als CounterChoice.For(Art, state.Age, _seen, state.Resources)
+    ///   hinaus - Speerkämpfer gegen Reiter, Plänkler gegen Schützen, ab der Ritterzeit Ritter.
     /// - Hat kein Kandidat einen Fehlbetrag größer 0, steht aber eine fertige eigene Kaserne, bildet
     ///   sie eine Miliz aus (actions.TrainSoldier(BuildingType.Barracks, UnitKind.Militia)) - aber nur,
     ///   solange melee unter dem Nahkampf-Anteil des Solls liegt: Aufrunden von
@@ -1066,7 +1078,7 @@ public sealed class EconomyAi : IAi
         if (ordered.Count > 0)
         {
             foreach (var x in ordered)
-                actions.TrainSoldier(x.c.Building, x.c.Kind);
+                actions.TrainSoldier(x.c.Building, CounterChoice.For(x.c.Kind, state.Age, _seen, state.Resources));
             return;
         }
 
@@ -1082,7 +1094,7 @@ public sealed class EconomyAi : IAi
                          * Profile.SoldierTarget + 99) / 100);
         if (melee < meleeCap
             && state.Buildings.Any(b => b.Type == BuildingType.Barracks && b.IsComplete))
-            actions.TrainSoldier(BuildingType.Barracks, UnitKind.Militia);
+            actions.TrainSoldier(BuildingType.Barracks, CounterChoice.For(UnitKind.Militia, state.Age, _seen, state.Resources));
     }
 
     /// <summary>
