@@ -76,6 +76,11 @@ eine fertige Datei sein (`"maske": {"datei": "name.png"}` neben der `vorlage`).
 schneidet `uebernehmen.py` das Ergebnis genau auf den Rahmen des Sommerbilds zurück. So bleiben
 Größe und Fußpunkt gleich.
 
+Dasselbe hilft, wenn die Rohbilder einer Figur fehlen (sie liegen auf dem Windows-Rechner): die
+Gruppe `schuetzen` malt den Armbrustschützen beim Schuss über sein vergrößertes Spielbild, mit einer
+eigenen `maske` aus Rechtecken und Ellipsen, die Kopf, Köcher und Beine ausspart. `schlag.py` bekommt
+den Rahmen dann als `zuschnitt` aus `schlag.json`.
+
 ## Kurzfassung: Grundgras neu erzeugen
 
 ```powershell

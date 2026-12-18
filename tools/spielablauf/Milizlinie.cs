@@ -4,10 +4,10 @@ using Microsoft.Xna.Framework.Input;
 using Age = AoE.Core.Economy.Age;
 using BuildingRules = AoE.Core.Economy.BuildingRules;
 using BuildingType = AoE.Core.Entities.BuildingType;
-using MilitiaLine = AoE.Core.Economy.MilitiaLine;
 using Resource = AoE.Core.Entities.Resource;
 using Tech = AoE.Core.Economy.Tech;
 using TechRules = AoE.Core.Economy.TechRules;
+using UnitLine = AoE.Core.Economy.UnitLine;
 using UnitType = AgeOfEvolutions.Core.Data.UnitType;
 
 /// <summary>
@@ -84,8 +84,8 @@ static class Milizlinie
                 var figur = ((UnitType Unit, int Stage, int Owner))w.Call("FigureOf", u);
                 if (u.MaxHealth != lp || u.Core.Stats.BaseAttack != angriff || u.Health != jetzt)
                     verstoesse.Add($"{wer}: {was} hat {u.Health}/{u.MaxHealth} LP, Angriff {u.Core.Stats.BaseAttack}; erwartet {jetzt}/{lp} und {angriff}");
-                if (name != MilitiaLine.NameOf(stufe))
-                    verstoesse.Add($"{wer}: {was} heißt '{name}', erwartet '{MilitiaLine.NameOf(stufe)}'");
+                if (name != UnitLine.Militia.NameOf(stufe))
+                    verstoesse.Add($"{wer}: {was} heißt '{name}', erwartet '{UnitLine.Militia.NameOf(stufe)}'");
                 if (figur != (UnitType.Militia, stufe, u.OwnerId))
                     verstoesse.Add($"{wer}: {was} zeigt das Bild {figur}, erwartet Stufe {stufe}");
             }
@@ -131,7 +131,7 @@ static class Milizlinie
                          (Age.Imperial, Tech.LongSwordsman, 3, 60, 11, 5, null),
                      })
             {
-                string alt = MilitiaLine.NameOf(stufe - 1), neu = MilitiaLine.NameOf(stufe), lage = AoE.Core.Economy.AgeRules.NameOf(zeit);
+                string alt = UnitLine.Militia.NameOf(stufe - 1), neu = UnitLine.Militia.NameOf(stufe), lage = AoE.Core.Economy.AgeRules.NameOf(zeit);
                 if (stufe == 1)
                 {
                     Aufstieg(w, zeit);
@@ -226,7 +226,7 @@ static class Milizlinie
             {
                 ((ValueTuple<UnitType, string, float>[])Welt.Konstante("SoldierSprites")).First(s => s.Item1 == UnitType.Militia).Item2,
             };
-            bilder.AddRange((string[])Welt.Konstante("MilitiaUpgradeSprites"));
+            bilder.AddRange(((Dictionary<UnitType, (UnitLine Line, string[] Sprites)>)Welt.Konstante("UnitLines"))[UnitType.Militia].Sprites);
             var soll = new[] { "Einheiten/krieger", "Einheiten/miliz", "Einheiten/schwertkaempfer", "Einheiten/langschwertkaempfer" };
             if (!bilder.SequenceEqual(soll))
                 verstoesse.Add($"{wer}: Bilder der Stufen [{string.Join(" ", bilder)}], erwartet [{string.Join(" ", soll)}]");

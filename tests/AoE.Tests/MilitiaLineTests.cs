@@ -88,29 +88,29 @@ public class MilitiaLineTests
     [Fact]
     public void Stufe_zaehlt_die_erforschten_der_Reihe_nach()
     {
-        Assert.Equal(Linie, MilitiaLine.Upgrades);
-        Assert.Equal(0, MilitiaLine.StageOf(new TechProgress()));
+        Assert.Equal(Linie, UnitLine.Militia.Upgrades);
+        Assert.Equal(0, UnitLine.Militia.StageOf(new TechProgress()));
         for (int n = 1; n <= 3; n++)
-            Assert.Equal(n, MilitiaLine.StageOf(Erforscht(Linie.Take(n).ToArray())));
+            Assert.Equal(n, UnitLine.Militia.StageOf(Erforscht(Linie.Take(n).ToArray())));
 
         var laeuft = new TechProgress();
         laeuft.Begin(Tech.ManAtArms);
-        Assert.Equal(0, MilitiaLine.StageOf(laeuft));                     // läuft nur
-        Assert.Equal(0, MilitiaLine.StageOf(Erforscht(Tech.Forging, Tech.ScaleMailArmor)));
-        Assert.Equal(1, MilitiaLine.StageOf(Erforscht(Tech.ManAtArms, Tech.LongSwordsman)));   // Lücke
+        Assert.Equal(0, UnitLine.Militia.StageOf(laeuft));                     // läuft nur
+        Assert.Equal(0, UnitLine.Militia.StageOf(Erforscht(Tech.Forging, Tech.ScaleMailArmor)));
+        Assert.Equal(1, UnitLine.Militia.StageOf(Erforscht(Tech.ManAtArms, Tech.LongSwordsman)));   // Lücke
     }
 
     [Fact]
     public void Name_je_Stufe_wie_die_Forschung()
     {
-        Assert.Equal("Miliz", MilitiaLine.NameOf(0));
-        Assert.Equal("Krieger", MilitiaLine.NameOf(1));
-        Assert.Equal("Schwertkämpfer", MilitiaLine.NameOf(2));
-        Assert.Equal("Langschwertkämpfer", MilitiaLine.NameOf(3));
+        Assert.Equal("Miliz", UnitLine.Militia.NameOf(0));
+        Assert.Equal("Krieger", UnitLine.Militia.NameOf(1));
+        Assert.Equal("Schwertkämpfer", UnitLine.Militia.NameOf(2));
+        Assert.Equal("Langschwertkämpfer", UnitLine.Militia.NameOf(3));
         for (int n = 1; n <= 3; n++)
-            Assert.Equal(TechRules.NameOf(Linie[n - 1]), MilitiaLine.NameOf(n));
-        Assert.Throws<ArgumentOutOfRangeException>(() => MilitiaLine.NameOf(-1));
-        Assert.Throws<ArgumentOutOfRangeException>(() => MilitiaLine.NameOf(4));
+            Assert.Equal(TechRules.NameOf(Linie[n - 1]), UnitLine.Militia.NameOf(n));
+        Assert.Throws<ArgumentOutOfRangeException>(() => UnitLine.Militia.NameOf(-1));
+        Assert.Throws<ArgumentOutOfRangeException>(() => UnitLine.Militia.NameOf(4));
     }
 
     // --- Wirkung ----------------------------------------------------------------------

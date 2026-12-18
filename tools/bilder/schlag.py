@@ -88,7 +88,9 @@ def zuschnitt(figur):
 def ausgeben(name, cfg, bilder, W, H):
     # Leinwand: der Zuschnitt der Figur, seitlich gleich weit und nach oben erweitert, bis alle
     # Phasen hineinpassen; die Unterkante bleibt
-    zx0, zy0, zx1, zy1 = (v + RAND for v in zuschnitt(cfg["figur"]))
+    # "zuschnitt" [x0, y0, x1, y1]: das Rechteck fest vorgegeben, wenn die Rohbilder der Figur fehlen
+    # und die Vorlage aus dem Spielbild kommt (Gruppe schuetzen in bilder.json, Feld "ausschnitt")
+    zx0, zy0, zx1, zy1 = (v + RAND for v in cfg.get("zuschnitt") or zuschnitt(cfg["figur"]))
     box = None
     for b in bilder:
         r = b.getchannel("A").point(lambda v: 255 if v > 8 else 0).getbbox()
@@ -121,8 +123,23 @@ def ausgeben(name, cfg, bilder, W, H):
 
 
 def figur(name, cfg):
+    """Der Waffenarm schwingt (Modus ohne Namen). Eine Phase darf mit "bild" ein anderes Standbild
+    nennen, aus dem ihr Arm geschnitten wird - die Armbrust nach dem Schuss ohne Bolzen."""
+    phasen = cfg["phasen"]
+    quellen = [ph.get("bild", cfg["bild"]) for ph in phasen]
+    bilder = [None] * len(phasen)
+    for quelle in dict.fromkeys(quellen):
+        nummern = [n for n, q in enumerate(quellen) if q == quelle]
+        for n, b in zip(nummern, arm_phasen(cfg, quelle, [phasen[n] for n in nummern])):
+            bilder[n] = b
+    W, H = bilder[0].size
+    ausgeben(name, cfg, bilder, W, H)
+
+
+def arm_phasen(cfg, quelle, phasen):
+    """Die Bilder der genannten Phasen, der Arm aus dem Standbild quelle (unter AUSGABE) geschnitten."""
     verschoben = lambda p: (p[0] + RAND, p[1] + RAND)   # noqa: E731 - Koordinaten auf der Leinwand
-    a = lade(AUSGABE / cfg["bild"])
+    a = lade(AUSGABE / quelle)
     rumpf = lade(AUSGABE / cfg["rumpf_bild"])
     # "flicken": Rechtecke, die im Rumpf aus dem Standbild kommen - überdeckt kleine Malfehler
     # des neu gemalten Rumpfs, wo das Standbild dort genauso aussähe (etwa am Rücken)
@@ -198,7 +215,7 @@ def figur(name, cfg):
     huefte = verschoben(cfg["huefte"])
 
     bilder = []
-    for ph in cfg["phasen"]:
+    for ph in phasen:
         neig = ph.get("rumpf", 0.0)
         # Oberkörper (über der Hüfte) leicht in den Schlag neigen, die Beine bleiben
         # Ober- und Unterkörper überlappen an der Hüfte, sonst bliebe beim Neigen eine Naht
@@ -209,6 +226,9 @@ def figur(name, cfg):
         oben_img = Image.fromarray(oben).rotate(-neig, resample=Image.BICUBIC, center=huefte) if neig else Image.fromarray(oben)
         koerper = Image.alpha_composite(Image.fromarray(unten), oben_img)
         s2 = dreh(s, huefte, -neig) if neig else s
+        # "versatz" [dx, dy]: Arm und Waffe als Ganzes verschieben - der Rückstoß der Armbrust
+        vx, vy = ph.get("versatz", (0, 0))
+        s2 = (s2[0] + vx, s2[1] + vy)
         e2 = dreh(e, s, ph["oberarm"])
         e2 = (e2[0] - s[0] + s2[0], e2[1] - s[1] + s2[1])
         arm = Image.new("RGBA", (W, H), (0, 0, 0, 0))
@@ -224,7 +244,7 @@ def figur(name, cfg):
                 bild = Image.alpha_composite(bild, teil_img.rotate(-neig, resample=Image.BICUBIC, center=huefte) if neig else teil_img)
         bilder.append(bild)
 
-    ausgeben(name, cfg, bilder, W, H)
+    return bilder
 
 
 def speer(name, cfg):

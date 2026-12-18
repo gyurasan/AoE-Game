@@ -352,5 +352,29 @@
    {"name": "durchziehen", "oberarm": 15, "unterarm": -70, "rumpf": 0},
    {"name": "zurueck", "oberarm": 5, "unterarm": -30, "rumpf": 0}
   ]
+ },
+ "armbrustschuetze": {
+  "bild": "schuetzen/armbrustschuetze_zielt_d_23134.png",
+  "rumpf_bild": "schuetzen/armbrustschuetze_rumpf_23143.png",
+  "figur": "armbrustschuetze",
+  "zuschnitt": [199, 48, 824, 976],
+  "arm": {"schulter": [425, 305], "ellbogen": [440, 305], "hand": [780, 320]},
+  "oberarm_breite": 60, "unterarm_breite": 60, "arm_differenz": 60,
+  "waffe": [[545, 250, 672, 208, 14], [560, 262, 935, 262, 30]],
+  "nicht_arm": [[395, 240, 462, 294], [432, 336, 494, 450], [330, 240, 400, 300]],
+  "kopf": [440, 160, 90, 120],
+  "schulterkappe": [400, 470, 6, 6],
+  "schulter_schnitt": 300, "verlaengerung": 1,
+  "huefte": [400, 520],
+  "phasen": [
+   {"name": "laden", "oberarm": 0, "unterarm": -24, "bild": "schuetzen/armbrustschuetze_leer_23151.png"},
+   {"name": "geladen", "oberarm": 0, "unterarm": -17},
+   {"name": "heben1", "oberarm": 0, "unterarm": -10},
+   {"name": "heben2", "oberarm": 0, "unterarm": -4},
+   {"name": "zielen", "oberarm": 0, "unterarm": 0},
+   {"name": "halten", "oberarm": 0, "unterarm": 0},
+   {"name": "los", "oberarm": 0, "unterarm": 4, "rumpf": -2, "versatz": [-9, 0], "bild": "schuetzen/armbrustschuetze_leer_23151.png"},
+   {"name": "zurueck", "oberarm": 0, "unterarm": -8, "rumpf": -1, "versatz": [-4, 0], "bild": "schuetzen/armbrustschuetze_leer_23151.png"}
+  ]
  }
 }

@@ -205,6 +205,8 @@ public static partial class Lang
         ["Krieger"] = "Man-at-Arms",
         ["Schwertkämpfer"] = "Swordsman",
         ["Langschwertkämpfer"] = "Long Swordsman",
+        ["Armbrustschütze"] = "Crossbowman",
+        ["Elite-Plänkler"] = "Elite Skirmisher",
         ["Dorfbewohner +15 LP, Rüstung +1"] = "Villagers +15 HP, armor +1",
         ["neue Felder +75 Nahrung"] = "new farms +75 food",
         ["Holz 20 % schneller"] = "wood 20 % faster",
@@ -216,6 +218,8 @@ public static partial class Lang
         ["Miliz wird Krieger: +5 LP, Angriff +2"] = "Militia become Men-at-Arms: +5 HP, attack +2",
         ["Krieger werden Schwertkämpfer: +10 LP, Angriff +3"] = "Men-at-Arms become Swordsmen: +10 HP, attack +3",
         ["Schwertkämpfer werden Langschwertkämpfer: +5 LP, Angriff +2"] = "Swordsmen become Long Swordsmen: +5 HP, attack +2",
+        ["Bogenschützen werden Armbrustschützen: +10 LP, Angriff +1, Reichweite +1"] = "Archers become Crossbowmen: +10 HP, attack +1, range +1",
+        ["Plänkler werden Elite-Plänkler: +10 LP, Angriff +1, Reichweite +1"] = "Skirmishers become Elite Skirmishers: +10 HP, attack +1, range +1",
 
         // --- Befehlstasten -----------------------------------------------------------------
         ["Zeitalter"] = "Age",

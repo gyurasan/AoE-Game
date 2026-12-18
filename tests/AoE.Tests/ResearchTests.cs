@@ -42,6 +42,8 @@ public class ResearchTests
     [InlineData(Tech.ManAtArms, BuildingType.Barracks, Age.Feudal, 40f, "Krieger")]
     [InlineData(Tech.Swordsman, BuildingType.Barracks, Age.Castle, 45f, "Schwertkämpfer")]
     [InlineData(Tech.LongSwordsman, BuildingType.Barracks, Age.Imperial, 75f, "Langschwertkämpfer")]
+    [InlineData(Tech.Crossbowman, BuildingType.ArcheryRange, Age.Castle, 35f, "Armbrustschütze")]
+    [InlineData(Tech.EliteSkirmisher, BuildingType.ArcheryRange, Age.Castle, 50f, "Elite-Plänkler")]
     public void Tabelle_Gebaeude_Zeitalter_Dauer_Name(Tech tech, BuildingType gebaeude, Age ab, float sekunden, string name)
     {
         Assert.Equal(gebaeude, TechRules.BuildingOf(tech));
@@ -62,6 +64,8 @@ public class ResearchTests
     [InlineData(Tech.ManAtArms, 100, 0, 40, 0)]
     [InlineData(Tech.Swordsman, 200, 0, 65, 0)]
     [InlineData(Tech.LongSwordsman, 300, 0, 100, 0)]
+    [InlineData(Tech.Crossbowman, 175, 0, 100, 0)]
+    [InlineData(Tech.EliteSkirmisher, 0, 230, 130, 0)]
     public void Tabelle_Kosten_nur_die_genannten_Rohstoffe(Tech tech, int nahrung, int holz, int gold, int stein)
     {
         var soll = new Dictionary<Resource, int>();
@@ -96,6 +100,8 @@ public class ResearchTests
             [Tech.ManAtArms] = "Miliz wird Krieger: +5 LP, Angriff +2",
             [Tech.Swordsman] = "Krieger werden Schwertkämpfer: +10 LP, Angriff +3",
             [Tech.LongSwordsman] = "Schwertkämpfer werden Langschwertkämpfer: +5 LP, Angriff +2",
+            [Tech.Crossbowman] = "Bogenschützen werden Armbrustschützen: +10 LP, Angriff +1, Reichweite +1",
+            [Tech.EliteSkirmisher] = "Plänkler werden Elite-Plänkler: +10 LP, Angriff +1, Reichweite +1",
         };
         foreach (var tech in Enum.GetValues<Tech>())
         {
@@ -112,6 +118,7 @@ public class ResearchTests
         Assert.Equal(new[] { Tech.Masonry }, TechRules.In(BuildingType.University));
         Assert.Empty(TechRules.In(BuildingType.House));
         Assert.Equal(new[] { Tech.ManAtArms, Tech.Swordsman, Tech.LongSwordsman }, TechRules.In(BuildingType.Barracks));
+        Assert.Equal(new[] { Tech.Crossbowman, Tech.EliteSkirmisher }, TechRules.In(BuildingType.ArcheryRange));
     }
 
     [Fact]

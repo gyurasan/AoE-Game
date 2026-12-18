@@ -4,6 +4,13 @@
 
 ## Wiederaufnahme — hier weitermachen
 
+**Schützen-Linien: Armbrustschütze und Elite-Plänkler (F14, Teil 2)** (2026-12-18) — Nutzer: „gut das ist der weg für die Miliz. Wie sieht das aus führ die Bogenschützen“ → Vorschlag Ritterzeit-Stufen plus Schussbilder → „ja“.
+**Jetzt:** im Schießstand ab der Ritterzeit, zwei unabhängige Forschungen: `E` Armbrustschütze (175 Nahrung + 100 Gold, 35 s; 40 LP / 5 Angriff / Reichweite 5 / Sicht 6 statt 30/4/4/5) und `R` Elite-Plänkler (230 Holz + 130 Gold, 50 s; 40/3/5/6 statt 30/2/4/5, dazu Angriff gegen Schützen und Rüstung gegen Pfeile je +1). Kosten, Dauer und Werte aus den Daten des aoe2techtree (AoE II DE), nur die Lebenspunkte sind höher: 40 statt 35 (Nutzer: „statt 35 würde ich da 40 LP machen jeweils“). `MilitiaLine` ist jetzt `UnitLine` (`Militia`, `Archer`, `Skirmisher`), im Spiel genügt je Linie eine Zeile in `UnitLines` (`RTSGameplayScreen.Einheitenlinien.cs`).
+**Bilder (lokal, Qwen auf dem Mac):** acht Schussbilder `armbrustschuetze_schlag1` bis `8`, blau/rot, 175×191, samt mgcb; das Symbol neu gemalt, weil das alte eher einen Bogen zeigte. Die Rohbilder vom Windows-Rechner fehlen auf dem Mac, deshalb ist über dem vergrößerten Spielbild gemalt (Gruppe `schuetzen` in `bilder.json`, Vorlage aus `jahreszeiten_vorlagen.py schuetzen`): Kopf, Köcher und Beine blieben stehen. `schlag.py` kann dafür je Phase ein anderes Standbild (`bild`: Armbrust ohne Bolzen), Rückstoß (`versatz`) und einen festen `zuschnitt`.
+**Lokale KI:** SL0 (`schlag.py`, 96 s), SL1 (Kern, 20 s) und SL2 (Spiel, 11 s) mit `qwen4:35b-a3b-mlx-8bit`. SL2 brauchte drei Läufe mit demselben Auftrag, die Ablehnungen kamen von zwei Fehlern in der eigenen Abnahme (falscher Name des Wachturms im Test). SL3 (40 statt 35 LP, 5 s) einmal abgelehnt, weil der bekannte Wackler `HafenSchiffeTests.Kleine_Wiking_Startinseln…` rot war (auf HEAD 11 von 60 Läufen).
+**Prüfung:** neu `ArcherLineTests` und Spielablauf-Gruppe `schuetzenlinie` (12 Läufe auf je 3 Karten grün), `checks/sl0_schlag.py` (ohne neue Angaben Pixel für Pixel wie vorher) · `dotnet test` 1015/1015 · `milizlinie`, `soldaten`, `konter`, `konterki`, `typauswahl`, `warteschlange`, `schuss`, `schlag`, `laden`, `speichern`, `werkstatt`, `hafen`, `fischerboot`, `kloster` grün · neun Gegenproben mit eingebauten Fehlern, alle erkannt · im echten Spiel fotografiert: beide Farben, beide Richtungen, Leiste mit den neuen Symbolen.
+**Offen:** der Computergegner forscht nach wie vor gar nicht, seine Schützen bleiben auf Stufe 0; Plänkler und Elite-Plänkler werfen aus dem Standbild (keine Wurfbilder); der Schwere Armbrustschütze (Imperialzeit) hat noch kein Bild und braucht mehr als die 40 LP aus AoE II, weil die Ritterzeit-Stufe sie schon hat; der Langbogenschütze bleibt für die Burg der Briten zurückgestellt.
+
 **Miliz-Linie: Krieger, Schwertkämpfer, Langschwertkämpfer (F14, Teil 1)** (2026-12-18) — Frage: „Miliz und Speerkämpfer kann man die in der selben Epoche ausbilden?“ → Bestandsaufnahme: die Startzeitalter stimmen (Miliz Dunkle Zeit, Speerkämpfer Feudalzeit), aber die Miliz blieb bis zur Imperialzeit dieselbe → „In AoE II wird sie in der Feudalzeit zum Krieger und später zum Schwertkämpfer ... das würde ich auch gerne ähnlich machen“.
 **Jetzt:** Taste `E` in der Kaserne forscht die nächste Stufe, Kosten und Dauer nach AoE II: Krieger (Feudalzeit, 100 Nahrung + 40 Gold, 40 s, 45 LP / 6 Angriff), Schwertkämpfer (Ritterzeit, 200 + 65, 45 s, 55/9), Langschwertkämpfer (Imperialzeit, 300 + 100, 75 s, 60/11); die Miliz hat 40/4. Neu `TechRules.PrerequisiteOf` - `TechProgress.CanStart` verlangt den Vorgänger. Die Einheit bleibt `UnitType.Militia`; `MilitiaLine.StageOf` liest die Stufe aus dem Forschungsstand ihres Spielers, danach richten sich Bild (`FigureOf`, Schlüssel jetzt Einheit + Stufe + Spieler), Name (`UnitName`) und Symbol. Alte Spielstände laden unverändert, geladene Einheiten bekommen ihre Stufe über `TechEffects.ApplyAll`.
 **Entscheidungen:** (1) Der Schlag gegen Reiter bleibt in jeder Stufe bei 14 (Speerkämpfer 16): der Schadensrechner zählt den Grundangriff gegen Reiter doppelt, sonst träfe schon der Krieger Reiter härter als der Speer; der Ritter schlägt jede Stufe im Zweikampf (Nutzer 2026-10-18). (2) Bilder und Symbole von Miliz und Krieger sind getauscht: `krieger_*` (Fell, Mütze) sieht schwächer aus als `miliz_*` (Helm, Brustpanzer), der Aufstieg hätte wie ein Abstieg ausgesehen.
@@ -2038,9 +2045,16 @@ vorhandenen Einheiten. Bilder je Stufe (Qwen). Weitere Linien nach F2.
 - [x] Miliz-Linie (2026-12-18): Krieger, Schwertkämpfer, Langschwertkämpfer mit `E` in der Kaserne -
       Forschung mit Vorgänger, Werte, Name, Bild und Symbol je Stufe *(Aufgaben ML1 und ML2 der lokalen KI;
       `MilitiaLineTests`, Spielablauf `milizlinie`)*
-- [ ] Der Computergegner forscht die Miliz-Linie (er forscht bisher gar nichts)
-- [ ] Bilder der übrigen alten Linien: Armbrustschütze, Leichte Kavallerie
-- [ ] Forschung, Werte, Namen der übrigen Linien; der Bildschlüssel kennt die Stufe schon (`FigureOf`)
+- [ ] Der Computergegner forscht die Linien (er forscht bisher gar nichts)
+- [x] Bilder Armbrustschütze, Langbogenschütze (je Stand + 8 Lauf) und Leichte Kavallerie (dazu 8 Schlag),
+      blau/rot, seit 2026-11-17 in `Content/Einheiten` samt mgcb
+- [x] Schützen-Linien (2026-12-18): Armbrustschütze mit `E`, Elite-Plänkler mit `R` im Schießstand ab der
+      Ritterzeit *(Aufgaben SL0 bis SL3 der lokalen KI; `ArcherLineTests`, Spielablauf `schuetzenlinie`)*
+- [x] Schussbilder Armbrustschütze (2026-12-18): 8 Phasen, blau/rot; Symbol neu
+- [ ] Schussbilder für Langbogenschütze, Plänkler und Elite-Plänkler
+- [ ] Schwerer Armbrustschütze (Imperialzeit, AoE II: 450 Nahrung + 350 Gold, 50 s, 40/6/5 - Lebenspunkte neu festlegen): Figur, Schussbilder, Symbol
+- [ ] Forschung und Werte der übrigen Linien: Speerkämpfer → Pikenier → Hellebardier, Späher → Leichte
+      Kavallerie, Ritter → Kavalier → Paladin (Bilder da; je Linie eine `UnitLine` und eine Zeile in `UnitLines`)
 
 ### F15 · Belagerung: Rammbock, Mangonel, Trebuchet [X]
 

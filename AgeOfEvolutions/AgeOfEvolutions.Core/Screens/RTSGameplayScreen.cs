@@ -25,7 +25,6 @@ using AgeRules = AoE.Core.Economy.AgeRules;
 using Tech = AoE.Core.Economy.Tech;
 using TechRules = AoE.Core.Economy.TechRules;
 using TechEffects = AoE.Core.Economy.TechEffects;
-using MilitiaLine = AoE.Core.Economy.MilitiaLine;
 using MarketPrices = AoE.Core.Economy.MarketPrices;
 using SeasonClock = AoE.Core.World.SeasonClock;
 using SeasonRules = AoE.Core.World.SeasonRules;
@@ -317,6 +316,10 @@ public partial class RTSGameplayScreen : GameScreen
         (Tech.ManAtArms, Keys.E),
         (Tech.Swordsman, Keys.E),
         (Tech.LongSwordsman, Keys.E),
+        // Schützen-Linien (F14) im Schießstand: zwei eigene Linien, beide ab der Ritterzeit - darum
+        // zwei Tasten; Q und W bilden dort aus
+        (Tech.Crossbowman, Keys.E),
+        (Tech.EliteSkirmisher, Keys.R),
     };
 
     // Symbole der Befehlstasten nach ihrem Namen: dieselbe Taste Q heißt je Gebäude
@@ -324,9 +327,10 @@ public partial class RTSGameplayScreen : GameScreen
     private static readonly (string Name, string Asset)[] NameIcons =
     {
         // Miliz-Linie (F14): die Miliz trägt Fell und Mütze, der Krieger Helm und Brustpanzer - die
-        // Dateinamen sind älter und stehen deshalb über Kreuz (wie SoldierSprites, MilitiaUpgradeSprites)
+        // Dateinamen sind älter und stehen deshalb über Kreuz (wie SoldierSprites, UnitLines)
         ("Dorfbewohner", "Icons/dorfbewohner"), ("Miliz", "Icons/krieger"), ("Krieger", "Icons/miliz"),
         ("Schwertkämpfer", "Icons/schwertkaempfer"), ("Langschwertkämpfer", "Icons/langschwertkaempfer"),
+        ("Armbrustschütze", "Icons/armbrustschuetze"), ("Elite-Plänkler", "Icons/elite_plaenkler"),
         ("Bogenschütze", "Icons/bogenschuetze"), ("Späher", "Icons/spaeher"),
         ("Rammbock", "Icons/rammbock"), ("Katapult", "Icons/mangonel"), ("Tribok", "Icons/trebuchet"),
         ("Transportschiff", "Icons/transportschiff"), ("Kriegsschiff", "Icons/kriegsschiff"),
@@ -345,7 +349,7 @@ public partial class RTSGameplayScreen : GameScreen
     // und wie groß sie neben einem Dorfbewohner stehen - der Späher sitzt zu Pferd
     private static readonly (UnitType Unit, string Asset, float Scale)[] SoldierSprites =
     {
-        (UnitType.Militia, "Einheiten/krieger", 1f),   // F14: Stufe 0, die weiteren in MilitiaUpgradeSprites
+        (UnitType.Militia, "Einheiten/krieger", 1f),   // F14: Stufe 0, die weiteren in UnitLines
         (UnitType.Archer, "Einheiten/bogenschuetze", 1f),
         (UnitType.Scout, "Einheiten/spaeher", 1.35f),
         (UnitType.Monk, "Einheiten/moench", 1f),   // F16: Stand und Gang; er kämpft nicht
@@ -353,7 +357,7 @@ public partial class RTSGameplayScreen : GameScreen
         (UnitType.Skirmisher, "Einheiten/plaenkler", 1f),     // F2: Stand und Gang, wirft aus dem Stand
         (UnitType.Cavalry, "Einheiten/ritter", 1.4f),         // F2: der Ritter zu Pferd, etwas größer als der Späher
     };
-    // Schlüssel ist FigureOf(unit): Stage ist die Stufe der Miliz-Linie (F14), sonst 0
+    // Schlüssel ist FigureOf(unit): Stage ist die Stufe der Aufstiegslinie (F14, UnitLines), sonst 0
     private readonly Dictionary<(UnitType Unit, int Stage, int Owner), Texture2D> _unitSprites = new();
     private readonly Dictionary<(UnitType Unit, int Stage, int Owner), Texture2D[]> _unitWalk = new();
     // Schlagphasen der Soldaten (C4n, tools/bilder/schlag.py: _schlag1 bis _schlag8), auf einer

@@ -3,7 +3,7 @@ using AoE.Core.Entities;
 namespace AoE.Core.Economy;
 
 /// <summary>
-/// Die Forschungen (P2, F14): elf aus AoE II, jede in ihrem Gebäude. Die Reihenfolge ist die
+/// Die Forschungen (P2, F14): dreizehn aus AoE II, jede in ihrem Gebäude. Die Reihenfolge ist die
 /// der Tasten in der Leiste.
 /// </summary>
 public enum Tech
@@ -32,14 +32,20 @@ public enum Tech
     /// <summary>Maurerkunst in der Universität: Gebäude halten mehr aus.</summary>
     Masonry,
 
-    /// <summary>Krieger in der Kaserne: erste Stufe der Miliz-Linie (F14, <see cref="MilitiaLine"/>).</summary>
+    /// <summary>Krieger in der Kaserne: erste Stufe der Miliz-Linie (F14, <see cref="UnitLine"/>).</summary>
     ManAtArms,
 
     /// <summary>Schwertkämpfer in der Kaserne: zweite Stufe, nach dem Krieger.</summary>
     Swordsman,
 
     /// <summary>Langschwertkämpfer in der Kaserne: dritte Stufe, nach dem Schwertkämpfer.</summary>
-    LongSwordsman
+    LongSwordsman,
+
+    /// <summary>Armbrustschütze im Schießstand: zweite Stufe der Bogenschützen (F14, <see cref="UnitLine"/>).</summary>
+    Crossbowman,
+
+    /// <summary>Elite-Plänkler im Schießstand: zweite Stufe der Plänkler.</summary>
+    EliteSkirmisher
 }
 
 /// <summary>
@@ -57,6 +63,8 @@ public enum Tech
 ///   ManAtArms       Barracks     Feudal        100 Nahrung, 40 Gold      40     Krieger
 ///   Swordsman       Barracks     Castle        200 Nahrung, 65 Gold      45     Schwertkämpfer
 ///   LongSwordsman   Barracks     Imperial      300 Nahrung, 100 Gold     75     Langschwertkämpfer
+///   Crossbowman     ArcheryRange Castle        175 Nahrung, 100 Gold     35     Armbrustschütze
+///   EliteSkirmisher ArcheryRange Castle        230 Holz, 130 Gold        50     Elite-Plänkler
 ///
 /// Nahrung ist Resource.Food, Holz Resource.Wood, Gold Resource.Gold, Stein Resource.Stone.
 /// Jede Methode wirft für einen Wert, der nicht in der Aufzählung steht,
@@ -81,6 +89,8 @@ public static class TechRules
         Tech.ManAtArms => new Dictionary<Resource, int> { [Resource.Food] = 100, [Resource.Gold] = 40 },
         Tech.Swordsman => new Dictionary<Resource, int> { [Resource.Food] = 200, [Resource.Gold] = 65 },
         Tech.LongSwordsman => new Dictionary<Resource, int> { [Resource.Food] = 300, [Resource.Gold] = 100 },
+        Tech.Crossbowman => new Dictionary<Resource, int> { [Resource.Food] = 175, [Resource.Gold] = 100 },
+        Tech.EliteSkirmisher => new Dictionary<Resource, int> { [Resource.Wood] = 230, [Resource.Gold] = 130 },
         _ => throw new ArgumentOutOfRangeException(nameof(tech), tech, "Unbekannte Forschung.")
     };
 
@@ -98,6 +108,8 @@ public static class TechRules
         Tech.ManAtArms => 40f,
         Tech.Swordsman => 45f,
         Tech.LongSwordsman => 75f,
+        Tech.Crossbowman => 35f,
+        Tech.EliteSkirmisher => 50f,
         _ => throw new ArgumentOutOfRangeException(nameof(tech), tech, "Unbekannte Forschung.")
     };
 
@@ -111,6 +123,7 @@ public static class TechRules
         Tech.Forging or Tech.Fletching or Tech.ScaleMailArmor => BuildingType.Blacksmith,
         Tech.Masonry => BuildingType.University,
         Tech.ManAtArms or Tech.Swordsman or Tech.LongSwordsman => BuildingType.Barracks,
+        Tech.Crossbowman or Tech.EliteSkirmisher => BuildingType.ArcheryRange,
         _ => throw new ArgumentOutOfRangeException(nameof(tech), tech, "Unbekannte Forschung.")
     };
 
@@ -124,6 +137,7 @@ public static class TechRules
         Tech.ManAtArms => Age.Feudal,
         Tech.Swordsman => Age.Castle,
         Tech.LongSwordsman => Age.Imperial,
+        Tech.Crossbowman or Tech.EliteSkirmisher => Age.Castle,
         _ => throw new ArgumentOutOfRangeException(nameof(tech), tech, "Unbekannte Forschung.")
     };
 
@@ -141,6 +155,8 @@ public static class TechRules
         Tech.ManAtArms => "Krieger",
         Tech.Swordsman => "Schwertkämpfer",
         Tech.LongSwordsman => "Langschwertkämpfer",
+        Tech.Crossbowman => "Armbrustschütze",
+        Tech.EliteSkirmisher => "Elite-Plänkler",
         _ => throw new ArgumentOutOfRangeException(nameof(tech), tech, "Unbekannte Forschung.")
     };
 
@@ -158,6 +174,8 @@ public static class TechRules
     ///   ManAtArms       "Miliz wird Krieger: +5 LP, Angriff +2"
     ///   Swordsman       "Krieger werden Schwertkämpfer: +10 LP, Angriff +3"
     ///   LongSwordsman   "Schwertkämpfer werden Langschwertkämpfer: +5 LP, Angriff +2"
+    ///   Crossbowman     "Bogenschützen werden Armbrustschützen: +10 LP, Angriff +1, Reichweite +1"
+    ///   EliteSkirmisher "Plänkler werden Elite-Plänkler: +10 LP, Angriff +1, Reichweite +1"
     /// </summary>
     public static string EffectOf(Tech tech) => tech switch
     {
@@ -172,6 +190,8 @@ public static class TechRules
         Tech.ManAtArms => "Miliz wird Krieger: +5 LP, Angriff +2",
         Tech.Swordsman => "Krieger werden Schwertkämpfer: +10 LP, Angriff +3",
         Tech.LongSwordsman => "Schwertkämpfer werden Langschwertkämpfer: +5 LP, Angriff +2",
+        Tech.Crossbowman => "Bogenschützen werden Armbrustschützen: +10 LP, Angriff +1, Reichweite +1",
+        Tech.EliteSkirmisher => "Plänkler werden Elite-Plänkler: +10 LP, Angriff +1, Reichweite +1",
         _ => throw new ArgumentOutOfRangeException(nameof(tech), tech, "Unbekannte Forschung.")
     };
 
@@ -457,7 +477,10 @@ public static class TechEffects
     ///   (HitPoints / 10 dazu, also 400 auf 440), CurrentHp um denselben Zuwachs,
     ///   Stats.BaseArmor +1.
     /// - ManAtArms, Swordsman, LongSwordsman (F14), Miliz (Militia): Lebenspunkte und Angriff
-    ///   +5/+2, +10/+3, +5/+2 (<see cref="MilitiaLine.Strengthen"/>).
+    ///   +5/+2, +10/+3, +5/+2 (<see cref="UnitLine.StrengthenMilitia"/>).
+    /// - Crossbowman (F14), Bogenschützen (Archer), und EliteSkirmisher, Plänkler (Skirmisher):
+    ///   Lebenspunkte +10, Angriff, Reichweite und Sicht je +1; der Elite-Plänkler dazu Angriff gegen
+    ///   Schützen und Rüstung gegen Pfeile je +1 (<see cref="UnitLine.StrengthenShooter"/>).
     /// - HorseCollar, DoubleBitAxe und GoldMining wirken auf keine Einheit und kein Gebäude
     ///   (siehe <see cref="FarmFood"/> und <see cref="GatherFactor"/>): false.
     /// </summary>
@@ -511,13 +534,20 @@ public static class TechEffects
 
             // Miliz-Linie (F14): Werte nach AoE II - 45/6, 55/9, 60/11 Lebenspunkte/Angriff.
             case Tech.ManAtArms:
-                return MilitiaLine.Strengthen(entity, 5, 2);
+                return UnitLine.StrengthenMilitia(entity, 5, 2);
 
             case Tech.Swordsman:
-                return MilitiaLine.Strengthen(entity, 10, 3);
+                return UnitLine.StrengthenMilitia(entity, 10, 3);
 
             case Tech.LongSwordsman:
-                return MilitiaLine.Strengthen(entity, 5, 2);
+                return UnitLine.StrengthenMilitia(entity, 5, 2);
+
+            // Schützen-Linien (F14): Armbrustschütze 40/5, Elite-Plänkler 40/3, Reichweite 5.
+            case Tech.Crossbowman:
+                return entity is Archer && UnitLine.StrengthenShooter(entity);
+
+            case Tech.EliteSkirmisher:
+                return entity is Skirmisher && UnitLine.StrengthenShooter(entity);
 
             default:
                 // Pferdekummet, Doppelaxt und Goldbergbau wirken auf keine Einheit.

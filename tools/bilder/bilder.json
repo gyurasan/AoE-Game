@@ -11057,6 +11057,62 @@
     "ziel": "Einheiten/bogenschuetze_schlag8.png",
     "figur": "bogenschuetze_schlag",
     "zielbreite": 304
+   },
+   {
+    "name": "armbrustschuetze_schlag1",
+    "seed": 1,
+    "ziel": "Einheiten/armbrustschuetze_schlag1.png",
+    "figur": "armbrustschuetze_schlag",
+    "zielbreite": 175
+   },
+   {
+    "name": "armbrustschuetze_schlag2",
+    "seed": 1,
+    "ziel": "Einheiten/armbrustschuetze_schlag2.png",
+    "figur": "armbrustschuetze_schlag",
+    "zielbreite": 175
+   },
+   {
+    "name": "armbrustschuetze_schlag3",
+    "seed": 1,
+    "ziel": "Einheiten/armbrustschuetze_schlag3.png",
+    "figur": "armbrustschuetze_schlag",
+    "zielbreite": 175
+   },
+   {
+    "name": "armbrustschuetze_schlag4",
+    "seed": 1,
+    "ziel": "Einheiten/armbrustschuetze_schlag4.png",
+    "figur": "armbrustschuetze_schlag",
+    "zielbreite": 175
+   },
+   {
+    "name": "armbrustschuetze_schlag5",
+    "seed": 1,
+    "ziel": "Einheiten/armbrustschuetze_schlag5.png",
+    "figur": "armbrustschuetze_schlag",
+    "zielbreite": 175
+   },
+   {
+    "name": "armbrustschuetze_schlag6",
+    "seed": 1,
+    "ziel": "Einheiten/armbrustschuetze_schlag6.png",
+    "figur": "armbrustschuetze_schlag",
+    "zielbreite": 175
+   },
+   {
+    "name": "armbrustschuetze_schlag7",
+    "seed": 1,
+    "ziel": "Einheiten/armbrustschuetze_schlag7.png",
+    "figur": "armbrustschuetze_schlag",
+    "zielbreite": 175
+   },
+   {
+    "name": "armbrustschuetze_schlag8",
+    "seed": 1,
+    "ziel": "Einheiten/armbrustschuetze_schlag8.png",
+    "figur": "armbrustschuetze_schlag",
+    "zielbreite": 175
    }
   ]
  },
@@ -11374,9 +11430,10 @@
    },
    {
     "name": "armbrustschuetze",
-    "seed": 11102,
-    "prompt": "A medieval crossbowman with a steel kettle hat and a blue padded jack, aiming a wooden crossbow with a steel bow.",
-    "ziel": "Icons/armbrustschuetze.png"
+    "seed": 23163,
+    "prompt": "A medieval crossbowman, upper body only, with a wide-brimmed steel kettle hat and a bright blue padded jack with crossed brown leather straps, holding a heavy wooden crossbow in front of his chest: a thick wooden stock like a rifle with a trigger, a short bow mounted crosswise at its front end, a short thick bolt with a steel tip lying in the groove on top of the stock.",
+    "ziel": "Icons/armbrustschuetze.png",
+    "negativ": "longbow, tall vertical bow, hand bow, archer drawing a bow, hood"
    },
    {
     "name": "leichte_kavallerie",
@@ -18954,6 +19011,424 @@
      1309,
      1120
     ]
+   }
+  ]
+ },
+ "schuetzen": {
+  "_hinweis": "Schützen beim Schuss, gemalt über dem vergrößerten Spielbild (jahreszeiten_vorlagen.py schuetzen): Kopf, Köcher und Beine bleiben Pixel für Pixel. Quelle für tools/bilder/schlag.py.",
+  "groesse": [
+   1024,
+   1024
+  ],
+  "schritte": 30,
+  "cfg": 3.0,
+  "freistellen": true,
+  "zuschneiden": true,
+  "zielbreite": 128,
+  "spielerfarben": true,
+  "stil": "Game character sprite for a top-down 2D strategy game, three-quarter view from the front, full body from head to feet, standing, detailed 16-bit pixel art, crisp pixels, warm medieval colors, soft light from the upper left. One single character centered, fully visible, isolated on a plain white background, no shadow on the background, no text.",
+  "negativ": "text, letters, logo, watermark, frame, border, multiple characters, crowd, building, landscape, scenery, cut off feet, cropped, blurry, photo, 3d render",
+  "bilder": [
+   {
+    "name": "armbrustschuetze_zielt",
+    "seed": 23104,
+    "sommer": "Einheiten/armbrustschuetze_blau.png",
+    "maske_art": "figur",
+    "vorlage": "armbrustschuetze_zielt_vorlage.png",
+    "staerke": 0.95,
+    "maske": {
+     "rechtecke": [
+      [
+       190,
+       300,
+       820,
+       236
+      ],
+      [
+       190,
+       536,
+       138,
+       136
+      ],
+      [
+       530,
+       215,
+       480,
+       410
+      ]
+     ],
+     "ohne": {
+      "rechtecke": [
+       [
+        190,
+        48,
+        165,
+        270
+       ]
+      ],
+      "ellipsen": [
+       [
+        455,
+        200,
+        82,
+        108
+       ]
+      ]
+     },
+     "weich": 6
+    },
+    "prompt": "A medieval crossbowman in a bright blue padded jack with a brown leather belt and crossed leather straps, brown trousers, leather boots and a steel kettle hat with a wide brim, a quiver of bolts on his back, aiming and shooting to the right: he holds one wooden crossbow level at shoulder height with both hands, the stock pressed against his right shoulder below his chin, the crossbow pointing horizontally straight to the right, a short bow across the front end of the stock, a loaded bolt with a steel tip pointing to the right, his left hand supporting the stock from below, his right hand at the trigger, both arms bent and raised, the whole crossbow visible.",
+    "negativ": "longbow, tall bow, arm hanging down, crossbow pointing down, second crossbow, extra arm, extra hand, three arms, shield, shadow",
+    "ausschnitt": [
+     199,
+     48,
+     625,
+     928
+    ]
+   },
+   {
+    "name": "armbrustschuetze_zielt_b",
+    "seed": 23113,
+    "vorlage": "armbrustschuetze_zielt_23104_roh.png",
+    "staerke": 0.8,
+    "maske": {
+     "ellipsen": [
+      [
+       222,
+       352,
+       72,
+       66
+      ],
+      [
+       660,
+       222,
+       120,
+       34
+      ],
+      [
+       512,
+       296,
+       52,
+       32
+      ]
+     ],
+     "ohne": {
+      "rechtecke": [
+       [
+        190,
+        48,
+        160,
+        252
+       ]
+      ],
+      "ellipsen": [
+       [
+        458,
+        205,
+        50,
+        74
+       ]
+      ]
+     },
+     "weich": 4
+    },
+    "prompt": "A medieval crossbowman in a bright blue padded jack with a brown leather belt and crossed leather straps, brown trousers, leather boots and a steel kettle hat with a wide brim, a quiver of bolts on his back, aiming a loaded wooden crossbow horizontally to the right, the end of the wooden stock pressed against his right shoulder, his right elbow raised and bent, the round blue padded sleeve of the elbow fully visible, the curved wooden bow of the crossbow complete from tip to tip with its string.",
+    "negativ": "cut off, flat edge, second quiver, longbow, extra arm, extra hand, shadow"
+   },
+   {
+    "name": "armbrustschuetze_zielt_c",
+    "seed": 23121,
+    "vorfuellen": "armbrustschuetze_zielt_b_23113_roh.png",
+    "vorlage": "armbrustschuetze_zielt_c_vorlage.png",
+    "staerke": 0.6,
+    "vorfuellen_hintergrund": [
+     [
+      [
+       180,
+       420
+      ],
+      [
+       276,
+       420
+      ],
+      [
+       288,
+       500
+      ],
+      [
+       300,
+       560
+      ],
+      [
+       318,
+       650
+      ],
+      [
+       318,
+       680
+      ],
+      [
+       180,
+       680
+      ]
+     ]
+    ],
+    "maske": {
+     "rechtecke": [
+      [
+       186,
+       436,
+       96,
+       240
+      ],
+      [
+       280,
+       528,
+       46,
+       140
+      ]
+     ],
+     "weich": 3
+    },
+    "prompt": "A medieval crossbowman in a bright blue padded jack with a brown leather belt and crossed leather straps, brown trousers, leather boots and a steel kettle hat with a wide brim, a quiver of bolts on his back, aiming a loaded wooden crossbow horizontally to the right, the end of the wooden stock pressed against his right shoulder, his right elbow raised and bent, the blue skirt of the jack hanging straight down from the belt with a grey hem, plain white background behind his back.",
+    "negativ": "second quiver, hip quiver, bag, pouch, cape, extra arm, shadow"
+   },
+   {
+    "name": "armbrustschuetze_zielt_d",
+    "seed": 23134,
+    "vorlage": "armbrustschuetze_zielt_c_23121_roh.png",
+    "staerke": 0.68,
+    "maske": {
+     "ellipsen": [
+      [
+       232,
+       352,
+       78,
+       70
+      ]
+     ],
+     "ohne": {
+      "rechtecke": [
+       [
+        190,
+        48,
+        160,
+        250
+       ],
+       [
+        322,
+        300,
+        100,
+        120
+       ]
+      ]
+     },
+     "weich": 4
+    },
+    "prompt": "A medieval crossbowman in a bright blue padded jack with a brown leather belt and crossed leather straps, brown trousers, leather boots and a steel kettle hat with a wide brim, a quiver of bolts on his back, aiming a loaded wooden crossbow horizontally to the right, the end of the wooden stock pressed against his right shoulder, his right elbow raised and bent, seen from the side: the sleeve of his bent arm in quilted bright blue cloth with vertical stitched seams, soft folds and dark blue shadows below, ending in a pointed bent elbow.",
+    "negativ": "ball, sphere, balloon, glossy, shiny metal, armor plate, cut off, shadow"
+   },
+   {
+    "name": "armbrustschuetze_rumpf",
+    "seed": 23143,
+    "vorfuellen": "armbrustschuetze_zielt_d_23134_roh.png",
+    "vorlage": "armbrustschuetze_rumpf_vorlage.png",
+    "staerke": 0.62,
+    "vorfuellen_hintergrund": [
+     [
+      [
+       528,
+       170
+      ],
+      [
+       1015,
+       170
+      ],
+      [
+       1015,
+       460
+      ],
+      [
+       494,
+       460
+      ],
+      [
+       500,
+       400
+      ],
+      [
+       520,
+       330
+      ],
+      [
+       532,
+       290
+      ]
+     ],
+     [
+      [
+       130,
+       290
+      ],
+      [
+       262,
+       300
+      ],
+      [
+       270,
+       330
+      ],
+      [
+       276,
+       445
+      ],
+      [
+       130,
+       445
+      ]
+     ]
+    ],
+    "maske": {
+     "rechtecke": [
+      [
+       540,
+       175,
+       470,
+       275
+      ],
+      [
+       486,
+       318,
+       70,
+       120
+      ]
+     ],
+     "ellipsen": [
+      [
+       225,
+       352,
+       86,
+       80
+      ]
+     ],
+     "linien": [
+      [
+       290,
+       348,
+       470,
+       296,
+       76
+      ],
+      [
+       440,
+       296,
+       560,
+       296,
+       64
+      ],
+      [
+       320,
+       322,
+       620,
+       410,
+       20
+      ]
+     ],
+     "ohne": {
+      "rechtecke": [
+       [
+        190,
+        48,
+        160,
+        244
+       ]
+      ],
+      "ellipsen": [
+       [
+        455,
+        200,
+        60,
+        76
+       ]
+      ]
+     },
+     "weich": 3
+    },
+    "prompt": "A medieval soldier in a bright blue padded jack with a brown leather belt and crossed leather straps, brown trousers, leather boots and a steel kettle hat with a wide brim, a quiver of bolts on his back. No weapon. Both arms are hidden behind his body: the chest, both shoulders and the side of the blue jack are fully visible, plain white background beside him.",
+    "negativ": "arm, hand, sleeve, elbow, weapon, crossbow, bow, shadow"
+   },
+   {
+    "name": "armbrustschuetze_leer",
+    "seed": 23151,
+    "vorfuellen": "armbrustschuetze_zielt_d_23134_roh.png",
+    "vorlage": "armbrustschuetze_leer_vorlage.png",
+    "staerke": 0.85,
+    "vorfuellen_hintergrund": [
+     [
+      [
+       540,
+       235
+      ],
+      [
+       700,
+       180
+      ],
+      [
+       700,
+       262
+      ],
+      [
+       540,
+       262
+      ]
+     ],
+     [
+      [
+       846,
+       235
+      ],
+      [
+       945,
+       235
+      ],
+      [
+       945,
+       292
+      ],
+      [
+       858,
+       292
+      ]
+     ]
+    ],
+    "maske": {
+     "linien": [
+      [
+       545,
+       258,
+       940,
+       262,
+       32
+      ],
+      [
+       540,
+       250,
+       665,
+       212,
+       16
+      ],
+      [
+       668,
+       212,
+       616,
+       404,
+       18
+      ]
+     ],
+     "weich": 2
+    },
+    "prompt": "A medieval crossbowman in a bright blue padded jack and a steel kettle hat, holding a wooden crossbow horizontally to the right just after the shot: the crossbow is empty, there is no bolt on the smooth wooden stock, the bow string runs straight from the upper tip of the bow across the stock to the lower tip.",
+    "negativ": "bolt, arrow, arrowhead, quarrel, loaded, shadow"
    }
   ]
  }
