@@ -4746,10 +4746,7 @@ public partial class RTSGameplayScreen : GameScreen
         try
         {
             ShowHudMessage(Lang.F("{0} hat verloren - {1} gewonnen!", loserName, winnerName));
-            ScreenManager?.AddScreen(new GameOverScreen(
-                Lang.F("{0} gewonnen!", winnerName),
-                Lang.F("{0}s Dorfzentrum ist zerstört - ein zweites ließ sich nicht bauen.", loserName)
-            ), null);
+            ScreenManager?.AddScreen(EndScreen(winnerId), null);
         }
         catch (System.Exception ex)
         {
@@ -4757,6 +4754,17 @@ public partial class RTSGameplayScreen : GameScreen
             // hat schon funktioniert; nur die Anzeige fehlt.
             System.Diagnostics.Debug.WriteLine($"[CheckDefeat] Anzeige fehlte: {ex.Message}");
         }
+    }
+
+    /// <summary>Der Bildschirm am Spielende: Siegbild, wenn Spieler 0 gewonnen hat, sonst das der Niederlage.</summary>
+    internal GameOverScreen EndScreen(int winnerId)
+    {
+        var winnerName = (winnerId == 0 ? player1 : player2).Name;
+        var loserName  = (winnerId == 0 ? player2 : player1).Name;
+        return new GameOverScreen(
+            Lang.F("{0} gewonnen!", winnerName),
+            Lang.F("{0}s Dorfzentrum ist zerstört - ein zweites ließ sich nicht bauen.", loserName),
+            winnerId == 0);
     }
 
     /// <summary>

@@ -4,6 +4,8 @@
 
 ## Wiederaufnahme — hier weitermachen
 
+**Gemaltes Bild für Sieg und Niederlage** (2026-12-19) — Nutzer: „Wenn jemand gewonnen hat, hätte ich noch gern ein generiertes Bild das es schön ilustriert“. Zwei Bilder lokal mit Qwen-Image (`bilder.json`: `endbild`, 1664×928, Stil wie das Menübild): `Backgrounds/sieg.png` (Feldherr und jubelndes Heer vor der eroberten Burg, Seed 61003) und `Backgrounds/niederlage.png` (zerrissenes blaues Banner vor dem brennenden Dorf, rote Banner auf dem Hügel, Seed 61021). `GameOverScreen` (Auftrag EB1, lokale KI) zeigt sie fensterfüllend und blendet in 1,5 s ein, Schrift in Menüschrift auf weichem Schatten; fehlt ein Bild, bleibt die alte Abdunklung. Dabei behoben: der Hinweis „Enter oder Klick“ versprach einen Klick, der nichts tat. Jetzt schließt ein Klick beim Loslassen, aber nur, wenn er nach dem Einblenden begonnen hat. Prüfgruppe `tools/spielablauf endbild`; beide Bildschirme im echten Fenster am Ende eines Spielstands gesehen, den Klick nur in der Prüfgruppe. Verworfen: drei Varianten „Siegeszug durchs Dorf“ (Uniformen aus dem 19. Jahrhundert) und zwei von drei Burgbildern (Himmel als eigenes Bild darübergesetzt).
+
 **Partie über die HTTP-Schnittstelle, volle Bevölkerung, gefundene Fehler** (2026-12-18) — Nutzer: „kannst du die Seite eines Spielers übernemen und gegen die KI spielen … Gleichzeitig ob das game via API wie gewünscht steuerbar ist“, „auch mit maximaler Anzehl Dorfbewohner und Einheiten Testen“, „bitte auch die Wikinger Karte Testen“.
 **Ergebnis:** durchspielbar. Ein Skript hat als Spieler 0 im echten Fenster bei doppeltem Tempo gegen „Normal“ gewonnen (21,4 Spielminuten, Aufstiege bei 4,0 / 8,9 / 16,6 min, Angriff ab 20,4 min); Siegbildschirm, Siegmusik, Protokoll ohne Fehler. Der Gegner hatte am Ende 85 Dorfbewohner, 2100 Nahrung, 2200 Holz, 210 Gold und keinen Soldaten. Danach bei dreifachem Tempo auch gegen „This is Sparta“ (18,0 min) und „Defense“ (20,2 min) gewonnen; beide hatten am Ende nur noch 1 und 2 Milizen.
 **Wiking-Karte:** gegen „Normal“ in 21,3 min gewonnen: Hafen, Seeerkundung mit dem Transportschiff, acht Überfahrten mit fünf Schiffen, Sturm auf das Stadtzentrum. 950 erzeugte Karten in den drei wählbaren Größen: auf jeder Startinsel Holz, Stein und Gold. Der bekannte Wackler `HafenSchiffeTests.Kleine_Wiking_Startinseln…` (9 von 40 Läufen rot) betrifft nur die 32er-Testkarte (10 von 400 Karten), die im Menü nicht wählbar ist.
@@ -1983,9 +1985,10 @@ ist (`DefeatRule`). Das Wunder ist ab der Imperialzeit baubar, hat aber keine Wi
 - [ ] „Aufgeben" im Pausenmenü
 - [ ] Entscheidung: bleibt „Stadtzentrum weg = verloren", oder wie in der Spec erst, wenn
       keine Gebäude und Einheiten mehr stehen
-- [ ] **Hübscherer Sieg- und Niederlagebildschirm** (Nutzer 2026-12-18: „bei Gelegenheit sollten wir noch einen Hübscheren gewinn screen bauen“) -
-  heute weißer Text auf Schwarz (`GameOverScreen`). Vorschlag: je ein lokal gemaltes Bild für Sieg und Niederlage, darunter die Auswertung
-  der Partie (Dauer, Zeitalter beider Seiten, Gefallene, zerstörte Gebäude, gesammelte Rohstoffe).
+- [x] **Hübscherer Sieg- und Niederlagebildschirm** (Nutzer 2026-12-18): je ein lokal gemaltes Bild
+      für Sieg und Niederlage *(2026-12-19, `GameOverScreen`, Spielablauf `endbild`)*
+- [ ] Vorschlag dazu: Auswertung der Partie auf dem Endbildschirm (Dauer, Zeitalter beider Seiten,
+      Gefallene, zerstörte Gebäude, gesammelte Rohstoffe)
 
 ### F10 · Garnison [X]
 

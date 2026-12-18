@@ -17,6 +17,30 @@
    }
   ]
  },
+ "endbild": {
+  "groesse": [
+   1664,
+   928
+  ],
+  "schritte": 30,
+  "cfg": 3.0,
+  "stil": "Highly detailed digital painting in the style of classic 1990s real-time strategy game box art, rich warm colors, soft golden light.",
+  "negativ": "text, letters, words, logo, watermark, signature, user interface, buttons, frame, border, blurry, low resolution, deformed, blood, gore, modern objects, guns, extra limbs, duplicate faces",
+  "bilder": [
+   {
+    "name": "sieg_burg",
+    "seed": 61003,
+    "ziel": "Backgrounds/sieg.png",
+    "prompt": "A triumphant medieval army celebrates victory at golden hour on a grassy hill in front of a conquered stone castle: in the lower half of the image a proud commander on a white horse raises his sword, around him soldiers in bright royal blue tunics with steel helmets, spearmen and archers cheer with raised spears, bows and round shields, large royal blue banners wave in the wind. Golden sun rays break through the clouds. The upper third of the image is a wide, calm, glowing golden sky without any objects."
+   },
+   {
+    "name": "niederlage",
+    "seed": 61021,
+    "ziel": "Backgrounds/niederlage.png",
+    "prompt": "The aftermath of a lost battle at dusk: a ruined medieval village on a hill, the stone town hall has collapsed and smolders, thin columns of smoke rise, glowing embers drift in the air. In the foreground a torn royal blue banner on a broken pole leans in the muddy ground beside an abandoned steel helmet and a cracked round shield. In the distance small silhouettes of victorious soldiers with red banners stand on the hill, a few villagers walk away with their bundles. Somber mood, dark blue and deep orange colors. The upper third of the image is a wide, calm, dark cloudy evening sky without any objects."
+   }
+  ]
+ },
  "icons": {
   "groesse": [
    1024,

@@ -19,7 +19,8 @@
 // forscht: was er kann, Auftrag, Wirkung, zehn Minuten eingebaute KI), standplatz (Angriff, obwohl der Platz neben
 // dem Gegner versperrt ist), kampfbefehl (Fliehende sterben wirklich, wiederholter Befehl bricht den Schlag nicht ab),
 // leistung (Rechenzeit je Schritt mit voller Bevölkerung, im Alltag und in der Schlacht), api
-// (HTTP-Schnittstelle: Stand, Karte, alle Befehle mit Rückmeldung, Stillstand, Sieger), apischiffe (Wiking-Karte über die Schnittstelle: Schiffe, einsteigen, übersetzen, absetzen), hafen (Wiking-Karte: Hafen am
+// (HTTP-Schnittstelle: Stand, Karte, alle Befehle mit Rückmeldung, Stillstand, Sieger), apischiffe (Wiking-Karte über die Schnittstelle: Schiffe, einsteigen, übersetzen, absetzen), endbild
+// (Sieg- und Niederlagebild: im Content, fensterfüllend, richtiger Sieger, Klick erst nach dem Einblenden), hafen (Wiking-Karte: Hafen am
 // Ufer, Transport- und Kriegsschiff, Einsteigen, Übersetzen, Untergang, Fährdienst der KI), fischerboot (Ausbildung
 // am Hafen, Fang am Schwarm, Abgabe am Hafen, nächster Schwarm, Laden, KI-Fischerei), lautstaerke (Lautstärken
 // wirken sofort im laufenden Spiel, auch unter Pause → Einstellungen), warteschlange (Ausbildung abbrechen: Klick
@@ -326,6 +327,9 @@ for (int karte = 1; karte <= KARTEN; karte++)
         Pruefe("Blick", () => Blick(verstoesse));
     if (gruppen.Contains("gang") && karte == 1)
         Pruefe("Gang", () => Gang(verstoesse));
+    // Sieg- und Niederlagebild am Spielende (2026-12-18)
+    if (gruppen.Contains("endbild") && karte == 1)
+        Pruefe("Endbild", () => Endbild.Pruefen(verstoesse));
     // Das Hauptmenü braucht keine Karte
     if (gruppen.Contains("menue") && karte == 1)
         Pruefe("Hauptmenü", () => Hauptmenue(verstoesse));
