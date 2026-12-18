@@ -1,4 +1,9 @@
+using System;
+using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
+using AgeOfEvolutions.Core.Data;
+using AgeOfEvolutions.Core.Screens;
 using AoE.Core.Ai;
 using AoE.Core.Economy;
 using AoE.Core.Entities;
@@ -118,6 +123,74 @@ public class KonterKiTests
         Tick(new EconomyAi(AiProfile.Sparta), feudal);
         Assert.True(feudal.Log.Contains("soldier(Stable,Cavalry)"), Log(feudal));
     }
+
+    [Fact]
+    public void Geladenes_Lagebild_gehoert_zur_neuen_KI()
+    {
+        // Beim Laden stehen noch keine KI-Agenten: LoadContent erzeugt sie erst nach
+        // RestoreWorld. Das gespeicherte Bild muss deshalb beim Aktivieren ankommen.
+        var stand = new SaveGame();
+        stand.Players.Add(new PlayerSave { Id = 0 });
+        stand.Players.Add(new PlayerSave { Id = 1, AiSeen = new EnemyPicture(5, 3, 1) });
+        var screen = new RTSGameplayScreen(stand);
+        var ki = new EconomyAi(AiProfile.Standard);
+
+        screen.ActivateAi(ki, owner: 1);
+
+        Assert.Equal(new EnemyPicture(5, 3, 1), ki.Seen);
+    }
+
+    [Fact]
+    public void Lagebild_uebersteht_Speichern_Json_und_Laden()
+    {
+        // Den vollständigen Spielstand-Zyklus prüfen, nicht nur ActivateAi. Der
+        // Spielbildschirm bleibt für die Grafik aus und die Welt wird über die
+        // vorhandenen privaten Felder aufgebaut - derselbe Weg wie in tools/spielablauf.
+        var map = new TileMap(32, 32, 32, MapSettings.Default, MapStyle.Europa);
+        map.StartSeasons(new AoE.Core.World.SeasonClock(1200f), 0);
+        var p1 = new AgeOfEvolutions.Core.Data.Player(0, "Spieler", "Briten");
+        var p2 = new AgeOfEvolutions.Core.Data.Player(1, "Gegner", "Azteken");
+        var screen = new RTSGameplayScreen();
+        Set(screen, "tileMap", map);
+        Set(screen, "player1", p1);
+        Set(screen, "player2", p2);
+        Set(screen, "units", map.Units);
+        Set(screen, "gatherWorld", new TileMapGatherWorld(map));
+        var ki = new EconomyAi(AiProfile.Standard) { Seen = new EnemyPicture(5, 3, 1) };
+        screen.ActivateAi(ki, owner: 1);
+
+        var stand = Invoke<SaveGame>(screen, "CaptureSave");
+        var json = SaveGameStore.Serialize(stand);
+        var geladen = SaveGameStore.Deserialize(json);
+        Assert.Equal(new EnemyPicture(5, 3, 1), geladen.Players[1].AiSeen);
+
+        var neuerBildschirm = new RTSGameplayScreen(geladen);
+        RestoreWorld(neuerBildschirm, geladen);
+        var neueKi = new EconomyAi(AiProfile.Standard);
+        neuerBildschirm.ActivateAi(neueKi, owner: 1);
+
+        Assert.Equal(new EnemyPicture(5, 3, 1), neueKi.Seen);
+
+        // Ohne sichtbare Feinde muss das geladene Bild die Ausbildung weiterhin steuern.
+        var welt = Welt(Age.Feudal);
+        Tick(neueKi, welt);
+        Assert.Contains("soldier(Barracks,Spearman)", welt.Log);
+    }
+
+    private static void Set(RTSGameplayScreen screen, string name, object value)
+        => typeof(RTSGameplayScreen)
+            .GetField(name, BindingFlags.NonPublic | BindingFlags.Instance)!
+            .SetValue(screen, value);
+
+    private static T Invoke<T>(RTSGameplayScreen screen, string name)
+        => (T)typeof(RTSGameplayScreen)
+            .GetMethod(name, BindingFlags.NonPublic | BindingFlags.Instance)!
+            .Invoke(screen, null)!;
+
+    private static void RestoreWorld(RTSGameplayScreen screen, SaveGame save)
+        => typeof(RTSGameplayScreen)
+            .GetMethod("RestoreWorld", BindingFlags.NonPublic | BindingFlags.Instance)!
+            .Invoke(screen, new object[] { save });
 
     [Fact]
     public void Sparta_Rueckfall_Miliz_kontert_ebenso()

@@ -193,6 +193,13 @@ public partial class RTSGameplayScreen : GameScreen
             return;
         }
         _agents[owner] = new AgeOfEvolutions.Core.AI.AiAgent(this, ai, owner, tickInterval);
+        // Beim Laden stehen die Agenten erst jetzt und RestoreWorld konnte ihr
+        // gespeichertes Lagebild noch nicht setzen. Nur EconomyAi merkt sich das
+        // zuletzt gesehene Heer für die Konter-Ausbildung.
+        if (_loadedSave is not null
+            && ai is AoE.Core.Ai.EconomyAi economy
+            && owner < _loadedSave.Players.Count)
+            economy.Seen = _loadedSave.Players[owner].AiSeen;
     }
 
     /// <summary>Alle aktiven KI-Instanzen, je eine pro Owner (0 oder 1).</summary>
@@ -4396,6 +4403,8 @@ public partial class RTSGameplayScreen : GameScreen
     ///   Leisten: new Vector2(screenBounds.Width / (2f * cameraZoom), HUD_TOP_HEIGHT / cameraZoom
     ///   + FreeHeight / (2f * cameraZoom)) - cameraPosition;
     /// - der Fluchtzustand fliehender Dorfbewohner: CaptureFlee(save).
+    /// - das Lagebild jeder KI-Instanz (F2): save.Players[owner].AiSeen = economy.Seen —
+    ///   nach dem Laden kontert die KI sofort weiter, ohne erst wieder Soldaten zu sehen.
     /// Rückgabe: save.
     /// </summary>
     internal SaveGame CaptureSave()
@@ -4416,6 +4425,11 @@ public partial class RTSGameplayScreen : GameScreen
         save.CameraCenterY = HUD_TOP_HEIGHT / cameraZoom + FreeHeight / (2f * cameraZoom) - cameraPosition.Y;
         // Wer gerade flieht, flieht geladen weiter (Raubflucht, B2)
         CaptureFlee(save);
+        // Das Lagebild jeder KI-Instanz in den Stand (F2): die KI nach dem Laden
+        // sofort weiterkontern lassen. Je Owner das Bild seiner EconomyAi.
+        foreach (var (owner, agent) in _agents)
+            if (agent.Ai is AoE.Core.Ai.EconomyAi economy && owner < save.Players.Count)
+                save.Players[owner].AiSeen = economy.Seen;
         return save;
     }
 
@@ -4426,7 +4440,8 @@ public partial class RTSGameplayScreen : GameScreen
     /// SeasonClock(save.YearSeconds), _gameSeconds) (JZ2); _aiProfile nach save.AiDifficulty
     /// genau wie in ApplyGameSettings (AiProfile.ForLevel: 0 Defense, 1 Normal, ab 2 Sparta); AiEnabled =
     /// save.AiEnabled; BothSidesAi = save.BothSidesAi; zuletzt RestoreFlee(save) (fliehende
-    /// Dorfbewohner fliehen weiter). Sonst nichts - gatherWorld, units, die
+    /// Dorfbewohner fliehen weiter); das gespeicherte Lagebild (F2) geht wieder in die KI-
+    /// Instanzen, die schon stehen. Sonst nichts - gatherWorld, units, die
     /// Spielerlisten und die Bevölkerung richtet LoadContent danach für beide Wege gleich ein.
     /// </summary>
     private void RestoreWorld(SaveGame save)
@@ -4443,6 +4458,12 @@ public partial class RTSGameplayScreen : GameScreen
         BothSidesAi = save.BothSidesAi;
         // Fliehende Dorfbewohner fliehen weiter
         RestoreFlee(save);
+        // Das gespeicherte Lagebild (F2) geht wieder in die KI-Instanzen, die schon
+        // stehen. (Auf dem Ladepfad steht noch keine: die Agenten aktiviert
+        // LoadContent erst nach RestoreWorld.)
+        foreach (var (owner, agent) in _agents)
+            if (agent.Ai is AoE.Core.Ai.EconomyAi economy && owner < save.Players.Count)
+                economy.Seen = save.Players[owner].AiSeen;
     }
 
     /// <summary>

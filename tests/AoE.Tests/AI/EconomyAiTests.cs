@@ -511,10 +511,10 @@ public class EconomyAiTests
     }
 
     // -----------------------------------------------------------------
-    // Verteidigung: untätige Dorfbewohner greifen sichtbare Feinde an
+    // Verteidigung: Dorfbewohner werden nicht zum Kämpfen befohlen (B2)
     // -----------------------------------------------------------------
     [Fact]
-    public void IdleVillagerAttacksVisibleEnemyUnit()
+    public void IdleVillagerDoesNotAttackVisibleEnemyUnit()
     {
         var w = new FakeWorld { Resources = new ResourceVector(500, 500, 100, 200),
                                  PopulationCapacity = 20 };
@@ -524,11 +524,11 @@ public class EconomyAiTests
 
         ai.Tick(w, w, 0.1f, new AiContext(1));
 
-        Assert.True(w.Log.Any(s => s.StartsWith($"attack({v},")), string.Join(" | ", w.Log));
+        Assert.DoesNotContain(w.Log, s => s.StartsWith($"attack({v},"));
     }
 
     [Fact]
-    public void IdleVillagerAttacksVisibleEnemyBuilding()
+    public void IdleVillagerDoesNotAttackVisibleEnemyBuilding()
     {
         var w = new FakeWorld { Resources = new ResourceVector(500, 500, 100, 200),
                                  PopulationCapacity = 20 };
@@ -538,7 +538,7 @@ public class EconomyAiTests
 
         ai.Tick(w, w, 0.1f, new AiContext(1));
 
-        Assert.True(w.Log.Any(s => s.StartsWith($"attack({v},")), string.Join(" | ", w.Log));
+        Assert.DoesNotContain(w.Log, s => s.StartsWith($"attack({v},"));
     }
 
     [Fact]
@@ -575,13 +575,10 @@ public class EconomyAiTests
     }
 
     [Fact]
-    public void VillagersCounterAttackWhenSettlementThreatened()
+    public void VillagersDoNotCounterAttackWhenSettlementThreatened()
     {
-        // Der Dorf-Angriffs-Alarm: die eigene Siedlung hat grade einen
-        // Treffer kassiert (WorldTime - LastDamageAt < 6 s) — und die KI
-        // hat noch keine Soldaten. Trotzdem muss sie sofort
-        // zurückschlagen: alle freien Dorfbewohner angreifen, ohne
-        // Mindestgröße und Cooldown.
+        // Auch bei frischem Schaden werden Dorfbewohner nicht zum Kämpfen
+        // befohlen (B2): Sie arbeiten weiter oder fliehen von selbst.
         var w = new FakeWorld { Resources = new ResourceVector(500, 500, 100, 200),
                                  PopulationCapacity = 20, LastDamageAt = 100d, WorldTime = 101d };
         w.AddBuilding(BuildingType.TownCenter, 32, 32, complete: true);
@@ -591,8 +588,8 @@ public class EconomyAiTests
 
         ai.Tick(w, w, 0.1f, new AiContext(1));
 
-        Assert.Contains($"attack({v1},38,32)", w.Log);
-        Assert.Contains($"attack({v2},38,32)", w.Log);
+        Assert.DoesNotContain(w.Log, s => s.StartsWith($"attack({v1},"));
+        Assert.DoesNotContain(w.Log, s => s.StartsWith($"attack({v2},"));
     }
 
     [Fact]

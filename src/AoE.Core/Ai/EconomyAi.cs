@@ -35,8 +35,8 @@ namespace AoE.Core.Ai;
 ///      Soldaten und nach dem Cooldown zieht die Truppe los; ein Rest bleibt
 ///      als Heimwache. Steht ein Feind im Umkreis des eigenen Dorfes, wird
 ///      sofort zurückgeschlagen — ohne Mindestgröße und ohne Cooldown.</li>
-///   <li>Verteidigung: untätige Dorfbewohner im Radius springen mit ein,
-///      große Scharen decken die Soldaten.</li>
+///   <li>Verteidigung: Soldaten schlagen die Bedrohung sofort zurück; eigene
+///      Dorfbewohner werden nicht mehr befohlen zu kämpfen (B2: sie fliehen).</li>
 ///   <li>Zeitalter aufsteigen, sobald Rohstoffe ausreichen (AdvanceAge).</li>
 ///   <li>Markt (F8): ab der Feudalzeit baut die KI einen; geht ihr Gold aus, verkauft sie
 ///      Überschuss, gehen Nahrung oder Holz aus, kauft sie mit übrigem Gold zu (Trade).</li>
@@ -237,6 +237,16 @@ public sealed class EconomyAi : IAi
     /// (<see cref="CounterChoice"/>). Sieht die KI gerade keine Soldaten, gilt es weiter.</summary>
     private EnemyPicture _seen;
 
+    /// <summary>Das Lagebild als Spielstand-Wert (SV): lesbar und schreibbar, damit der
+    /// Spielbildschirm es im Spielstand mitführen und nach dem Laden in die neue KI-Instanz
+    /// zurücksetzen kann — dann kontert die KI sofort weiter, ohne erst wieder Soldaten
+    /// sehen zu müssen. Ältere Spielstände ohne das Feld: das leere Standardbild.</summary>
+    public EnemyPicture Seen
+    {
+        get => _seen;
+        set => _seen = value;
+    }
+
     public void Tick(IWorldState state, IWorldActions actions, float dt, AiContext ctx)
     {
         ctx.Advance(dt);
@@ -268,34 +278,28 @@ public sealed class EconomyAi : IAi
         SendToSources(state, actions, workers);
 
         // 5) Verteidigung zuerst: ist die Siedlung bedroht — ein sichtbarer
-        //    Feind im Umkreis der eigenen Gebäude/Einheiten — schlagen
-        //    alle ungebundenen Einheiten (Dorfbewohner UND Soldaten)
-        //    sofort zurück, ohne Mindestgröße, ohne Cooldown, ohne
-        //    Radius pro Einheit. Der Feind ist bei uns im Dorf:
-        //    Verteidigung geht vor Plünderung. Ist die Siedlung
-        //    in Ruhe, laufen die alten Pfade: Angriffswelle (Soldaten,
-        //    Mindestgröße + Cooldown) und die kleine lokale Defense
-        //    (nur nahe, untätige Arbeiter).
+        //    Feind im Umkreis der eigenen Gebäude/Einheiten — schlagen alle
+        //    ungebundenen SOLDATEN sofort zurück, ohne Mindestgröße, ohne
+        //    Cooldown, ohne Radius pro Einheit. Der Feind ist bei uns im Dorf:
+        //    Verteidigung geht vor Plünderung. Eigene Dorfbewohner werden
+        //    nicht befohlen zu kämpfen (B2: sie fliehen statt befohlen zu
+        //    kämpfen) — sie arbeiten weiter oder fliehen von selbst. Ist die
+        //    Siedlung in Ruhe, läuft die Angriffswelle (Soldaten, Mindestgröße
+        //    + Cooldown).
         //    Mit Aufstellung (Defense, Sparta) führt der ArmyCommander alle
         //    Soldaten - Heimgruppe in Formation am Sammelpunkt, Wellen in
-        //    Formation, Kampf nach Rollen; die Gegenwehr betrifft dann nur
-        //    die untätigen Dorfbewohner.
+        //    Formation, Kampf nach Rollen; bei Bedrohung weicht er aus.
         bool threatened = SettlementUnderThreat(state, out EnemyInfo threat);
         if (Army is not null)
         {
-            if (threatened)
-                CounterAttack(state, actions, threat, ctx, villagersOnly: true);
-            else
-                Defense(state, actions, ctx);
+            // Die Gegenwehr führt die Armeeführung selbst (Army.Tick mit der
+            // Bedrohung); Dorfbewohner werden nicht befohlen (B2: Flucht).
             Army.Tick(state, actions, ctx, threatened ? threat : null);
         }
         else if (threatened)
             CounterAttack(state, actions, threat, ctx);
         else
-        {
             Raid(state, actions, ctx);
-            Defense(state, actions, ctx);
-        }
 
         // 6) Markt (F8): Notlösung, wenn eine Ressource ausgeht - vor dem
         //    Aufstieg, damit verkauftes Gold noch im selben Takt zählt.
@@ -790,52 +794,6 @@ public sealed class EconomyAi : IAi
         _lastRaidTime = ctx.Time;
     }
 
-    /// <summary>
-    /// Verteidigung: <b>untätige</b> Dorfbewohner, die einen Feind sehen,
-    /// greifen ihn an — einen Dorfbewohner oder ein Gebäude — statt
-    /// tatenlos zu stehen. Dorfbewohner haben im AoE einen Angriff
-    /// (BaseAttack 3), der Screen lässt einen Befehl auf ein sichtbares
-    /// feindliches Ziel automatisch <see cref="IWorldActions.Attack"/> werden.
-    ///
-    /// Bewusst klein gehalten: nur in <see cref="DefenseRadius"/> und max.
-    /// <see cref="Profile.DefenseMax"/> Einheiten, und nur untätige (wer
-    /// sammelt, baut oder fährt als Scout bleibt bei seiner Aufgabe). Große
-    /// Scharen decken die Soldaten in <see cref="Raid"/> ab.
-    /// </summary>
-    private void Defense(IWorldState state, IWorldActions actions, AiContext ctx)
-    {
-        var enemies = state.VisibleEnemies().ToList();
-        if (enemies.Count == 0) return;
-
-        var villagers = state.Units
-            .Where(u => u.Kind == UnitKind.Villager
-                        && u.State == UnitStateKind.Idle
-                        && u.Gathering is null
-                        && u.BuildingId is null
-                        && u.Id != _scoutId)
-            .OrderBy(u => u.Id)
-            .ToList();
-
-        int sent = 0;
-        foreach (var v in villagers)
-        {
-            if (sent >= Profile.DefenseMax) break;
-
-            // Der in Reichweite nächstgelegene sichtbare Feind.
-            EnemyInfo best = enemies[0];
-            int bestDist = int.MaxValue;
-            foreach (var e in enemies)
-            {
-                int d = Math.Max(Math.Abs(e.X - v.X), Math.Abs(e.Y - v.Y));
-                if (d < bestDist) { bestDist = d; best = e; }
-            }
-            if (bestDist > DefenseRadius) continue;
-
-            actions.Attack(v.Id, best.X, best.Y);
-            sent++;
-        }
-    }
-
     // ---------------------------------------------------------------------
     // Verteidigung: „unter Angriff" erkennen und sofort zurückschlagen
     // ---------------------------------------------------------------------
@@ -919,15 +877,16 @@ public sealed class EconomyAi : IAi
     }
 
     /// <summary>
-    /// Sofortige Gegenwehr: alle ungebundenen eigenen Einheiten
-    /// (Dorfbewohner UND Soldaten, auch der Scout — im Ernstfall zählt
-    /// jeder) greifen die Bedrohung an, ohne Mindestgröße und ohne
-    /// Cooldown. Einheiten, die gerade laufen, zuschlagen oder sammeln
-    /// (Moving, Returning, Gathering), bleiben ihrem Ziel treu: ein
-    /// erneutes Befeehlen würde den Schlagtakt zurücksetzen.
-    /// Dorfbewohner haben im Kern BaseAttack > 0 und schlagen mit; der
-    /// Screen übersetzt <see cref="IWorldActions.Attack"/> in einen echten
-    /// Angriffszustand.
+    /// Sofortige Gegenwehr: alle ungebundenen eigenen <b>Soldaten</b> greifen die
+    /// Bedrohung an, ohne Mindestgröße und ohne Cooldown. Einheiten, die gerade
+    /// laufen, zuschlagen oder sammeln (Moving, Returning, Gathering), bleiben
+    /// ihrem Ziel treu: ein erneutes Befeehlen würde den Schlagtakt zurücksetzen.
+    ///
+    /// Eigene Dorfbewohner werden <b>nicht</b> mehr befohlen zu kämpfen (B2: sie
+    /// fliehen statt befohlen zu kämpfen — ein Befehl würde ihre Flucht zunichte
+    /// machen); sie arbeiten weiter oder fliehen von selbst. Der
+    /// <c>villagersOnly</c>-Schalter ist damit leer laufend erhalten: er heißt
+    /// „nur Dorfbewohner", und die sind ausgeschlossen.
     /// </summary>
     private void CounterAttack(IWorldState state, IWorldActions actions, EnemyInfo threat, AiContext ctx,
                                bool villagersOnly = false)
@@ -937,14 +896,16 @@ public sealed class EconomyAi : IAi
 
         // Soldaten (kein Dorfbewohner) kommen in jedem Zustand außer Dead mit —
         // auch wenn sie gerade laufen (Moving): sie sind die eigentliche
-        // Gegenwehr. Dorfbewohner wie bisher nur, wenn sie Idle sind. Für alle
-        // gilt: nicht sammeln, nicht bauen und nicht schon im Kampf
+        // Gegenwehr. Dorfbewohner werden nicht mehr befohlen (B2: Flucht). Für
+        // alle gilt: nicht sammeln, nicht bauen und nicht schon im Kampf
         // (HasAttack) — ein neuer Befehl würde den Schlagtakt (2 s) zurücksetzen
-        // und den laufenden Angriff zerschlagen.
+        // und den laufenden Angriff zerschlagen. villagersOnly heißt: nur Dorfbewohner
+        // — die sind jetzt ausgeschlossen, also bleibt leer (die Soldaten führen
+        // bei Aufstellung Army.Tick).
         var free = state.Units.Where(u =>
             u.State != UnitStateKind.Dead
-            && (u.Kind != UnitKind.Villager || u.State == UnitStateKind.Idle)
-            && (!villagersOnly || u.Kind == UnitKind.Villager)
+            && u.Kind != UnitKind.Villager
+            && !villagersOnly
             && u.Gathering is null
             && u.BuildingId is null
             && !u.HasAttack).ToList();

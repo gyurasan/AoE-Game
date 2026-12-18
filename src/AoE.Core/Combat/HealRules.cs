@@ -25,7 +25,7 @@ public static class HealRules
     /// Ob die Einheit heilen kann.
     /// VERTRAG: true genau dann, wenn <paramref name="unit"/> ein <see cref="Monk"/> ist; null ergibt false.
     /// </summary>
-    public static bool IsHealer(UnitEntity unit)
+    public static bool IsHealer(UnitEntity? unit)
     {
         // Nur Mönche heilen; null ist kein Monk.
         return unit is Monk;
@@ -37,7 +37,7 @@ public static class HealRules
     /// "TransportShip", "WarShip", "FishingBoat" und für "Building"; für jeden anderen Typ
     /// (auch null) true. Groß-/Kleinschreibung zählt (genau diese Schreibweisen).
     /// </summary>
-    public static bool Healable(string type)
+    public static bool Healable(string? type)
     {
         // Belagerungsgeräte, Schiffe und Gebäude heilen Mönche nicht; alles andere schon.
         return type switch
@@ -59,7 +59,7 @@ public static class HealRules
     /// - target.CurrentHp kleiner target.Stats.HitPoints (verwundet);
     /// - <see cref="Healable"/>(target.Type).
     /// </summary>
-    public static bool CanHeal(UnitEntity healer, UnitEntity target)
+    public static bool CanHeal(UnitEntity? healer, UnitEntity? target)
     {
         // Alle Bedingungen des Vertrags, in der vorgegebenen Reihenfolge.
         return healer != null

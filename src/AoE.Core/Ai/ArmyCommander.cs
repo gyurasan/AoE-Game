@@ -545,12 +545,26 @@ public sealed class ArmyCommander
                         && wave.Count >= SkirmishMinWave;
         // Kräftevergleich (This is Sparta): ist die Abwehr bei der Welle klar stärker, weicht sie aus, statt sich
         // aufzureiben, und die nächste Welle meidet das Ziel eine Weile (gemessen 2026-11-27: kleine Wellen der
-        // Dunklen Zeit liefen am Stadtzentrum in 8 Milizen und verloren 4 von 5)
-        if (_profile.ForceCheck && near.Count > 0 && Phase != ArmyPhase.Engage && Outmatched(wave, near))
+        // Dunklen Zeit liefen am Stadtzentrum in 8 Milizen und verloren 4 von 5). Bewehrte Gebäude bei der Welle
+        // (Wachturm, Stadtzentrum, Burg) zählen als Teil der Abwehr mit, damit die Welle nicht in eine bewehrte
+        // Position geschickt wird, wo sie zerschellt - die Turmleine (KK3) hält sie zusätzlich aus ihrem Feuer
+        // fern. Das Wellenziel selbst zählt nicht mit: die Welle greift es an.
+        // Für den Kräftevergleich zählen auch Feinde im Feuer der Turmleine. Die Leine
+        // verhindert nur deren Verfolgung; sie darf die reale Abwehr nicht kleiner rechnen.
+        var engaged = visible.Where(e => !e.IsBuilding
+            && (e.Kind != UnitKind.Villager || e.IsAttackingUs)
+            && wave.Any(u => Cheb(u.X, u.Y, e.X, e.Y) <= (e.IsAttackingUs ? EngageRadius + 4 : EngageRadius)))
+            .ToList();
+        List<EnemyInfo> defense = _profile.ForceCheck
+            ? engaged.Concat(visible.Where(e => e.IsBuilding && e.IsArmed
+                && (Target is null || (e.X, e.Y) != Target.Value)
+                && wave.Any(u => Cheb(u.X, u.Y, e.X, e.Y) <= EngageRadius))).ToList()
+            : near;
+        if (_profile.ForceCheck && engaged.Count > 0 && Phase != ArmyPhase.Engage && Outmatched(wave, defense))
         {
             if (Target is { } avoid) _avoided[avoid] = now;
             Phase = ArmyPhase.Retreat;
-            ctx.Log?.Invoke($"AUSWEICHEN: Abwehr {Strength(near):0} gegen Welle {Strength(wave):0}, zurück");
+            ctx.Log?.Invoke($"AUSWEICHEN: Abwehr {Strength(defense):0} gegen Welle {Strength(wave):0}, zurück");
             return;
         }
         if (near.Count > 0 && !skirmish)
@@ -1353,13 +1367,13 @@ public sealed class ArmyCommander
     }
 
     /// <summary>
-    /// Kampfkraft feindlicher Einheiten.
-    /// VERTRAG: Summe über alle e aus enemies mit !e.IsBuilding von Math.Max(1, e.Health) * Power(e.Kind);
-    /// Gebäude zählen nicht.
+    /// Kampfkraft feindlicher Einheiten und bewehrter Gebäude.
+    /// VERTRAG: Summe über alle e aus enemies mit !e.IsBuilding || e.IsArmed von Math.Max(1, e.Health) * Power(e.Kind);
+    /// unbewehrte Gebäude zählen nicht.
     /// </summary>
     private static double Strength(IEnumerable<EnemyInfo> enemies)
     {
-        return enemies.Where(e => !e.IsBuilding).Sum(e => Math.Max(1, e.Health) * Power(e.Kind));
+        return enemies.Where(e => !e.IsBuilding || e.IsArmed).Sum(e => Math.Max(1, e.Health) * Power(e.Kind));
     }
 
     /// <summary>

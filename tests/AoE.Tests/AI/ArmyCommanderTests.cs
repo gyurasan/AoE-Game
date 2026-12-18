@@ -1172,7 +1172,7 @@ public class ArmyCommanderTests
     // ------------------------------------------------------------------ Einbindung
 
     [Fact]
-    public void EconomyAi_Sparta_schickt_bei_Bedrohung_keine_Soldaten_ueber_die_Gegenwehr()
+    public void EconomyAi_Sparta_schickt_bei_Bedrohung_keine_Dorfbewohner_ueber_die_Gegenwehr()
     {
         var w = new FakeWorld { PopulationCount = 10, PopulationCapacity = 10, Resources = new ResourceVector(0, 0, 0, 0) };
         w.AddBuilding(BuildingType.TownCenter, 4, 4, complete: true);
@@ -1181,8 +1181,8 @@ public class ArmyCommanderTests
         // Feind 2 Kacheln neben dem Schützen, 3 vom Stadtzentrum: Bedrohung
         w.AddEnemy(new EnemyInfo(9, 9, IsBuilding: false, Health: 40, IsAttackingUs: true, Kind: UnitKind.Militia));
         new EconomyAi(AiProfile.Sparta).Tick(w, w, 0.5f, new AiContext(1));
-        Assert.Contains($"attack({v},9,9)", w.Log);                // Dorfbewohner wehrt sich
-        Assert.Contains($"move({archer},", string.Join(" ", w.Log)); // Schütze weicht aus, statt hinzulaufen
+        Assert.DoesNotContain(w.Log, l => l.StartsWith($"attack({v},")); // B2: fliehen statt kämpfen
+        Assert.Contains($"move({archer},", string.Join(" ", w.Log));     // Schütze weicht aus, statt hinzulaufen
         Assert.DoesNotContain($"attack({archer},9,9)", w.Log);
     }
 

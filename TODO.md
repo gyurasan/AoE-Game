@@ -4,6 +4,8 @@
 
 ## Wiederaufnahme — hier weitermachen
 
+**Testkorrektur für die KI-Verteidigung und den Kräftevergleich** (2026-12-18): Die sechs roten Unit-Tests waren behoben; drei veraltete Dorfbewohner-Tests erwarteten noch Angriffsbefehle, obwohl die KI Dorfbewohner bewusst nicht zum Kämpfen schickt. Die Armeetests wurden an die neue Stärke- und Heimverteidigungslogik angepasst. In `ArmyCommander` zählt der Kräftevergleich nun auch bewehrte Gebäude und Feinde im Feuer der Turmleine mit, damit die Leine die reale Abwehr nicht künstlich verkleinert. Neu ist `ArmyCommanderStaerkeTests`; die Szenarien mit Zusatzgebäuden liegen außerhalb des Heimverteidigungsradius. Verifiziert: `dotnet test AgeOfEvolutions.slnx --nologo` 976/976 grün, Solution-Build 0 Fehler und 0 Warnungen, `git diff --check` ohne Befund. Commit und Release bleiben beim Nutzer.
+
 **Die KI bildet Speerkämpfer, Plänkler und Ritter aus (F2)** (2026-12-17) — Nutzer: „ok, mach weiter“ (offener F2-Punkt: die KI bildet die Konter-Einheiten nicht aus).
 **Jetzt:** `EconomyAi` merkt sich das zuletzt gesehene feindliche Heer (`_seen`, ein `EnemyPicture` aus `VisibleEnemies()` ohne Dorfbewohner und Gebäude; ohne Soldaten im Blick gilt das alte Bild weiter). Jeder Ausbildungswunsch geht über `CounterChoice.For` (neu, `src/AoE.Core/Ai/CounterChoice.cs`): Miliz → Speerkämpfer ab der Feudalzeit, wenn mindestens 2 Reiter und ein Drittel des Bilds Reiter sind; Bogenschütze → Plänkler ebenso bei Schützen; Späher → Ritter ab der Ritterzeit, wenn 60 Nahrung und 75 Gold da sind. Die Rollen und Anteile der Stufen bleiben. `UnitKind` hat dafür `Skirmisher` und `Knight` (nur als Wunsch; im Lagebild zählen sie als Archer/Cavalry), `AiBridge.TrainSoldier` setzt sie auf `UnitType.Skirmisher` und `UnitType.Cavalry`. Normal bildet nur in der Kaserne aus (den Schießstand nur ohne Kaserne) und hat keinen Stall - dort wirkt praktisch nur der Speerkämpfer.
 **Lokale KI:** KI1 (Regel, neue Datei aus dem Vertrag) 53 s, KI2 (9 vorgegebene Ersetzungen in `EconomyAi` und `AiBridge`) 27 s, beide mit `qwen4:35b-a3b-mlx-8bit` beim ersten Versuch angenommen; Diffs genau wie vorgegeben.
@@ -1865,6 +1867,9 @@ goldfreien Einheiten fürs Endspiel fehlen.
       ein Aussehen je Einheit wie bei Miliz und Bogenschütze, der Plänkler schießt aus dem Standbild.
       Seit 2026-12-17 in `SoldierSprites` (Maßstab Ritter 1,4)
 - [ ] KI stellt ihre Wellen nach dem zusammen, was sie vom Gegner sieht
+- [ ] Bewegungen des Plänklers im Kampf anpassen (Hinweis des Nutzers 2026-12-17; was genau nicht
+      stimmt, ist noch nicht beschrieben - vor der Arbeit nachfragen). Zur Lage: der Plänkler hat keine
+      Schussbilder und schießt aus dem Standbild
 - [x] Abnahme: Gruppe `konter` in `tools/spielablauf` - Plänkler schlägt Bogenschützen, Ritter schlägt
       Bogenschützen und Miliz, Speer trifft Reiter am härtesten, drei Speere fällen einen Ritter.
       „Miliz schlägt Speer“ ist mit den Werten von 2026-10-18 knapp (12 gegen 14 Schläge) und

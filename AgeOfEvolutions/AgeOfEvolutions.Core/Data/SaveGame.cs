@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using AoE.Core.Ai;
 using AoE.Core.Economy;
 using Resource = AoE.Core.Entities.Resource;
 using UnitState = AoE.Core.Entities.UnitState;
@@ -104,6 +105,14 @@ public sealed class PlayerSave
     /// '0' unerforscht.
     /// </summary>
     public string Explored { get; set; }
+
+    /// <summary>
+    /// Das Lagebild der KI dieses Spielers (F2): das zuletzt gesehene gegnerische Heer.
+    /// Nach dem Laden kontert die KI sofort weiter, ohne erst wieder Soldaten sehen zu
+    /// müssen. Ältere Spielstände ohne das Feld: das leere Standardbild (0, 0, 0) — die KI
+    /// baut es auf, sobald sie wieder gegnerische Soldaten sieht.
+    /// </summary>
+    public EnemyPicture AiSeen { get; set; }
 }
 
 /// <summary>Eine Kachel mit allem, was sich im Spiel an ihr ändert. Das Gebäude steht in den Gebäuden.</summary>
