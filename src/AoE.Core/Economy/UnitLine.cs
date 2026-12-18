@@ -4,7 +4,7 @@ namespace AoE.Core.Economy;
 
 /// <summary>
 /// Eine Aufstiegslinie (F14) wie in AoE II, etwa Miliz → Krieger → Schwertkämpfer → Langschwertkämpfer;
-/// die Einheit bleibt, was sie ist (Militia, Archer, Skirmisher), der Forschungsstand ihres Spielers
+/// die Einheit bleibt, was sie ist (Militia, Archer, Knight ...), der Forschungsstand ihres Spielers
 /// bestimmt Stufe, Name und Werte.
 /// </summary>
 public sealed class UnitLine
@@ -12,11 +12,20 @@ public sealed class UnitLine
     /// <summary>Die Miliz-Linie: Miliz → Krieger → Schwertkämpfer → Langschwertkämpfer.</summary>
     public static readonly UnitLine Militia = new("Miliz", Tech.ManAtArms, Tech.Swordsman, Tech.LongSwordsman);
 
-    /// <summary>Die Bogenschützen-Linie: Bogenschütze → Armbrustschütze.</summary>
-    public static readonly UnitLine Archer = new("Bogenschütze", Tech.Crossbowman);
+    /// <summary>Die Bogenschützen-Linie: Bogenschütze → Armbrustschütze → Schwerer Armbrustschütze.</summary>
+    public static readonly UnitLine Archer = new("Bogenschütze", Tech.Crossbowman, Tech.HeavyCrossbowman);
 
     /// <summary>Die Plänkler-Linie: Plänkler → Elite-Plänkler.</summary>
     public static readonly UnitLine Skirmisher = new("Plänkler", Tech.EliteSkirmisher);
+
+    /// <summary>Die Speer-Linie: Speerkämpfer → Pikenier → Hellebardier.</summary>
+    public static readonly UnitLine Spearman = new("Speerkämpfer", Tech.Pikeman, Tech.Halberdier);
+
+    /// <summary>Die Späher-Linie: Späher → Leichte Kavallerie.</summary>
+    public static readonly UnitLine Scout = new("Späher", Tech.LightCavalry);
+
+    /// <summary>Die Ritter-Linie: Ritter → Kavalier → Paladin.</summary>
+    public static readonly UnitLine Knight = new("Ritter", Tech.Cavalier, Tech.Paladin);
 
     /// <summary>Der Name der Stufe 0.</summary>
     public string BaseName { get; }
@@ -87,10 +96,49 @@ public sealed class UnitLine
     }
 
     /// <summary>
-    /// Ist entity weder AoE.Core.Entities.Archer noch AoE.Core.Entities.Skirmisher: false, nichts geändert.
-    /// Sonst wird der Schütze verstärkt.
+    /// Ist entity kein SpearMan: false, nichts geändert. Sonst steigen Lebenspunkte (auch CurrentHp),
+    /// Grundangriff und der Bonus gegen Reiter (cavalryBonus kommt zum bisherigen dazu).
     /// </summary>
-    public static bool StrengthenShooter(UnitEntity entity)
+    public static bool StrengthenSpearman(UnitEntity entity, int hitPoints, int attack, int cavalryBonus)
+    {
+        if (entity is not SpearMan)
+        {
+            return false;
+        }
+
+        entity.Stats.HitPoints += hitPoints;
+        entity.CurrentHp += hitPoints;
+        int bonus = entity.Stats.GetTotalAttack(UnitClass.Cavalry) - entity.Stats.BaseAttack;
+        entity.Stats.BaseAttack += attack;
+        entity.Stats.AddAttackBonus(UnitClass.Cavalry, bonus + cavalryBonus);
+
+        return true;
+    }
+
+    /// <summary>
+    /// Ist entity weder AoE.Core.Entities.Scout noch AoE.Core.Entities.Knight: false, nichts geändert.
+    /// Sonst steigen Lebenspunkte (auch CurrentHp) und Grundangriff.
+    /// </summary>
+    public static bool StrengthenRider(UnitEntity entity, int hitPoints, int attack)
+    {
+        if (entity is not (AoE.Core.Entities.Scout or AoE.Core.Entities.Knight))
+        {
+            return false;
+        }
+
+        entity.Stats.HitPoints += hitPoints;
+        entity.CurrentHp += hitPoints;
+        entity.Stats.BaseAttack += attack;
+
+        return true;
+    }
+
+    /// <summary>
+    /// Ist entity weder AoE.Core.Entities.Archer noch AoE.Core.Entities.Skirmisher: false, nichts geändert.
+    /// Sonst wird der Schütze verstärkt; farther: er schießt und sieht auch eine Kachel weiter (der
+    /// Schwere Armbrustschütze nicht, AoE II).
+    /// </summary>
+    public static bool StrengthenShooter(UnitEntity entity, bool farther = true)
     {
         if (entity is not (AoE.Core.Entities.Archer or AoE.Core.Entities.Skirmisher))
         {
@@ -100,8 +148,11 @@ public sealed class UnitLine
         // 40 Lebenspunkte statt der 35 aus AoE II (Nutzer 2026-12-18)
         entity.Stats.HitPoints += 10;
         entity.CurrentHp += 10;
-        entity.Stats.VisionRange += 1;
-        entity.Stats.Range += 1;
+        if (farther)
+        {
+            entity.Stats.VisionRange += 1;
+            entity.Stats.Range += 1;
+        }
 
         // Der Elite-Plänkler bleibt der Konter gegen Bogenschützen (Nutzer 2026-10-18).
         if (entity is AoE.Core.Entities.Skirmisher)

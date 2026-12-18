@@ -209,17 +209,16 @@ static class Schuetzenlinie
                 else
                     verstoesse.Add($"{wer}: nach dem Laden fehlt {was}");
 
-            // 4. Bilder und Symbole: Dateien da und gebaut. Der Armbrustschütze schießt mit eigenen Bildern wie
-            // der Bogenschütze; der Elite-Plänkler wirft aus dem Stand wie der Plänkler (noch keine Wurfbilder)
+            // 4. Bilder und Symbole: Dateien da und gebaut, auch Schuss und Wurf
             string mgcb = File.ReadAllText(Ordner + "AgeOfEvolutions.mgcb");
             bool Gebaut(string asset) => File.Exists(Ordner + asset + ".png") && mgcb.Contains($"/build:{asset}.png");
             var figuren = ((IEnumerable<(UnitType Unit, int Stage, string Asset)>)typeof(RTSGameplayScreen)
                 .GetMethod("SoldierFigures", BindingFlags.NonPublic | BindingFlags.Static)!.Invoke(null, null)!).ToList();
             var fehlt = new List<string>();
-            foreach (var (typ, asset, name, symbol, schuss) in new[]
+            foreach (var (typ, asset, name, symbol) in new[]
                      {
-                         (UnitType.Archer, "Einheiten/armbrustschuetze", "Armbrustschütze", "Icons/armbrustschuetze", true),
-                         (UnitType.Skirmisher, "Einheiten/elite_plaenkler", "Elite-Plänkler", "Icons/elite_plaenkler", false),
+                         (UnitType.Archer, "Einheiten/armbrustschuetze", "Armbrustschütze", "Icons/armbrustschuetze"),
+                         (UnitType.Skirmisher, "Einheiten/elite_plaenkler", "Elite-Plänkler", "Icons/elite_plaenkler"),
                      })
             {
                 if (!figuren.Contains((typ, 1, asset)))
@@ -228,7 +227,7 @@ static class Schuetzenlinie
                 {
                     if (!Gebaut(asset + farbe)) fehlt.Add(asset + farbe);
                     for (int i = 1; i <= 8; i++)
-                        foreach (var art in schuss ? new[] { "lauf", "schlag" } : new[] { "lauf" })
+                        foreach (var art in new[] { "lauf", "schlag" })
                             if (!Gebaut($"{asset}_{art}{i}{farbe}")) fehlt.Add($"{asset}_{art}{i}{farbe}");
                 }
                 var icons = ((ValueTuple<string, string>[])Welt.Konstante("NameIcons")).ToDictionary(s => s.Item1, s => s.Item2);

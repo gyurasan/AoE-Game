@@ -236,6 +236,15 @@ public sealed class AiBridge : IWorldState, IWorldActions
     public int MarketBuyCost(Resource good) => _screen.tileMap.Market.BuyCost(good);
     public int MarketSellGain(Resource good) => _screen.tileMap.Market.SellGain(good);
 
+    // Forschung (2026-12-18): was der Spieler gerade beginnen kann, und wie vielen Einheiten es hilft - auch denen an Bord
+    public bool CanResearch(AoE.Core.Economy.Tech tech) => _screen.ResearchSiteFor(Owner, tech) != null;
+
+    public int SoldiersImprovedBy(AoE.Core.Economy.Tech tech) =>
+        OwnUnits.Count(u => u.State != AoE.Core.Entities.UnitState.Dead
+            && AoE.Core.Economy.TechEffects.Affects(tech, u.Core))
+        + Riders().Count(r => r.Rider.State != AoE.Core.Entities.UnitState.Dead
+            && AoE.Core.Economy.TechEffects.Affects(tech, r.Rider.Core));
+
     // ------------------- IWorldActions -------------------
 
     public void Gather(int unitId, int x, int y)
@@ -349,6 +358,9 @@ public sealed class AiBridge : IWorldState, IWorldActions
 
     /// <summary>Ein Los am eigenen fertigen Markt handeln (F8); ohne Markt bleibt es still.</summary>
     public void Trade(Resource good, bool buy) => _screen.TradeForOwner(Owner, good, buy);
+
+    /// <summary>Eine Forschung im eigenen freien Gebäude beginnen; geht es nicht, bleibt es still.</summary>
+    public void Research(AoE.Core.Economy.Tech tech) => _screen.ResearchForOwner(Owner, tech);
 
     // ------------------- Snapshots -------------------
 

@@ -1,6 +1,8 @@
 using AoE.Core.Entities;
 using MarketPrices = AoE.Core.Economy.MarketPrices;
 using Age = AoE.Core.Economy.Age;
+using Tech = AoE.Core.Economy.Tech;
+using TechEffects = AoE.Core.Economy.TechEffects;
 using Season = AoE.Core.World.Season;
 
 namespace AoE.Core.Ai;
@@ -118,6 +120,15 @@ public interface IWorldState
     /// <see cref="UnitSnapshot.Kind"/>). Die gemischte Armee zählt sie mit, sonst reiht die KI jede
     /// halbe Sekunde weiter ein, bis die ersten fertig sind.</summary>
     int QueuedSoldiers(UnitKind kind);
+
+    /// <summary>Kann der Spieler <paramref name="tech"/> gerade in Auftrag geben? Zeitalter und Vorgänger
+    /// passen, sie läuft noch nicht, und ein eigenes fertiges Gebäude dafür ist frei. Die Rohstoffe zählen
+    /// hier nicht.</summary>
+    bool CanResearch(Tech tech) => false;
+
+    /// <summary>So viele eigene lebende Einheiten machte <paramref name="tech"/> stärker
+    /// (<see cref="TechEffects.Affects"/>).</summary>
+    int SoldiersImprovedBy(Tech tech) => 0;
 
     /// <summary>
     /// Aktuelle Weltzeit in Sekunden (gleiche Skala wie

@@ -1878,12 +1878,13 @@ goldfreien Einheiten fürs Endspiel fehlen.
       *(2026-12-17: Aufgabe KO1 der lokalen KI, `qwen4:35b-a3b-mlx-8bit`, 94 s; Spielablauf `konter`)*
 - [x] Bilder je Spielerfarbe und Zeitalter: Stand, Lauf, Schlag (Qwen-Image, `tools/bilder`, Seitenansicht)
       — `Einheiten/speerkaempfer`, `plaenkler`, `ritter` (je Stand + 8 Lauf, Speer und Ritter + 8 Schlag);
-      ein Aussehen je Einheit wie bei Miliz und Bogenschütze, der Plänkler schießt aus dem Standbild.
+      ein Aussehen je Einheit wie bei Miliz und Bogenschütze; Wurfbilder des Plänklers seit 2026-12-18.
       Seit 2026-12-17 in `SoldierSprites` (Maßstab Ritter 1,4)
 - [ ] KI stellt ihre Wellen nach dem zusammen, was sie vom Gegner sieht
 - [ ] Bewegungen des Plänklers im Kampf anpassen (Hinweis des Nutzers 2026-12-17; was genau nicht
-      stimmt, ist noch nicht beschrieben - vor der Arbeit nachfragen). Zur Lage: der Plänkler hat keine
-      Schussbilder und schießt aus dem Standbild
+      stimmt, ist noch nicht beschrieben - vor der Arbeit nachfragen). Zur Lage: seit 2026-12-18 holt er
+      beim Wurf aus (`plaenkler_schlag1` bis `8`, ebenso der Elite-Plänkler) - ob der Hinweis damit
+      erledigt ist, entscheidet der Nutzer
 - [x] Abnahme: Gruppe `konter` in `tools/spielablauf` - Plänkler schlägt Bogenschützen, Ritter schlägt
       Bogenschützen und Miliz, Speer trifft Reiter am härtesten, drei Speere fällen einen Ritter.
       „Miliz schlägt Speer“ ist mit den Werten von 2026-10-18 knapp (12 gegen 14 Schläge) und
@@ -2045,16 +2046,21 @@ vorhandenen Einheiten. Bilder je Stufe (Qwen). Weitere Linien nach F2.
 - [x] Miliz-Linie (2026-12-18): Krieger, Schwertkämpfer, Langschwertkämpfer mit `E` in der Kaserne -
       Forschung mit Vorgänger, Werte, Name, Bild und Symbol je Stufe *(Aufgaben ML1 und ML2 der lokalen KI;
       `MilitiaLineTests`, Spielablauf `milizlinie`)*
-- [ ] Der Computergegner forscht die Linien (er forscht bisher gar nichts)
+- [x] Der Computergegner forscht (2026-12-18): ab der Feudalzeit Wirtschaft, dann was den meisten Soldaten
+      hilft, auch die Linien *(Aufgaben KF1 und KF2 der lokalen KI; `ResearchChoice`, `ForschungKiTests`,
+      Spielablauf `kiforschung`)*
+- [x] Übrige Linien (2026-12-18): Pikenier und Hellebardier mit `R` in der Kaserne, Leichte Kavallerie mit `E`
+      sowie Kavalier und Paladin mit `R` im Stall, Schwerer Armbrustschütze mit `E` im Schießstand *(Aufgaben
+      SL4 und SL5; `UnitLinesTests`, Spielablauf `einheitenlinien`)*
+- [x] Wurfbilder Plänkler und Elite-Plänkler, alle Bilder des Schweren Armbrustschützen (2026-12-18)
+- [ ] Husar (dritte Stufe des Spähers, Imperialzeit): hat noch keine Bilder
+- [ ] Gesperrte Einheiten in der Leiste grau mit „Erst ab der …“ zeigen (zurückgestellt, Nutzer 2026-12-18)
 - [x] Bilder Armbrustschütze, Langbogenschütze (je Stand + 8 Lauf) und Leichte Kavallerie (dazu 8 Schlag),
       blau/rot, seit 2026-11-17 in `Content/Einheiten` samt mgcb
 - [x] Schützen-Linien (2026-12-18): Armbrustschütze mit `E`, Elite-Plänkler mit `R` im Schießstand ab der
       Ritterzeit *(Aufgaben SL0 bis SL3 der lokalen KI; `ArcherLineTests`, Spielablauf `schuetzenlinie`)*
 - [x] Schussbilder Armbrustschütze (2026-12-18): 8 Phasen, blau/rot; Symbol neu
-- [ ] Schussbilder für Langbogenschütze, Plänkler und Elite-Plänkler
-- [ ] Schwerer Armbrustschütze (Imperialzeit, AoE II: 450 Nahrung + 350 Gold, 50 s, 40/6/5 - Lebenspunkte neu festlegen): Figur, Schussbilder, Symbol
-- [ ] Forschung und Werte der übrigen Linien: Speerkämpfer → Pikenier → Hellebardier, Späher → Leichte
-      Kavallerie, Ritter → Kavalier → Paladin (Bilder da; je Linie eine `UnitLine` und eine Zeile in `UnitLines`)
+- [ ] Schussbilder für den Langbogenschützen
 
 ### F15 · Belagerung: Rammbock, Mangonel, Trebuchet [X]
 

@@ -10243,6 +10243,62 @@
     "ziel": "Einheiten/berittener_schuetze_lauf8.png",
     "figur": "berittener_schuetze",
     "zielbreite": 128
+   },
+   {
+    "name": "schwerer_armbrustschuetze_lauf1",
+    "seed": 1,
+    "ziel": "Einheiten/schwerer_armbrustschuetze_lauf1.png",
+    "figur": "schwerer_armbrustschuetze",
+    "zielbreite": 137
+   },
+   {
+    "name": "schwerer_armbrustschuetze_lauf2",
+    "seed": 1,
+    "ziel": "Einheiten/schwerer_armbrustschuetze_lauf2.png",
+    "figur": "schwerer_armbrustschuetze",
+    "zielbreite": 137
+   },
+   {
+    "name": "schwerer_armbrustschuetze_lauf3",
+    "seed": 1,
+    "ziel": "Einheiten/schwerer_armbrustschuetze_lauf3.png",
+    "figur": "schwerer_armbrustschuetze",
+    "zielbreite": 137
+   },
+   {
+    "name": "schwerer_armbrustschuetze_lauf4",
+    "seed": 1,
+    "ziel": "Einheiten/schwerer_armbrustschuetze_lauf4.png",
+    "figur": "schwerer_armbrustschuetze",
+    "zielbreite": 137
+   },
+   {
+    "name": "schwerer_armbrustschuetze_lauf5",
+    "seed": 1,
+    "ziel": "Einheiten/schwerer_armbrustschuetze_lauf5.png",
+    "figur": "schwerer_armbrustschuetze",
+    "zielbreite": 137
+   },
+   {
+    "name": "schwerer_armbrustschuetze_lauf6",
+    "seed": 1,
+    "ziel": "Einheiten/schwerer_armbrustschuetze_lauf6.png",
+    "figur": "schwerer_armbrustschuetze",
+    "zielbreite": 137
+   },
+   {
+    "name": "schwerer_armbrustschuetze_lauf7",
+    "seed": 1,
+    "ziel": "Einheiten/schwerer_armbrustschuetze_lauf7.png",
+    "figur": "schwerer_armbrustschuetze",
+    "zielbreite": 137
+   },
+   {
+    "name": "schwerer_armbrustschuetze_lauf8",
+    "seed": 1,
+    "ziel": "Einheiten/schwerer_armbrustschuetze_lauf8.png",
+    "figur": "schwerer_armbrustschuetze",
+    "zielbreite": 137
    }
   ]
  },
@@ -11113,6 +11169,174 @@
     "ziel": "Einheiten/armbrustschuetze_schlag8.png",
     "figur": "armbrustschuetze_schlag",
     "zielbreite": 175
+   },
+   {
+    "name": "plaenkler_schlag1",
+    "seed": 1,
+    "ziel": "Einheiten/plaenkler_schlag1.png",
+    "figur": "plaenkler_schlag",
+    "zielbreite": 239
+   },
+   {
+    "name": "plaenkler_schlag2",
+    "seed": 1,
+    "ziel": "Einheiten/plaenkler_schlag2.png",
+    "figur": "plaenkler_schlag",
+    "zielbreite": 239
+   },
+   {
+    "name": "plaenkler_schlag3",
+    "seed": 1,
+    "ziel": "Einheiten/plaenkler_schlag3.png",
+    "figur": "plaenkler_schlag",
+    "zielbreite": 239
+   },
+   {
+    "name": "plaenkler_schlag4",
+    "seed": 1,
+    "ziel": "Einheiten/plaenkler_schlag4.png",
+    "figur": "plaenkler_schlag",
+    "zielbreite": 239
+   },
+   {
+    "name": "plaenkler_schlag5",
+    "seed": 1,
+    "ziel": "Einheiten/plaenkler_schlag5.png",
+    "figur": "plaenkler_schlag",
+    "zielbreite": 239
+   },
+   {
+    "name": "plaenkler_schlag6",
+    "seed": 1,
+    "ziel": "Einheiten/plaenkler_schlag6.png",
+    "figur": "plaenkler_schlag",
+    "zielbreite": 239
+   },
+   {
+    "name": "plaenkler_schlag7",
+    "seed": 1,
+    "ziel": "Einheiten/plaenkler_schlag7.png",
+    "figur": "plaenkler_schlag",
+    "zielbreite": 239
+   },
+   {
+    "name": "plaenkler_schlag8",
+    "seed": 1,
+    "ziel": "Einheiten/plaenkler_schlag8.png",
+    "figur": "plaenkler_schlag",
+    "zielbreite": 239
+   },
+   {
+    "name": "elite_plaenkler_schlag1",
+    "seed": 1,
+    "ziel": "Einheiten/elite_plaenkler_schlag1.png",
+    "figur": "elite_plaenkler_schlag",
+    "zielbreite": 253
+   },
+   {
+    "name": "elite_plaenkler_schlag2",
+    "seed": 1,
+    "ziel": "Einheiten/elite_plaenkler_schlag2.png",
+    "figur": "elite_plaenkler_schlag",
+    "zielbreite": 253
+   },
+   {
+    "name": "elite_plaenkler_schlag3",
+    "seed": 1,
+    "ziel": "Einheiten/elite_plaenkler_schlag3.png",
+    "figur": "elite_plaenkler_schlag",
+    "zielbreite": 253
+   },
+   {
+    "name": "elite_plaenkler_schlag4",
+    "seed": 1,
+    "ziel": "Einheiten/elite_plaenkler_schlag4.png",
+    "figur": "elite_plaenkler_schlag",
+    "zielbreite": 253
+   },
+   {
+    "name": "elite_plaenkler_schlag5",
+    "seed": 1,
+    "ziel": "Einheiten/elite_plaenkler_schlag5.png",
+    "figur": "elite_plaenkler_schlag",
+    "zielbreite": 253
+   },
+   {
+    "name": "elite_plaenkler_schlag6",
+    "seed": 1,
+    "ziel": "Einheiten/elite_plaenkler_schlag6.png",
+    "figur": "elite_plaenkler_schlag",
+    "zielbreite": 253
+   },
+   {
+    "name": "elite_plaenkler_schlag7",
+    "seed": 1,
+    "ziel": "Einheiten/elite_plaenkler_schlag7.png",
+    "figur": "elite_plaenkler_schlag",
+    "zielbreite": 253
+   },
+   {
+    "name": "elite_plaenkler_schlag8",
+    "seed": 1,
+    "ziel": "Einheiten/elite_plaenkler_schlag8.png",
+    "figur": "elite_plaenkler_schlag",
+    "zielbreite": 253
+   },
+   {
+    "name": "schwerer_armbrustschuetze_schlag1",
+    "seed": 1,
+    "ziel": "Einheiten/schwerer_armbrustschuetze_schlag1.png",
+    "figur": "schwerer_armbrustschuetze_schlag",
+    "zielbreite": 154
+   },
+   {
+    "name": "schwerer_armbrustschuetze_schlag2",
+    "seed": 1,
+    "ziel": "Einheiten/schwerer_armbrustschuetze_schlag2.png",
+    "figur": "schwerer_armbrustschuetze_schlag",
+    "zielbreite": 154
+   },
+   {
+    "name": "schwerer_armbrustschuetze_schlag3",
+    "seed": 1,
+    "ziel": "Einheiten/schwerer_armbrustschuetze_schlag3.png",
+    "figur": "schwerer_armbrustschuetze_schlag",
+    "zielbreite": 154
+   },
+   {
+    "name": "schwerer_armbrustschuetze_schlag4",
+    "seed": 1,
+    "ziel": "Einheiten/schwerer_armbrustschuetze_schlag4.png",
+    "figur": "schwerer_armbrustschuetze_schlag",
+    "zielbreite": 154
+   },
+   {
+    "name": "schwerer_armbrustschuetze_schlag5",
+    "seed": 1,
+    "ziel": "Einheiten/schwerer_armbrustschuetze_schlag5.png",
+    "figur": "schwerer_armbrustschuetze_schlag",
+    "zielbreite": 154
+   },
+   {
+    "name": "schwerer_armbrustschuetze_schlag6",
+    "seed": 1,
+    "ziel": "Einheiten/schwerer_armbrustschuetze_schlag6.png",
+    "figur": "schwerer_armbrustschuetze_schlag",
+    "zielbreite": 154
+   },
+   {
+    "name": "schwerer_armbrustschuetze_schlag7",
+    "seed": 1,
+    "ziel": "Einheiten/schwerer_armbrustschuetze_schlag7.png",
+    "figur": "schwerer_armbrustschuetze_schlag",
+    "zielbreite": 154
+   },
+   {
+    "name": "schwerer_armbrustschuetze_schlag8",
+    "seed": 1,
+    "ziel": "Einheiten/schwerer_armbrustschuetze_schlag8.png",
+    "figur": "schwerer_armbrustschuetze_schlag",
+    "zielbreite": 154
    }
   ]
  },
@@ -11505,6 +11729,13 @@
     "ziel": "Icons/fischerboot.png",
     "prompt": "A small medieval wooden fishing boat with one small square sail with bright blue and white stripes, a brown fishing net hanging over its side and a basket of silver fish on deck, seen from the side.",
     "negativ": "people"
+   },
+   {
+    "name": "schwerer_armbrustschuetze",
+    "seed": 23386,
+    "prompt": "A medieval heavy crossbowman, upper body only, with an open-faced polished steel helmet without visor, his whole face with a short beard clearly visible, a mail collar, big steel shoulder plates and a bright blue quilted gambeson, holding a heavy wooden crossbow in front of his chest: a thick dark wooden stock like a rifle with a trigger, a short thick bow of grey steel mounted crosswise at its front end, a short thick bolt with a steel tip lying in the groove on top of the stock.",
+    "ziel": "Icons/schwerer_armbrustschuetze.png",
+    "negativ": "longbow, tall vertical bow, hand bow, archer drawing a bow, hood, kettle hat, visor, closed helmet, face plate, mask"
    }
   ]
  },
@@ -19429,6 +19660,994 @@
     },
     "prompt": "A medieval crossbowman in a bright blue padded jack and a steel kettle hat, holding a wooden crossbow horizontally to the right just after the shot: the crossbow is empty, there is no bolt on the smooth wooden stock, the bow string runs straight from the upper tip of the bow across the stock to the lower tip.",
     "negativ": "bolt, arrow, arrowhead, quarrel, loaded, shadow"
+   },
+   {
+    "name": "plaenkler_rumpf",
+    "seed": 23206,
+    "sommer": "Einheiten/plaenkler_blau.png",
+    "maske_art": "figur",
+    "hoehe": 651,
+    "vorfuellen": "plaenkler_rumpf_vorlage.png",
+    "vorlage": "plaenkler_rumpf_v.png",
+    "staerke": 0.6,
+    "vorfuellen_hintergrund": [
+     [
+      [
+       280,
+       470
+      ],
+      [
+       398,
+       492
+      ],
+      [
+       418,
+       530
+      ],
+      [
+       430,
+       575
+      ],
+      [
+       434,
+       625
+      ],
+      [
+       428,
+       680
+      ],
+      [
+       414,
+       748
+      ],
+      [
+       280,
+       780
+      ]
+     ]
+    ],
+    "maske": {
+     "linien": [
+      [
+       392,
+       506,
+       366,
+       612,
+       104
+      ],
+      [
+       364,
+       620,
+       408,
+       708,
+       92
+      ],
+      [
+       298,
+       747,
+       540,
+       671,
+       36
+      ]
+     ],
+     "ellipsen": [
+      [
+       416,
+       712,
+       46,
+       42
+      ]
+     ],
+     "ohne": {
+      "rechtecke": [
+       [
+        300,
+        325,
+        140,
+        160
+       ]
+      ]
+     },
+     "weich": 3
+    },
+    "prompt": "The side of a medieval skirmisher: a turquoise blue diamond-quilted gambeson with a brown leather belt and a split hem, brown trousers. The quilted cloth covers the shoulder and runs straight down along the side to the hem with a dark outline, plain white background beside him.",
+    "negativ": "arm, hand, sleeve, elbow, glove, weapon, spear, javelin, arrow in hand, shadow",
+    "ausschnitt": [
+     300,
+     325,
+     423,
+     651
+    ]
+   },
+   {
+    "name": "elite_plaenkler_rumpf",
+    "seed": 23216,
+    "sommer": "Einheiten/elite_plaenkler_blau.png",
+    "maske_art": "figur",
+    "hoehe": 654,
+    "vorfuellen": "elite_plaenkler_rumpf_vorlage.png",
+    "vorlage": "elite_plaenkler_rumpf_v.png",
+    "staerke": 0.6,
+    "vorfuellen_hintergrund": [
+     [
+      [
+       270,
+       476
+      ],
+      [
+       406,
+       490
+      ],
+      [
+       424,
+       530
+      ],
+      [
+       436,
+       580
+      ],
+      [
+       440,
+       625
+      ],
+      [
+       434,
+       690
+      ],
+      [
+       424,
+       752
+      ],
+      [
+       270,
+       780
+      ]
+     ]
+    ],
+    "maske": {
+     "linien": [
+      [
+       408,
+       508,
+       384,
+       602,
+       108
+      ],
+      [
+       384,
+       602,
+       424,
+       690,
+       88
+      ],
+      [
+       272,
+       610,
+       530,
+       756,
+       38
+      ]
+     ],
+     "ellipsen": [
+      [
+       440,
+       706,
+       48,
+       44
+      ]
+     ],
+     "ohne": {
+      "rechtecke": [
+       [
+        300,
+        322,
+        155,
+        164
+       ]
+      ]
+     },
+     "weich": 3
+    },
+    "prompt": "The side of a medieval soldier: a bright blue diamond-quilted gambeson with a brown leather belt and a split hem, brown trousers. The quilted cloth covers the shoulder and runs straight down along the side to the hem with a dark outline, plain white background beside him.",
+    "negativ": "arm, hand, sleeve, elbow, glove, weapon, spear, javelin, arrow in hand, shadow",
+    "ausschnitt": [
+     282,
+     322,
+     459,
+     654
+    ]
+   },
+   {
+    "name": "plaenkler_wirft",
+    "seed": 23245,
+    "vorlage": "plaenkler_rumpf_23206_roh.png",
+    "staerke": 1.0,
+    "maske": {
+     "linien": [
+      [
+       404,
+       498,
+       322,
+       424,
+       92
+      ],
+      [
+       322,
+       424,
+       368,
+       318,
+       84
+      ],
+      [
+       188,
+       296,
+       766,
+       296,
+       34
+      ]
+     ],
+     "ellipsen": [
+      [
+       372,
+       300,
+       46,
+       42
+      ]
+     ],
+     "ohne": {
+      "ellipsen": [
+       [
+        508,
+        402,
+        74,
+        82
+       ]
+      ]
+     },
+     "weich": 4
+    },
+    "prompt": "A medieval skirmisher with a brown leather cap, brown hair and beard, a turquoise blue quilted gambeson with a brown leather belt, a quiver on his back and a round wooden shield on his left arm, throwing a javelin to the right: his right arm is raised high beside and behind his head with a bent elbow, the turquoise blue sleeve from the shoulder up to the elbow, a brown leather bracer on the forearm, his fist above his leather cap grips the middle of one short wooden javelin held horizontally over his head, the iron tip of the javelin pointing to the right, the plain wooden end to the left, the whole javelin visible, plain white background.",
+    "negativ": "second spear, two spears, long lance, bow, arm hanging down, arm in front of the face, extra arm, extra hand, three arms, shadow"
+   },
+   {
+    "name": "elite_plaenkler_wirft",
+    "seed": 23256,
+    "vorlage": "elite_plaenkler_rumpf_23216_roh.png",
+    "staerke": 1.0,
+    "maske": {
+     "linien": [
+      [
+       416,
+       500,
+       334,
+       426,
+       96
+      ],
+      [
+       334,
+       426,
+       382,
+       316,
+       88
+      ],
+      [
+       196,
+       293,
+       790,
+       293,
+       34
+      ]
+     ],
+     "ellipsen": [
+      [
+       386,
+       298,
+       48,
+       44
+      ]
+     ],
+     "ohne": {
+      "ellipsen": [
+       [
+        532,
+        405,
+        70,
+        86
+       ]
+      ]
+     },
+     "weich": 4
+    },
+    "prompt": "A medieval elite skirmisher with a steel helmet and a mail coif, a bright blue quilted gambeson with a brown leather belt, a quiver on his back and a round iron-rimmed wooden shield on his left arm, throwing a javelin to the right: his right arm is raised high beside and behind his head with a bent elbow, the bright blue quilted sleeve from the shoulder up to the elbow, a polished steel vambrace on the forearm, his fist above his helmet grips the middle of one short wooden javelin held horizontally over his head, the iron tip of the javelin pointing to the right, the plain wooden end to the left, the whole javelin visible, plain white background.",
+    "negativ": "second spear, two spears, long lance, bow, arm hanging down, arm in front of the face, extra arm, extra hand, three arms, shadow"
+   },
+   {
+    "name": "elite_plaenkler_wirft_b",
+    "seed": 23261,
+    "vorlage": "elite_plaenkler_wirft_23256_roh.png",
+    "staerke": 0.85,
+    "maske": {
+     "ellipsen": [
+      [
+       386,
+       303,
+       36,
+       36
+      ]
+     ],
+     "rechtecke": [
+      [
+       740,
+       265,
+       90,
+       60
+      ]
+     ],
+     "ohne": {
+      "rechtecke": [
+       [
+        740,
+        284,
+        22,
+        22
+       ]
+      ]
+     },
+     "weich": 2
+    },
+    "prompt": "A medieval soldier's bare hand in natural light skin color, a closed fist with four fingers seen from the front, no glove, gripping the thin brown wooden shaft of a javelin, polished steel vambrace below the wrist, plain white background.",
+    "negativ": "glove, brown leather, dark hand, gauntlet, shadow"
+   },
+   {
+    "name": "plaenkler_wirft_leer",
+    "seed": 23272,
+    "vorfuellen": "plaenkler_wirft_b_23291_roh.png",
+    "vorlage": "plaenkler_wirft_leer_v.png",
+    "staerke": 0.7,
+    "vorfuellen_hintergrund": [
+     [
+      [
+       180,
+       255
+      ],
+      [
+       351,
+       255
+      ],
+      [
+       351,
+       330
+      ],
+      [
+       180,
+       330
+      ]
+     ],
+     [
+      [
+       406,
+       255
+      ],
+      [
+       800,
+       255
+      ],
+      [
+       800,
+       322
+      ],
+      [
+       406,
+       322
+      ]
+     ]
+    ],
+    "maske": {
+     "linien": [
+      [
+       190,
+       293,
+       352,
+       293,
+       40
+      ],
+      [
+       404,
+       293,
+       780,
+       293,
+       40
+      ]
+     ],
+     "ellipsen": [
+      [
+       378,
+       290,
+       34,
+       30
+      ]
+     ],
+     "ohne": {
+      "ellipsen": [
+       [
+        508,
+        402,
+        74,
+        80
+       ]
+      ]
+     },
+     "weich": 2
+    },
+    "prompt": "A medieval skirmisher with a raised arm after throwing: his empty bare hand, fingers half open, skin color, nothing in the hand, brown leather bracer, plain white background all around the hand.",
+    "negativ": "spear, javelin, stick, shaft, pole, arrow, glove, shadow"
+   },
+   {
+    "name": "elite_plaenkler_wirft_leer",
+    "seed": 23281,
+    "vorfuellen": "elite_plaenkler_wirft_b_23261_roh.png",
+    "vorlage": "elite_plaenkler_wirft_leer_v.png",
+    "staerke": 0.7,
+    "vorfuellen_hintergrund": [
+     [
+      [
+       180,
+       250
+      ],
+      [
+       348,
+       250
+      ],
+      [
+       348,
+       326
+      ],
+      [
+       180,
+       326
+      ]
+     ],
+     [
+      [
+       420,
+       250
+      ],
+      [
+       840,
+       250
+      ],
+      [
+       840,
+       322
+      ],
+      [
+       420,
+       322
+      ]
+     ]
+    ],
+    "maske": {
+     "linien": [
+      [
+       186,
+       292,
+       350,
+       292,
+       44
+      ],
+      [
+       418,
+       292,
+       840,
+       292,
+       48
+      ]
+     ],
+     "ellipsen": [
+      [
+       386,
+       296,
+       38,
+       32
+      ]
+     ],
+     "ohne": {
+      "ellipsen": [
+       [
+        532,
+        405,
+        70,
+        82
+       ]
+      ]
+     },
+     "weich": 2
+    },
+    "prompt": "A medieval soldier with a raised arm after throwing: his empty bare hand, fingers half open, light skin color, nothing in the hand, polished steel vambrace, plain white background all around the hand.",
+    "negativ": "spear, javelin, stick, shaft, pole, arrow, glove, shadow"
+   },
+   {
+    "name": "schwerer_armbrustschuetze_stand",
+    "seed": 23303,
+    "sommer": "Einheiten/armbrustschuetze_blau.png",
+    "maske_art": "figur",
+    "vorlage": "schwerer_armbrustschuetze_stand_vorlage.png",
+    "staerke": 0.8,
+    "maske": {
+     "rechtecke": [
+      [
+       180,
+       30,
+       840,
+       530
+      ]
+     ],
+     "ohne": {
+      "ellipsen": [
+       [
+        452,
+        232,
+        40,
+        44
+       ]
+      ]
+     },
+     "weich": 5
+    },
+    "prompt": "A medieval heavy crossbowman, an elite arbalester of the late middle ages, walking to the right: a polished steel sallet helmet with a short neck guard, a mail collar, a shining steel breastplate with steel shoulder plates over a bright blue quilted gambeson with blue sleeves and a blue skirt, a brown leather belt, steel vambraces, a quiver of bolts on his back, his left hand carrying a big heavy crossbow with a dark wooden stock and a thick bow of grey steel, his right arm hanging down, brown trousers and leather boots.",
+    "negativ": "kettle hat, wide brim, closed visor, shield, sword, longbow, gold armor, cape, shadow",
+    "ausschnitt": [
+     199,
+     48,
+     625,
+     928
+    ]
+   },
+   {
+    "name": "schwerer_armbrustschuetze_stand_b",
+    "seed": 23311,
+    "vorlage": "schwerer_armbrustschuetze_stand_23303_roh.png",
+    "staerke": 0.75,
+    "maske": {
+     "ellipsen": [
+      [
+       496,
+       232,
+       20,
+       42
+      ],
+      [
+       820,
+       552,
+       52,
+       16
+      ]
+     ],
+     "rechtecke": [
+      [
+       286,
+       638,
+       34,
+       20
+      ]
+     ],
+     "weich": 2
+    },
+    "prompt": "A medieval heavy crossbowman with a polished steel helmet, the cheek of his face in natural skin color next to the dark steel edge of the helmet and the mail collar, a heavy crossbow with a dark wooden stock, a thick steel bow and a steel stirrup at its front end, plain white background.",
+    "negativ": "white spot, glare, shadow, text",
+    "ziel": "Einheiten/schwerer_armbrustschuetze.png",
+    "figur": "schwerer_armbrustschuetze",
+    "zielbreite": 137,
+    "spielerfarben": true
+   },
+   {
+    "name": "plaenkler_wirft_b",
+    "seed": 23291,
+    "vorlage": "plaenkler_wirft_23245_roh.png",
+    "staerke": 0.78,
+    "maske": {
+     "linien": [
+      [
+       408,
+       502,
+       326,
+       428,
+       84
+      ],
+      [
+       326,
+       428,
+       340,
+       402,
+       74
+      ]
+     ],
+     "ohne": {
+      "rechtecke": [
+       [
+        432,
+        440,
+        120,
+        160
+       ],
+       [
+        386,
+        330,
+        100,
+        110
+       ]
+      ]
+     },
+     "weich": 3
+    },
+    "prompt": "The raised sleeve of a medieval skirmisher: bright sky blue cloth, azure blue, exactly the same blue as his quilted gambeson, soft folds, dark blue shadows, a dark outline, brown leather bracer above, plain white background.",
+    "negativ": "green, teal, turquoise green, cyan green, shadow"
+   },
+   {
+    "name": "schwerer_armbrustschuetze_rumpf",
+    "seed": 23323,
+    "vorfuellen": "schwerer_armbrustschuetze_stand_b_23311_roh.png",
+    "vorlage": "schwerer_armbrustschuetze_rumpf_v.png",
+    "staerke": 0.62,
+    "vorfuellen_hintergrund": [
+     [
+      [
+       180,
+       300
+      ],
+      [
+       262,
+       345
+      ],
+      [
+       300,
+       374
+      ],
+      [
+       318,
+       374
+      ],
+      [
+       320,
+       440
+      ],
+      [
+       324,
+       500
+      ],
+      [
+       310,
+       560
+      ],
+      [
+       302,
+       652
+      ],
+      [
+       180,
+       660
+      ]
+     ],
+     [
+      [
+       1010,
+       230
+      ],
+      [
+       590,
+       230
+      ],
+      [
+       575,
+       350
+      ],
+      [
+       530,
+       372
+      ],
+      [
+       524,
+       470
+      ],
+      [
+       522,
+       520
+      ],
+      [
+       530,
+       560
+      ],
+      [
+       546,
+       616
+      ],
+      [
+       1010,
+       640
+      ]
+     ]
+    ],
+    "maske": {
+     "linien": [
+      [
+       262,
+       352,
+       244,
+       470,
+       92
+      ],
+      [
+       244,
+       470,
+       244,
+       600,
+       96
+      ],
+      [
+       562,
+       372,
+       640,
+       470,
+       96
+      ]
+     ],
+     "rechtecke": [
+      [
+       512,
+       440,
+       370,
+       150
+      ],
+      [
+       590,
+       262,
+       290,
+       200
+      ],
+      [
+       522,
+       370,
+       80,
+       80
+      ],
+      [
+       196,
+       374,
+       124,
+       286
+      ]
+     ],
+     "ohne": {
+      "ellipsen": [
+       [
+        296,
+        318,
+        66,
+        58
+       ],
+       [
+        538,
+        312,
+        46,
+        58
+       ]
+      ]
+     },
+     "weich": 3
+    },
+    "prompt": "A medieval soldier with a polished steel helmet, a mail collar, steel shoulder plates and a bright blue diamond-quilted gambeson with a brown leather belt and a blue skirt, a quiver on his back. No weapon. Both arms are hidden behind his body: the sides of the blue gambeson run straight down from the steel shoulder plates to the belt and the hem, plain white background beside him.",
+    "negativ": "arm, hand, sleeve, elbow, vambrace, weapon, crossbow, bow, shadow"
+   },
+   {
+    "name": "schwerer_armbrustschuetze_zielt",
+    "seed": 23342,
+    "vorlage": "schwerer_armbrustschuetze_rumpf_23323_roh.png",
+    "staerke": 0.96,
+    "maske": {
+     "linien": [
+      [
+       292,
+       338,
+       232,
+       352,
+       116
+      ],
+      [
+       232,
+       352,
+       430,
+       304,
+       104
+      ],
+      [
+       400,
+       298,
+       920,
+       298,
+       104
+      ],
+      [
+       540,
+       256,
+       870,
+       212,
+       26
+      ],
+      [
+       556,
+       336,
+       622,
+       424,
+       100
+      ],
+      [
+       622,
+       424,
+       790,
+       348,
+       100
+      ]
+     ],
+     "rechtecke": [
+      [
+       812,
+       192,
+       120,
+       170
+      ]
+     ],
+     "ohne": {
+      "rechtecke": [
+       [
+        186,
+        30,
+        170,
+        250
+       ]
+      ],
+      "ellipsen": [
+       [
+        440,
+        180,
+        78,
+        92
+       ]
+      ]
+     },
+     "weich": 3
+    },
+    "prompt": "A medieval heavy crossbowman, an elite arbalester, with a polished steel helmet, a mail collar, steel vambraces and a bright blue diamond-quilted gambeson, aiming and shooting to the right: he holds one big heavy crossbow level at shoulder height with both hands, the thick dark wooden stock below his chin, the crossbow pointing horizontally straight to the right, a thick curved grey steel bow standing across the front end of the stock with its string running back to the trigger, a loaded bolt with a steel tip pointing to the right, his left hand supporting the stock from below, his right hand at the trigger, his right elbow raised behind him, both arms bent in steel vambraces and mail sleeves, the whole crossbow visible, plain white background.",
+    "negativ": "longbow, tall bow, arm hanging down, crossbow pointing down, second crossbow, extra arm, extra hand, three arms, shield, shadow"
+   },
+   {
+    "name": "schwerer_armbrustschuetze_zielt_b",
+    "seed": 23352,
+    "vorlage": "schwerer_armbrustschuetze_zielt_23342_roh.png",
+    "staerke": 0.8,
+    "maske": {
+     "ellipsen": [
+      [
+       644,
+       354,
+       26,
+       16
+      ],
+      [
+       738,
+       234,
+       44,
+       34
+      ]
+     ],
+     "weich": 3
+    },
+    "prompt": "A medieval heavy crossbowman aiming to the right with a big heavy crossbow: a smooth dark brown wooden stock, a thick curved bow of dark grey steel, complete and unbroken from its upper tip down to the stock, the string fastened to the upper tip, plain white background.",
+    "negativ": "white spot, gap, broken bow, glare, shadow, text"
+   },
+   {
+    "name": "schwerer_armbrustschuetze_zielt_c",
+    "seed": 23361,
+    "vorlage": "schwerer_armbrustschuetze_zielt_b_23352_roh.png",
+    "staerke": 0.85,
+    "maske": {
+     "linien": [
+      [
+       520,
+       264,
+       724,
+       224,
+       26
+      ]
+     ],
+     "weich": 2
+    },
+    "prompt": "A heavy crossbow, its thick taut dark grey bow string running in a straight line from the trigger up to the upper tip of the steel bow, tied firmly around the tip, plain white background.",
+    "negativ": "gap, broken string, thin line, faded, shadow"
+   },
+   {
+    "name": "schwerer_armbrustschuetze_leer",
+    "seed": 23371,
+    "vorfuellen": "schwerer_armbrustschuetze_zielt_c_23361_roh.png",
+    "vorlage": "schwerer_armbrustschuetze_leer_v.png",
+    "staerke": 0.8,
+    "vorfuellen_hintergrund": [
+     [
+      [
+       528,
+       200
+      ],
+      [
+       722,
+       200
+      ],
+      [
+       700,
+       232
+      ],
+      [
+       600,
+       256
+      ],
+      [
+       540,
+       268
+      ]
+     ],
+     [
+      [
+       797,
+       350
+      ],
+      [
+       860,
+       350
+      ],
+      [
+       860,
+       400
+      ],
+      [
+       797,
+       400
+      ]
+     ]
+    ],
+    "maske": {
+     "linien": [
+      [
+       430,
+       310,
+       770,
+       368,
+       30
+      ],
+      [
+       722,
+       226,
+       640,
+       348,
+       20
+      ],
+      [
+       520,
+       262,
+       716,
+       222,
+       24
+      ]
+     ],
+     "ellipsen": [
+      [
+       820,
+       376,
+       30,
+       22
+      ]
+     ],
+     "weich": 2
+    },
+    "prompt": "A heavy crossbow just after the shot: the smooth dark wooden stock is empty, there is no bolt, the taut dark grey bow string runs straight from the upper tip of the steel bow down to the stock, plain white background.",
+    "negativ": "bolt, arrow, arrowhead, quarrel, feathers, loaded, shadow"
    }
   ]
  }

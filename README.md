@@ -85,10 +85,13 @@ Spielbar sind Wirtschaft, Aufstieg durch die Zeitalter und Kampf gegen einen Com
 - Die Miliz entwickelt sich mit `E` in der Kaserne weiter: ab der Feudalzeit zum Krieger, ab der
   Ritterzeit zum Schwertkämpfer, ab der Imperialzeit zum Langschwertkämpfer. Jede Stufe setzt die
   vorige voraus und gilt sofort für alle eigenen Milizen - mehr Lebenspunkte und Angriff, neues
-  Bild und neuer Name. Gegen Reiter bleibt der Speerkämpfer die bessere Wahl
-- Ebenso im Schießstand ab der Ritterzeit: `E` macht aus Bogenschützen Armbrustschützen, `R` aus
-  Plänklern Elite-Plänkler - mehr Lebenspunkte, Angriff, Reichweite und Sicht. Der Plänkler bleibt
-  der Konter gegen Schützen
+  Bild und neuer Name. Gegen Reiter bleibt der Speerkämpfer die bessere Wahl: mit `R` wird er ab der
+  Ritterzeit zum Pikenier, ab der Imperialzeit zum Hellebardier
+- Ebenso im Schießstand: `E` macht aus Bogenschützen ab der Ritterzeit Armbrustschützen und ab der
+  Imperialzeit Schwere Armbrustschützen, `R` aus Plänklern Elite-Plänkler. Der Plänkler bleibt der
+  Konter gegen Schützen
+- Und im Stall: `E` macht ab der Ritterzeit aus Spähern Leichte Kavallerie, `R` ab der Imperialzeit
+  aus Rittern Kavaliere und dann Paladine
 - Markt (ab der Feudalzeit): Nahrung, Holz und Stein je 100 gegen Gold kaufen und verkaufen, mit
   Shift 500. Der Kurs gilt für beide Spieler, wird mit jedem Handel in dieselbe Richtung
   ungünstiger und erholt sich ohne Handel langsam; die Leiste nennt ihn. Auch der Computergegner
@@ -127,7 +130,9 @@ Spielbar sind Wirtschaft, Aufstieg durch die Zeitalter und Kampf gegen einen Com
   Gegner gezielt, zieht dorthin, wo seine Dorfbewohner arbeiten, und weicht klar stärkerer Abwehr aus. Alle
   Stufen kontern, was sie vom Gegner gesehen haben: gegen Reiter bilden sie ab der Feudalzeit Speerkämpfer
   statt Milizen aus; Defense und This is Sparta stellen gegen Bogenschützen Plänkler auf, und This is Sparta
-  holt ab der Ritterzeit Ritter statt Späher aus dem Stall, solange das Gold reicht. Als
+  holt ab der Ritterzeit Ritter statt Späher aus dem Stall, solange das Gold reicht. Ab der Feudalzeit
+  forscht der Computergegner: erst für die Wirtschaft, dann das, was den meisten seiner Soldaten hilft -
+  auch die Aufstiegslinien; dafür baut er Schmiede und Universität. Der nächste Aufstieg geht vor. Als
   Kampfvolk baut sie zuerst die Kaserne, bildet Milizen vor Dorfbewohnern aus und überfällt den Gegner oft
   schon vor der zehnten Minute - dafür steigt sie später auf. Wie sie im Vergleich zum Original arbeitet, steht in
   [Der Computergegner](docs/AoE-Computergegner.md)
@@ -172,7 +177,7 @@ Spielbar sind Wirtschaft, Aufstieg durch die Zeitalter und Kampf gegen einen Com
 - Dorfbewohner, Soldaten, Schafe und Wild gehen natürlich: Schritte nach der gelaufenen Strecke,
   Anfahren und Abbremsen, gerade Wege über freies Land, Blick in Laufrichtung und zur Arbeit; die
   Miliz holt zum Schwertschlag aus, der Späher stößt mit dem Speer, der Armbrustschütze legt an und
-  schießt
+  schießt, der Plänkler holt aus und wirft
 - Drei Kartengrößen, im Hauptmenü wählbar: Standard (90×90), Kontinent (128×128) und
   World (181×181, die doppelte Fläche einer Kontinent-Karte); die Karte nimmt das
   Seitenverhältnis des Fensters an. Direkt darunter wählt der Eintrag „Land" den Kartentyp:
@@ -231,7 +236,7 @@ Noch nicht da sind Handelskarren, Bekehren und Reliquien im Kloster und die Einz
 | Pfeiltasten, Bildrand | Kamera schwenken |
 | Klick in die Minimap | Kamera dorthin |
 | `Q` | Im ausgewählten Gebäude ausbilden oder forschen; ohne Auswahl Dorfbewohner im Stadtzentrum |
-| `W` `E` | Weitere Forschungen: Webstuhl im Stadtzentrum, Befiederte Pfeile und Schuppenpanzer in der Schmiede; `W` Speerkämpfer in der Kaserne, Plänkler im Schießstand, Ritter im Stall; `E` in der Kaserne die nächste Stufe der Miliz (Krieger, Schwertkämpfer, Langschwertkämpfer), im Schießstand der Armbrustschütze und mit `R` der Elite-Plänkler; in der Belagerungswerkstatt Katapult und Tribok (`Q` Rammbock, in der Burg `Q` Tribok) |
+| `W` `E` | Weitere Forschungen: Webstuhl im Stadtzentrum, Befiederte Pfeile und Schuppenpanzer in der Schmiede; `W` Speerkämpfer in der Kaserne, Plänkler im Schießstand, Ritter im Stall; `E` in der Kaserne die nächste Stufe der Miliz (Krieger, Schwertkämpfer, Langschwertkämpfer) und mit `R` die des Speerkämpfers (Pikenier, Hellebardier), im Schießstand `E` (Schwerer) Armbrustschütze und `R` Elite-Plänkler, im Stall `E` Leichte Kavallerie und `R` Kavalier, Paladin; in der Belagerungswerkstatt Katapult und Tribok (`Q` Rammbock, in der Burg `Q` Tribok) |
 | `A` | Aufstieg ins nächste Zeitalter |
 | `S` | Mit Triboks in der Auswahl: aufbauen bzw. abbauen (sonst Schießstand bauen) |
 | `Q` `W` `E` / `Y` `X` `C` | Am ausgewählten Markt: 100 Nahrung, Holz, Stein kaufen / verkaufen, mit `Shift` 500 |

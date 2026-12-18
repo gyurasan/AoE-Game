@@ -15,15 +15,15 @@ src/AoE.Core/ - net11.0, MonoGame-unabhängige Spiellogik:
     Economy/Training.cs (154) - Bevölkerungsgrenze und Ausbildungs-Warteschlange
     Economy/Construction.cs (107) - Bauregeln und Baustelle mit abnehmendem Ertrag
     Economy/Ages.cs (176) - Zeitalter: Kosten, Dauer, Freischaltung und der Aufstieg
-    Economy/Research.cs (594) - Forschungen: Regeln, Ablauf je Gebäude und Wirkung
-    Economy/UnitLine.cs (118) - Aufstiegslinien: Stufe, Name und Werte von Miliz, Bogenschütze und Plänkler
+    Economy/Research.cs (710) - Forschungen: Regeln, Ablauf je Gebäude und Wirkung
+    Economy/UnitLine.cs (169) - Aufstiegslinien: Stufe, Name und Werte von Miliz, Speerkämpfer, Bogenschütze, Plänkler, Späher und Ritter
     Economy/Market.cs (164) - Kurse am Markt: Nahrung, Holz, Stein gegen Gold (F8)
     Entities/Buildings.cs (339), UnitEntity.cs (238), UnitTypes.cs (379), UnitClass.cs (57), Resource.cs (32)
     Map/VisibilitySystem.cs (412) - enthält AUCH die Klasse MapGrid; es gibt keine eigene MapGrid.cs
     Pathfinding/Pathfinding.cs (316) - A-Stern und Formationsbewegung
     World/Seasons.cs (341) - Jahreszeiten (JZ1): `SeasonClock` rein aus der Spielzeit, Übergangskurven (Schnee, Laub, Eis), `SeasonRules` (Saat, Frost, Beeren, Schnee bremst; Ägypten nur Farben), `SeasonLook` (Bildwerte je Moment)
     World/SeasonSprites.cs (168) - Herbstfärbung und Schneeauflage eines Sprites auf der CPU (vormultipliziert), für Bäume, Büsche, Gebäude und Haufen
-    Ai/ - Computergegner: EconomyAi.cs (1477) Regelwerk je Takt (Sparta als Kampfvolk: Kaserne zuerst, Milizen vor Dorfbewohnern); AiProfile.cs (221) die Stufen Defense, Normal, This is Sparta als Zahlensatz und Schalter; ArmyCommander.cs (1423) Heimgruppe und Wellen in Aufstellung, Kampf nach Rollen, Nachschub, Wirtschaftsziele, gezielte Erkundung, Kräftevergleich (Defense, Sparta); Formation.cs (425) Plätze der Aufstellung; IAi.cs, IAiWorld.cs, IWorldActions.cs Schnittstellen zum Spiel (AiBridge)
+    Ai/ - Computergegner: EconomyAi.cs (1504) Regelwerk je Takt (Sparta als Kampfvolk: Kaserne zuerst, Milizen vor Dorfbewohnern); AiProfile.cs (221) die Stufen Defense, Normal, This is Sparta als Zahlensatz und Schalter; ArmyCommander.cs (1423) Heimgruppe und Wellen in Aufstellung, Kampf nach Rollen, Nachschub, Wirtschaftsziele, gezielte Erkundung, Kräftevergleich (Defense, Sparta); Formation.cs (425) Plätze der Aufstellung; CounterChoice.cs (Konter-Einheiten) und ResearchChoice.cs (85, nächste Forschung) als reine Regeln; IAi.cs, IAiWorld.cs, IWorldActions.cs Schnittstellen zum Spiel (AiBridge)
 AgeOfEvolutions/ - das MonoGame-Spiel:
     AgeOfEvolutions.Core/ (net11.0) mit Audio/, Data/, Screens/, Effects/, Inputs/, ScreenManagers/, Localization/, Settings/, Content/
         Content/ - Backgrounds/menu.png, Icons/, Gebaeude/ (je Zeitalter in dunkel/, feudal/, ritter/, imperial/), Einheiten/ (ab der Feudalzeit je Zeitalter in feudal/, ritter/, imperial/), Werkzeuge/, Boden/, Felder/, Baeume/, Rohstoffe/, Tiere/, Leiste/, Gras/, Nahrung/ (aus tools/bilder), Fonts/Hud und Fonts/Menu

@@ -186,11 +186,11 @@ static class Konter
                 .ToDictionary(s => s.Item1, s => s.Item2);
             string mgcb = File.ReadAllText(Ordner + "AgeOfEvolutions.mgcb");
             bool Gebaut(string asset) => File.Exists(Ordner + asset + ".png") && mgcb.Contains($"/build:{asset}.png");
-            foreach (var (typ, name, asset, scale, schlag, symbol) in new[]
+            foreach (var (typ, name, asset, scale, symbol) in new[]
             {
-                (UnitType.SpearMan, "Speerkämpfer", "Einheiten/speerkaempfer", 1f, true, "Icons/speerkaempfer"),
-                (UnitType.Skirmisher, "Plänkler", "Einheiten/plaenkler", 1f, false, "Icons/plaenkler"),
-                (UnitType.Cavalry, "Ritter", "Einheiten/ritter", 1.4f, true, "Icons/ritter"),
+                (UnitType.SpearMan, "Speerkämpfer", "Einheiten/speerkaempfer", 1f, "Icons/speerkaempfer"),
+                (UnitType.Skirmisher, "Plänkler", "Einheiten/plaenkler", 1f, "Icons/plaenkler"),
+                (UnitType.Cavalry, "Ritter", "Einheiten/ritter", 1.4f, "Icons/ritter"),
             })
             {
                 if (!sprites.TryGetValue(typ, out var s) || s.Asset != asset || Math.Abs(s.Scale - scale) > 0.01f)
@@ -204,7 +204,7 @@ static class Konter
                     for (int i = 1; i <= 8; i++)
                     {
                         if (!Gebaut($"{asset}_lauf{i}{farbe}")) fehlt.Add($"{asset}_lauf{i}{farbe}");
-                        if (schlag && !Gebaut($"{asset}_schlag{i}{farbe}")) fehlt.Add($"{asset}_schlag{i}{farbe}");
+                        if (!Gebaut($"{asset}_schlag{i}{farbe}")) fehlt.Add($"{asset}_schlag{i}{farbe}");
                     }
                 }
                 if (!Gebaut(symbol)) fehlt.Add(symbol);

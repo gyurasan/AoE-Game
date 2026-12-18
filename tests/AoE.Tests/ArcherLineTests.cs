@@ -45,7 +45,7 @@ public class ArcherLineTests
         Assert.Equal("Miliz", UnitLine.Militia.BaseName);
         Assert.Equal(new[] { Tech.ManAtArms, Tech.Swordsman, Tech.LongSwordsman }, UnitLine.Militia.Upgrades);
         Assert.Equal("Bogenschütze", UnitLine.Archer.BaseName);
-        Assert.Equal(new[] { Tech.Crossbowman }, UnitLine.Archer.Upgrades);
+        Assert.Equal(new[] { Tech.Crossbowman, Tech.HeavyCrossbowman }, UnitLine.Archer.Upgrades);
         Assert.Equal("Plänkler", UnitLine.Skirmisher.BaseName);
         Assert.Equal(new[] { Tech.EliteSkirmisher }, UnitLine.Skirmisher.Upgrades);
     }
@@ -72,7 +72,7 @@ public class ArcherLineTests
         foreach (var linie in new[] { UnitLine.Archer, UnitLine.Skirmisher })
         {
             Assert.Throws<ArgumentOutOfRangeException>(() => linie.NameOf(-1));
-            Assert.Throws<ArgumentOutOfRangeException>(() => linie.NameOf(2));
+            Assert.Throws<ArgumentOutOfRangeException>(() => linie.NameOf(linie.Upgrades.Count + 1));
         }
     }
 

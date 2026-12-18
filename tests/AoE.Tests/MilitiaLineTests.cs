@@ -39,11 +39,11 @@ public class MilitiaLineTests
     // --- Vorgänger --------------------------------------------------------------------
 
     [Fact]
-    public void Nur_die_Linie_hat_Vorgaenger()
+    public void Nur_spaetere_Stufen_haben_Vorgaenger()
     {
         Assert.Equal(Tech.ManAtArms, TechRules.PrerequisiteOf(Tech.Swordsman));
         Assert.Equal(Tech.Swordsman, TechRules.PrerequisiteOf(Tech.LongSwordsman));
-        foreach (var tech in Enum.GetValues<Tech>().Except(new[] { Tech.Swordsman, Tech.LongSwordsman }))
+        foreach (var tech in Enum.GetValues<Tech>().Except(UnitLinesTests.SpaetereStufen))
             Assert.Null(TechRules.PrerequisiteOf(tech));
         Assert.Throws<ArgumentOutOfRangeException>(() => TechRules.PrerequisiteOf((Tech)99));
     }

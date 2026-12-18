@@ -376,5 +376,85 @@
    {"name": "los", "oberarm": 0, "unterarm": 4, "rumpf": -2, "versatz": [-9, 0], "bild": "schuetzen/armbrustschuetze_leer_23151.png"},
    {"name": "zurueck", "oberarm": 0, "unterarm": -8, "rumpf": -1, "versatz": [-4, 0], "bild": "schuetzen/armbrustschuetze_leer_23151.png"}
   ]
- }
+ },
+  "plaenkler": {
+    "bild": "schuetzen/plaenkler_wirft_b_23291.png",
+    "rumpf_bild": "schuetzen/plaenkler_rumpf_23206.png",
+    "figur": "plaenkler",
+    "zuschnitt": [300, 325, 723, 976],
+    "arm": {"schulter": [418, 505], "ellbogen": [322, 424], "hand": [370, 312]},
+    "oberarm_breite": 46,
+    "unterarm_breite": 44,
+    "arm_differenz": 34,
+    "waffe": [[232, 293, 745, 293, 24]],
+    "nicht_arm": [[436, 436, 700, 700], [420, 534, 700, 700], [378, 322, 470, 452], [364, 376, 470, 440]],
+    "kopf": [508, 402, 76, 86],
+    "schulterkappe": [440, 520, 4, 4],
+    "schulter_schnitt": 480,
+    "verlaengerung": 1,
+    "huefte": [500, 650],
+    "phasen": [
+      {"name": "bereit", "oberarm": 0, "unterarm": 6, "rumpf": 0},
+      {"name": "ausholen1", "oberarm": 8, "unterarm": 2, "rumpf": -1},
+      {"name": "ausholen2", "oberarm": 16, "unterarm": -3, "rumpf": -2},
+      {"name": "ausholen3", "oberarm": 24, "unterarm": -8, "rumpf": -4},
+      {"name": "weit", "oberarm": 30, "unterarm": -12, "rumpf": -5},
+      {"name": "vor", "oberarm": -14, "unterarm": 8, "rumpf": 0},
+      {"name": "los", "oberarm": -152, "unterarm": 98, "rumpf": 5, "versatz": [6, 14], "bild": "schuetzen/plaenkler_wirft_leer_23272.png"},
+      {"name": "zurueck", "oberarm": -20, "unterarm": -2, "rumpf": 2, "bild": "schuetzen/plaenkler_wirft_leer_23272.png"}
+    ]
+  },
+  "elite_plaenkler": {
+    "bild": "schuetzen/elite_plaenkler_wirft_b_23261.png",
+    "rumpf_bild": "schuetzen/elite_plaenkler_rumpf_23216.png",
+    "figur": "elite_plaenkler",
+    "zuschnitt": [282, 322, 741, 976],
+    "arm": {"schulter": [430, 505], "ellbogen": [334, 430], "hand": [382, 316]},
+    "oberarm_breite": 48,
+    "unterarm_breite": 46,
+    "arm_differenz": 34,
+    "waffe": [[206, 293, 724, 293, 24]],
+    "nicht_arm": [[452, 440, 700, 700], [436, 536, 700, 700], [386, 334, 480, 456], [370, 372, 480, 440]],
+    "kopf": [532, 405, 72, 88],
+    "schulterkappe": [450, 520, 4, 4],
+    "schulter_schnitt": 480,
+    "verlaengerung": 1,
+    "huefte": [515, 650],
+    "phasen": [
+      {"name": "bereit", "oberarm": 0, "unterarm": 6, "rumpf": 0},
+      {"name": "ausholen1", "oberarm": 8, "unterarm": 2, "rumpf": -1},
+      {"name": "ausholen2", "oberarm": 16, "unterarm": -3, "rumpf": -2},
+      {"name": "ausholen3", "oberarm": 24, "unterarm": -8, "rumpf": -4},
+      {"name": "weit", "oberarm": 30, "unterarm": -12, "rumpf": -5},
+      {"name": "vor", "oberarm": -14, "unterarm": 8, "rumpf": 0},
+      {"name": "los", "oberarm": -152, "unterarm": 98, "rumpf": 5, "versatz": [6, 14], "bild": "schuetzen/elite_plaenkler_wirft_leer_23281.png"},
+      {"name": "zurueck", "oberarm": -20, "unterarm": -2, "rumpf": 2, "bild": "schuetzen/elite_plaenkler_wirft_leer_23281.png"}
+    ]
+  },
+  "schwerer_armbrustschuetze": {
+    "bild": "schuetzen/schwerer_armbrustschuetze_zielt_c_23361.png",
+    "rumpf_bild": "schuetzen/schwerer_armbrustschuetze_rumpf_23323.png",
+    "figur": "schwerer_armbrustschuetze",
+    "arm": {"schulter": [425, 322], "ellbogen": [440, 322], "hand": [770, 370]},
+    "oberarm_breite": 70,
+    "unterarm_breite": 60,
+    "arm_differenz": 50,
+    "waffe": [[500, 266, 724, 222, 18], [560, 330, 835, 376, 40]],
+    "nicht_arm": [[270, 403, 360, 530], [396, 150, 508, 262]],
+    "kopf": [440, 160, 90, 118],
+    "schulterkappe": [400, 470, 6, 6],
+    "schulter_schnitt": 300,
+    "verlaengerung": 1,
+    "huefte": [410, 520],
+    "phasen": [
+      {"name": "laden", "oberarm": 0, "unterarm": -24, "bild": "schuetzen/schwerer_armbrustschuetze_leer_23371.png"},
+      {"name": "geladen", "oberarm": 0, "unterarm": -14},
+      {"name": "heben1", "oberarm": 0, "unterarm": -5},
+      {"name": "heben2", "oberarm": 0, "unterarm": 2},
+      {"name": "zielen", "oberarm": 0, "unterarm": 7},
+      {"name": "halten", "oberarm": 0, "unterarm": 7},
+      {"name": "los", "oberarm": 0, "unterarm": 12, "rumpf": -2, "versatz": [-9, 0], "bild": "schuetzen/schwerer_armbrustschuetze_leer_23371.png"},
+      {"name": "zurueck", "oberarm": 0, "unterarm": -2, "rumpf": -1, "versatz": [-4, 0], "bild": "schuetzen/schwerer_armbrustschuetze_leer_23371.png"}
+    ]
+  }
 }

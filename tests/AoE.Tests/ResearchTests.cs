@@ -44,6 +44,12 @@ public class ResearchTests
     [InlineData(Tech.LongSwordsman, BuildingType.Barracks, Age.Imperial, 75f, "Langschwertkämpfer")]
     [InlineData(Tech.Crossbowman, BuildingType.ArcheryRange, Age.Castle, 35f, "Armbrustschütze")]
     [InlineData(Tech.EliteSkirmisher, BuildingType.ArcheryRange, Age.Castle, 50f, "Elite-Plänkler")]
+    [InlineData(Tech.HeavyCrossbowman, BuildingType.ArcheryRange, Age.Imperial, 50f, "Schwerer Armbrustschütze")]
+    [InlineData(Tech.Pikeman, BuildingType.Barracks, Age.Castle, 35f, "Pikenier")]
+    [InlineData(Tech.Halberdier, BuildingType.Barracks, Age.Imperial, 50f, "Hellebardier")]
+    [InlineData(Tech.LightCavalry, BuildingType.Stable, Age.Castle, 45f, "Leichte Kavallerie")]
+    [InlineData(Tech.Cavalier, BuildingType.Stable, Age.Imperial, 80f, "Kavalier")]
+    [InlineData(Tech.Paladin, BuildingType.Stable, Age.Imperial, 170f, "Paladin")]
     public void Tabelle_Gebaeude_Zeitalter_Dauer_Name(Tech tech, BuildingType gebaeude, Age ab, float sekunden, string name)
     {
         Assert.Equal(gebaeude, TechRules.BuildingOf(tech));
@@ -66,6 +72,12 @@ public class ResearchTests
     [InlineData(Tech.LongSwordsman, 300, 0, 100, 0)]
     [InlineData(Tech.Crossbowman, 175, 0, 100, 0)]
     [InlineData(Tech.EliteSkirmisher, 0, 230, 130, 0)]
+    [InlineData(Tech.HeavyCrossbowman, 450, 0, 350, 0)]
+    [InlineData(Tech.Pikeman, 160, 0, 90, 0)]
+    [InlineData(Tech.Halberdier, 300, 0, 600, 0)]
+    [InlineData(Tech.LightCavalry, 150, 0, 50, 0)]
+    [InlineData(Tech.Cavalier, 300, 0, 300, 0)]
+    [InlineData(Tech.Paladin, 1300, 0, 750, 0)]
     public void Tabelle_Kosten_nur_die_genannten_Rohstoffe(Tech tech, int nahrung, int holz, int gold, int stein)
     {
         var soll = new Dictionary<Resource, int>();
@@ -102,6 +114,12 @@ public class ResearchTests
             [Tech.LongSwordsman] = "Schwertkämpfer werden Langschwertkämpfer: +5 LP, Angriff +2",
             [Tech.Crossbowman] = "Bogenschützen werden Armbrustschützen: +10 LP, Angriff +1, Reichweite +1",
             [Tech.EliteSkirmisher] = "Plänkler werden Elite-Plänkler: +10 LP, Angriff +1, Reichweite +1",
+            [Tech.HeavyCrossbowman] = "Armbrustschützen werden Schwere Armbrustschützen: +10 LP, Angriff +1",
+            [Tech.Pikeman] = "Speerkämpfer werden Pikeniere: +10 LP, Angriff +1, gegen Reiter +7",
+            [Tech.Halberdier] = "Pikeniere werden Hellebardiere: +5 LP, Angriff +2, gegen Reiter +4",
+            [Tech.LightCavalry] = "Späher werden Leichte Kavallerie: +15 LP, Angriff +4",
+            [Tech.Cavalier] = "Ritter werden Kavaliere: +20 LP, Angriff +2",
+            [Tech.Paladin] = "Kavaliere werden Paladine: +40 LP, Angriff +2, Rüstung gegen Pfeile +1",
         };
         foreach (var tech in Enum.GetValues<Tech>())
         {
@@ -117,8 +135,9 @@ public class ResearchTests
         Assert.Equal(new[] { Tech.Loom }, TechRules.In(BuildingType.TownCenter));
         Assert.Equal(new[] { Tech.Masonry }, TechRules.In(BuildingType.University));
         Assert.Empty(TechRules.In(BuildingType.House));
-        Assert.Equal(new[] { Tech.ManAtArms, Tech.Swordsman, Tech.LongSwordsman }, TechRules.In(BuildingType.Barracks));
-        Assert.Equal(new[] { Tech.Crossbowman, Tech.EliteSkirmisher }, TechRules.In(BuildingType.ArcheryRange));
+        Assert.Equal(new[] { Tech.ManAtArms, Tech.Swordsman, Tech.LongSwordsman, Tech.Pikeman, Tech.Halberdier }, TechRules.In(BuildingType.Barracks));
+        Assert.Equal(new[] { Tech.Crossbowman, Tech.EliteSkirmisher, Tech.HeavyCrossbowman }, TechRules.In(BuildingType.ArcheryRange));
+        Assert.Equal(new[] { Tech.LightCavalry, Tech.Cavalier, Tech.Paladin }, TechRules.In(BuildingType.Stable));
     }
 
     [Fact]

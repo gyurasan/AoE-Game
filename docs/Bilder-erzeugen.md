@@ -78,7 +78,9 @@ Größe und Fußpunkt gleich.
 
 Dasselbe hilft, wenn die Rohbilder einer Figur fehlen (sie liegen auf dem Windows-Rechner): die
 Gruppe `schuetzen` malt den Armbrustschützen beim Schuss über sein vergrößertes Spielbild, mit einer
-eigenen `maske` aus Rechtecken und Ellipsen, die Kopf, Köcher und Beine ausspart. `schlag.py` bekommt
+eigenen `maske` aus Rechtecken und Ellipsen, die Kopf, Köcher und Beine ausspart. Ragt der Arm beim
+Ausholen über das Spielbild hinaus (werfende Plänkler), gibt `hoehe` an, wie hoch die Figur auf der
+Leinwand steht: kleiner heißt mehr Platz darüber. `schlag.py` bekommt
 den Rahmen dann als `zuschnitt` aus `schlag.json`.
 
 ## Kurzfassung: Grundgras neu erzeugen

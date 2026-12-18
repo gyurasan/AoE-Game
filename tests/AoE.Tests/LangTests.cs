@@ -111,6 +111,8 @@ public class LangTests
             return true;   // Protokoll oder Ausnahme für Programmierfehler
         if (!f.Text.Contains(' ') && Lang.EnglishTexts.ContainsKey(f.Text))
             return true;   // ein Name wie „Mühle“: Kennung, angezeigt über Lang.T
+        if (Enum.GetValues<Tech>().Any(t => TechRules.NameOf(t) == f.Text) && Lang.EnglishTexts.ContainsKey(f.Text))
+            return true;   // ebenso eine Forschung aus zwei Wörtern wie „Schwerer Armbrustschütze“ (NameIcons)
         return false;
     }
 

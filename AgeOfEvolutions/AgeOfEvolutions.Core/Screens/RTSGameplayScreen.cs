@@ -316,10 +316,18 @@ public partial class RTSGameplayScreen : GameScreen
         (Tech.ManAtArms, Keys.E),
         (Tech.Swordsman, Keys.E),
         (Tech.LongSwordsman, Keys.E),
+        // Speer-Linie (F14), ebenfalls in der Kaserne, auf einer eigenen Taste
+        (Tech.Pikeman, Keys.R),
+        (Tech.Halberdier, Keys.R),
         // Schützen-Linien (F14) im Schießstand: zwei eigene Linien, beide ab der Ritterzeit - darum
         // zwei Tasten; Q und W bilden dort aus
         (Tech.Crossbowman, Keys.E),
+        (Tech.HeavyCrossbowman, Keys.E),
         (Tech.EliteSkirmisher, Keys.R),
+        // Reiter-Linien (F14) im Stall: Späher auf E, Ritter auf R; Q und W bilden dort aus
+        (Tech.LightCavalry, Keys.E),
+        (Tech.Cavalier, Keys.R),
+        (Tech.Paladin, Keys.R),
     };
 
     // Symbole der Befehlstasten nach ihrem Namen: dieselbe Taste Q heißt je Gebäude
@@ -331,6 +339,9 @@ public partial class RTSGameplayScreen : GameScreen
         ("Dorfbewohner", "Icons/dorfbewohner"), ("Miliz", "Icons/krieger"), ("Krieger", "Icons/miliz"),
         ("Schwertkämpfer", "Icons/schwertkaempfer"), ("Langschwertkämpfer", "Icons/langschwertkaempfer"),
         ("Armbrustschütze", "Icons/armbrustschuetze"), ("Elite-Plänkler", "Icons/elite_plaenkler"),
+        ("Schwerer Armbrustschütze", "Icons/schwerer_armbrustschuetze"),
+        ("Pikenier", "Icons/pikenier"), ("Hellebardier", "Icons/hellebardier"),
+        ("Leichte Kavallerie", "Icons/leichte_kavallerie"), ("Kavalier", "Icons/kavalier"), ("Paladin", "Icons/paladin"),
         ("Bogenschütze", "Icons/bogenschuetze"), ("Späher", "Icons/spaeher"),
         ("Rammbock", "Icons/rammbock"), ("Katapult", "Icons/mangonel"), ("Tribok", "Icons/trebuchet"),
         ("Transportschiff", "Icons/transportschiff"), ("Kriegsschiff", "Icons/kriegsschiff"),
@@ -354,7 +365,7 @@ public partial class RTSGameplayScreen : GameScreen
         (UnitType.Scout, "Einheiten/spaeher", 1.35f),
         (UnitType.Monk, "Einheiten/moench", 1f),   // F16: Stand und Gang; er kämpft nicht
         (UnitType.SpearMan, "Einheiten/speerkaempfer", 1f),   // F2: Stand, Gang und Stoß
-        (UnitType.Skirmisher, "Einheiten/plaenkler", 1f),     // F2: Stand und Gang, wirft aus dem Stand
+        (UnitType.Skirmisher, "Einheiten/plaenkler", 1f),     // F2: Stand, Gang und Wurf
         (UnitType.Cavalry, "Einheiten/ritter", 1.4f),         // F2: der Ritter zu Pferd, etwas größer als der Späher
     };
     // Schlüssel ist FigureOf(unit): Stage ist die Stufe der Aufstiegslinie (F14, UnitLines), sonst 0
@@ -4912,6 +4923,41 @@ public partial class RTSGameplayScreen : GameScreen
     }
 
     /// <summary>
+    /// Das Gebäude, in dem Spieler <paramref name="ownerId"/> die Forschung <paramref name="tech"/> jetzt beginnen kann, sonst
+    /// null - ohne Blick auf die Rohstoffe (KI-Schnittstelle).
+    /// VERTRAG: null, wenn Techs.CanStart(tech, Ages.Current) des Spielers nicht gilt. Sonst unter seinen fertigen
+    /// Gebäuden (OwnerId, IsComplete) vom Typ TechRules.BuildingOf(tech), die nicht forschen (Research.IsBusy), das mit der
+    /// kürzesten Warteschlange (Training.Count, bei Gleichstand das erste); ein Stadtzentrum zählt nicht, solange
+    /// der Aufstieg läuft (Ages.IsResearching).
+    /// </summary>
+    internal Data.Building ResearchSiteFor(int ownerId, Tech tech)
+    {
+        var owner = ownerId == 0 ? player1 : player2;
+        if (!owner.Techs.CanStart(tech, owner.Ages.Current)) return null;
+
+        return tileMap.Buildings
+            .Where(b => b.OwnerId == ownerId && b.IsComplete
+                && b.Core.BuildingType == TechRules.BuildingOf(tech)
+                && !b.Research.IsBusy
+                && !(b.Core.BuildingType == BuildingType.TownCenter && owner.Ages.IsResearching))
+            .OrderBy(b => b.Training.Count)
+            .FirstOrDefault();
+    }
+
+    /// <summary>
+    /// Owner-generic Version der Forschung — die KI-Schnittstelle: beginnt <paramref name="tech"/> im Gebäude aus
+    /// <see cref="ResearchSiteFor"/> und bezahlt sofort. false ohne HUD-Meldung, wenn keins frei ist oder die Rohstoffe fehlen.
+    /// </summary>
+    internal bool ResearchForOwner(int ownerId, Tech tech)
+    {
+        var site = ResearchSiteFor(ownerId, tech);
+        if (site == null) return false;
+
+        var owner = ownerId == 0 ? player1 : player2;
+        return site.Research.TryStart(tech, owner.Ages.Current, owner.Techs, owner.Resources);
+    }
+
+    /// <summary>
     /// Owner-generic Version des Aufstiegs — die KI-Schnittstelle.
     /// </summary>
     internal bool AdvanceAge(int ownerId)
@@ -4919,6 +4965,7 @@ public partial class RTSGameplayScreen : GameScreen
         var owner = ownerId == 0 ? player1 : player2;
         var ages = owner.Ages;
         if (TownCenterOf(ownerId) == null) return false;
+        if (TownCenterOf(ownerId).Research.IsBusy) return false;   // das Stadtzentrum forscht gerade (wie beim Spieler)
         if (ages.Target is { } target) return false;
         if (AgeRules.Next(ages.Current) is not { } next) return false;
         return ages.TryStart(owner.Resources);

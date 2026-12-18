@@ -14,6 +14,9 @@ den witterungen entsprechend kleiden“) geht genauso: Einträge mit "maske_art"
 statt der Laubmaske den Umriss der Figur, etwas gedehnt (Mütze und Umhang dürfen ein wenig über
 den Sommerumriss hinaus) - Haltung und Fuß bleiben, die Bilder einer Folge bleiben deckungsgleich.
 
+Ohne weitere Angabe füllt das Bild die Leinwand. "hoehe": n im Eintrag macht es n Leinwandpunkte
+hoch: so bleibt Luft über dem Kopf, etwa für einen zum Wurf erhobenen Arm (Gruppe schuetzen).
+
     ~/Apps/ComfyUI/venv/bin/python tools/bilder/jahreszeiten_vorlagen.py [gruppe ...] [--pruefen]
 
 Ohne Gruppe jz_baeume und jz_beeren. Schreibt nach tools/bilder/ausgabe/<gruppe>/<name>_vorlage.png
@@ -70,12 +73,14 @@ def loecher_fuellen(feld: np.ndarray) -> np.ndarray:
         aussen = neu
 
 
-def vorlage_und_maske(quelle: Path, leinwand, ordner: Path, name: str, pruefen: bool, art: str = "krone"):
-    """Setzt das Content-Bild auf die Leinwand und zeichnet die Maske (Laub oder ganze Figur).
+def vorlage_und_maske(quelle: Path, leinwand, ordner: Path, name: str, pruefen: bool, art: str = "krone",
+                      hoehe: int | None = None):
+    """Setzt das Content-Bild auf die Leinwand und zeichnet die Maske (Laub oder ganze Figur);
+    mit hoehe wird es so viele Leinwandpunkte hoch, sonst so groß, wie es passt.
     Rückgabe: der Rahmen und der Anteil der Maske an der Leinwand."""
     b = Image.open(quelle).convert("RGBA")
     lw, lh = leinwand
-    f = min((lw - 2 * RAND) / b.width, (lh - 2 * RAND) / b.height)
+    f = hoehe / b.height if hoehe else min((lw - 2 * RAND) / b.width, (lh - 2 * RAND) / b.height)
     w, h = round(b.width * f), round(b.height * f)
     x, y = (lw - w) // 2, lh - RAND - h
     gross = b.resize((w, h), Image.Resampling.LANCZOS)
@@ -146,7 +151,7 @@ def main() -> None:
                 continue
             leinwand = e.get("groesse", gruppe["groesse"])
             rahmen, anteil = vorlage_und_maske(CONTENT / e["sommer"], leinwand, ordner, e["name"], pruefen,
-                                               e.get("maske_art", "krone"))
+                                               e.get("maske_art", "krone"), e.get("hoehe"))
             print(f"{gname}/{e['name']:<22} Rahmen {rahmen}, Maske {anteil:.0%} der Leinwand")
             if e.get("ausschnitt") != rahmen:
                 e["ausschnitt"] = rahmen

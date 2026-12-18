@@ -107,6 +107,13 @@ public sealed class FakeWorld : IWorldState, IWorldActions
     public void TrainSoldier(BuildingType b, UnitKind s) => Log.Add($"soldier({b},{s})");
     public void Trade(Resource good, bool buy) => Log.Add($"{(buy ? "buy" : "sell")}({good})");
 
+    // Forschung: was gerade geht, und wie vielen eigenen Soldaten es hilft
+    public HashSet<Tech> Researchable { get; } = new();
+    public Dictionary<Tech, int> Improves { get; } = new();
+    public bool CanResearch(Tech tech) => Researchable.Contains(tech);
+    public int SoldiersImprovedBy(Tech tech) => Improves.GetValueOrDefault(tech);
+    public void Research(Tech tech) => Log.Add($"research({tech})");
+
     // Kurse am Markt (F8): im Fake je Gut frei wählbar, sonst die Startkurse 130 / 70
     public Dictionary<Resource, int> BuyCosts { get; } = new();
     public Dictionary<Resource, int> SellGains { get; } = new();

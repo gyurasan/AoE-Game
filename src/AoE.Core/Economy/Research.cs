@@ -3,7 +3,7 @@ using AoE.Core.Entities;
 namespace AoE.Core.Economy;
 
 /// <summary>
-/// Die Forschungen (P2, F14): dreizehn aus AoE II, jede in ihrem Gebäude. Die Reihenfolge ist die
+/// Die Forschungen (P2, F14): neunzehn aus AoE II, jede in ihrem Gebäude. Die Reihenfolge ist die
 /// der Tasten in der Leiste.
 /// </summary>
 public enum Tech
@@ -45,7 +45,25 @@ public enum Tech
     Crossbowman,
 
     /// <summary>Elite-Plänkler im Schießstand: zweite Stufe der Plänkler.</summary>
-    EliteSkirmisher
+    EliteSkirmisher,
+
+    /// <summary>Schwerer Armbrustschütze im Schießstand: nach dem Armbrustschützen (F14).</summary>
+    HeavyCrossbowman,
+
+    /// <summary>Pikenier in der Kaserne: erste Stufe der Speerkämpfer (F14, <see cref="UnitLine"/>).</summary>
+    Pikeman,
+
+    /// <summary>Hellebardier in der Kaserne: nach dem Pikenier.</summary>
+    Halberdier,
+
+    /// <summary>Leichte Kavallerie im Stall: Stufe der Späher (F14).</summary>
+    LightCavalry,
+
+    /// <summary>Kavalier im Stall: erste Stufe der Ritter (F14).</summary>
+    Cavalier,
+
+    /// <summary>Paladin im Stall: nach dem Kavalier.</summary>
+    Paladin
 }
 
 /// <summary>
@@ -65,6 +83,12 @@ public enum Tech
 ///   LongSwordsman   Barracks     Imperial      300 Nahrung, 100 Gold     75     Langschwertkämpfer
 ///   Crossbowman     ArcheryRange Castle        175 Nahrung, 100 Gold     35     Armbrustschütze
 ///   EliteSkirmisher ArcheryRange Castle        230 Holz, 130 Gold        50     Elite-Plänkler
+///   HeavyCrossbowman ArcheryRange Imperial     450 Nahrung, 350 Gold     50     Schwerer Armbrustschütze
+///   Pikeman         Barracks     Castle        160 Nahrung, 90 Gold      35     Pikenier
+///   Halberdier      Barracks     Imperial      300 Nahrung, 600 Gold     50     Hellebardier
+///   LightCavalry    Stable       Castle        150 Nahrung, 50 Gold      45     Leichte Kavallerie
+///   Cavalier        Stable       Imperial      300 Nahrung, 300 Gold     80     Kavalier
+///   Paladin         Stable       Imperial      1300 Nahrung, 750 Gold   170     Paladin
 ///
 /// Nahrung ist Resource.Food, Holz Resource.Wood, Gold Resource.Gold, Stein Resource.Stone.
 /// Jede Methode wirft für einen Wert, der nicht in der Aufzählung steht,
@@ -91,6 +115,12 @@ public static class TechRules
         Tech.LongSwordsman => new Dictionary<Resource, int> { [Resource.Food] = 300, [Resource.Gold] = 100 },
         Tech.Crossbowman => new Dictionary<Resource, int> { [Resource.Food] = 175, [Resource.Gold] = 100 },
         Tech.EliteSkirmisher => new Dictionary<Resource, int> { [Resource.Wood] = 230, [Resource.Gold] = 130 },
+        Tech.HeavyCrossbowman => new Dictionary<Resource, int> { [Resource.Food] = 450, [Resource.Gold] = 350 },
+        Tech.Pikeman => new Dictionary<Resource, int> { [Resource.Food] = 160, [Resource.Gold] = 90 },
+        Tech.Halberdier => new Dictionary<Resource, int> { [Resource.Food] = 300, [Resource.Gold] = 600 },
+        Tech.LightCavalry => new Dictionary<Resource, int> { [Resource.Food] = 150, [Resource.Gold] = 50 },
+        Tech.Cavalier => new Dictionary<Resource, int> { [Resource.Food] = 300, [Resource.Gold] = 300 },
+        Tech.Paladin => new Dictionary<Resource, int> { [Resource.Food] = 1300, [Resource.Gold] = 750 },
         _ => throw new ArgumentOutOfRangeException(nameof(tech), tech, "Unbekannte Forschung.")
     };
 
@@ -110,6 +140,12 @@ public static class TechRules
         Tech.LongSwordsman => 75f,
         Tech.Crossbowman => 35f,
         Tech.EliteSkirmisher => 50f,
+        Tech.HeavyCrossbowman => 50f,
+        Tech.Pikeman => 35f,
+        Tech.Halberdier => 50f,
+        Tech.LightCavalry => 45f,
+        Tech.Cavalier => 80f,
+        Tech.Paladin => 170f,
         _ => throw new ArgumentOutOfRangeException(nameof(tech), tech, "Unbekannte Forschung.")
     };
 
@@ -122,8 +158,10 @@ public static class TechRules
         Tech.GoldMining => BuildingType.MiningCamp,
         Tech.Forging or Tech.Fletching or Tech.ScaleMailArmor => BuildingType.Blacksmith,
         Tech.Masonry => BuildingType.University,
-        Tech.ManAtArms or Tech.Swordsman or Tech.LongSwordsman => BuildingType.Barracks,
-        Tech.Crossbowman or Tech.EliteSkirmisher => BuildingType.ArcheryRange,
+        Tech.ManAtArms or Tech.Swordsman or Tech.LongSwordsman
+            or Tech.Pikeman or Tech.Halberdier => BuildingType.Barracks,
+        Tech.Crossbowman or Tech.EliteSkirmisher or Tech.HeavyCrossbowman => BuildingType.ArcheryRange,
+        Tech.LightCavalry or Tech.Cavalier or Tech.Paladin => BuildingType.Stable,
         _ => throw new ArgumentOutOfRangeException(nameof(tech), tech, "Unbekannte Forschung.")
     };
 
@@ -137,7 +175,8 @@ public static class TechRules
         Tech.ManAtArms => Age.Feudal,
         Tech.Swordsman => Age.Castle,
         Tech.LongSwordsman => Age.Imperial,
-        Tech.Crossbowman or Tech.EliteSkirmisher => Age.Castle,
+        Tech.Crossbowman or Tech.EliteSkirmisher or Tech.Pikeman or Tech.LightCavalry => Age.Castle,
+        Tech.HeavyCrossbowman or Tech.Halberdier or Tech.Cavalier or Tech.Paladin => Age.Imperial,
         _ => throw new ArgumentOutOfRangeException(nameof(tech), tech, "Unbekannte Forschung.")
     };
 
@@ -157,6 +196,12 @@ public static class TechRules
         Tech.LongSwordsman => "Langschwertkämpfer",
         Tech.Crossbowman => "Armbrustschütze",
         Tech.EliteSkirmisher => "Elite-Plänkler",
+        Tech.HeavyCrossbowman => "Schwerer Armbrustschütze",
+        Tech.Pikeman => "Pikenier",
+        Tech.Halberdier => "Hellebardier",
+        Tech.LightCavalry => "Leichte Kavallerie",
+        Tech.Cavalier => "Kavalier",
+        Tech.Paladin => "Paladin",
         _ => throw new ArgumentOutOfRangeException(nameof(tech), tech, "Unbekannte Forschung.")
     };
 
@@ -176,6 +221,12 @@ public static class TechRules
     ///   LongSwordsman   "Schwertkämpfer werden Langschwertkämpfer: +5 LP, Angriff +2"
     ///   Crossbowman     "Bogenschützen werden Armbrustschützen: +10 LP, Angriff +1, Reichweite +1"
     ///   EliteSkirmisher "Plänkler werden Elite-Plänkler: +10 LP, Angriff +1, Reichweite +1"
+    ///   HeavyCrossbowman "Armbrustschützen werden Schwere Armbrustschützen: +10 LP, Angriff +1"
+    ///   Pikeman         "Speerkämpfer werden Pikeniere: +10 LP, Angriff +1, gegen Reiter +7"
+    ///   Halberdier      "Pikeniere werden Hellebardiere: +5 LP, Angriff +2, gegen Reiter +4"
+    ///   LightCavalry    "Späher werden Leichte Kavallerie: +15 LP, Angriff +4"
+    ///   Cavalier        "Ritter werden Kavaliere: +20 LP, Angriff +2"
+    ///   Paladin         "Kavaliere werden Paladine: +40 LP, Angriff +2, Rüstung gegen Pfeile +1"
     /// </summary>
     public static string EffectOf(Tech tech) => tech switch
     {
@@ -192,17 +243,27 @@ public static class TechRules
         Tech.LongSwordsman => "Schwertkämpfer werden Langschwertkämpfer: +5 LP, Angriff +2",
         Tech.Crossbowman => "Bogenschützen werden Armbrustschützen: +10 LP, Angriff +1, Reichweite +1",
         Tech.EliteSkirmisher => "Plänkler werden Elite-Plänkler: +10 LP, Angriff +1, Reichweite +1",
+        Tech.HeavyCrossbowman => "Armbrustschützen werden Schwere Armbrustschützen: +10 LP, Angriff +1",
+        Tech.Pikeman => "Speerkämpfer werden Pikeniere: +10 LP, Angriff +1, gegen Reiter +7",
+        Tech.Halberdier => "Pikeniere werden Hellebardiere: +5 LP, Angriff +2, gegen Reiter +4",
+        Tech.LightCavalry => "Späher werden Leichte Kavallerie: +15 LP, Angriff +4",
+        Tech.Cavalier => "Ritter werden Kavaliere: +20 LP, Angriff +2",
+        Tech.Paladin => "Kavaliere werden Paladine: +40 LP, Angriff +2, Rüstung gegen Pfeile +1",
         _ => throw new ArgumentOutOfRangeException(nameof(tech), tech, "Unbekannte Forschung.")
     };
 
     /// <summary>
     /// Die Forschung, die vorher erforscht sein muss: Swordsman braucht ManAtArms, LongSwordsman
-    /// braucht Swordsman (F14); alle anderen null.
+    /// braucht Swordsman, HeavyCrossbowman Crossbowman, Halberdier Pikeman und Paladin Cavalier (F14);
+    /// alle anderen null.
     /// </summary>
     public static Tech? PrerequisiteOf(Tech tech) => tech switch
     {
         Tech.Swordsman => Tech.ManAtArms,
         Tech.LongSwordsman => Tech.Swordsman,
+        Tech.HeavyCrossbowman => Tech.Crossbowman,
+        Tech.Halberdier => Tech.Pikeman,
+        Tech.Paladin => Tech.Cavalier,
         _ when Enum.IsDefined(tech) => null,
         _ => throw new ArgumentOutOfRangeException(nameof(tech), tech, "Unbekannte Forschung.")
     };
@@ -481,6 +542,12 @@ public static class TechEffects
     /// - Crossbowman (F14), Bogenschützen (Archer), und EliteSkirmisher, Plänkler (Skirmisher):
     ///   Lebenspunkte +10, Angriff, Reichweite und Sicht je +1; der Elite-Plänkler dazu Angriff gegen
     ///   Schützen und Rüstung gegen Pfeile je +1 (<see cref="UnitLine.StrengthenShooter"/>).
+    ///   HeavyCrossbowman, Bogenschützen: Lebenspunkte +10, Angriff +1.
+    /// - Pikeman, Halberdier (F14), Speerkämpfer (SpearMan): Lebenspunkte und Angriff +10/+1, +5/+2, der
+    ///   Bonus gegen Reiter beim Pikenier +5 (<see cref="UnitLine.StrengthenSpearman"/>).
+    /// - LightCavalry, Späher (Scout), und Cavalier, Paladin, Ritter (Knight): Lebenspunkte und Angriff
+    ///   +15/+4, +20/+2, +40/+2 (<see cref="UnitLine.StrengthenRider"/>); der Paladin dazu Sicht und
+    ///   Rüstung gegen Pfeile je +1.
     /// - HorseCollar, DoubleBitAxe und GoldMining wirken auf keine Einheit und kein Gebäude
     ///   (siehe <see cref="FarmFood"/> und <see cref="GatherFactor"/>): false.
     /// </summary>
@@ -549,11 +616,60 @@ public static class TechEffects
             case Tech.EliteSkirmisher:
                 return entity is Skirmisher && UnitLine.StrengthenShooter(entity);
 
+            // Schwerer Armbrustschütze 50/6: noch einmal +10 LP, Reichweite und Sicht bleiben.
+            case Tech.HeavyCrossbowman:
+                return entity is Archer && UnitLine.StrengthenShooter(entity, farther: false);
+
+            // Speer-Linie (F14): 55/4 und 60/6. Gegen Reiter 23 und 27 statt 16 - so schlägt der gleich
+            // weit entwickelte Reiter den Speer noch im Zweikampf (Nutzer 2026-10-18).
+            case Tech.Pikeman:
+                return UnitLine.StrengthenSpearman(entity, 10, 1, 5);
+
+            case Tech.Halberdier:
+                return UnitLine.StrengthenSpearman(entity, 5, 2, 0);
+
+            // Reiter-Linien (F14): Leichte Kavallerie 60/7, Kavalier 140/14, Paladin 180/16.
+            case Tech.LightCavalry:
+                return entity is Scout && UnitLine.StrengthenRider(entity, 15, 4);
+
+            case Tech.Cavalier:
+                return entity is Knight && UnitLine.StrengthenRider(entity, 20, 2);
+
+            case Tech.Paladin:
+                if (entity is not Knight || !UnitLine.StrengthenRider(entity, 40, 2))
+                    return false;
+                entity.Stats.VisionRange += 1;
+                entity.Stats.AddArmorBonus(UnitClass.Archer, 1);
+                return true;
+
             default:
                 // Pferdekummet, Doppelaxt und Goldbergbau wirken auf keine Einheit.
                 return false;
         }
     }
+
+    /// <summary>
+    /// Ob <see cref="Apply"/> die Einheit <paramref name="unit"/> mit <paramref name="tech"/> stärker machte - ohne etwas
+    /// zu ändern. Der Computergegner zählt damit, wie vielen Soldaten eine Forschung hilft.
+    /// VERTRAG: Loom: Villager. Forging: Militia, SpearMan, Scout, Knight, CamelRider. Fletching: Archer, Skirmisher.
+    /// ScaleMailArmor: Militia, SpearMan. ManAtArms, Swordsman, LongSwordsman: Militia. Crossbowman,
+    /// HeavyCrossbowman: Archer. EliteSkirmisher: Skirmisher. Pikeman, Halberdier: SpearMan. LightCavalry: Scout.
+    /// Cavalier, Paladin: Knight. Alles andere: false.
+    /// </summary>
+    public static bool Affects(Tech tech, UnitEntity unit) => tech switch
+    {
+        Tech.Loom => unit is Villager,
+        Tech.Forging => unit is Militia or SpearMan or Scout or Knight or CamelRider,
+        Tech.Fletching => unit is Archer or Skirmisher,
+        Tech.ScaleMailArmor => unit is Militia or SpearMan,
+        Tech.ManAtArms or Tech.Swordsman or Tech.LongSwordsman => unit is Militia,
+        Tech.Crossbowman or Tech.HeavyCrossbowman => unit is Archer,
+        Tech.EliteSkirmisher => unit is Skirmisher,
+        Tech.Pikeman or Tech.Halberdier => unit is SpearMan,
+        Tech.LightCavalry => unit is Scout,
+        Tech.Cavalier or Tech.Paladin => unit is Knight,
+        _ => false
+    };
 
     /// <summary>
     /// Wendet jede erforschte Forschung von <paramref name="techs"/> (IsResearched) einmal mit

@@ -4,17 +4,21 @@ using UnitLine = AoE.Core.Economy.UnitLine;
 
 namespace AgeOfEvolutions.Core.Screens;
 
-// Die Aufstiegslinien (F14, Nutzer 2026-12-18): Krieger, Schwertkämpfer und Langschwertkämpfer
-// sind Stufen der Miliz, der Armbrustschütze eine des Bogenschützen, der Elite-Plänkler eine des
-// Plänklers. Die Regeln stehen in AoE.Core (UnitLine, TechEffects).
+// Die Aufstiegslinien (F14, Nutzer 2026-12-18): aus der Miliz werden Krieger, Schwertkämpfer und
+// Langschwertkämpfer, aus dem Bogenschützen der (Schwere) Armbrustschütze, aus dem Plänkler der
+// Elite-Plänkler, aus dem Speerkämpfer Pikenier und Hellebardier, aus dem Späher die Leichte
+// Kavallerie, aus dem Ritter Kavalier und Paladin. Die Regeln stehen in AoE.Core (UnitLine, TechEffects).
 public partial class RTSGameplayScreen
 {
     /// <summary>Bilder der Stufen ab 1, Stufe 0 steht in SoldierSprites.</summary>
     private static readonly Dictionary<UnitType, (UnitLine Line, string[] Sprites)> UnitLines = new()
     {
         [UnitType.Militia] = (UnitLine.Militia, new[] { "Einheiten/miliz", "Einheiten/schwertkaempfer", "Einheiten/langschwertkaempfer" }),
-        [UnitType.Archer] = (UnitLine.Archer, new[] { "Einheiten/armbrustschuetze" }),
+        [UnitType.Archer] = (UnitLine.Archer, new[] { "Einheiten/armbrustschuetze", "Einheiten/schwerer_armbrustschuetze" }),
         [UnitType.Skirmisher] = (UnitLine.Skirmisher, new[] { "Einheiten/elite_plaenkler" }),
+        [UnitType.SpearMan] = (UnitLine.Spearman, new[] { "Einheiten/pikenier", "Einheiten/hellebardier" }),
+        [UnitType.Scout] = (UnitLine.Scout, new[] { "Einheiten/leichte_kavallerie" }),
+        [UnitType.Cavalry] = (UnitLine.Knight, new[] { "Einheiten/kavalier", "Einheiten/paladin" }),
     };
 
     /// <summary>Liefert alle Figuren: erst Stufe 0 aus SoldierSprites, dann die Stufen aus UnitLines.</summary>

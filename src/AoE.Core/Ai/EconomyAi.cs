@@ -40,6 +40,8 @@ namespace AoE.Core.Ai;
 ///   <li>Zeitalter aufsteigen, sobald Rohstoffe ausreichen (AdvanceAge).</li>
 ///   <li>Markt (F8): ab der Feudalzeit baut die KI einen; geht ihr Gold aus, verkauft sie
 ///      Überschuss, gehen Nahrung oder Holz aus, kauft sie mit übrigem Gold zu (Trade).</li>
+///   <li>Forschung: ab der Feudalzeit erst die Wirtschaft, dann was den meisten Soldaten hilft
+///      (<see cref="ResearchChoice"/>); dafür baut sie Schmiede und Universität.</li>
 /// </ol>
 /// </summary>
 public sealed class EconomyAi : IAi
@@ -308,6 +310,10 @@ public sealed class EconomyAi : IAi
         // 7) Zeitalter — immer am Ende, damit die Aufstiegs-Kosten
         //    nicht im selben Takt wie die Armee ausgebucht werden.
         AgeUpIfPossible(state, actions, ctx);
+
+        // 8) Forschen - nach dem Aufstieg, damit er Vorrang hat; nicht, solange
+        //    der Feind im Dorf steht: ein Gebäude, das forscht, bildet nicht aus.
+        if (!threatened) ResearchIfUseful(state, actions, ctx);
     }
 
     // ---------------------------------------------------------------------
@@ -427,6 +433,26 @@ public sealed class EconomyAi : IAi
             && !state.Buildings.Any(b => b.Type == BuildingType.Market))
         {
             TryBuildNear(state, actions, workers, BuildingType.Market,
+                         workersFor: 1, allowPool: true, anchor: null);
+        }
+
+        // 7) Schmiede: erst mit einem fertigen eigenen Markt und reichlich Holz.
+        if (AgeRules.IsUnlocked(BuildingType.Blacksmith, state.Age)
+            && state.Resources.Wood >= 175
+            && state.Buildings.Any(b => b.Type == BuildingType.Market && b.IsComplete)
+            && !state.Buildings.Any(b => b.Type == BuildingType.Blacksmith))
+        {
+            TryBuildNear(state, actions, workers, BuildingType.Blacksmith,
+                         workersFor: 1, allowPool: true, anchor: null);
+        }
+
+        // 8) Universität: erst mit einer fertigen eigenen Schmiede und reichlich Holz.
+        if (AgeRules.IsUnlocked(BuildingType.University, state.Age)
+            && state.Resources.Wood >= 500
+            && state.Buildings.Any(b => b.Type == BuildingType.Blacksmith && b.IsComplete)
+            && !state.Buildings.Any(b => b.Type == BuildingType.University))
+        {
+            TryBuildNear(state, actions, workers, BuildingType.University,
                          workersFor: 1, allowPool: true, anchor: null);
         }
     }
@@ -1431,6 +1457,19 @@ public sealed class EconomyAi : IAi
         if (state.Resources.Food < foodCost + 100) return;
 
         actions.AdvanceAge();
+    }
+
+    /// <summary>
+    /// Gibt höchstens eine Forschung je Takt in Auftrag: <see cref="ResearchChoice.Next"/>, wenn es eine gibt,
+    /// mit actions.Research; dazu eine Zeile im Protokoll (ctx.Log).
+    /// </summary>
+    private static void ResearchIfUseful(IWorldState state, IWorldActions actions, AiContext ctx)
+    {
+        var tech = ResearchChoice.Next(state);
+        if (tech is null) return;
+
+        actions.Research(tech.Value);
+        ctx.Log?.Invoke($"forscht: {tech}");
     }
 
     /// <summary>Kosten eines Aufstiegs aus dem AoE.Ressourcenvektor.</summary>

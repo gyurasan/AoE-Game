@@ -13,7 +13,10 @@
 // Symbole, Konter im Kampf, Laden), konterki (F2: die KI-Brücke bildet Ritter, Plänkler, Speere aus, die
 // eingebaute KI kontert gesehene Reiter mit Speerkämpfern), milizlinie (F14: Taste E in der Kaserne macht aus
 // der Miliz Krieger, Schwertkämpfer, Langschwertkämpfer - Werte, Name, Bild, Laden), schuetzenlinie (F14: E und R
-// im Schießstand machen Armbrustschützen und Elite-Plänkler), hafen (Wiking-Karte: Hafen am
+// im Schießstand machen Armbrustschützen und Elite-Plänkler), einheitenlinien (F14: R in der Kaserne Pikenier und
+// Hellebardier, im Stall E Leichte Kavallerie und R Kavalier und Paladin, E im Schießstand nach dem Armbrustschützen
+// der Schwere Armbrustschütze - Kosten, Werte, Name, Bild, Symbol, Laden), kiforschung (der Computergegner
+// forscht: was er kann, Auftrag, Wirkung, zehn Minuten eingebaute KI), hafen (Wiking-Karte: Hafen am
 // Ufer, Transport- und Kriegsschiff, Einsteigen, Übersetzen, Untergang, Fährdienst der KI), fischerboot (Ausbildung
 // am Hafen, Fang am Schwarm, Abgabe am Hafen, nächster Schwarm, Laden, KI-Fischerei), lautstaerke (Lautstärken
 // wirken sofort im laufenden Spiel, auch unter Pause → Einstellungen), warteschlange (Ausbildung abbrechen: Klick
@@ -240,6 +243,11 @@ for (int karte = 1; karte <= KARTEN; karte++)
         Pruefe($"Karte {karte}, Milizlinie", () => Milizlinie.Pruefen(karte, verstoesse));
     if (gruppen.Contains("schuetzenlinie"))
         Pruefe($"Karte {karte}, Schuetzenlinie", () => Schuetzenlinie.Pruefen(karte, verstoesse));
+    if (gruppen.Contains("einheitenlinien"))
+        Pruefe($"Karte {karte}, Einheitenlinien", () => Einheitenlinien.Pruefen(karte, verstoesse));
+    // KI-Forschung (2026-12-18): was Spieler 2 erforschen kann, Auftrag, Wirkung; die eingebaute KI forscht von selbst
+    if (gruppen.Contains("kiforschung"))
+        Pruefe($"Karte {karte}, KI-Forschung", () => KiForschung.Pruefen(karte, verstoesse));
     // Hafen und Schiffe auf der Wiking-Karte (eigene Karte, einmal)
     if (gruppen.Contains("hafen") && karte == 1)
         Pruefe("Hafen", () => Hafen(verstoesse));
