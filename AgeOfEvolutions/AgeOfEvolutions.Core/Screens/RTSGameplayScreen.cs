@@ -430,6 +430,7 @@ public partial class RTSGameplayScreen : GameScreen
     {
         public Rectangle Rect;
         public string Label;     // kurze Kennung (Q, H, M, F, B, G, .)
+        public string? Hotkey;   // sichtbares Tastenkürzel; null für reine Namens- und Formationstasten
         public string Name;      // vollständiger Name, unten auf der Taste
         public string Hint;      // Kosten/Status-Zeile im Tooltip/Bereich
         public BuildingType? Type; // gesetzt, gold, solange dieses Gebäude platziert wird
@@ -2382,6 +2383,19 @@ public partial class RTSGameplayScreen : GameScreen
                     TradeAtMarket(selectedBuilding, good, false, lots);
             }
         }
+
+        // Auswahl-Filter: D1-D9 und D0 wählen in einer gemischten Auswahl die
+        // entsprechende Einheitenart. Dieselbe Reihenfolge und derselbe Tastenkürzel
+        // steht auf den Filter-Tasten in der unteren Leiste.
+        var selectedTypes = selectedUnits.Select(u => u.Type).Distinct()
+            .OrderBy(t => (int)t).Take(FilterKeys.Length).ToList();
+        if (selectedTypes.Count >= 2)
+            for (int i = 0; i < selectedTypes.Count; i++)
+            {
+                var key = FilterKeys[i];
+                if (keyboard.IsKeyDown(key) && previousKeyboard.IsKeyUp(key))
+                    SelectOnlyType(selectedTypes[i]);
+            }
 
         // A: Aufstieg ins nächste Zeitalter, ebenfalls im Stadtzentrum
         if (keyboard.IsKeyDown(Keys.A) && previousKeyboard.IsKeyUp(Keys.A))
@@ -9981,12 +9995,14 @@ public partial class RTSGameplayScreen : GameScreen
         int yBottom = screenBounds.Height - 6 - size;   // unterste Reihe, 6 px über dem Fensterboden
         if (selectedTypes.Count >= 2)
         {
-            foreach (var t in selectedTypes.OrderBy(t => (int)t))
+            for (int i = 0; i < selectedTypes.Count && i < FilterKeys.Length; i++)
             {
+                var t = selectedTypes.OrderBy(t => (int)t).ElementAt(i);
                 string name = CoreUnits.GermanName(t);
-                AddButton(ref xBottom, size, gap, yBottom, name, name,
+                string key = FilterKeys[i].ToString().Replace("D", "");
+                AddButton(ref xBottom, size, gap, yBottom, key, name,
                           Lang.F("wählt in der Auswahl nur: {0}", Lang.T(name)),
-                          () => SelectOnlyType(t));
+                          null, () => SelectOnlyType(t), hotkey: key);
             }
             xBottom += 2 * gap;   // sichtbare Lücke zwischen Filter- und Formationstasten
         }
@@ -10003,15 +10019,21 @@ public partial class RTSGameplayScreen : GameScreen
         }
     }
 
-    private void AddButton(ref int x, int size, int gap, int y, string label, string name,
-                           string hint, Action action)
+    private static readonly Keys[] FilterKeys =
     {
-        AddButton(ref x, size, gap, y, label, name, hint, null, action);
+        Keys.D1, Keys.D2, Keys.D3, Keys.D4, Keys.D5,
+        Keys.D6, Keys.D7, Keys.D8, Keys.D9, Keys.D0,
+    };
+
+    private void AddButton(ref int x, int size, int gap, int y, string label, string name,
+                           string hint, Action action, string? hotkey = null)
+    {
+        AddButton(ref x, size, gap, y, label, name, hint, null, action, hotkey: hotkey);
     }
 
     private void AddButton(ref int x, int size, int gap, int y, string label, string name,
                            string hint, BuildingType? type, Action action, Action<int> rightAction = null,
-                           AoE.Core.Ai.FormationLayout? formation = null)
+                           AoE.Core.Ai.FormationLayout? formation = null, string? hotkey = null)
     {
         // Mit Symbol quadratisch - Name und Kosten nennt die Leiste beim Zeigen.
         // Ohne Symbol (Datei fehlt, tools/spielablauf) so breit wie der Name:
@@ -10027,7 +10049,7 @@ public partial class RTSGameplayScreen : GameScreen
         _buttons.Add(new CommandButton
         {
             Rect = new Rectangle(x, y, width, size),
-            Label = label, Name = name, Hint = hint,
+            Label = label, Name = name, Hint = hint, Hotkey = hotkey,
             Type = type, Action = action, RightAction = rightAction, Icon = icon,
             Formation = formation,
         });
@@ -10143,10 +10165,10 @@ public partial class RTSGameplayScreen : GameScreen
             // Formationstasten haben kein Kürzel: ihr Name läge quer über der oberen
             // Reihe des Symbols (wer vorn steht) und ragte in die Nachbartaste — er
             // steht beim Zeigen in der Leiste, die gewählte Taste trägt den Goldrahmen
-            if (!b.Formation.HasValue)
+            if (!string.IsNullOrEmpty(b.Hotkey) || !b.Formation.HasValue)
             {
                 var at = new Vector2(r.Left + 5, r.Top + 2);
-                string key = ButtonLabel(b);
+                string key = b.Hotkey ?? ButtonLabel(b);
                 sb.DrawString(ScreenManager.Font, key, at + new Vector2(1, 1), Color.Black);
                 sb.DrawString(ScreenManager.Font, key, at, active ? new Color(255, 228, 120) : Color.White);
             }
@@ -10163,11 +10185,20 @@ public partial class RTSGameplayScreen : GameScreen
             }
             return;
         }
-        string label = ButtonLabel(b);
-        var labelSize = ScreenManager.Font.MeasureString(label);
-        sb.DrawString(ScreenManager.Font, label,
-            new Vector2(r.Left + (r.Width - labelSize.X) / 2f, r.Top + 4),
-            active ? new Color(255, 228, 120) : Color.White);
+        if (!string.IsNullOrEmpty(b.Hotkey))
+        {
+            var at = new Vector2(r.Left + 5, r.Top + 2);
+            sb.DrawString(ScreenManager.Font, b.Hotkey, at + new Vector2(1, 1), Color.Black);
+            sb.DrawString(ScreenManager.Font, b.Hotkey, at, active ? new Color(255, 228, 120) : Color.White);
+        }
+        else
+        {
+            string label = ButtonLabel(b);
+            var labelSize = ScreenManager.Font.MeasureString(label);
+            sb.DrawString(ScreenManager.Font, label,
+                new Vector2(r.Left + (r.Width - labelSize.X) / 2f, r.Top + 4),
+                active ? new Color(255, 228, 120) : Color.White);
+        }
         // Unterkante des Namens auf die Unterkante der Taste - mit festen
         // 13 px ragte die gut 20 px hohe Schrift unten hinaus
         string shownName = Lang.T(b.Name);

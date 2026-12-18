@@ -35,7 +35,8 @@
 // Sichtweite an, auch im Anmarsch und im Vorbeigehen) und kampfbild (Schlagbilder und Blick
 // gegen Einheiten). Eine gemischte
 // Auswahl filtert typauswahl: in der Leiste steht in einer eigenen Reihe eine Taste je
-// Einheitenart, ein Klick wählt in der Auswahl nur diese Art. Update: updatehilfen prüft
+// Einheitenart mit Kürzel 1-9, 0; Klick oder entsprechende Zifferntaste wählt in der
+// Auswahl nur diese Art. Update: updatehilfen prüft
 // die Bausteine (Zip der laufenden Variante, Entpacken, Ersetzen an Ort und Stelle samt
 // Rücksicherung, Aufräumen), updatedienst den UpdateService (Prüfung gegen das
 // GitHub-Release, Download, Ersetzen der laufenden Installation, Neustart), update dazu
@@ -2501,9 +2502,9 @@ static void Leiste(int karte, List<string> verstoesse)
 // Auswahl-Filter (Nutzer 2026-10-18: „Wähle ich verschiedene Leute aus, z. B. Soldaten,
 // Dorfbewohner und Bogenschützen, kann ich keine Gruppe selectieren“): mischt die Auswahl
 // zwei oder mehr Einheitenarten, liegt unter den Befehlstasten in der Leiste eine eigene
-// Reihe mit einer Taste je Art. Ein Klick auf eine Art wählt aus der aktuellen Auswahl nur
-// diese Art; die übrigen Einheiten bleiben auf der Karte, nur ihre Auswahl hebt sich auf.
-// Ist die Auswahl genau eine Art, gibt es die Reihe nicht.
+// Reihe mit einer Taste je Art. Ein Klick oder die Zifferntaste oben links auf der Taste
+// wählt aus der aktuellen Auswahl nur diese Art; die übrigen Einheiten bleiben auf der
+// Karte, nur ihre Auswahl hebt sich auf. Ist die Auswahl genau eine Art, gibt es die Reihe nicht.
 static void TypAuswahl(int karte, List<string> verstoesse)
 {
     const int bw = 2406, bh = 1353;
@@ -2521,16 +2522,40 @@ static void TypAuswahl(int karte, List<string> verstoesse)
 
     w.Waehle(new List<Unit> { dorf[0], dorf[1], miliz, bogen });
     w.Call("LayoutButtons");
+    var filterTasten = w.TastenDetails()
+        .Where(t => t.Name is "Dorfbewohner" or "Miliz" or "Bogenschütze")
+        .OrderBy(t => t.Rect.X).ToList();
+    if (!filterTasten.Select(t => t.Hotkey).SequenceEqual(new[] { "1", "2", "3" }))
+        verstoesse.Add($"{wer}: Filter-Tasten zeigen Kürzel [{string.Join(" ", filterTasten.Select(t => t.Hotkey ?? "-"))}], erwartet [1 2 3]");
     foreach (var name in new[] { "Dorfbewohner", "Miliz", "Bogenschütze" })
     {
-        var taste = w.Tasten().FirstOrDefault(t => t.Label == name);
-        if (taste.Label == null)
-            verstoesse.Add($"{wer}: mit gemischter Auswahl keine Taste {name} (da: {string.Join(" ", w.Tasten().Select(t => t.Label))})");
+        var taste = w.TastenDetails().FirstOrDefault(t => t.Name == name);
+        if (taste.Name == null)
+            verstoesse.Add($"{wer}: mit gemischter Auswahl keine Taste {name} (da: {string.Join(" ", w.TastenDetails().Select(t => t.Name))})");
     }
+
+    // Ein Tastendruck wählt denselben Bogen aus wie der Klick auf die Filter-Taste.
+    // Ein Held gedrückt, einer losgelassen: HandleRtsInput sieht denselben
+    // Wechsel, den das echte Spiel beim Tastendruck bekommt.
+    void Taste(Keys k)
+    {
+        var gt = new GameTime(TimeSpan.Zero, TimeSpan.FromSeconds(1.0 / 60));
+        var maus = new MouseState(bw / 2, bh / 2, 0, ButtonState.Released, ButtonState.Released,
+                                  ButtonState.Released, ButtonState.Released, ButtonState.Released);
+        w.Call("HandleRtsInput", gt, new KeyboardState(k), maus);
+        w.Call("HandleRtsInput", gt, new KeyboardState(), maus);
+    }
+    w.Waehle(new List<Unit> { dorf[0], dorf[1], miliz, bogen });
+    w.Call("LayoutButtons");
+    Taste(Keys.D3);
+    if (w.Auswahl().Count != 1 || !ReferenceEquals(w.Auswahl()[0], bogen))
+        verstoesse.Add($"{wer}: Taste 3 wählt nicht genau den Bogenschützen (Auswahl {w.Auswahl().Count} Einheiten)");
+    w.Waehle(new List<Unit> { dorf[0], dorf[1], miliz, bogen });
+    w.Call("LayoutButtons");
 
     // Der Klick auf eine Art filtert die Auswahl auf genau diese Art - die
     // anderen verlieren nur die Auswahl, der unbetroffene Bogen bleibt unmarkiert
-    w.Klick(w.Tasten().First(t => t.Label == "Bogenschütze").Rect.Center);
+    w.Klick(w.TastenDetails().First(t => t.Name == "Bogenschütze").Rect.Center);
     w.Call("LayoutButtons");
     var ausschnitt = w.Auswahl();
     if (ausschnitt.Count != 1 || !ReferenceEquals(ausschnitt[0], bogen))
@@ -2538,17 +2563,17 @@ static void TypAuswahl(int karte, List<string> verstoesse)
     if (w.Auswahl()[0].IsSelected != true || miliz.IsSelected != false
         || dorf[0].IsSelected != false || dorf[1].IsSelected != false || bogenZweit.IsSelected)
         verstoesse.Add($"{wer}: nach dem Filtern IstSelected unsynchron (Bogen {w.Auswahl()[0].IsSelected}, Miliz {miliz.IsSelected}, Dorf {dorf[0].IsSelected}, fremder Bogen {bogenZweit.IsSelected})");
-    if (w.Tasten().Any(t => t.Label is "Bogenschütze" or "Miliz" or "Dorfbewohner"))
+    if (w.TastenDetails().Any(t => t.Name is "Bogenschütze" or "Miliz" or "Dorfbewohner"))
         verstoesse.Add($"{wer}: nach dem Filtern noch Filter-Tasten - die Auswahl ist eine Art");
 
     // Eine Auswahl einer einzigen Art - auch mehrere davon - zeigt keine Reihe
     w.Waehle(new List<Unit> { dorf[0], dorf[1] });
     w.Call("LayoutButtons");
-    if (w.Tasten().Any(t => t.Label == "Dorfbewohner"))
+    if (w.TastenDetails().Any(t => t.Name == "Dorfbewohner"))
         verstoesse.Add($"{wer}: bei zwei Dorfbewohnern eine Filter-Taste - eine einzige Art zeigt keine Reihe");
 
     if (verstoesse.Count == vorher)
-        Console.WriteLine($"  ok  {wer}: gemischte Auswahl eine Taste je Art, Klick filtert auf diese Art, eine Art zeigt keine Reihe");
+        Console.WriteLine($"  ok  {wer}: Kürzel 1-3 sichtbar, Taste 3 und Klick filtern auf die Art, eine Art zeigt keine Reihe");
 }
 
 // Zeitalter (C4): die Taste „A" in der Leiste startet im Stadtzentrum den
@@ -11823,6 +11848,15 @@ class Welt
         => ((System.Collections.IEnumerable)Get("_buttons")).Cast<object>()
             .Select(b => ((string)b.GetType().GetField("Label").GetValue(b),
                           (Rectangle)b.GetType().GetField("Rect").GetValue(b)))
+            .ToList();
+
+    /// <summary>Die Befehlstasten mit ihrem vollständigen Namen für die Filterprüfung.</summary>
+    public List<(string Label, string Name, string Hotkey, Rectangle Rect)> TastenDetails()
+        => ((System.Collections.IEnumerable)Get("_buttons")).Cast<object>()
+            .Select(b => (Label: (string)b.GetType().GetField("Label").GetValue(b),
+                          Name: (string)b.GetType().GetField("Name").GetValue(b),
+                          Hotkey: (string)b.GetType().GetField("Hotkey")?.GetValue(b),
+                          Rect: (Rectangle)b.GetType().GetField("Rect").GetValue(b)))
             .ToList();
 
     /// <summary>
