@@ -147,6 +147,9 @@ public class Unit
     /// <summary>Sekunden seit dem letzten Schlag; ein Schlag alle BuildingCombat.RELOAD_SECONDS.</summary>
     public float AttackTimer { get; set; }
 
+    /// <summary>Sekunden, bis die Einheit ihren Weg zu einem laufenden Ziel wieder neu plant (StepAlongPath).</summary>
+    public float ReplanTimer { get; set; }
+
     /// <summary>
     /// Der Sammelauftrag, zu dem der Dorfbewohner nach seiner Flucht zurückkehrt (B2,
     /// Nutzer 2026-11-08: „Ist der Angriff vorbei müssen sie wieder die Arbeit aufnehmen,

@@ -329,9 +329,33 @@ Weitere Schalter, zusammen mit `--rts`:
 | Schalter | Wirkung |
 |---|---|
 | `--karte standard` / `kontinent` / `world` | Die Kartengröße für `--rts` |
+| `--land europa` / `aegypten` / `wiking` | Die Landart für `--rts` (ohne Angabe Europa) |
 | `--both` | Beide Seiten spielt die KI, KI gegen KI |
 | `--test` | Ganze Karte ohne Nebel, Gegner rot auf der Minimap |
-| `--api [port]` | Lokale HTTP-Schnittstelle für eine externe KI (Standard 8080) |
+| `--api [port]` | Lokale HTTP-Schnittstelle zum Spielen per Skript oder Sprachmodell (Standard 8080); das Spiel läuft dann auch weiter, wenn sein Fenster nicht vorn ist |
+| `--tempo n` | Spieltempo 1 bis 8, zum Testen |
+
+### Über die Schnittstelle spielen
+
+`owner=0` ist der Spieler am Fenster, `owner=1` der Gegner. Nur auf `127.0.0.1` erreichbar.
+
+| Aufruf | Antwort |
+|---|---|
+| `GET /state?owner=0` | Vorräte, Zeitalter, Einheiten, Gebäude, sichtbare Gegner, Schiffe mit Besatzung, mögliche Forschungen, Marktkurse, Sieger, Bildrate und Rechenzeit |
+| `GET /map?owner=0` | Die erkundete Karte als Textzeilen mit Legende |
+| `GET /place?owner=0&type=House&x=10&y=20&radius=15` | Der nächste freie Bauplatz |
+| `POST /order?owner=0` | Ein Befehl oder eine Liste von bis zu 200 Befehlen |
+
+```bash
+curl 'http://127.0.0.1:8080/order?owner=0' -d '{"action":"gather","units":[12,15],"x":10,"y":22}'
+curl 'http://127.0.0.1:8080/order?owner=0' -d '{"action":"build","type":"Farm","x":30,"y":33,"builders":[12]}'
+curl 'http://127.0.0.1:8080/order?owner=0' -d '{"action":"trainsoldier","type":"Militia","count":3}'
+curl 'http://127.0.0.1:8080/order?owner=0' -d '[{"action":"research","tech":"ManAtArms"},{"action":"age"}]'
+```
+
+Befehle: `gather`, `move`, `attack`, `build`, `assign`, `train`, `trainsoldier`, `research`, `trade`, `age`, `tempo`, `camera`, `ai-enable`, `ai-disable`; die Felder zeigt `GET /`. Antwort 200 heißt ausgeführt, 400 falsche Eingabe, 409 vom Spiel abgelehnt (mit Grund), 503 das Spiel steht.
+
+Schiffe (Wiking-Karte, `--land wiking`): `move` der Soldaten auf die Kachel des eigenen Transportschiffs lässt sie einsteigen, `move` des Schiffs auf Land setzt sie dort ab.
 
 ## Tests
 

@@ -113,7 +113,7 @@ public partial class RTSGameplayScreen
             && Vector2.Distance(foe.Position, unit.TargetPosition) > tileMap.TileSize)
         {
             unit.TargetPosition = foe.Position;
-            var replanned = PathToStand(unit, AttackStandPoint(unit, foe));
+            var replanned = PathToAttack(unit, foe);
             if (replanned.Count > 0)
                 unit.Path = replanned;
         }

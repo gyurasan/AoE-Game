@@ -16,7 +16,10 @@
 // im Schießstand machen Armbrustschützen und Elite-Plänkler), einheitenlinien (F14: R in der Kaserne Pikenier und
 // Hellebardier, im Stall E Leichte Kavallerie und R Kavalier und Paladin, E im Schießstand nach dem Armbrustschützen
 // der Schwere Armbrustschütze - Kosten, Werte, Name, Bild, Symbol, Laden), kiforschung (der Computergegner
-// forscht: was er kann, Auftrag, Wirkung, zehn Minuten eingebaute KI), hafen (Wiking-Karte: Hafen am
+// forscht: was er kann, Auftrag, Wirkung, zehn Minuten eingebaute KI), standplatz (Angriff, obwohl der Platz neben
+// dem Gegner versperrt ist), kampfbefehl (Fliehende sterben wirklich, wiederholter Befehl bricht den Schlag nicht ab),
+// leistung (Rechenzeit je Schritt mit voller Bevölkerung, im Alltag und in der Schlacht), api
+// (HTTP-Schnittstelle: Stand, Karte, alle Befehle mit Rückmeldung, Stillstand, Sieger), apischiffe (Wiking-Karte über die Schnittstelle: Schiffe, einsteigen, übersetzen, absetzen), hafen (Wiking-Karte: Hafen am
 // Ufer, Transport- und Kriegsschiff, Einsteigen, Übersetzen, Untergang, Fährdienst der KI), fischerboot (Ausbildung
 // am Hafen, Fang am Schwarm, Abgabe am Hafen, nächster Schwarm, Laden, KI-Fischerei), lautstaerke (Lautstärken
 // wirken sofort im laufenden Spiel, auch unter Pause → Einstellungen), warteschlange (Ausbildung abbrechen: Klick
@@ -248,6 +251,23 @@ for (int karte = 1; karte <= KARTEN; karte++)
     // KI-Forschung (2026-12-18): was Spieler 2 erforschen kann, Auftrag, Wirkung; die eingebaute KI forscht von selbst
     if (gruppen.Contains("kiforschung"))
         Pruefe($"Karte {karte}, KI-Forschung", () => KiForschung.Pruefen(karte, verstoesse));
+    // HTTP-Schnittstelle (2026-12-18): ein Client spielt owner 0 gegen die laufende Spielschleife
+    if (gruppen.Contains("api"))
+    {
+        Pruefe($"Karte {karte}, API", () => Api.Pruefen(karte, verstoesse));
+        Pruefe($"Karte {karte}, API Bauplatz", () => Api.Bauplatz(karte, verstoesse));
+    }
+    if (gruppen.Contains("apischiffe"))
+        Pruefe($"Karte {karte}, API Schiffe", () => Api.Schiffe(karte, verstoesse));
+    // Standplatz versperrt, Gegner erreichbar (2026-12-18): der Soldat greift trotzdem an
+    if (gruppen.Contains("standplatz"))
+        Pruefe($"Karte {karte}, Standplatz", () => Standplatz.Pruefen(karte, verstoesse));
+    // Fliehende sterben wirklich, wiederholter Angriffsbefehl bricht den Schlag nicht ab (2026-12-18)
+    if (gruppen.Contains("kampfbefehl"))
+        Pruefe($"Karte {karte}, Kampfbefehl", () => Kampfbefehl.Pruefen(karte, verstoesse));
+    // Rechenzeit mit voller Bevölkerung auf beiden Seiten (2026-12-18); VOLL_POP, VOLL_DATEI siehe Leistung.cs
+    if (gruppen.Contains("leistung"))
+        Pruefe($"Karte {karte}, Leistung", () => Leistung.Pruefen(karte, verstoesse));
     // Hafen und Schiffe auf der Wiking-Karte (eigene Karte, einmal)
     if (gruppen.Contains("hafen") && karte == 1)
         Pruefe("Hafen", () => Hafen(verstoesse));
@@ -11858,6 +11878,8 @@ class Welt
 
     public object Get(string name) => Feld(name).GetValue(_screen);
 
+    public RTSGameplayScreen Screen => _screen;
+
     /// <summary>Die Befehlstasten, wie LayoutButtons sie zuletzt angelegt hat.</summary>
     public List<(string Label, Rectangle Rect)> Tasten()
         => ((System.Collections.IEnumerable)Get("_buttons")).Cast<object>()
@@ -11904,6 +11926,9 @@ class Welt
 
     /// <summary>Die KI-Brücke des Spiels für <paramref name="owner"/> - wie AiAgent sie anlegt (F8).</summary>
     public AgeOfEvolutions.Core.AI.AiBridge KiBruecke(int owner) => new(_screen) { Owner = owner };
+
+    /// <summary>Die HTTP-Schnittstelle (AiApiServer) vor dieser Welt.</summary>
+    public AgeOfEvolutions.Core.AI.AiApiServer Api(int port) => new(_screen, port);
 
     /// <summary>Der Spielbildschirm selbst - für öffentliche Methoden wie Update.</summary>
     public RTSGameplayScreen Bildschirm => _screen;

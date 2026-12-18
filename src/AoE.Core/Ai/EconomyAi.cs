@@ -89,6 +89,10 @@ public sealed class EconomyAi : IAi
     /// frisst die Nahrung auf, die Miliz (60) und Aufstieg (500) brauchen.</summary>
     public const int MaxQueue = 2;
 
+    /// <summary>So viele freie Dorfbewohner schickt die KI je Takt höchstens an Quellen; die übrigen kommen im
+    /// nächsten Takt dran. Der Aufwand von SendToSources wächst mit dem Quadrat ihrer Zahl.</summary>
+    public const int MaxGatherersPerTick = 20;
+
     /// <summary>Radius für die Quellensuche (Kacheln).</summary>
     public const int SourceSearchRadius = 16;
 
@@ -277,7 +281,8 @@ public sealed class EconomyAi : IAi
         if (!WarriorReserve(state)) TrainIfPossible(state, actions, ctx);
 
         // 4) Freie Dorfbewohner an Quellen — die Ernte bleibt wichtig.
-        SendToSources(state, actions, workers);
+        SendToSources(state, actions, workers.Count > MaxGatherersPerTick
+            ? workers.GetRange(0, MaxGatherersPerTick) : workers);
 
         // 5) Verteidigung zuerst: ist die Siedlung bedroht — ein sichtbarer
         //    Feind im Umkreis der eigenen Gebäude/Einheiten — schlagen alle

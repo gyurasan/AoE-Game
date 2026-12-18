@@ -88,6 +88,12 @@ public class ScreenManager : DrawableGameComponent
     /// </summary>
     public bool TraceEnabled { get => traceEnabled; set => traceEnabled = value; }
 
+    /// <summary>
+    /// Das Spiel läuft auch ohne Fensterfokus weiter (gesetzt mit --api: wer über die Schnittstelle spielt,
+    /// hat das Spielfenster nicht vorn). Eingaben bekommt ein Bildschirm nur mit Fokus.
+    /// </summary>
+    public bool RunWithoutFocus { get; set; }
+
     Rectangle safeArea = new Rectangle(0, 0, BASE_BUFFER_WIDTH, BASE_BUFFER_HEIGHT);
     /// <summary>
     /// Returns the portion of the screen where drawing is safely allowed.
@@ -171,7 +177,7 @@ public class ScreenManager : DrawableGameComponent
         screensToUpdate.Clear();
         screensToUpdate.AddRange(screens);
 
-        bool otherScreenHasFocus = !Game.IsActive;
+        bool otherScreenHasFocus = !Game.IsActive && !RunWithoutFocus;
         bool coveredByOtherScreen = false;
 
         while (screensToUpdate.Count > 0)
@@ -185,7 +191,8 @@ public class ScreenManager : DrawableGameComponent
             {
                 if (!otherScreenHasFocus)
                 {
-                    screen.HandleInput(gameTime, inputState);
+                    if (Game.IsActive)
+                        screen.HandleInput(gameTime, inputState);
                     otherScreenHasFocus = true;
                 }
 

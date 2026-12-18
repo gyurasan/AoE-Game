@@ -1454,7 +1454,22 @@ public partial class RTSGameplayScreen : GameScreen
         // Ist das ausgewählte Gebäude zerstört worden, fällt die Auswahl weg
         if (selectedBuilding != null && !tileMap.Buildings.Contains(selectedBuilding))
             selectedBuilding = null;
-        HandleRtsInput(gameTime);
+        // Ohne Fensterfokus (nur mit --api, ScreenManager.RunWithoutFocus) läuft das Spiel weiter,
+        // hört aber nicht auf Maus und Tasten - die gelten dann einem anderen Programm
+        if (ScreenManager?.Game.IsActive != false)
+            HandleRtsInput(gameTime);
+
+        // Tempo (--tempo, Schnittstelle): mehrere Schritte je Bild, jeder wie im normalen Spiel
+        var uhr = System.Diagnostics.Stopwatch.StartNew();
+        for (int i = 0; i < Tempo; i++)
+            Simulate(gameTime);
+        MeasureUpdate(uhr.Elapsed.TotalMilliseconds);
+        GlideCamera();
+    }
+
+    /// <summary>Ein Schritt der Welt: Einheiten, Ausbildung, Bau, Natur, Nebel, Befehle und KI.</summary>
+    private void Simulate(GameTime gameTime)
+    {
         UpdateUnits(gameTime);
         UpdateUnitMotion((float)gameTime.ElapsedGameTime.TotalSeconds);
         UpdateWorkSounds((float)gameTime.ElapsedGameTime.TotalSeconds);
@@ -3046,6 +3061,11 @@ public partial class RTSGameplayScreen : GameScreen
             if (unit.AttackPower <= 0)
                 continue;
 
+            // Schon auf dieses Gebäude angesetzt: derselbe Befehl noch einmal ändert nichts
+            if (unit.AttackTarget == target
+                && (unit.State == UnitState.Attacking || (unit.State == UnitState.Moving && unit.Path.Count > 0)))
+                continue;
+
             // Sammelauftrag und Baustelle ab; eine laufende Flucht endet (B2)
             StopFlee(unit);
             _marchFactor.Remove(unit);   // B3: ein Befehl macht den Marsch-Tempo-Faktor unbrauchbar
@@ -3272,6 +3292,15 @@ public partial class RTSGameplayScreen : GameScreen
                 continue;
             }
 
+            // Schon auf dieses Ziel angesetzt: derselbe Befehl noch einmal (ungeduldiges Klicken)
+            // ändert nichts - sonst begänne der Schlagtakt jedes Mal von vorn
+            if (a.UnitTarget == target && a.AttackTarget == null
+                && (a.State == UnitState.Attacking || (a.State == UnitState.Moving && a.Path.Count > 0)))
+            {
+                a.AutoTarget = false;
+                continue;
+            }
+
             // Sammelauftrag und Baustelle ab; ein Dorfbewohner, der gerade
             // flieht, kämpft auf diesen Befehl weiter (B2: „auf Befehl kämpft
             // er weiter“) — die Flucht endet hier
@@ -3301,16 +3330,7 @@ public partial class RTSGameplayScreen : GameScreen
             // dahinter) — dann herunterschrauben, bis die Kachel frei wird
             // (maximal bis direkt am Kantenrand), sonst könnte die Einheit
             // auf einer nicht-reichen Distanz stehen bleiben.
-            var stand = AttackStandPoint(a, target);
-            a.Path = PathToStand(a, stand);
-            while (a.Path.Count == 0 && Vector2.Distance(stand, target.Position) > tileMap.TileSize * 0.6f)
-            {
-                var g = tileMap.WorldToGrid(stand);
-                if (tileMap.IsWalkable((int)g.X, (int)g.Y))
-                    break;                              // Kachel frei, Weg fehlt aber — nicht weiter
-                stand = stand + (target.Position - stand) * 0.5f;   // Näher, bis die Kachel frei wird
-                a.Path = PathToStand(a, stand);
-            }
+            a.Path = PathToAttack(a, target);
             if (a.Path.Count > 0)
                 a.State = UnitState.Moving;
             else if (InAttackRange(a, target))
@@ -3486,6 +3506,26 @@ public partial class RTSGameplayScreen : GameScreen
     }
 
     /// <summary>
+    /// Der Weg einer <paramref name="unit"/> zum Angriff auf <paramref name="target"/>: zum Standplatz
+    /// (AttackStandPoint); ist der versperrt (Baum, Gebäude, Wasser, Steilkante), ein Stück näher heran und
+    /// zuletzt auf die Kachel des Gegners selbst - sie hält ohnehin an, sobald sie in Reichweite ist.
+    /// Leer nur, wenn kein Weg zum Gegner führt oder die Einheit schon am Platz steht.
+    /// </summary>
+    private List<Vector2> PathToAttack(Unit unit, Unit target)
+    {
+        var stand = AttackStandPoint(unit, target);
+        var path = PathToStand(unit, stand);
+        if (path.Count > 0 || InAttackRange(unit, target))
+            return path;
+        for (int i = 0; i < 2 && path.Count == 0; i++)
+        {
+            stand += (target.Position - stand) * 0.5f;
+            path = PathToStand(unit, stand);
+        }
+        return path.Count > 0 ? path : PathToStand(unit, target.Position);
+    }
+
+    /// <summary>
     /// Der nächstgelegene lebende Feind einer <paramref name="unit"/> innerhalb
     /// von <paramref name="maxRange"/> Weltpixeln, oder null. Feind heißt:
     /// anderer <c>OwnerId</c>, nicht tot. Dient zum Weiterkämpfen nach dem Tod
@@ -3551,7 +3591,7 @@ public partial class RTSGameplayScreen : GameScreen
                 unit.UnitTarget = next;
                 unit.AttackTimer = 0f;
                 unit.TargetPosition = next.Position;
-                unit.Path = PathToStand(unit, AttackStandPoint(unit, next));
+                unit.Path = PathToAttack(unit, next);
                 if (unit.Path.Count > 0) unit.State = UnitState.Moving;
                 else if (InAttackRange(unit, next)) unit.State = UnitState.Attacking;
                 else { unit.UnitTarget = null; unit.State = UnitState.Idle; }
@@ -4695,6 +4735,7 @@ public partial class RTSGameplayScreen : GameScreen
 
         _gameOverShown = true;
         int winnerId  = loser == 0 ? 1 : 0;
+        Winner = winnerId;
         var winnerName = (winnerId == 0 ? player1 : player2).Name;
         var loserName  = (loser   == 0 ? player1 : player2).Name;
 
@@ -5987,6 +6028,12 @@ public partial class RTSGameplayScreen : GameScreen
         // Menschen. Der KI-Gegner (Owner 1) würde sonst stehen bleiben.
         foreach (var unit in units)
         {
+            // In diesem Bild gefallen (ein Angreifer weiter vorn in der Liste): nichts mehr tun, der
+            // Aufräumer unten nimmt die Einheit heraus. Sonst setzte die Flucht einen Toten wieder
+            // auf „läuft“, und er rannte mit 0 Lebenspunkten ewig weiter.
+            if (unit.State == UnitState.Dead)
+                continue;
+
             // Flucht (B2): ein fliehender Dorfbewohner flieht weiter, kehrt zur
             // Arbeit zurück oder beendet sie — VOR der Zustandsmaschine, damit
             // ein befohlener Befehl im selben Bild sofort gilt
@@ -6228,7 +6275,7 @@ public partial class RTSGameplayScreen : GameScreen
             // Zum STANDPUNKT laufen (Abstand zum Gegner, Platz im Verband),
             // nicht auf das Ziel — sonst stapeln sich alle aufeinander,
             // und Bogenschützen ginge die Bogenvorlage verloren.
-            unit.Path = PathToStand(unit, AttackStandPoint(unit, target));
+            unit.Path = PathToAttack(unit, target);
             // Zwischen Wasser und Land führt oft kein Weg in Reichweite: dann aufgeben,
             // statt jedes Bild neu zu planen (Schiffe, RTSGameplayScreen.Schiffe)
             if (unit.Path.Count == 0 && (unit.IsShip || target.IsShip))
@@ -6632,6 +6679,10 @@ public partial class RTSGameplayScreen : GameScreen
             return true;
         }
 
+        // Neu geplant wird höchstens alle REPLAN_SECONDS - bei Hunderten Einheiten kostet eine Wegsuche
+        // je Bild sonst mehr als alles andere zusammen
+        unit.ReplanTimer -= dt;
+
         // über freies Land geradeaus statt im Zickzack der Kachelmitten
         // ein freier Laufbefehl, kein Sammel- oder Bauweg
         bool free = unit.Job == null && unit.BuildSite == null;
@@ -6649,24 +6700,21 @@ public partial class RTSGameplayScreen : GameScreen
             // nicht auf dem Ziel selbst: der Angreifer hält Abstand
             // (Nahkampf) bzw. Bogenvorlage (Fernkampf) — und läuft nicht
             // auf das Ziel auf, das längst weg ist.
-            Vector2 desired = AttackStandPoint(unit, uTarget);
-            var desiredPath = PathToStand(unit, desired);
-            if (desiredPath.Count > 0
-                && (unit.Path.Count == 0
-                    || Vector2.Distance(unit.Position, uTarget.Position)
-                       <= Vector2.Distance(unit.Position, unit.Path[0]) + 2f))
-                unit.Path = desiredPath;
+            if (ReplanDue(unit, uTarget.Position))
+            {
+                var desiredPath = PathToStand(unit, AttackStandPoint(unit, uTarget));
+                if (desiredPath.Count > 0)
+                    unit.Path = desiredPath;
+            }
         }
         else if (free && unit.AttackTarget is not null)
         {
             var b = unit.AttackTarget;
-            if (tileMap.Buildings.Contains(b) && AttackStand(unit, b) is { } stand2)
+            if (unit.ReplanTimer <= 0f && tileMap.Buildings.Contains(b) && AttackStand(unit, b) is { } stand2
+                && ReplanDue(unit, stand2))
             {
                 var desiredPath = tileMap.FindPath(unit.Position, stand2);
-                if (desiredPath.Count > 0
-                    && (unit.Path.Count == 0
-                        || Vector2.Distance(unit.Position, stand2)
-                           <= Vector2.Distance(unit.Position, unit.Path[0]) + 2f))
+                if (desiredPath.Count > 0)
                     unit.Path = desiredPath;
             }
         }
@@ -6675,15 +6723,15 @@ public partial class RTSGameplayScreen : GameScreen
             // F11: Das fliehende Reh zieht weg - der Jäger plant seinen Weg wie auf
             // ein laufendes Einheitenziel neu auf den aktuellen Standpunkt, sonst
             // steht er am leeren Ort des letzten Sichtkontakts.
-            if (LivePrey(unit) is { } prey)
+            if (unit.ReplanTimer <= 0f && LivePrey(unit) is { } prey)
             {
                 Vector2 desired = PreyStandPoint(unit, PreyCenter(prey.X, prey.Y));
-                var desiredPath = tileMap.FindPath(unit.Position, desired);
-                if (desiredPath.Count > 0
-                    && (unit.Path.Count == 0
-                        || Vector2.Distance(unit.Position, desired)
-                           <= Vector2.Distance(unit.Position, unit.Path[0]) + 2f))
-                    unit.Path = desiredPath;
+                if (ReplanDue(unit, desired))
+                {
+                    var desiredPath = tileMap.FindPath(unit.Position, desired);
+                    if (desiredPath.Count > 0)
+                        unit.Path = desiredPath;
+                }
             }
         }
 
@@ -6739,6 +6787,8 @@ public partial class RTSGameplayScreen : GameScreen
 
     public override void Draw(GameTime gameTime)
     {
+        MeasureDraw();
+        var drawWatch = System.Diagnostics.Stopwatch.StartNew();
         spriteBatch = ScreenManager.SpriteBatch;
         // Jahreszeiten (JZ6/JZ7): das Aussehen dieses Bilds und ein paar wartende Auflagen
         _look = CurrentSeasonLook;
@@ -6827,6 +6877,7 @@ public partial class RTSGameplayScreen : GameScreen
         // Fade the screen in/out while transitioning.
         if (TransitionPosition > 0)
             ScreenManager.FadeBackBufferToBlack(1f - TransitionAlpha);
+        MeasureDrawTime(drawWatch.Elapsed.TotalMilliseconds);
     }
 
     /// <summary>

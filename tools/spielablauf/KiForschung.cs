@@ -119,9 +119,9 @@ static class KiForschung
         if (w.P2.Resources[Resource.Food] != nahrung - 100)
             verstoesse.Add($"{wer}: ein zweiter Auftrag für die laufende Forschung kostet noch einmal");
 
-        // fertig: die Milizen von Spieler 2 sind Krieger, die des Spielers nicht
+        // fertig: die Milizen von Spieler 2 sind Krieger (wer inzwischen gefallen ist, zählt nicht), die des Spielers nicht
         float dauer = w.LaufeBis(() => w.P2.Techs.IsResearched(Tech.ManAtArms), 60f);
-        if (dauer > 45f || milizen.Any(m => m.MaxHealth != 45) || spieler.MaxHealth != 40 || schuetze.MaxHealth != 30)
+        if (dauer > 45f || milizen.Any(m => w.Map.Units.Contains(m) && m.MaxHealth != 45) || spieler.MaxHealth != 40 || schuetze.MaxHealth != 30)
             verstoesse.Add($"{wer}: Krieger nach {dauer:0} s, LP {string.Join("/", milizen.Select(m => m.MaxHealth))}, Schütze {schuetze.MaxHealth}, Miliz des Spielers {spieler.MaxHealth}");
         if ((string)w.Call("UnitName", UnitType.Militia, 1) != "Krieger" || (string)w.Call("UnitName", UnitType.Militia, 0) != "Miliz")
             verstoesse.Add($"{wer}: die Miliz der KI heißt '{w.Call("UnitName", UnitType.Militia, 1)}', die des Spielers '{w.Call("UnitName", UnitType.Militia, 0)}'");

@@ -74,8 +74,11 @@ public sealed class FakeWorld : IWorldState, IWorldActions
 
     private Dictionary<Resource, (int X, int Y)> _sources = new();
     public void AddSource(Resource t, int x, int y) => _sources[t] = (x, y);
+    /// <summary>Wie oft die KI nach einer Quelle gesucht hat (Aufwand je Takt).</summary>
+    public int SourceQueries { get; private set; }
     public (int X, int Y)? FindSource(Resource r, int fx, int fy, int md)
     {
+        SourceQueries++;
         if (!_sources.TryGetValue(r, out var src)) return null;
         int dist = Math.Max(Math.Abs(src.X - fx), Math.Abs(src.Y - fy));
         return dist <= md ? (src.X, src.Y) : null;
