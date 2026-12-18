@@ -11,7 +11,8 @@
 // Gegner oder sich selbst, Laufbefehl beendet es, Laden behält es, kämpft nicht), konter (F2: Taste W bildet
 // in Kaserne, Schießstand und Stall Speerkämpfer, Plänkler und Ritter aus, vorher gesperrt, Bilder und
 // Symbole, Konter im Kampf, Laden), konterki (F2: die KI-Brücke bildet Ritter, Plänkler, Speere aus, die
-// eingebaute KI kontert gesehene Reiter mit Speerkämpfern), hafen (Wiking-Karte: Hafen am
+// eingebaute KI kontert gesehene Reiter mit Speerkämpfern), milizlinie (F14: Taste E in der Kaserne macht aus
+// der Miliz Krieger, Schwertkämpfer, Langschwertkämpfer - Werte, Name, Bild, Laden), hafen (Wiking-Karte: Hafen am
 // Ufer, Transport- und Kriegsschiff, Einsteigen, Übersetzen, Untergang, Fährdienst der KI), fischerboot (Ausbildung
 // am Hafen, Fang am Schwarm, Abgabe am Hafen, nächster Schwarm, Laden, KI-Fischerei), lautstaerke (Lautstärken
 // wirken sofort im laufenden Spiel, auch unter Pause → Einstellungen), warteschlange (Ausbildung abbrechen: Klick
@@ -233,6 +234,9 @@ for (int karte = 1; karte <= KARTEN; karte++)
     // Konter-KI (F2, 2026-12-17): die Brücke bildet Ritter, Plänkler, Speere aus; die KI kontert gesehene Reiter
     if (gruppen.Contains("konterki"))
         Pruefe($"Karte {karte}, Konter-KI", () => KonterKi.Pruefen(karte, verstoesse));
+    // Miliz-Linie (F14, 2026-12-18): Krieger, Schwertkämpfer, Langschwertkämpfer mit E in der Kaserne
+    if (gruppen.Contains("milizlinie"))
+        Pruefe($"Karte {karte}, Milizlinie", () => Milizlinie.Pruefen(karte, verstoesse));
     // Hafen und Schiffe auf der Wiking-Karte (eigene Karte, einmal)
     if (gruppen.Contains("hafen") && karte == 1)
         Pruefe("Hafen", () => Hafen(verstoesse));

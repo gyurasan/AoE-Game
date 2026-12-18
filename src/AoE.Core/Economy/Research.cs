@@ -3,7 +3,7 @@ using AoE.Core.Entities;
 namespace AoE.Core.Economy;
 
 /// <summary>
-/// Die Forschungen (P2): acht aus AoE II, jede in ihrem Gebäude. Die Reihenfolge ist die
+/// Die Forschungen (P2, F14): elf aus AoE II, jede in ihrem Gebäude. Die Reihenfolge ist die
 /// der Tasten in der Leiste.
 /// </summary>
 public enum Tech
@@ -30,7 +30,16 @@ public enum Tech
     ScaleMailArmor,
 
     /// <summary>Maurerkunst in der Universität: Gebäude halten mehr aus.</summary>
-    Masonry
+    Masonry,
+
+    /// <summary>Krieger in der Kaserne: erste Stufe der Miliz-Linie (F14, <see cref="MilitiaLine"/>).</summary>
+    ManAtArms,
+
+    /// <summary>Schwertkämpfer in der Kaserne: zweite Stufe, nach dem Krieger.</summary>
+    Swordsman,
+
+    /// <summary>Langschwertkämpfer in der Kaserne: dritte Stufe, nach dem Schwertkämpfer.</summary>
+    LongSwordsman
 }
 
 /// <summary>
@@ -45,6 +54,9 @@ public enum Tech
 ///   Fletching       Blacksmith   Feudal        100 Nahrung, 50 Gold      30     Befiederte Pfeile
 ///   ScaleMailArmor  Blacksmith   Feudal        100 Nahrung               40     Schuppenpanzer
 ///   Masonry         University   Castle        175 Holz, 150 Stein       50     Maurerkunst
+///   ManAtArms       Barracks     Feudal        100 Nahrung, 40 Gold      40     Krieger
+///   Swordsman       Barracks     Castle        200 Nahrung, 65 Gold      45     Schwertkämpfer
+///   LongSwordsman   Barracks     Imperial      300 Nahrung, 100 Gold     75     Langschwertkämpfer
 ///
 /// Nahrung ist Resource.Food, Holz Resource.Wood, Gold Resource.Gold, Stein Resource.Stone.
 /// Jede Methode wirft für einen Wert, der nicht in der Aufzählung steht,
@@ -66,6 +78,9 @@ public static class TechRules
         Tech.Fletching => new Dictionary<Resource, int> { [Resource.Food] = 100, [Resource.Gold] = 50 },
         Tech.ScaleMailArmor => new Dictionary<Resource, int> { [Resource.Food] = 100 },
         Tech.Masonry => new Dictionary<Resource, int> { [Resource.Wood] = 175, [Resource.Stone] = 150 },
+        Tech.ManAtArms => new Dictionary<Resource, int> { [Resource.Food] = 100, [Resource.Gold] = 40 },
+        Tech.Swordsman => new Dictionary<Resource, int> { [Resource.Food] = 200, [Resource.Gold] = 65 },
+        Tech.LongSwordsman => new Dictionary<Resource, int> { [Resource.Food] = 300, [Resource.Gold] = 100 },
         _ => throw new ArgumentOutOfRangeException(nameof(tech), tech, "Unbekannte Forschung.")
     };
 
@@ -80,6 +95,9 @@ public static class TechRules
         Tech.Fletching => 30f,
         Tech.ScaleMailArmor => 40f,
         Tech.Masonry => 50f,
+        Tech.ManAtArms => 40f,
+        Tech.Swordsman => 45f,
+        Tech.LongSwordsman => 75f,
         _ => throw new ArgumentOutOfRangeException(nameof(tech), tech, "Unbekannte Forschung.")
     };
 
@@ -92,6 +110,7 @@ public static class TechRules
         Tech.GoldMining => BuildingType.MiningCamp,
         Tech.Forging or Tech.Fletching or Tech.ScaleMailArmor => BuildingType.Blacksmith,
         Tech.Masonry => BuildingType.University,
+        Tech.ManAtArms or Tech.Swordsman or Tech.LongSwordsman => BuildingType.Barracks,
         _ => throw new ArgumentOutOfRangeException(nameof(tech), tech, "Unbekannte Forschung.")
     };
 
@@ -102,6 +121,9 @@ public static class TechRules
         Tech.HorseCollar or Tech.DoubleBitAxe or Tech.GoldMining
             or Tech.Forging or Tech.Fletching or Tech.ScaleMailArmor => Age.Feudal,
         Tech.Masonry => Age.Castle,
+        Tech.ManAtArms => Age.Feudal,
+        Tech.Swordsman => Age.Castle,
+        Tech.LongSwordsman => Age.Imperial,
         _ => throw new ArgumentOutOfRangeException(nameof(tech), tech, "Unbekannte Forschung.")
     };
 
@@ -116,6 +138,9 @@ public static class TechRules
         Tech.Fletching => "Befiederte Pfeile",
         Tech.ScaleMailArmor => "Schuppenpanzer",
         Tech.Masonry => "Maurerkunst",
+        Tech.ManAtArms => "Krieger",
+        Tech.Swordsman => "Schwertkämpfer",
+        Tech.LongSwordsman => "Langschwertkämpfer",
         _ => throw new ArgumentOutOfRangeException(nameof(tech), tech, "Unbekannte Forschung.")
     };
 
@@ -130,6 +155,9 @@ public static class TechRules
     ///   Fletching       "Bogenschützen Angriff +1, Reichweite +1"
     ///   ScaleMailArmor  "Infanterie Rüstung +1"
     ///   Masonry         "Gebäude +10 % LP, Rüstung +1"
+    ///   ManAtArms       "Miliz wird Krieger: +5 LP, Angriff +2"
+    ///   Swordsman       "Krieger werden Schwertkämpfer: +10 LP, Angriff +3"
+    ///   LongSwordsman   "Schwertkämpfer werden Langschwertkämpfer: +5 LP, Angriff +2"
     /// </summary>
     public static string EffectOf(Tech tech) => tech switch
     {
@@ -141,6 +169,21 @@ public static class TechRules
         Tech.Fletching => "Bogenschützen Angriff +1, Reichweite +1",
         Tech.ScaleMailArmor => "Infanterie Rüstung +1",
         Tech.Masonry => "Gebäude +10 % LP, Rüstung +1",
+        Tech.ManAtArms => "Miliz wird Krieger: +5 LP, Angriff +2",
+        Tech.Swordsman => "Krieger werden Schwertkämpfer: +10 LP, Angriff +3",
+        Tech.LongSwordsman => "Schwertkämpfer werden Langschwertkämpfer: +5 LP, Angriff +2",
+        _ => throw new ArgumentOutOfRangeException(nameof(tech), tech, "Unbekannte Forschung.")
+    };
+
+    /// <summary>
+    /// Die Forschung, die vorher erforscht sein muss: Swordsman braucht ManAtArms, LongSwordsman
+    /// braucht Swordsman (F14); alle anderen null.
+    /// </summary>
+    public static Tech? PrerequisiteOf(Tech tech) => tech switch
+    {
+        Tech.Swordsman => Tech.ManAtArms,
+        Tech.LongSwordsman => Tech.Swordsman,
+        _ when Enum.IsDefined(tech) => null,
         _ => throw new ArgumentOutOfRangeException(nameof(tech), tech, "Unbekannte Forschung.")
     };
 
@@ -179,10 +222,12 @@ public sealed class TechProgress
 
     /// <summary>
     /// true, wenn <paramref name="tech"/> weder erforscht ist noch läuft und
-    /// <paramref name="current"/> mindestens <see cref="TechRules.RequiredAgeOf"/> ist.
+    /// <paramref name="current"/> mindestens <see cref="TechRules.RequiredAgeOf"/> ist - und der
+    /// Vorgänger (<see cref="TechRules.PrerequisiteOf"/>), falls es einen gibt, schon erforscht.
     /// </summary>
     public bool CanStart(Tech tech, Age current)
-        => !IsResearched(tech) && !IsPending(tech) && current >= TechRules.RequiredAgeOf(tech);
+        => !IsResearched(tech) && !IsPending(tech) && current >= TechRules.RequiredAgeOf(tech)
+           && (TechRules.PrerequisiteOf(tech) is not { } before || IsResearched(before));
 
     /// <summary>
     /// <paramref name="tech"/> läuft ab jetzt. false und keine Änderung, wenn sie schon
@@ -411,6 +456,8 @@ public static class TechEffects
     /// - Masonry, Gebäude (BuildingEntity): Stats.HitPoints um ein Zehntel mehr, ganzzahlig
     ///   (HitPoints / 10 dazu, also 400 auf 440), CurrentHp um denselben Zuwachs,
     ///   Stats.BaseArmor +1.
+    /// - ManAtArms, Swordsman, LongSwordsman (F14), Miliz (Militia): Lebenspunkte und Angriff
+    ///   +5/+2, +10/+3, +5/+2 (<see cref="MilitiaLine.Strengthen"/>).
     /// - HorseCollar, DoubleBitAxe und GoldMining wirken auf keine Einheit und kein Gebäude
     ///   (siehe <see cref="FarmFood"/> und <see cref="GatherFactor"/>): false.
     /// </summary>
@@ -461,6 +508,16 @@ public static class TechEffects
                 entity.CurrentHp += hpBonus;
                 entity.Stats.BaseArmor += 1;
                 return true;
+
+            // Miliz-Linie (F14): Werte nach AoE II - 45/6, 55/9, 60/11 Lebenspunkte/Angriff.
+            case Tech.ManAtArms:
+                return MilitiaLine.Strengthen(entity, 5, 2);
+
+            case Tech.Swordsman:
+                return MilitiaLine.Strengthen(entity, 10, 3);
+
+            case Tech.LongSwordsman:
+                return MilitiaLine.Strengthen(entity, 5, 2);
 
             default:
                 // Pferdekummet, Doppelaxt und Goldbergbau wirken auf keine Einheit.

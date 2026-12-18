@@ -82,6 +82,10 @@ Spielbar sind Wirtschaft, Aufstieg durch die Zeitalter und Kampf gegen einen Com
 - Forschungen: Webstuhl im Stadtzentrum, Pferdekummet in der Mühle, Doppelaxt im Holzfällerlager,
   Goldbergbau im Bergbaulager, Schmiedekunst, Befiederte Pfeile und Schuppenpanzer in der Schmiede,
   Maurerkunst in der Universität
+- Die Miliz entwickelt sich mit `E` in der Kaserne weiter: ab der Feudalzeit zum Krieger, ab der
+  Ritterzeit zum Schwertkämpfer, ab der Imperialzeit zum Langschwertkämpfer. Jede Stufe setzt die
+  vorige voraus und gilt sofort für alle eigenen Milizen - mehr Lebenspunkte und Angriff, neues
+  Bild und neuer Name. Gegen Reiter bleibt der Speerkämpfer die bessere Wahl
 - Markt (ab der Feudalzeit): Nahrung, Holz und Stein je 100 gegen Gold kaufen und verkaufen, mit
   Shift 500. Der Kurs gilt für beide Spieler, wird mit jedem Handel in dieselbe Richtung
   ungünstiger und erholt sich ohne Handel langsam; die Leiste nennt ihn. Auch der Computergegner
@@ -223,7 +227,7 @@ Noch nicht da sind Handelskarren, Bekehren und Reliquien im Kloster und die Einz
 | Pfeiltasten, Bildrand | Kamera schwenken |
 | Klick in die Minimap | Kamera dorthin |
 | `Q` | Im ausgewählten Gebäude ausbilden oder forschen; ohne Auswahl Dorfbewohner im Stadtzentrum |
-| `W` `E` | Weitere Forschungen: Webstuhl im Stadtzentrum, Befiederte Pfeile und Schuppenpanzer in der Schmiede; `W` Speerkämpfer in der Kaserne, Plänkler im Schießstand, Ritter im Stall; in der Belagerungswerkstatt Katapult und Tribok (`Q` Rammbock, in der Burg `Q` Tribok) |
+| `W` `E` | Weitere Forschungen: Webstuhl im Stadtzentrum, Befiederte Pfeile und Schuppenpanzer in der Schmiede; `W` Speerkämpfer in der Kaserne, Plänkler im Schießstand, Ritter im Stall; `E` in der Kaserne die nächste Stufe der Miliz (Krieger, Schwertkämpfer, Langschwertkämpfer); in der Belagerungswerkstatt Katapult und Tribok (`Q` Rammbock, in der Burg `Q` Tribok) |
 | `A` | Aufstieg ins nächste Zeitalter |
 | `S` | Mit Triboks in der Auswahl: aufbauen bzw. abbauen (sonst Schießstand bauen) |
 | `Q` `W` `E` / `Y` `X` `C` | Am ausgewählten Markt: 100 Nahrung, Holz, Stein kaufen / verkaufen, mit `Shift` 500 |

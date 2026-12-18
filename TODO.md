@@ -4,6 +4,13 @@
 
 ## Wiederaufnahme — hier weitermachen
 
+**Miliz-Linie: Krieger, Schwertkämpfer, Langschwertkämpfer (F14, Teil 1)** (2026-12-18) — Frage: „Miliz und Speerkämpfer kann man die in der selben Epoche ausbilden?“ → Bestandsaufnahme: die Startzeitalter stimmen (Miliz Dunkle Zeit, Speerkämpfer Feudalzeit), aber die Miliz blieb bis zur Imperialzeit dieselbe → „In AoE II wird sie in der Feudalzeit zum Krieger und später zum Schwertkämpfer ... das würde ich auch gerne ähnlich machen“.
+**Jetzt:** Taste `E` in der Kaserne forscht die nächste Stufe, Kosten und Dauer nach AoE II: Krieger (Feudalzeit, 100 Nahrung + 40 Gold, 40 s, 45 LP / 6 Angriff), Schwertkämpfer (Ritterzeit, 200 + 65, 45 s, 55/9), Langschwertkämpfer (Imperialzeit, 300 + 100, 75 s, 60/11); die Miliz hat 40/4. Neu `TechRules.PrerequisiteOf` - `TechProgress.CanStart` verlangt den Vorgänger. Die Einheit bleibt `UnitType.Militia`; `MilitiaLine.StageOf` liest die Stufe aus dem Forschungsstand ihres Spielers, danach richten sich Bild (`FigureOf`, Schlüssel jetzt Einheit + Stufe + Spieler), Name (`UnitName`) und Symbol. Alte Spielstände laden unverändert, geladene Einheiten bekommen ihre Stufe über `TechEffects.ApplyAll`.
+**Entscheidungen:** (1) Der Schlag gegen Reiter bleibt in jeder Stufe bei 14 (Speerkämpfer 16): der Schadensrechner zählt den Grundangriff gegen Reiter doppelt, sonst träfe schon der Krieger Reiter härter als der Speer; der Ritter schlägt jede Stufe im Zweikampf (Nutzer 2026-10-18). (2) Bilder und Symbole von Miliz und Krieger sind getauscht: `krieger_*` (Fell, Mütze) sieht schwächer aus als `miliz_*` (Helm, Brustpanzer), der Aufstieg hätte wie ein Abstieg ausgesehen.
+**Lokale KI:** ML1 (Kern, 19 s) und ML2 (Spiel, 20 s) mit `qwen4:35b-a3b-mlx-8bit`. Beide brauchten einen zweiten Lauf, beide Male lag es an der Vorgabe bzw. Abnahme: ML1 an einer missverständlichen Angabe zu `CurrentHp`, ML2 an einer Prüfung, die ein Angriff auf die Testmiliz störte, und an der wackelnden Gruppe `forschung`.
+**Prüfung:** neu `MilitiaLineTests` und Spielablauf-Gruppe `milizlinie` (3 Karten) · `dotnet test` 999/999 · `soldaten`, `konter`, `konterki`, `typauswahl`, `warteschlange`, `werkstatt`, `laden`, `speichern` grün · fünf Gegenproben mit eingebauten Fehlern, alle erkannt · echtes Spiel 25 s gestartet, alle Miliz-Bilder geladen. Nicht geprüft: das Bild im laufenden Gefecht.
+**Offen:** der Computergegner forscht gar nicht (auch die acht älteren Forschungen nicht) - seine Milizen bleiben Stufe 0; gesperrte Einheiten sind in der Leiste unsichtbar statt grau mit „Erst ab der …“; `forschung` wackelt unabhängig davon (je 40 Läufe: vorher 17 rot, jetzt 21, gleiche Fehlerarten - Testeinheiten sterben vor der Forschung).
+
 **Testkorrektur für die KI-Verteidigung und den Kräftevergleich** (2026-12-18): Die sechs roten Unit-Tests waren behoben; drei veraltete Dorfbewohner-Tests erwarteten noch Angriffsbefehle, obwohl die KI Dorfbewohner bewusst nicht zum Kämpfen schickt. Die Armeetests wurden an die neue Stärke- und Heimverteidigungslogik angepasst. In `ArmyCommander` zählt der Kräftevergleich nun auch bewehrte Gebäude und Feinde im Feuer der Turmleine mit, damit die Leine die reale Abwehr nicht künstlich verkleinert. Neu ist `ArmyCommanderStaerkeTests`; die Szenarien mit Zusatzgebäuden liegen außerhalb des Heimverteidigungsradius. Verifiziert: `dotnet test AgeOfEvolutions.slnx --nologo` 976/976 grün, Solution-Build 0 Fehler und 0 Warnungen, `git diff --check` ohne Befund. Commit und Release bleiben beim Nutzer.
 
 **Die KI bildet Speerkämpfer, Plänkler und Ritter aus (F2)** (2026-12-17) — Nutzer: „ok, mach weiter“ (offener F2-Punkt: die KI bildet die Konter-Einheiten nicht aus).
@@ -2027,9 +2034,13 @@ vorhandenen Einheiten. Bilder je Stufe (Qwen). Weitere Linien nach F2.
 - [x] Bilder der F2-Linien (2026-10-23): Pikenier, Hellebardier, Elite-Plänkler, Kavalier, Paladin in
       `Content/Einheiten` (je Stand + 8 Lauf, außer Elite-Plänkler + 8 Schlag, blau/rot, 154 Bilder)
 - [x] Bilder Krieger, Schwertkämpfer, Langschwertkämpfer (2026-11-07): je Stand + 8 Lauf + 8 Schlag,
-      blau/rot, 102 Bilder in `Content/Einheiten` samt mgcb, noch nicht in `SoldierSprites`
+      blau/rot, 102 Bilder in `Content/Einheiten` samt mgcb
+- [x] Miliz-Linie (2026-12-18): Krieger, Schwertkämpfer, Langschwertkämpfer mit `E` in der Kaserne -
+      Forschung mit Vorgänger, Werte, Name, Bild und Symbol je Stufe *(Aufgaben ML1 und ML2 der lokalen KI;
+      `MilitiaLineTests`, Spielablauf `milizlinie`)*
+- [ ] Der Computergegner forscht die Miliz-Linie (er forscht bisher gar nichts)
 - [ ] Bilder der übrigen alten Linien: Armbrustschütze, Leichte Kavallerie
-- [ ] Forschung, Werte, Namen; Tausch des Bilds in `SoldierSprites` je Stufe (Schlüssel heute nur Einheit + Spieler)
+- [ ] Forschung, Werte, Namen der übrigen Linien; der Bildschlüssel kennt die Stufe schon (`FigureOf`)
 
 ### F15 · Belagerung: Rammbock, Mangonel, Trebuchet [X]
 

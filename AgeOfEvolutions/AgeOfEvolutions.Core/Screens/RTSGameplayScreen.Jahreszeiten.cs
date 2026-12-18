@@ -127,12 +127,12 @@ public partial class RTSGameplayScreen
                     figure.AddRange(frames);
             Dress(figure);
         }
-        foreach (var ((type, owner), stand) in _unitSprites)
+        foreach (var (key, stand) in _unitSprites)
         {
             var figure = new List<Texture2D> { stand };
-            if (_unitWalk.TryGetValue((type, owner), out var walk))
+            if (_unitWalk.TryGetValue(key, out var walk))
                 figure.AddRange(walk);
-            if (_unitAttack.TryGetValue((type, owner), out var attack))
+            if (_unitAttack.TryGetValue(key, out var attack))
                 figure.AddRange(attack);
             Dress(figure);
         }

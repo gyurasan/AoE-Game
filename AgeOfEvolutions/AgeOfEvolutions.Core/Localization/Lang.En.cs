@@ -202,6 +202,9 @@ public static partial class Lang
         ["Befiederte Pfeile"] = "Fletching",
         ["Schuppenpanzer"] = "Scale Mail Armor",
         ["Maurerkunst"] = "Masonry",
+        ["Krieger"] = "Man-at-Arms",
+        ["Schwertkämpfer"] = "Swordsman",
+        ["Langschwertkämpfer"] = "Long Swordsman",
         ["Dorfbewohner +15 LP, Rüstung +1"] = "Villagers +15 HP, armor +1",
         ["neue Felder +75 Nahrung"] = "new farms +75 food",
         ["Holz 20 % schneller"] = "wood 20 % faster",
@@ -210,6 +213,9 @@ public static partial class Lang
         ["Bogenschützen Angriff +1, Reichweite +1"] = "archers attack +1, range +1",
         ["Infanterie Rüstung +1"] = "infantry armor +1",
         ["Gebäude +10 % LP, Rüstung +1"] = "buildings +10 % HP, armor +1",
+        ["Miliz wird Krieger: +5 LP, Angriff +2"] = "Militia become Men-at-Arms: +5 HP, attack +2",
+        ["Krieger werden Schwertkämpfer: +10 LP, Angriff +3"] = "Men-at-Arms become Swordsmen: +10 HP, attack +3",
+        ["Schwertkämpfer werden Langschwertkämpfer: +5 LP, Angriff +2"] = "Swordsmen become Long Swordsmen: +5 HP, attack +2",
 
         // --- Befehlstasten -----------------------------------------------------------------
         ["Zeitalter"] = "Age",

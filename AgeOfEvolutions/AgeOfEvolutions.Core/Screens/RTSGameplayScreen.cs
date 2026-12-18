@@ -25,6 +25,7 @@ using AgeRules = AoE.Core.Economy.AgeRules;
 using Tech = AoE.Core.Economy.Tech;
 using TechRules = AoE.Core.Economy.TechRules;
 using TechEffects = AoE.Core.Economy.TechEffects;
+using MilitiaLine = AoE.Core.Economy.MilitiaLine;
 using MarketPrices = AoE.Core.Economy.MarketPrices;
 using SeasonClock = AoE.Core.World.SeasonClock;
 using SeasonRules = AoE.Core.World.SeasonRules;
@@ -311,13 +312,21 @@ public partial class RTSGameplayScreen : GameScreen
         (Tech.Fletching, Keys.W),
         (Tech.ScaleMailArmor, Keys.E),
         (Tech.Masonry, Keys.Q),
+        // Miliz-Linie (F14) in der Kaserne: alle auf E, denn es gibt immer nur die nächste Stufe
+        // (TechProgress.CanStart verlangt den Vorgänger); Q und W bilden dort aus
+        (Tech.ManAtArms, Keys.E),
+        (Tech.Swordsman, Keys.E),
+        (Tech.LongSwordsman, Keys.E),
     };
 
     // Symbole der Befehlstasten nach ihrem Namen: dieselbe Taste Q heißt je Gebäude
     // etwas anderes (Dorfbewohner, Miliz, Bogenschütze, Späher, die Forschungen)
     private static readonly (string Name, string Asset)[] NameIcons =
     {
-        ("Dorfbewohner", "Icons/dorfbewohner"), ("Miliz", "Icons/miliz"),
+        // Miliz-Linie (F14): die Miliz trägt Fell und Mütze, der Krieger Helm und Brustpanzer - die
+        // Dateinamen sind älter und stehen deshalb über Kreuz (wie SoldierSprites, MilitiaUpgradeSprites)
+        ("Dorfbewohner", "Icons/dorfbewohner"), ("Miliz", "Icons/krieger"), ("Krieger", "Icons/miliz"),
+        ("Schwertkämpfer", "Icons/schwertkaempfer"), ("Langschwertkämpfer", "Icons/langschwertkaempfer"),
         ("Bogenschütze", "Icons/bogenschuetze"), ("Späher", "Icons/spaeher"),
         ("Rammbock", "Icons/rammbock"), ("Katapult", "Icons/mangonel"), ("Tribok", "Icons/trebuchet"),
         ("Transportschiff", "Icons/transportschiff"), ("Kriegsschiff", "Icons/kriegsschiff"),
@@ -336,7 +345,7 @@ public partial class RTSGameplayScreen : GameScreen
     // und wie groß sie neben einem Dorfbewohner stehen - der Späher sitzt zu Pferd
     private static readonly (UnitType Unit, string Asset, float Scale)[] SoldierSprites =
     {
-        (UnitType.Militia, "Einheiten/miliz", 1f),
+        (UnitType.Militia, "Einheiten/krieger", 1f),   // F14: Stufe 0, die weiteren in MilitiaUpgradeSprites
         (UnitType.Archer, "Einheiten/bogenschuetze", 1f),
         (UnitType.Scout, "Einheiten/spaeher", 1.35f),
         (UnitType.Monk, "Einheiten/moench", 1f),   // F16: Stand und Gang; er kämpft nicht
@@ -344,11 +353,12 @@ public partial class RTSGameplayScreen : GameScreen
         (UnitType.Skirmisher, "Einheiten/plaenkler", 1f),     // F2: Stand und Gang, wirft aus dem Stand
         (UnitType.Cavalry, "Einheiten/ritter", 1.4f),         // F2: der Ritter zu Pferd, etwas größer als der Späher
     };
-    private readonly Dictionary<(UnitType Unit, int Owner), Texture2D> _unitSprites = new();
-    private readonly Dictionary<(UnitType Unit, int Owner), Texture2D[]> _unitWalk = new();
+    // Schlüssel ist FigureOf(unit): Stage ist die Stufe der Miliz-Linie (F14), sonst 0
+    private readonly Dictionary<(UnitType Unit, int Stage, int Owner), Texture2D> _unitSprites = new();
+    private readonly Dictionary<(UnitType Unit, int Stage, int Owner), Texture2D[]> _unitWalk = new();
     // Schlagphasen der Soldaten (C4n, tools/bilder/schlag.py: _schlag1 bis _schlag8), auf einer
     // größeren Leinwand im Maßstab des Standbilds - das ausgeholte Schwert ragt weit hinaus
-    private readonly Dictionary<(UnitType Unit, int Owner), Texture2D[]> _unitAttack = new();
+    private readonly Dictionary<(UnitType Unit, int Stage, int Owner), Texture2D[]> _unitAttack = new();
     private const int ATTACK_FRAMES = 8;
     // Welches Schlagbild im Lauf eines Schlags zu sehen ist, ab welchem Anteil an
     // BuildingCombat.RELOAD_SECONDS seit dem letzten Treffer (AttackTimer): erst durchziehen (6)
@@ -1314,19 +1324,19 @@ public partial class RTSGameplayScreen : GameScreen
         // wenn beide da sind - sonst gleitet die Figur wie ein Dorfbewohner
         foreach (var (owner, colour) in new[] { (0, "_blau"), (1, "_rot") })
         {
-            foreach (var (unit, asset, _) in SoldierSprites)
+            foreach (var (unit, stage, asset) in SoldierFigures())
             {
                 if (LoadOptional(asset + colour) is { } stand)
                 {
-                    _unitSprites[(unit, owner)] = stand;
+                    _unitSprites[(unit, stage, owner)] = stand;
                     // Gehphasen der Soldaten (C4m): acht Laufbilder, wenn alle da sind -
                     // sonst gleitet die Figur wie ein Dorfbewohner
                     if (LoadWalk(asset, colour) is { } walk)
-                        _unitWalk[(unit, owner)] = walk;
+                        _unitWalk[(unit, stage, owner)] = walk;
                     // Schlagphasen der Soldaten (C4n): acht Bilder, wenn alle da sind -
                     // sonst schlägt die Figur wie bisher mit dem ganzen Körper aus
                     if (LoadAttack(asset, colour) is { } attack)
-                        _unitAttack[(unit, owner)] = attack;
+                        _unitAttack[(unit, stage, owner)] = attack;
                 }
             }
         }
@@ -2811,7 +2821,7 @@ public partial class RTSGameplayScreen : GameScreen
             else
             {
                 // Der Name kommt aus CoreUnits (P1: auch Miliz, Bogenschütze, Späher)
-                string unitName = CoreUnits.GermanName(b.Training.Units[0]);
+                string unitName = UnitName(b.Training.Units[0], b.OwnerId);
                 text += "   " + Lang.F("bildet aus: {0} {1} %", Lang.T(unitName), (int)(b.Training.Progress * 100));
                 if (b.Training.Count > 1)
                     text += "   " + Lang.F("+{0} in der Warteschlange", b.Training.Count - 1);
@@ -3542,7 +3552,7 @@ public partial class RTSGameplayScreen : GameScreen
         if (selectedUnits.Contains(victim))
             selectedUnits.Remove(victim);
 
-        ShowHudMessage(Lang.F("{0} besiegt", Lang.T(CoreUnits.GermanName(victim.Type))));
+        ShowHudMessage(Lang.F("{0} besiegt", Lang.T(UnitName(victim.Type, victim.OwnerId))));
     }
 
     /// <summary>
@@ -4782,7 +4792,8 @@ public partial class RTSGameplayScreen : GameScreen
     /// - Nur in einem fertigen eigenen Gebäude (OwnerId 0, IsComplete), in dem tech erforscht
     ///   wird (TechRules.BuildingOf(tech) gleich b.Core.BuildingType); sonst false, ohne Meldung.
     /// - Ist tech schon erforscht oder läuft schon (player1.Techs.IsResearched, IsPending) oder
-    ///   ist es zu früh (TechRules.RequiredAgeOf(tech) später als player1.Ages.Current): false,
+    ///   ist es zu früh (TechRules.RequiredAgeOf(tech) später als player1.Ages.Current) oder fehlt der
+    ///   Vorgänger (TechRules.PrerequisiteOf(tech)) - also nicht player1.Techs.CanStart: false,
     ///   ohne Meldung.
     /// - Forscht das Gebäude schon (b.Research.IsBusy) oder ist es ein Stadtzentrum, während
     ///   der Aufstieg läuft (player1.Ages.IsResearching): ShowHudMessage("Das Gebäude ist
@@ -4798,8 +4809,7 @@ public partial class RTSGameplayScreen : GameScreen
         // und erst ab dem Zeitalter der Forschung - sonst ohne Meldung
         if (b.OwnerId != 0 || !b.IsComplete || TechRules.BuildingOf(tech) != b.Core.BuildingType)
             return false;
-        if (player1.Techs.IsResearched(tech) || player1.Techs.IsPending(tech)
-            || TechRules.RequiredAgeOf(tech) > player1.Ages.Current)
+        if (!player1.Techs.CanStart(tech, player1.Ages.Current))
             return false;
 
         // Forscht das Gebäude schon oder steigt das Stadtzentrum gerade auf:
@@ -9090,7 +9100,7 @@ public partial class RTSGameplayScreen : GameScreen
                         // Rammbock, Katapult, Tribok (F15): rollen statt zu wippen
                         DrawSiege(spriteBatch, unit, siegeFigure, screenPos, unitHover);
                     }
-                    else if (_unitSprites.TryGetValue((unit.Type, unit.OwnerId), out var soldierFigure))
+                    else if (_unitSprites.TryGetValue(FigureOf(unit), out var soldierFigure))
                     {
                         // Soldaten (P1): wie Dorfbewohner gezeichnet, mit ihrem Bild
                         // und ihrer Größe aus SoldierSprites (der Späher zu Pferd)
@@ -9259,10 +9269,10 @@ public partial class RTSGameplayScreen : GameScreen
         // die anderer Einheiten aus _unitWalk (P1)
         var walk = unit.Core is CoreVillager
             ? _villagerWalk.GetValueOrDefault((AgeOf(unit.OwnerId), unit.OwnerId))
-            : _unitWalk.GetValueOrDefault((unit.Type, unit.OwnerId));
+            : _unitWalk.GetValueOrDefault(FigureOf(unit));
         int phase = VillagerWalkPhase(motion.Walked);
         // Ein Soldat, der ein Gebäude oder eine Einheit angreift, schwingt seine Waffe (C4n, K7)
-        var attack = unit.Core is CoreVillager ? null : _unitAttack.GetValueOrDefault((unit.Type, unit.OwnerId));
+        var attack = unit.Core is CoreVillager ? null : _unitAttack.GetValueOrDefault(FigureOf(unit));
         bool striking = !moving && attack != null && IsStriking(unit);
         // Ein arbeitender Dorfbewohner zeigt die Bilder seiner Arbeit, in denen Rumpf, Arme und
         // Werkzeug zusammen gehen (AR1) - dann zeichnet DrawTool kein Werkzeug dazu
@@ -9314,7 +9324,7 @@ public partial class RTSGameplayScreen : GameScreen
         // Winterkleidung (gleiche Größe, gleiche Lage - Schatten, Werkzeug und Maßstab bleiben)
         figure = DressedForWeather(unit, figure);
         // Schlag- und Arbeitsbilder haben eine größere Leinwand im Maßstab des Standbilds (C4n, AR1)
-        int standHeight = striking ? _unitSprites[(unit.Type, unit.OwnerId)].Height
+        int standHeight = striking ? _unitSprites[FigureOf(unit)].Height
                         : workFrames != null ? stand.Height
                         : figure.Height;
 
@@ -9773,7 +9783,7 @@ public partial class RTSGameplayScreen : GameScreen
         {
             // Zeiger auf einem Warteschlangen-Feld: was ein Klick dort tut
             var slot = queueSlots[slotIndex];
-            infoLine = Lang.F("{0}: {1} in der Warteschlange", Lang.T(CoreUnits.GermanName(slot.Unit)), slot.Count)
+            infoLine = Lang.F("{0}: {1} in der Warteschlange", Lang.T(UnitName(slot.Unit, 0)), slot.Count)
                      + "   " + Lang.F("Klick bricht eine Ausbildung ab   Shift+Klick {0}   die Kosten kommen voll zurück", CANCEL_BATCH);
         }
         else if (hovered.Name != null)
@@ -9786,7 +9796,7 @@ public partial class RTSGameplayScreen : GameScreen
         else if (selectedUnits.Count == 1)
         {
             var u = selectedUnits[0];
-            infoLine = Lang.T(u.Name) + "  " + Lang.F("{0}/{1} LP", u.Health, u.MaxHealth);
+            infoLine = Lang.T(UnitName(u.Type, u.OwnerId)) + "  " + Lang.F("{0}/{1} LP", u.Health, u.MaxHealth);
             if (u.Job != null)
                 infoLine += "   " + Lang.F("Traglast {0}/{1} {2}", u.CarryingAmount, u.Job.Capacity, ResourceName(u.Job.Resource));
             if (u.BuildSite is { IsComplete: false } site)
@@ -9924,7 +9934,7 @@ public partial class RTSGameplayScreen : GameScreen
                 // Rechtsklick nimmt die zuletzt eingereihte dieser Art wieder heraus
                 var b = building;
                 AddButton(ref x, size, gap, y, entry.Key.ToString(),
-                          CoreUnits.GermanName(entry.Unit),
+                          UnitName(entry.Unit, 0),
                           Lang.F("{0}, {1} s   Rechtsklick bricht eine Ausbildung ab", CostText(entry.Cost), (int)entry.Seconds),
                           null, () => Train(b, entry.Unit),
                           n => CancelTraining(b, entry.Unit, n));
@@ -9998,7 +10008,7 @@ public partial class RTSGameplayScreen : GameScreen
             for (int i = 0; i < selectedTypes.Count && i < FilterKeys.Length; i++)
             {
                 var t = selectedTypes.OrderBy(t => (int)t).ElementAt(i);
-                string name = CoreUnits.GermanName(t);
+                string name = UnitName(t, 0);
                 string key = FilterKeys[i].ToString().Replace("D", "");
                 AddButton(ref xBottom, size, gap, yBottom, key, name,
                           Lang.F("wählt in der Auswahl nur: {0}", Lang.T(name)),
@@ -10341,7 +10351,7 @@ public partial class RTSGameplayScreen : GameScreen
         sb.Draw(px, new Rectangle(r.Left - 1, r.Top - 1, r.Width + 2, r.Height + 2), new Color(38, 28, 16));
         sb.Draw(px, r, hover ? new Color(140, 116, 76) : new Color(118, 94, 58));
         var font = ScreenManager.Font;
-        string name = CoreUnits.GermanName(slot.Unit);
+        string name = UnitName(slot.Unit, 0);
         if (_nameIcons.TryGetValue(name, out var icon))
         {
             sb.Draw(icon, new Rectangle(r.Left + 2, r.Top + 2, r.Width - 4, r.Height - 4),

@@ -39,6 +39,9 @@ public class ResearchTests
     [InlineData(Tech.Fletching, BuildingType.Blacksmith, Age.Feudal, 30f, "Befiederte Pfeile")]
     [InlineData(Tech.ScaleMailArmor, BuildingType.Blacksmith, Age.Feudal, 40f, "Schuppenpanzer")]
     [InlineData(Tech.Masonry, BuildingType.University, Age.Castle, 50f, "Maurerkunst")]
+    [InlineData(Tech.ManAtArms, BuildingType.Barracks, Age.Feudal, 40f, "Krieger")]
+    [InlineData(Tech.Swordsman, BuildingType.Barracks, Age.Castle, 45f, "Schwertkämpfer")]
+    [InlineData(Tech.LongSwordsman, BuildingType.Barracks, Age.Imperial, 75f, "Langschwertkämpfer")]
     public void Tabelle_Gebaeude_Zeitalter_Dauer_Name(Tech tech, BuildingType gebaeude, Age ab, float sekunden, string name)
     {
         Assert.Equal(gebaeude, TechRules.BuildingOf(tech));
@@ -56,6 +59,9 @@ public class ResearchTests
     [InlineData(Tech.Fletching, 100, 0, 50, 0)]
     [InlineData(Tech.ScaleMailArmor, 100, 0, 0, 0)]
     [InlineData(Tech.Masonry, 0, 175, 0, 150)]
+    [InlineData(Tech.ManAtArms, 100, 0, 40, 0)]
+    [InlineData(Tech.Swordsman, 200, 0, 65, 0)]
+    [InlineData(Tech.LongSwordsman, 300, 0, 100, 0)]
     public void Tabelle_Kosten_nur_die_genannten_Rohstoffe(Tech tech, int nahrung, int holz, int gold, int stein)
     {
         var soll = new Dictionary<Resource, int>();
@@ -87,6 +93,9 @@ public class ResearchTests
             [Tech.Fletching] = "Bogenschützen Angriff +1, Reichweite +1",
             [Tech.ScaleMailArmor] = "Infanterie Rüstung +1",
             [Tech.Masonry] = "Gebäude +10 % LP, Rüstung +1",
+            [Tech.ManAtArms] = "Miliz wird Krieger: +5 LP, Angriff +2",
+            [Tech.Swordsman] = "Krieger werden Schwertkämpfer: +10 LP, Angriff +3",
+            [Tech.LongSwordsman] = "Schwertkämpfer werden Langschwertkämpfer: +5 LP, Angriff +2",
         };
         foreach (var tech in Enum.GetValues<Tech>())
         {
@@ -102,7 +111,7 @@ public class ResearchTests
         Assert.Equal(new[] { Tech.Loom }, TechRules.In(BuildingType.TownCenter));
         Assert.Equal(new[] { Tech.Masonry }, TechRules.In(BuildingType.University));
         Assert.Empty(TechRules.In(BuildingType.House));
-        Assert.Empty(TechRules.In(BuildingType.Barracks));
+        Assert.Equal(new[] { Tech.ManAtArms, Tech.Swordsman, Tech.LongSwordsman }, TechRules.In(BuildingType.Barracks));
     }
 
     [Fact]
