@@ -232,6 +232,13 @@ public static partial class Lang
         ["Späher werden Leichte Kavallerie: +15 LP, Angriff +4"] = "Scouts become Light Cavalry: +15 HP, attack +4",
         ["Ritter werden Kavaliere: +20 LP, Angriff +2"] = "Knights become Cavaliers: +20 HP, attack +2",
         ["Kavaliere werden Paladine: +40 LP, Angriff +2, Rüstung gegen Pfeile +1"] = "Cavaliers become Paladins: +40 HP, attack +2, armor vs. arrows +1",
+        // Kloster (F16)
+        ["Glaube"] = "Faith",
+        ["Heilkunde"] = "Herbal Medicine",
+        ["Heiligkeit"] = "Sanctity",
+        ["eigene Einheiten 50 % schwerer zu bekehren"] = "own units 50 % harder to convert",
+        ["Mönche heilen doppelt so schnell"] = "monks heal twice as fast",
+        ["Mönche +15 LP"] = "monks +15 HP",
 
         // --- Befehlstasten -----------------------------------------------------------------
         ["Zeitalter"] = "Age",

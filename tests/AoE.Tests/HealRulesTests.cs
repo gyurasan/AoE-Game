@@ -124,6 +124,29 @@ public class HealRulesTests
     }
 
     [Fact]
+    public void Heilkunde_verdoppelt_das_Tempo()
+    {
+        static TechProgress Erforscht(params Tech[] techs)
+        {
+            var stand = new TechProgress();
+            foreach (var t in techs)
+            {
+                stand.Begin(t);
+                stand.Complete(t);
+            }
+            return stand;
+        }
+
+        Assert.Equal(HealRules.HP_PER_SECOND, HealRules.HpPerSecond(new TechProgress()));
+        Assert.Equal(HealRules.HP_PER_SECOND, HealRules.HpPerSecond(null));
+        Assert.Equal(HealRules.HP_PER_SECOND, HealRules.HpPerSecond(Erforscht(Tech.Faith, Tech.Sanctity)));
+        Assert.Equal(2f * HealRules.HP_PER_SECOND, HealRules.HpPerSecond(Erforscht(Tech.HerbalMedicine)));
+        var laufend = new TechProgress();
+        laufend.Begin(Tech.HerbalMedicine);
+        Assert.Equal(HealRules.HP_PER_SECOND, HealRules.HpPerSecond(laufend));   // erst fertig zählt
+    }
+
+    [Fact]
     public void Ohne_Zeit_heilt_nichts()
     {
         float uebertrag = 0.5f;

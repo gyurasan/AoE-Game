@@ -384,20 +384,22 @@ public sealed class Trebuchet : UnitEntity
 }
 
 /// <summary>
-/// Mönch
+/// Mönch (F16): ohne Angriff - er heilt (<see cref="AoE.Core.Combat.HealRules"/>), bekehrt
+/// (<see cref="AoE.Core.Combat.MonkRules"/>) und trägt Reliquien. Er sieht weiter als er bekehrt
+/// (10 gegen 9 Kacheln), damit er sein Ziel sieht, bevor es in Reichweite ist.
 /// </summary>
 public sealed class Monk : UnitEntity
 {
     public override string Type => "Monk";
-    
+
     private const int BASE_HP = 30;
-    
-    public Monk(int ownerId, Position position) 
+
+    public Monk(int ownerId, Position position)
         : base(ownerId, position, CreateStats())
     {
         State = UnitState.Idle;
     }
-    
+
     private static UnitStats CreateStats()
     {
         var stats = new UnitStats
@@ -405,7 +407,7 @@ public sealed class Monk : UnitEntity
             HitPoints = BASE_HP,
             Range = 0,
             Speed = UnitSpeeds.Foot,
-            VisionRange = 4
+            VisionRange = 10
         };
         return stats;
     }

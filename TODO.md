@@ -2116,6 +2116,39 @@ und tat nichts. Seit 2026-12-17 bildet es Mönche aus, die heilen.
 - [ ] Reliquien auf der Karte; ein Mönch trägt sie ins Kloster, jede bringt laufend Gold;
       danach Reliquien-Sieg zu F9
 
+Nutzer 2026-12-06: „wofür kann ein Kloster gebaut werden. Hier muss noch ein Sinn dazu“ - gewählt:
+alle vier Teile (Mönch heilt, Reliquien bringen Gold, Mönch bekehrt, Forschungen).
+
+Abgleich 2026-12-19 (Nutzer: „wir übernehmen das aus github“): Heilen allein über `HealRules`
+(MO1/MO2), Heilkunde als `HealRules.HpPerSecond`; Bekehren bis 9 Kacheln, Mönch sieht 10.
+
+Plan (Werte sind begründete Annahmen, im Spiel nachjustieren):
+
+- [ ] **KL1 Regeln** (`src/AoE.Core/Combat/MonkRules.cs`, `Economy/Relics.cs`, `Research.cs`, Tests):
+      Mönch 100 Gold, 51 s, Ritterzeit, Sicht 10. Heilen nach `HealRules` (Heilkunde 2 LP/s).
+      Bekehren bis 9 Kacheln, Dauer gleichverteilt
+      4–10 s (Ziel mit Glaube ×1,5); danach 30 s Erholung; nicht bekehrbar: Gebäude, Belagerung,
+      Schiffe, Mönche. Reliquien je Karte: Standard 5, Kontinent 7, World 10, Test 2; ≥ 15 Kacheln von
+      beiden Startplätzen, ≥ 8 untereinander, Abstandsunterschied zu den Startplätzen ≤ 20 %;
+      0,5 Gold/s je Reliquie im Kloster. Forschungen im Kloster: Glaube (W, 300 Nahrung + 250 Gold,
+      60 s), Heilkunde (E, 150 Gold, 35 s), Heiligkeit (R, 120 Gold, 60 s, Mönche +15 LP).
+- [ ] **KL2 Einbau** (`RTSGameplayScreen.Kloster.cs`): Heilkunde ins Heilen (`HealRules.Tick` mit
+      `HpPerSecond`); Befehl auf
+      Feindeinheit = Bekehren (Soldaten der Auswahl greifen an); untätige Mönche heilen Verwundete
+      und bekehren Feinde in Reichweite von selbst; Besitzerwechsel samt Bevölkerung, Auswahl,
+      Zielen; Klick auf Reliquie = aufheben, dann von selbst ins nächste eigene Kloster; Reliquie
+      fällt beim Tod des Trägers und beim Fall des Klosters; Gold je Reliquie; Bauplatz nicht auf
+      einer Reliquie.
+- [ ] **KL3 Bilder**: Mönch (Stand, Lauf, Segensgeste beim Heilen/Bekehren, mit Reliquie im Arm),
+      Reliquie am Boden und auf der Minikarte, Ring um das Bekehrungsziel, Funken beim Heilen,
+      Glaubensbalken, Leiste des Klosters (Reliquien, Gold je Minute), Symbole Heilkunde/Heiligkeit.
+- [ ] **KL4 Spielstand**: Reliquien (Kachel, Träger, Kloster), Erholung der Mönche.
+- [ ] **KL5 Computergegner**: Kloster in der Ritterzeit, Mönche je Stufe, Reliquien einsammeln,
+      Mönche begleiten die Armee; Mönche zählen nicht als Soldaten.
+- [ ] **KL6 Prüfung**: Spielablauf-Gruppen `kloster`, `heilen`, `bekehren`, `reliquien`,
+      `kloster_spielstand`; KI-gegen-KI (`ai-pruefung`); Fotos.
+- [ ] Später: Reliquien-Sieg zu F9
+
 ### F17 · Burg mit eigener Einheit [X]
 
 Stand: Burg baubar (650 Stein), nur Sicht. Ohne Zivilisationen eine feste Burg-Einheit

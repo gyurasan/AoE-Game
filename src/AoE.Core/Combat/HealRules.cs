@@ -1,4 +1,5 @@
 using System;
+using AoE.Core.Economy;
 using AoE.Core.Entities;
 
 namespace AoE.Core.Combat;
@@ -20,6 +21,22 @@ public static class HealRules
 
     /// <summary>So weit (Kacheln, Mitte zu Mitte) sucht ein untätiger Mönch von selbst nach Verwundeten.</summary>
     public const float SEARCH_TILES = 6f;
+
+    /// <summary>Faktor auf <see cref="HP_PER_SECOND"/> mit erforschter Heilkunde (<see cref="Tech.HerbalMedicine"/>, F16).</summary>
+    public const float HERBAL_MEDICINE_FACTOR = 2f;
+
+    /// <summary>
+    /// Lebenspunkte je Sekunde, die ein Mönch des Spielers mit dem Forschungsstand
+    /// <paramref name="techs"/> heilt.
+    /// VERTRAG: HP_PER_SECOND; ist Tech.HerbalMedicine erforscht (techs.IsResearched),
+    /// HP_PER_SECOND * HERBAL_MEDICINE_FACTOR. techs null zählt wie ohne Forschung.
+    /// </summary>
+    public static float HpPerSecond(TechProgress? techs)
+    {
+        if (techs != null && techs.IsResearched(Tech.HerbalMedicine))
+            return HP_PER_SECOND * HERBAL_MEDICINE_FACTOR;
+        return HP_PER_SECOND;
+    }
 
     /// <summary>
     /// Ob die Einheit heilen kann.

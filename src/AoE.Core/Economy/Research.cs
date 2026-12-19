@@ -3,7 +3,7 @@ using AoE.Core.Entities;
 namespace AoE.Core.Economy;
 
 /// <summary>
-/// Die Forschungen (P2, F14): neunzehn aus AoE II, jede in ihrem Gebäude. Die Reihenfolge ist die
+/// Die Forschungen (P2, F14, F16): neunzehn aus AoE II, jede in ihrem Gebäude, dazu drei im Kloster. Die Reihenfolge ist die
 /// der Tasten in der Leiste.
 /// </summary>
 public enum Tech
@@ -63,7 +63,16 @@ public enum Tech
     Cavalier,
 
     /// <summary>Paladin im Stall: nach dem Kavalier.</summary>
-    Paladin
+    Paladin,
+
+    /// <summary>Glaube im Kloster (F16): eigene Einheiten sind schwerer zu bekehren.</summary>
+    Faith,
+
+    /// <summary>Heilkunde im Kloster (F16): Mönche heilen schneller.</summary>
+    HerbalMedicine,
+
+    /// <summary>Heiligkeit im Kloster (F16): Mönche halten mehr aus.</summary>
+    Sanctity
 }
 
 /// <summary>
@@ -89,6 +98,9 @@ public enum Tech
 ///   LightCavalry    Stable       Castle        150 Nahrung, 50 Gold      45     Leichte Kavallerie
 ///   Cavalier        Stable       Imperial      300 Nahrung, 300 Gold     80     Kavalier
 ///   Paladin         Stable       Imperial      1300 Nahrung, 750 Gold   170     Paladin
+///   Faith           Monastery    Castle        300 Nahrung, 250 Gold     60     Glaube
+///   HerbalMedicine  Monastery    Castle        150 Gold                  35     Heilkunde
+///   Sanctity        Monastery    Castle        120 Gold                  60     Heiligkeit
 ///
 /// Nahrung ist Resource.Food, Holz Resource.Wood, Gold Resource.Gold, Stein Resource.Stone.
 /// Jede Methode wirft für einen Wert, der nicht in der Aufzählung steht,
@@ -121,6 +133,9 @@ public static class TechRules
         Tech.LightCavalry => new Dictionary<Resource, int> { [Resource.Food] = 150, [Resource.Gold] = 50 },
         Tech.Cavalier => new Dictionary<Resource, int> { [Resource.Food] = 300, [Resource.Gold] = 300 },
         Tech.Paladin => new Dictionary<Resource, int> { [Resource.Food] = 1300, [Resource.Gold] = 750 },
+        Tech.Faith => new Dictionary<Resource, int> { [Resource.Food] = 300, [Resource.Gold] = 250 },
+        Tech.HerbalMedicine => new Dictionary<Resource, int> { [Resource.Gold] = 150 },
+        Tech.Sanctity => new Dictionary<Resource, int> { [Resource.Gold] = 120 },
         _ => throw new ArgumentOutOfRangeException(nameof(tech), tech, "Unbekannte Forschung.")
     };
 
@@ -146,6 +161,9 @@ public static class TechRules
         Tech.LightCavalry => 45f,
         Tech.Cavalier => 80f,
         Tech.Paladin => 170f,
+        Tech.Faith => 60f,
+        Tech.HerbalMedicine => 35f,
+        Tech.Sanctity => 60f,
         _ => throw new ArgumentOutOfRangeException(nameof(tech), tech, "Unbekannte Forschung.")
     };
 
@@ -162,6 +180,7 @@ public static class TechRules
             or Tech.Pikeman or Tech.Halberdier => BuildingType.Barracks,
         Tech.Crossbowman or Tech.EliteSkirmisher or Tech.HeavyCrossbowman => BuildingType.ArcheryRange,
         Tech.LightCavalry or Tech.Cavalier or Tech.Paladin => BuildingType.Stable,
+        Tech.Faith or Tech.HerbalMedicine or Tech.Sanctity => BuildingType.Monastery,
         _ => throw new ArgumentOutOfRangeException(nameof(tech), tech, "Unbekannte Forschung.")
     };
 
@@ -177,6 +196,7 @@ public static class TechRules
         Tech.LongSwordsman => Age.Imperial,
         Tech.Crossbowman or Tech.EliteSkirmisher or Tech.Pikeman or Tech.LightCavalry => Age.Castle,
         Tech.HeavyCrossbowman or Tech.Halberdier or Tech.Cavalier or Tech.Paladin => Age.Imperial,
+        Tech.Faith or Tech.HerbalMedicine or Tech.Sanctity => Age.Castle,
         _ => throw new ArgumentOutOfRangeException(nameof(tech), tech, "Unbekannte Forschung.")
     };
 
@@ -202,6 +222,9 @@ public static class TechRules
         Tech.LightCavalry => "Leichte Kavallerie",
         Tech.Cavalier => "Kavalier",
         Tech.Paladin => "Paladin",
+        Tech.Faith => "Glaube",
+        Tech.HerbalMedicine => "Heilkunde",
+        Tech.Sanctity => "Heiligkeit",
         _ => throw new ArgumentOutOfRangeException(nameof(tech), tech, "Unbekannte Forschung.")
     };
 
@@ -227,6 +250,9 @@ public static class TechRules
     ///   LightCavalry    "Späher werden Leichte Kavallerie: +15 LP, Angriff +4"
     ///   Cavalier        "Ritter werden Kavaliere: +20 LP, Angriff +2"
     ///   Paladin         "Kavaliere werden Paladine: +40 LP, Angriff +2, Rüstung gegen Pfeile +1"
+    ///   Faith           "eigene Einheiten 50 % schwerer zu bekehren"
+    ///   HerbalMedicine  "Mönche heilen doppelt so schnell"
+    ///   Sanctity        "Mönche +15 LP"
     /// </summary>
     public static string EffectOf(Tech tech) => tech switch
     {
@@ -249,6 +275,9 @@ public static class TechRules
         Tech.LightCavalry => "Späher werden Leichte Kavallerie: +15 LP, Angriff +4",
         Tech.Cavalier => "Ritter werden Kavaliere: +20 LP, Angriff +2",
         Tech.Paladin => "Kavaliere werden Paladine: +40 LP, Angriff +2, Rüstung gegen Pfeile +1",
+        Tech.Faith => "eigene Einheiten 50 % schwerer zu bekehren",
+        Tech.HerbalMedicine => "Mönche heilen doppelt so schnell",
+        Tech.Sanctity => "Mönche +15 LP",
         _ => throw new ArgumentOutOfRangeException(nameof(tech), tech, "Unbekannte Forschung.")
     };
 
@@ -548,8 +577,11 @@ public static class TechEffects
     /// - LightCavalry, Späher (Scout), und Cavalier, Paladin, Ritter (Knight): Lebenspunkte und Angriff
     ///   +15/+4, +20/+2, +40/+2 (<see cref="UnitLine.StrengthenRider"/>); der Paladin dazu Sicht und
     ///   Rüstung gegen Pfeile je +1.
+    /// - Sanctity (F16), Mönche (Monk): Stats.HitPoints und CurrentHp je
+    ///   +<see cref="AoE.Core.Combat.MonkRules.SANCTITY_HP"/>.
     /// - HorseCollar, DoubleBitAxe und GoldMining wirken auf keine Einheit und kein Gebäude
-    ///   (siehe <see cref="FarmFood"/> und <see cref="GatherFactor"/>): false.
+    ///   (siehe <see cref="FarmFood"/> und <see cref="GatherFactor"/>), Faith und HerbalMedicine
+    ///   ebenso (siehe <see cref="AoE.Core.Combat.MonkRules"/> und <see cref="AoE.Core.Combat.HealRules.HpPerSecond"/>): false.
     /// </summary>
     public static bool Apply(Tech tech, UnitEntity entity)
     {
@@ -642,6 +674,14 @@ public static class TechEffects
                 entity.Stats.AddArmorBonus(UnitClass.Archer, 1);
                 return true;
 
+            case Tech.Sanctity:
+                // Heiligkeit: nur Mönche halten mehr aus.
+                if (entity is not Monk)
+                    return false;
+                entity.Stats.HitPoints += AoE.Core.Combat.MonkRules.SANCTITY_HP;
+                entity.CurrentHp += AoE.Core.Combat.MonkRules.SANCTITY_HP;
+                return true;
+
             default:
                 // Pferdekummet, Doppelaxt und Goldbergbau wirken auf keine Einheit.
                 return false;
@@ -654,7 +694,7 @@ public static class TechEffects
     /// VERTRAG: Loom: Villager. Forging: Militia, SpearMan, Scout, Knight, CamelRider. Fletching: Archer, Skirmisher.
     /// ScaleMailArmor: Militia, SpearMan. ManAtArms, Swordsman, LongSwordsman: Militia. Crossbowman,
     /// HeavyCrossbowman: Archer. EliteSkirmisher: Skirmisher. Pikeman, Halberdier: SpearMan. LightCavalry: Scout.
-    /// Cavalier, Paladin: Knight. Alles andere: false.
+    /// Cavalier, Paladin: Knight. Sanctity (F16): Monk. Alles andere: false.
     /// </summary>
     public static bool Affects(Tech tech, UnitEntity unit) => tech switch
     {
@@ -668,6 +708,7 @@ public static class TechEffects
         Tech.Pikeman or Tech.Halberdier => unit is SpearMan,
         Tech.LightCavalry => unit is Scout,
         Tech.Cavalier or Tech.Paladin => unit is Knight,
+        Tech.Sanctity => unit is Monk,
         _ => false
     };
 
