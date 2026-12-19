@@ -21,6 +21,11 @@ public static class ResearchChoice
     /// <summary>Bleibt nach dem Bezahlen übrig: der nächste Soldat, ein Haus.</summary>
     public static readonly ResourceVector Keep = new(100, 60, 40, 0);
 
+    /// <summary>Ab so vielen eigenen Mönchen lohnen die Forschungen des Klosters (F16).</summary>
+    public const int MIN_MONKS = 2;
+
+    private static readonly Tech[] Monastery = [Tech.HerbalMedicine, Tech.Sanctity, Tech.Faith];
+
     private static readonly Tech[] Economy =
     [
         Tech.GoldMining, Tech.HorseCollar, Tech.DoubleBitAxe, Tech.Loom, Tech.Masonry
@@ -39,15 +44,20 @@ public static class ResearchChoice
         }
 
         // 3) Dann was den meisten Soldaten hilft.
-        var economy = Economy.ToHashSet();
-        return Enum.GetValues<Tech>()
-            .Where(t => !economy.Contains(t))
+        var other = Economy.Concat(Monastery).ToHashSet();
+        var army = Enum.GetValues<Tech>()
+            .Where(t => !other.Contains(t))
             .Where(t => state.CanResearch(t) && Affordable(state, t))
             .Where(t => state.SoldiersImprovedBy(t) >= (TotalCost(t) >= COSTLY ? MIN_SOLDIERS_COSTLY : MIN_SOLDIERS))
             .OrderByDescending(t => state.SoldiersImprovedBy(t))
             .ThenBy(t => TotalCost(t))
             .Select(t => (Tech?)t)   // kein Kandidat: null statt des ersten Werts der Aufzählung
             .FirstOrDefault();
+        if (army is not null || state.Monks.Count < MIN_MONKS) return army;
+
+        // 4) Zuletzt das Kloster (F16), in dieser Reihenfolge.
+        return Monastery.Where(t => state.CanResearch(t) && Affordable(state, t))
+                        .Select(t => (Tech?)t).FirstOrDefault();
     }
 
     private static bool Affordable(IWorldState state, Tech tech)

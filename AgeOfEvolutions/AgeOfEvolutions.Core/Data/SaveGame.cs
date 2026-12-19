@@ -83,6 +83,23 @@ public sealed class SaveGame
     /// dann gelten die Startkurse.
     /// </summary>
     public MarketPricesState Market { get; set; }
+
+    /// <summary>Die Reliquien der Karte (TileMap.Relics, F16); null in Spielständen von vor den
+    /// Reliquien - dort gibt es keine.</summary>
+    public List<RelicSave> Relics { get; set; }
+}
+
+/// <summary>Eine Reliquie (F16): am Boden auf ihrer Kachel, bei einem Mönch oder in einem Kloster.</summary>
+public sealed class RelicSave
+{
+    public int X { get; set; }
+    public int Y { get; set; }
+
+    /// <summary>Index des Mönchs, der sie trägt, in <see cref="SaveGame.Units"/> (auch an Bord), oder null.</summary>
+    public int? Carrier { get; set; }
+
+    /// <summary>Index ihres Klosters in <see cref="SaveGame.Buildings"/>, oder null.</summary>
+    public int? Home { get; set; }
 }
 
 /// <summary>Ein Spieler: Rohstoffe, Zeitalter, Forschungen und was er von der Karte kennt.</summary>
@@ -233,12 +250,27 @@ public sealed class UnitSave
     /// <summary>Index der angegriffenen Einheit in <see cref="SaveGame.Units"/>, oder null.</summary>
     public int? UnitTarget { get; set; }
 
-    /// <summary>Die Einheit hat UnitTarget von selbst gewählt (Unit.AutoTarget); fehlt in alten Ständen = false.</summary>
+    /// <summary>Die Einheit hat UnitTarget oder ConvertTarget von selbst gewählt (Unit.AutoTarget); fehlt in
+    /// alten Ständen = false.</summary>
     public bool AutoTarget { get; set; }
 
     /// <summary>Mönch (F16): Index der Einheit, die er heilt (Unit.HealTarget), in
     /// <see cref="SaveGame.Units"/>, oder null; fehlt in alten Ständen.</summary>
     public int? HealTarget { get; set; }
+
+    /// <summary>Mönch (F16): Index der Einheit, die er bekehrt (Unit.ConvertTarget), in
+    /// <see cref="SaveGame.Units"/>, oder null; dazu die vergangenen und die nötigen Sekunden.
+    /// Fehlt in alten Ständen.</summary>
+    public int? ConvertTarget { get; set; }
+    public float ConvertTime { get; set; }
+    public float ConvertNeed { get; set; }
+
+    /// <summary>Mönch (F16): Sekunden Erholung bis zur nächsten Bekehrung (Unit.RestTimer).</summary>
+    public float RestTimer { get; set; }
+
+    /// <summary>Mönch (F16): Index der Reliquie, die er holen geht (Unit.RelicGoal), in
+    /// <see cref="SaveGame.Relics"/>, oder null. Wer eine trägt, steht dort (RelicSave.Carrier).</summary>
+    public int? RelicGoal { get; set; }
 
     /// <summary>Tribok: aufgebaut (Unit.Deployed, F15); fehlt in alten Ständen = false.
     /// Ein laufender Auf-/Abbau wird nicht getragen — geladen steht das Gerät

@@ -123,8 +123,8 @@ public sealed class AiFerry
     /// <summary>
     /// Ein Takt des Fährdiensts (alle 0,5 s mit der KI).
     /// VERTRAG, in dieser Reihenfolge:
-    /// 1. Aufräumen: Wünsche toter Einheiten und solcher, deren Ziel jetzt auf ihrer Landmasse liegt
-    ///    (abgesetzt), fallen weg.
+    /// 1. Aufräumen: Wünsche toter und bekehrter Einheiten und solcher, deren Ziel jetzt auf ihrer
+    ///    Landmasse liegt (abgesetzt), fallen weg.
     /// 2. Fahrten: ein gesunkenes Schiff beendet seine Fahrt. Beim Laden legt das Schiff ab
     ///    (RTSGameplayScreen.CommandShips auf das Ziel des ersten Fahrgasts), sobald jemand an Bord
     ///    ist und keiner mehr zuläuft, das Schiff voll ist oder LOAD_PATIENCE Sekunden vergangen
@@ -149,6 +149,7 @@ public sealed class AiFerry
         {
             bool aboard = _trips.Keys.Any(s => s.Passengers.Contains(unit));
             string why = unit.State == UnitState.Dead ? "tot"
+                : unit.OwnerId != Owner ? "bekehrt"   // F16: gehört jetzt dem Gegner
                 : !aboard && !units.Contains(unit) ? "nicht mehr auf der Karte"
                 : !aboard && !NeedsFerry(unit, target.X, target.Y) ? "angekommen"
                 : null;

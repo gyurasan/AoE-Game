@@ -217,6 +217,30 @@ public class Unit
     /// (AoE.Core.Combat.HealRules.Tick); bewusst nicht im Spielstand.</summary>
     public float HealCarry { get; set; }
 
+    /// <summary>
+    /// Mönch (F16): die feindliche Einheit, die er bekehrt (State Converting) oder zu der er unterwegs
+    /// ist (State Moving), oder null. Im Spielstand als Index wie UnitTarget. Hat er sie von selbst
+    /// gewählt, ist <see cref="AutoTarget"/> gesetzt - dann läuft er ihr nicht nach.
+    /// </summary>
+    public Unit ConvertTarget { get; set; }
+
+    /// <summary>Mönch (F16): Sekunden, die er sein <see cref="ConvertTarget"/> schon bekehrt.</summary>
+    public float ConvertTime { get; set; }
+
+    /// <summary>Mönch (F16): so viele Sekunden braucht diese Bekehrung (MonkRules.ConversionSeconds,
+    /// beim Auftrag gewürfelt).</summary>
+    public float ConvertNeed { get; set; }
+
+    /// <summary>Mönch (F16): Sekunden, bis er sich von der letzten Bekehrung erholt hat; solange sie
+    /// größer als 0 sind, bekehrt er nicht.</summary>
+    public float RestTimer { get; set; }
+
+    /// <summary>Mönch (F16): die Reliquie, die er trägt, oder null. Mit ihr heilt und bekehrt er nicht.</summary>
+    public Relic Relic { get; set; }
+
+    /// <summary>Mönch (F16): die Reliquie am Boden, die er holen geht (State Moving), oder null.</summary>
+    public Relic RelicGoal { get; set; }
+
     /// <summary>Landeinheit: das eigene Schiff, zu dem sie läuft, um einzusteigen, oder null.</summary>
     public Unit BoardShip { get; set; }
 
@@ -233,6 +257,18 @@ public class Unit
         SetupUnitStats();
     }
     
+    /// <summary>
+    /// Die Einheit wechselt die Seite (F16, Bekehrung): neuer Besitzer und eine frische Kerneinheit ohne
+    /// Forschungen - die des neuen Besitzers trägt der Aufrufer auf (TechEffects.ApplyAll), wie bei einer
+    /// neuen Einheit und wie nach dem Laden. Danach steht sie untätig und mit vollen Lebenspunkten da;
+    /// auch die setzt der Aufrufer.
+    /// </summary>
+    public void ChangeOwner(int ownerId)
+    {
+        OwnerId = ownerId;
+        SetupUnitStats();
+    }
+
     /// <summary>
     /// Legt die Core-Einheit an. Die Kampfwerte kommen damit aus AoE.Core;
     /// hier bleiben nur Anzeigename und Rolle, die das Spiel selbst führt.

@@ -26,6 +26,7 @@ using Tech = AoE.Core.Economy.Tech;
 using TechRules = AoE.Core.Economy.TechRules;
 using TechEffects = AoE.Core.Economy.TechEffects;
 using MarketPrices = AoE.Core.Economy.MarketPrices;
+using ResourcePool = AoE.Core.Economy.ResourcePool;
 using SeasonClock = AoE.Core.World.SeasonClock;
 using SeasonRules = AoE.Core.World.SeasonRules;
 using SeasonLook = AoE.Core.World.SeasonLook;
@@ -328,6 +329,10 @@ public partial class RTSGameplayScreen : GameScreen
         (Tech.LightCavalry, Keys.E),
         (Tech.Cavalier, Keys.R),
         (Tech.Paladin, Keys.R),
+        // Kloster (F16): Q bildet dort Mönche aus
+        (Tech.Faith, Keys.W),
+        (Tech.HerbalMedicine, Keys.E),
+        (Tech.Sanctity, Keys.R),
     };
 
     // Symbole der Befehlstasten nach ihrem Namen: dieselbe Taste Q heißt je Gebäude
@@ -351,6 +356,7 @@ public partial class RTSGameplayScreen : GameScreen
         ("Doppelaxt", "Icons/doppelaxt"), ("Goldbergbau", "Icons/goldbergbau"),
         ("Schmiedekunst", "Icons/schmiedekunst"), ("Befiederte Pfeile", "Icons/befiederte_pfeile"),
         ("Schuppenpanzer", "Icons/schuppenpanzer"), ("Maurerkunst", "Icons/maurerkunst"),
+        ("Glaube", "Icons/glaube"), ("Heilkunde", "Icons/heilkunde"), ("Heiligkeit", "Icons/heiligkeit"),   // F16
         // Formationstasten (LayoutButtons): oben steht, wer vorn steht
         ("Angriff", "Icons/formation_angriff"), ("Verteidigung", "Icons/formation_verteidigung"),
     };
@@ -363,7 +369,7 @@ public partial class RTSGameplayScreen : GameScreen
         (UnitType.Militia, "Einheiten/krieger", 1f),   // F14: Stufe 0, die weiteren in UnitLines
         (UnitType.Archer, "Einheiten/bogenschuetze", 1f),
         (UnitType.Scout, "Einheiten/spaeher", 1.35f),
-        (UnitType.Monk, "Einheiten/moench", 1f),   // F16: Stand und Gang; er kämpft nicht
+        (UnitType.Monk, "Einheiten/moench", 1f),   // F16: Stand, Gang und Segen (_schlag1 bis _schlag8)
         (UnitType.SpearMan, "Einheiten/speerkaempfer", 1f),   // F2: Stand, Gang und Stoß
         (UnitType.Skirmisher, "Einheiten/plaenkler", 1f),     // F2: Stand, Gang und Wurf
         (UnitType.Cavalry, "Einheiten/ritter", 1.4f),         // F2: der Ritter zu Pferd, etwas größer als der Späher
@@ -1047,6 +1053,7 @@ public partial class RTSGameplayScreen : GameScreen
         else
         {
             tileMap = new TileMap(mapDims.Width, mapDims.Height, 32, MapSettings.ForStyle(_mapStyle, _mapSize), _mapStyle);
+            tileMap.PlaceRelics();   // F16: nur auf einer neuen Karte, sonst kommen sie aus dem Spielstand
             player1 = new Data.Player(0, "Player 1", "Briten", _capital);
             player2 = new Data.Player(1, "Player 2", "Azteken", _capital);
             // Jahreszeiten (JZ2): ein neues Spiel nach der Einstellung, Beginn im Frühling
@@ -1355,6 +1362,8 @@ public partial class RTSGameplayScreen : GameScreen
                 }
             }
         }
+        // Mönch mit Reliquie, Reliquie am Boden (RTSGameplayScreen.KlosterBilder)
+        LoadMonasterySprites();
         // Winterkleidung der Dorfbewohner und Soldaten (JZ7), nach allen ihren Bildern
         LoadWinterClothes();
         // Transport- und Kriegsschiff (RTSGameplayScreen.Schiffe)
@@ -2866,6 +2875,9 @@ public partial class RTSGameplayScreen : GameScreen
             foreach (var good in MarketPrices.Goods)
                 text += "   " + Lang.F("{0} {1}/{2} Gold", ResourceName(good), m.BuyCost(good), m.SellGain(good));
         }
+        // Fertiges eigenes Kloster (F16): seine Reliquien - fremde verrät die Leiste nicht
+        if (b.OwnerId == 0)
+            text += RelicStatus(b);
         return text;
     }
 
@@ -3014,8 +3026,8 @@ public partial class RTSGameplayScreen : GameScreen
         else if (selectedUnits.Count > 0 && EnemyUnitUnder(worldPos) is { } enemy)
             // Mit ausgewählten Einheiten: ein Klick auf die Figur eines sichtbaren
             // Gegners schickt die Auswahl gegen ihn - auch wenn ein eigener
-            // Kämpfer davor steht (K5b)
-            AttackUnit(selectedUnits, enemy);
+            // Kämpfer davor steht (K5b). Ausgewählte Mönche bekehren ihn (F16).
+            EngageUnit(0, selectedUnits, enemy);
         else if (OwnUnitAt(worldPos) is { Type: UnitType.TransportShip } && selectedUnits.Any(u => !u.IsShip))
             // B2 (Nutzer 2026-11-08): Linksklick auf das eigene Transportschiff mit
             // ausgewählten Landeinheiten (Dorfbewohner, Soldaten) = sie steigen ein
@@ -3039,6 +3051,21 @@ public partial class RTSGameplayScreen : GameScreen
             AttackBuilding(selectedUnits, foreign);
         else
             IssueCommand(gridPos);
+    }
+
+    /// <summary>
+    /// Befehl gegen eine feindliche Einheit: Kämpfer greifen sie an (AttackUnit), Mönche bekehren sie
+    /// (ConvertUnits, F16). Sind nur Mönche ausgewählt und lässt sie sich nicht bekehren, sagt es die Leiste.
+    /// </summary>
+    private void EngageUnit(int ownerId, List<Unit> attackers, Unit enemy)
+    {
+        AttackUnit(attackers, enemy);
+        var monks = attackers.Where(a => AoE.Core.Combat.HealRules.IsHealer(a.Core)).ToList();
+        if (monks.Count == 0)
+            return;
+        ConvertUnits(monks, enemy);
+        if (ownerId == 0 && monks.Count == attackers.Count && !AoE.Core.Combat.MonkRules.CanConvert(enemy.Core))
+            ShowHudMessage(Lang.T(CONVERT_IMPOSSIBLE_MESSAGE));
     }
 
     /// <summary>
@@ -3212,6 +3239,9 @@ public partial class RTSGameplayScreen : GameScreen
         // Es stürzt sichtbar ein: Staub, dann Trümmer (A2)
         StartCollapse(b);
         tileMap.RemoveBuilding(b);
+        // Die Reliquien eines Klosters liegen danach in den Trümmern (F16)
+        foreach (var relic in tileMap.Relics.Where(r => r.Home == b).ToList())
+            tileMap.DropRelic(relic, BuildingCenter(b));
 
         // Alle Einheiten, die es angriffen oder an ihm bauten, lassen davon ab
         foreach (var unit in units)
@@ -3573,41 +3603,50 @@ public partial class RTSGameplayScreen : GameScreen
             units.Remove(victim);
         // Ein fliehender Dorfbewohner stirbt: sein Flucht-Zustand geht weg (B2)
         _flee.Remove(victim);
+        // Ein Mönch stirbt: seine Reliquie fällt zu Boden (F16)
+        if (victim.Relic != null)
+            tileMap.DropRelic(victim.Relic, victim.Position);
 
         // Alle, die gegen sie angriffen: nicht einfach aufhören (Idle), sondern
         // solange weiterkämpfen, bis keine Feinde mehr in der Nähe sind
         // (Nutzer 2026-10-11: „Der Soldat darf dann nicht nach dem ersten einfach
         // aufhören solange noch Gegner da sind").
         foreach (var unit in units)
-        {
-            if (unit.UnitTarget != victim)
-                continue;
-            var next = NearestLiveEnemy(unit, maxRange: 6f * tileMap.TileSize);
-            if (next != null)
-            {
-                // Weitermachen: neues Ziel + Standpunkt, ohne den ganzen
-                // Angriffs-Befehl von vorn (AttackUnit würde auch Job/Build
-                // rühren).
-                unit.UnitTarget = next;
-                unit.AttackTimer = 0f;
-                unit.TargetPosition = next.Position;
-                unit.Path = PathToAttack(unit, next);
-                if (unit.Path.Count > 0) unit.State = UnitState.Moving;
-                else if (InAttackRange(unit, next)) unit.State = UnitState.Attacking;
-                else { unit.UnitTarget = null; unit.State = UnitState.Idle; }
-            }
-            else
-            {
-                unit.UnitTarget = null;
-                unit.Path.Clear();
-                unit.State = UnitState.Idle;
-            }
-        }
+            if (unit.UnitTarget == victim)
+                NextTarget(unit);
 
         if (selectedUnits.Contains(victim))
             selectedUnits.Remove(victim);
 
         ShowHudMessage(Lang.F("{0} besiegt", Lang.T(UnitName(victim.Type, victim.OwnerId))));
+    }
+
+    /// <summary>
+    /// Das Ziel dieses Angreifers gibt es nicht mehr (gefallen, oder bekehrt und jetzt auf seiner Seite,
+    /// F16): er greift den nächsten Feind in 6 Kacheln an, sonst steht er untätig.
+    /// </summary>
+    private void NextTarget(Unit unit)
+    {
+        var next = NearestLiveEnemy(unit, maxRange: 6f * tileMap.TileSize);
+        if (next != null)
+        {
+            // Weitermachen: neues Ziel + Standpunkt, ohne den ganzen
+            // Angriffs-Befehl von vorn (AttackUnit würde auch Job/Build
+            // rühren).
+            unit.UnitTarget = next;
+            unit.AttackTimer = 0f;
+            unit.TargetPosition = next.Position;
+            unit.Path = PathToAttack(unit, next);
+            if (unit.Path.Count > 0) unit.State = UnitState.Moving;
+            else if (InAttackRange(unit, next)) unit.State = UnitState.Attacking;
+            else { unit.UnitTarget = null; unit.State = UnitState.Idle; }
+        }
+        else
+        {
+            unit.UnitTarget = null;
+            unit.Path.Clear();
+            unit.State = UnitState.Idle;
+        }
     }
 
     /// <summary>
@@ -3713,10 +3752,13 @@ public partial class RTSGameplayScreen : GameScreen
             _marchFactor.Remove(u);
             u.RepairTarget = null;   // F15: jeder neue Befehl beendet eine Geräte-Reparatur
             u.HealTarget = null;     // F16: und das Heilen eines Mönchs
+            u.RelicGoal = null;      // F16: und den Weg zu einer Reliquie
         }
         // Klick der Landeinheiten auf das eigene Transportschiff: sie steigen ein
         if (selectedUnits.Any(u => !u.IsShip) && OwnTransportAt(gridPos, ownerId) is { } ferry)
         {
+            foreach (var u in selectedUnits)
+                u.ConvertTarget = null;
             BoardUnits(selectedUnits.Where(u => !u.IsShip).ToList(), ferry);
             return;
         }
@@ -3736,7 +3778,7 @@ public partial class RTSGameplayScreen : GameScreen
         var enemy = EnemyUnitAt(gridPos, ownerId);
         if (enemy != null)
         {
-            AttackUnit(selectedUnits, enemy);
+            EngageUnit(ownerId, selectedUnits, enemy);
             return;
         }
 
@@ -3753,7 +3795,25 @@ public partial class RTSGameplayScreen : GameScreen
             unit.AttackTarget = null;
             unit.UnitTarget = null;
             unit.PreyTarget = null;
+            unit.ConvertTarget = null;   // F16: und eine laufende Bekehrung
         }
+
+        // Reliquien (F16): auf eine am Boden, die der Besitzer kennt, geht der nächste freie Mönch der Auswahl
+        // sie holen, auf das eigene Kloster bringen Träger ihre hin - der Rest der Auswahl läuft wie sonst
+        int cellX = (int)gridPos.X, cellY = (int)gridPos.Y;
+        tileMap.UpdateKnownRelics(ownerId);
+        if (tileMap.KnownRelics(ownerId).Contains(new Point(cellX, cellY)) && tileMap.RelicAt(cellX, cellY) is { } relic)
+        {
+            if (FetchRelic(selectedUnits, relic) is { } porter)
+                selectedUnits = selectedUnits.Where(u => u != porter).ToList();
+        }
+        else if (BuildingAt(gridPos) is { } cloister && IsMonasteryOf(cloister, ownerId))
+        {
+            var carriers = selectedUnits.Where(u => u.Relic != null && SendRelicHome(u, cloister)).ToList();
+            selectedUnits = selectedUnits.Where(u => !carriers.Contains(u)).ToList();
+        }
+        if (selectedUnits.Count == 0)
+            return;
 
         // Schiffe fahren nur auf Wasser und setzen an Land ab (RTSGameplayScreen.Schiffe)
         if (selectedUnits.Any(u => u.IsShip))
@@ -4696,26 +4756,65 @@ public partial class RTSGameplayScreen : GameScreen
     }
 
     /// <summary>
-    /// Niederlage, Kernregel: ein Spieler ist geschlagen, wenn er keinen
-    /// einzigen LEBCNDEN Dorfbewohner mehr hat UND kein eigenes Stadtzentrum
-    /// (fertig ODER im Bau) hält — das TC ist das einzige Gebäude, das
-    /// neue Dorfbewohner produziert. Reine Logik, ohne MonoGame, damit die
-    /// Regel in tools/spielablauf und tests/AoE.Tests ohne ScreenManager
-    /// geprüft werden kann. Rückgabe-Vertrag:
-    ///   [0,1]  = Owner-Id des Verlierers, oder -1 wenn niemand verloren hat.
+    /// Niederlage, Kernregel — der erste Treffer zählt:
+    /// (1) Kein eigenes Stadtzentrum mehr (fertig ODER im Bau): das TC ist das
+    ///     einzige Gebäude, das neue Dorfbewohner produziert, und ein zweites
+    ///     lässt sich nicht bauen (PlaceBuildingFor sperrt das) — der Verlust
+    ///     ist endgültig.
+    /// (2) Dead-End: weder ein LEBCENDER Dorfbewohner noch ein Soldat, und kein
+    ///     neuer Dorfbewohner herstellbar — weder direkt (Nahrung reicht nicht
+    ///     für die Dorfkosten) noch über den Markt (kein fertiger Markt, oder
+    ///     nach Verkauf von Holz/Stein reicht das Gold nicht für ein Los Nahrung).
+    ///     Dann ist wirklich nichts mehr zu tun: niemand sammelt, baut, repariert
+    ///     oder kämpft, und keine Produktion ist möglich.
+    /// Reine Logik, ohne MonoGame, damit die Regel in tools/spielablauf und
+    /// tests/AoE.Tests ohne ScreenManager geprüft werden kann.
+    /// <paramref name="resources"/> ist der ResourcePool des Spielers,
+    /// <paramref name="market"/> die Marktkurse (null = kein Handel möglich).
+    /// Rückgabe-Vertrag: [0,1] = Owner-Id des Verlierers, oder -1 wenn niemand
+    /// verloren hat.
     /// </summary>
-    internal static int DefeatRule(IEnumerable<Unit> units, IEnumerable<Building> buildings, int playerId)
+    internal static int DefeatRule(IEnumerable<Unit> units, IEnumerable<Building> buildings, int playerId,
+                                   ResourcePool resources, MarketPrices market)
     {
-        // Dorfzentrum zerstört = verloren. Ein zweites Dorfzentrum kann
-        // nicht gebaut werden (PlaceBuildingFor sperrt das), also ist der
-        // Verlust endgültig: ohne Dorfzentrum gibt es keine Dorfbewohner-
-        // Quelle mehr und das Dorf verliert unweigerlich. Solange das
-        // Dorfzentrum steht, ist die Seite nicht erledigt — auch wenn
-        // zeitweise keine Dorfbewohner übrig sind.
+        bool hasTC = false, hasMarket = false;
         foreach (var b in buildings)
-            if (b.OwnerId == playerId && b.Core.BuildingType == BuildingType.TownCenter)
-                return -1;
-        return playerId;
+        {
+            if (b.OwnerId != playerId) continue;
+            if (b.Core.BuildingType == BuildingType.TownCenter) hasTC = true;
+            if (b.Core.BuildingType == BuildingType.Market && b.IsComplete) hasMarket = true;
+        }
+
+        // (1) Kein Dorfzentrum = verloren.
+        if (!hasTC)
+            return playerId;
+
+        // (2) Dead-End: erst die eigenen Einheiten zählen.
+        int dorf = 0, soldaten = 0;
+        foreach (var u in units)
+        {
+            if (u.OwnerId != playerId) continue;
+            if (u.Type == UnitType.Villager) dorf++;
+            else soldaten++;
+        }
+        if (dorf > 0 || soldaten > 0)
+            return -1;   // Es lebt noch etwas → weiter.
+
+        // Kein Dorf und keine Soldaten: geht ein neuer Dorfbewohner noch?
+        if (resources != null && resources[Resource.Food] >= VillagerCost[Resource.Food])
+            return -1;   // Ja, direkt ausbilden.
+
+        // Oder über den Markt: Holz/Stein verkaufen → Gold → ein Los Nahrung.
+        if (hasMarket && market != null && resources != null)
+        {
+            int gold = resources[Resource.Gold]
+                + (resources[Resource.Wood] / MarketPrices.LOT) * market.SellGain(Resource.Wood)
+                + (resources[Resource.Stone] / MarketPrices.LOT) * market.SellGain(Resource.Stone);
+            if (gold >= market.BuyCost(Resource.Food))
+                return -1;   // Ja, über den Markt auffrischen.
+        }
+
+        return playerId;   // Echte Sackgasse → verloren.
     }
 
     /// <summary>
@@ -4729,8 +4828,8 @@ public partial class RTSGameplayScreen : GameScreen
         if (_gameOverShown) return;
 
         // Der erste Treffer zählt.
-        int loser = DefeatRule(units, tileMap.Buildings, 0);
-        if (loser < 0) loser = DefeatRule(units, tileMap.Buildings, 1);
+        int loser = DefeatRule(units, tileMap.Buildings, 0, player1.Resources, tileMap.Market);
+        if (loser < 0) loser = DefeatRule(units, tileMap.Buildings, 1, player2.Resources, tileMap.Market);
         if (loser < 0) return;
 
         _gameOverShown = true;
@@ -5277,8 +5376,8 @@ public partial class RTSGameplayScreen : GameScreen
             return false;
         for (int bx = x; bx < x + size; bx++)
             for (int by = y; by < y + size; by++)
-                if (!tileMap.IsTileExplored(bx, by, ownerId))
-                    return false;
+                if (!tileMap.IsTileExplored(bx, by, ownerId) || tileMap.RelicAt(bx, by) != null)
+                    return false;   // nie Gesehenes; und auf einer Reliquie (F16) steht nichts
         return !units.Any(u =>
         {
             if (u.OwnerId != ownerId) return false;
@@ -5922,8 +6021,11 @@ public partial class RTSGameplayScreen : GameScreen
     ///   wie K6): _autoResponseTimer um dt verringern, über 0 = nichts,
     ///   sonst Takt setzen und suchen.
     /// - Angreifer: Einheit mit State Attacking, deren Ziel (Einheit ODER
-    ///   Gebäude) zum anderen Besitzer gehört und noch lebt/hält; zählt bis
-    ///   AUTO_RESPONSE_RADIUS_TILES Luftlinie vom Verteidiger.
+    ///   Gebäude) zum anderen Besitzer gehört und noch lebt/hält, oder ein
+    ///   Mönch, der gerade eine eigene Einheit bekehrt (State Converting, F16);
+    ///   zählt bis AUTO_RESPONSE_RADIUS_TILES Luftlinie vom Verteidiger, der
+    ///   Mönch bis zu seiner Bekehrungsreichweite - sonst stünde sein Opfer
+    ///   wehrlos da.
     /// - Eindringling: jeder lebende feindliche Soldat (AttackPower größer 0,
     ///   kein Dorfbewohner), gleich in welchem Zustand; zählt bis zur Sichtweite
     ///   des Verteidigers (Core.Stats.VisionRange Kacheln Luftlinie). Feindliche
@@ -5953,9 +6055,10 @@ public partial class RTSGameplayScreen : GameScreen
             // Sichtbare Feinde, die gerade eigene Einheiten oder Gebäude angreifen.
             var attackers = units
                 .Where(u => u.OwnerId != owner
-                    && u.State == UnitState.Attacking
-                    && (u.UnitTarget is { } ut && ut.State != UnitState.Dead && ut.OwnerId == owner
-                        || u.AttackTarget is { } at && at.OwnerId == owner && tileMap.Buildings.Contains(at)))
+                    && (u.State == UnitState.Attacking
+                        && (u.UnitTarget is { } ut && ut.State != UnitState.Dead && ut.OwnerId == owner
+                            || u.AttackTarget is { } at && at.OwnerId == owner && tileMap.Buildings.Contains(at))
+                        || u.State == UnitState.Converting && u.ConvertTarget?.OwnerId == owner))
                 .ToHashSet();
             // Feindliche Soldaten überhaupt - im Anmarsch, im Vorbeigehen, im Kampf.
             var intruders = units
@@ -5990,7 +6093,10 @@ public partial class RTSGameplayScreen : GameScreen
                 foreach (var a in attackers.Concat(intruders))
                 {
                     float dist = Vector2.Distance(d.Position, a.Position);
-                    if (dist > (attackers.Contains(a) ? Math.Max(respond, sight) : sight) || dist >= best)
+                    float reach = !attackers.Contains(a) ? sight
+                        : a.State == UnitState.Converting ? Math.Max(sight, AoE.Core.Combat.MonkRules.CONVERT_RANGE_TILES * tileMap.TileSize)
+                        : Math.Max(respond, sight);
+                    if (dist > reach || dist >= best)
                         continue;
                     var g = tileMap.WorldToGrid(a.Position);
                     if (!tileMap.IsTileVisible((int)g.X, (int)g.Y, owner))
@@ -6018,8 +6124,8 @@ public partial class RTSGameplayScreen : GameScreen
         // Sichtbare, angreifende Feinde beantworten die nahen Soldaten (2026-10-18)
         AutoRespond(dt);
 
-        // Untätige Mönche heilen Verwundete in der Nähe (F16)
-        AutoHeal(dt);
+        // Mönche erholen sich, bringen Reliquien heim, bekehren und heilen von selbst (F16)
+        UpdateMonks(dt);
 
         // Bären und Wölfe schlagen zu, wer ihnen zu nahe kommt; Soldaten wehren sich (RT)
         UpdatePredators(dt);
@@ -6051,6 +6157,14 @@ public partial class RTSGameplayScreen : GameScreen
             {
                 case UnitState.Moving:
                 case UnitState.Returning:
+                    // Kommt sein Bekehrungsziel unterwegs in Reichweite, bleibt der Mönch stehen (F16) -
+                    // sonst liefe er dem Feind in die Klinge
+                    if (unit.ConvertTarget is { } convert0 && InConvertRange(unit, convert0, CONVERT_STAND_TILES))
+                    {
+                        unit.Path.Clear();
+                        unit.State = UnitState.Converting;
+                        break;
+                    }
                     if (StepAlongPath(unit, dt))
                     {
                         if (unit.Job != null)
@@ -6075,6 +6189,10 @@ public partial class RTSGameplayScreen : GameScreen
                             unit.State = UnitState.Building;   // am Gerät angekommen (F15)
                         else if (unit.HealTarget is { } patient0 && patient0.State != UnitState.Dead)
                             unit.State = UnitState.Healing;    // beim Patienten angekommen (F16) - HandleHeal prüft den Rest
+                        else if (unit.ConvertTarget != null)
+                            unit.State = UnitState.Converting; // am Standplatz angekommen (F16) - HandleConvert prüft den Rest
+                        else if (unit.RelicGoal != null || unit.Relic != null)
+                            ArriveWithRelic(unit);             // bei der Reliquie oder mit ihr am Kloster (F16)
                         else
                         {
                             unit.BuildSite = null;
@@ -6151,6 +6269,11 @@ public partial class RTSGameplayScreen : GameScreen
                 case UnitState.Healing:
                     // Ein Mönch heilt seinen Patienten oder läuft ihm nach (F16)
                     HandleHeal(unit, dt);
+                    break;
+
+                case UnitState.Converting:
+                    // Ein Mönch bekehrt einen Feind oder läuft ihm nach (F16)
+                    HandleConvert(unit, dt);
                     break;
 
                 case UnitState.Building:
@@ -8943,7 +9066,7 @@ public partial class RTSGameplayScreen : GameScreen
     private struct DepthEntry
     {
         public float Depth;   // Bildschirm-y der Sohle (weiter unten = später)
-        public int Kind;      // TREE=0, ANIMAL=2, BUILDING=3, UNIT=4
+        public int Kind;      // TREE=0, ANIMAL=2, BUILDING=3, UNIT=4, Reliquie 8 (F16)
         public int Seq;       // Reihenfolge des Eintragens: entscheidet bei gleicher Sohle und Art
         public int X;         // Kachel-x (TREE, ANIMAL) oder -
         public int Y;         // Kachel-y (TREE, ANIMAL) oder -
@@ -9102,6 +9225,10 @@ public partial class RTSGameplayScreen : GameScreen
             list.Add(new DepthEntry { Depth = rect.Bottom, Kind = 7, Collapse = c });
         }
 
+        // — Reliquien am Boden (F16), wo Spieler 0 sie kennt —
+        foreach (var spot in tileMap.KnownRelics(0))
+            list.Add(new DepthEntry { Depth = RelicFoot(spot.X, spot.Y).Y, Kind = 8, X = spot.X, Y = spot.Y });
+
         // — Figuren —
         foreach (var unit in units)
         {
@@ -9172,6 +9299,11 @@ public partial class RTSGameplayScreen : GameScreen
                 {
                     DrawAnimal(spriteBatch, obj.Tile, obj.X, obj.Y, AnimalSprites(obj.Tile.Food),
                                HoverWantsTile(obj.X, obj.Y));
+                    break;
+                }
+                case 8: // Reliquie (F16)
+                {
+                    DrawRelic(spriteBatch, obj.X, obj.Y, HoverWantsTile(obj.X, obj.Y));
                     break;
                 }
                 case 7: // Einsturz und Trümmer (A2)
@@ -9247,6 +9379,7 @@ public partial class RTSGameplayScreen : GameScreen
         }
         // Mönche heilen: grüne Kreuze über den Patienten (F16)
         DrawHealing(spriteBatch);
+        DrawConverting(spriteBatch);
         // — UI über den Figuren: Auswahlrahmen und Lebensbalken —
         foreach (var obj in list)
         {
@@ -9286,6 +9419,7 @@ public partial class RTSGameplayScreen : GameScreen
                 var healthWidth = (int)(barRect.Width * ((float)unit.Health / unit.MaxHealth));
                 spriteBatch.Draw(px, new Rectangle(barRect.X, barRect.Y, healthWidth, barHeight), null, Color.Green);
             }
+            DrawFaithBar(spriteBatch, unit, screenPos, size, sizeY);
         }
     }
 
@@ -9345,6 +9479,11 @@ public partial class RTSGameplayScreen : GameScreen
                 // Der Mönch blickt den an, den er heilt (F16)
                 toward = patient.Position - unit.Position;
             }
+            else if (unit.State == UnitState.Converting && unit.ConvertTarget is { } convert)
+            {
+                // ... und den, den er bekehrt
+                toward = convert.Position - unit.Position;
+            }
             else if (unit.State == UnitState.Building && unit.BuildSite is { } site)
             {
                 var center = new Vector2((site.X + site.Width / 2f) * tileMap.TileSize,
@@ -9380,10 +9519,18 @@ public partial class RTSGameplayScreen : GameScreen
         var walk = unit.Core is CoreVillager
             ? _villagerWalk.GetValueOrDefault((AgeOf(unit.OwnerId), unit.OwnerId))
             : _unitWalk.GetValueOrDefault(FigureOf(unit));
+        // Ein Mönch mit Reliquie trägt sie im Arm (F16)
+        if (unit.Relic != null && _relicMonk.TryGetValue(unit.OwnerId, out var carrier))
+        {
+            figure = carrier.Stand;
+            walk = carrier.Walk;
+        }
         int phase = VillagerWalkPhase(motion.Walked);
         // Ein Soldat, der ein Gebäude oder eine Einheit angreift, schwingt seine Waffe (C4n, K7)
         var attack = unit.Core is CoreVillager ? null : _unitAttack.GetValueOrDefault(FigureOf(unit));
-        bool striking = !moving && attack != null && IsStriking(unit);
+        // ... und ein Mönch, der heilt oder bekehrt, segnet mit erhobener Hand (F16)
+        bool blessing = IsBlessing(unit);
+        bool striking = !moving && attack != null && (IsStriking(unit) || blessing);
         // Ein arbeitender Dorfbewohner zeigt die Bilder seiner Arbeit, in denen Rumpf, Arme und
         // Werkzeug zusammen gehen (AR1) - dann zeichnet DrawTool kein Werkzeug dazu
         var stand = figure;
@@ -9425,7 +9572,8 @@ public partial class RTSGameplayScreen : GameScreen
         // Beim Schlagen zeigt das passende Schlagbild (C4n)
         if (striking)
             // ein Fernkämpfer zeigt die Schussbilder im Takt seines Abschusses (Bogenschuss)
-            figure = attack[unit.AttackType == AttackType.Ranged ? ShotPhase(unit) : AttackPhase(unit.AttackTimer)];
+            figure = attack[blessing ? BlessFrame(t, attack.Length)
+                            : unit.AttackType == AttackType.Ranged ? ShotPhase(unit) : AttackPhase(unit.AttackTimer)];
         // Bei der Arbeit im Takt des Werkzeugs: Bild 0 beim Aufschlag, wo es auch klingt
         // (UpdateWorkSounds rechnet mit demselben t und derselben Rate)
         if (workFrames != null)
@@ -9906,7 +10054,8 @@ public partial class RTSGameplayScreen : GameScreen
         else if (selectedUnits.Count == 1)
         {
             var u = selectedUnits[0];
-            infoLine = Lang.T(UnitName(u.Type, u.OwnerId)) + "  " + Lang.F("{0}/{1} LP", u.Health, u.MaxHealth);
+            infoLine = Lang.T(UnitName(u.Type, u.OwnerId)) + "  " + Lang.F("{0}/{1} LP", u.Health, u.MaxHealth)
+                       + MonkStatus(u);
             if (u.Job != null)
                 infoLine += "   " + Lang.F("Traglast {0}/{1} {2}", u.CarryingAmount, u.Job.Capacity, ResourceName(u.Job.Resource));
             if (u.BuildSite is { IsComplete: false } site)
@@ -10608,6 +10757,8 @@ public partial class RTSGameplayScreen : GameScreen
                     u.OwnerId == 0 ? Color.White : new Color(235, 70, 60));
         }
 
+        // Reliquien am Boden (F16)
+        DrawMinimapRelics(sb, r);
         // Angriffsorte (AM1): über Gelände und Einheiten, unter dem Kameraausschnitt
         DrawAttackAlerts(sb, r);
 

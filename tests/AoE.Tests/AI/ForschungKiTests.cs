@@ -141,7 +141,13 @@ public class ForschungKiTests
     public void Jede_Forschung_des_Spiels_kommt_einmal_dran()
     {
         foreach (var t in Enum.GetValues<Tech>())
-            Assert.Equal(t, ResearchChoice.Next(Soldaten(Welt(Age.Imperial, Reich, t), (t, 12))));
+        {
+            var w = Soldaten(Welt(Age.Imperial, Reich, t), (t, 12));
+            // Die Forschungen des Klosters lohnen erst mit Mönchen (F16)
+            w.AllMonks.Add(new MonkSnapshot { Id = 901 });
+            w.AllMonks.Add(new MonkSnapshot { Id = 902 });
+            Assert.Equal(t, ResearchChoice.Next(w));
+        }
     }
 
     // ------------------- TechEffects.Affects: wem hilft es? -------------------

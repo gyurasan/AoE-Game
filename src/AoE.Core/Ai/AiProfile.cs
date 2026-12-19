@@ -105,6 +105,11 @@ public sealed record AiProfile
     /// <summary>So viele Wachtürme baut die KI ab der Feudalzeit am Dorf.</summary>
     public int TowerCount { get; init; }
 
+    /// <summary>So viele Mönche hält die KI ab der Ritterzeit (F16): sie baut dafür ein Kloster, holt
+    /// Reliquien und lässt die Mönche die Armee begleiten (<see cref="MonkCommander"/>). Sie zählen nicht
+    /// zum <see cref="SoldierTarget"/>. 0: kein Kloster.</summary>
+    public int MonkTarget { get; init; }
+
     /// <summary>So viele Soldaten müssen im Feld stehen, bevor die KI ins nächste Zeitalter
     /// aufsteigt (dazu eine fertige Kaserne). Bis 2026-11-07 war das
     /// <see cref="RaidMinSoldiers"/> - Defense greift nie an und käme so nie aus der Dunklen Zeit.</summary>
@@ -131,6 +136,7 @@ public sealed record AiProfile
         ArcherPercent     = 40,
         CavalryPercent    = 0,
         TowerCount        = 2,
+        MonkTarget        = 2,
     };
 
     /// <summary>Normal: ausbalanciert — Angriffswellen wie bisher (die Default-KI).</summary>
@@ -143,6 +149,7 @@ public sealed record AiProfile
         RaidCooldownSeconds = 8,
         DefenseMax        = 4,
         HomeDefenseRadius = 10,
+        MonkTarget        = 2,
     };
 
     /// <summary>This is Sparta: große gemischte Armee (25 % Nahkampf, 35 % Bogen,
@@ -175,6 +182,7 @@ public sealed record AiProfile
         AimedScouting     = true,
         ForceCheck        = true,
         WarriorPeople     = true,
+        MonkTarget        = 3,
     };
 
     /// <summary>

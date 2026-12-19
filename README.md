@@ -217,12 +217,24 @@ Spielbar sind Wirtschaft, Aufstieg durch die Zeitalter und Kampf gegen einen Com
   Mönchen schickt ein Linksklick auf eine eigene verwundete Einheit sie gezielt hin, und sie folgen
   ihr, wenn sie weitergeht. Belagerungsgeräte, Schiffe, Gebäude und sich selbst heilt ein Mönch
   nicht, kämpfen kann er nicht
+- Bekehren: Ein Linksklick auf eine feindliche Einheit schickt die ausgewählten Mönche sie bekehren
+  (Soldaten der Auswahl greifen an). Aus bis zu neun Kacheln dauert das vier bis zehn Sekunden, dann
+  gehört sie mit dem Forschungsstand des neuen Besitzers dir; danach erholt sich der Mönch 30
+  Sekunden, der goldene Balken über ihm zeigt es. Untätig bekehrt er feindliche Soldaten in
+  Reichweite von selbst. Gebäude, Belagerungsgeräte, Schiffe und Mönche lassen sich nicht bekehren
+- Reliquien: Auf jeder neuen Karte liegen goldene Schreine (zwei bis zehn, je nach Kartengröße),
+  auf der Minikarte goldene Punkte, sobald man sie gesehen hat. Ein Linksklick mit ausgewähltem Mönch
+  holt eine, er trägt sie von selbst ins nächste eigene Kloster; jede bringt dort 30 Gold je Minute.
+  Stirbt der Träger oder fällt das Kloster, liegt sie wieder am Boden. Auch der Computergegner
+  sammelt Reliquien, und seine Mönche begleiten die Armee
+- Forschungen im Kloster: Glaube (`W`, eigene Einheiten widerstehen der Bekehrung anderthalbmal so
+  lange), Heilkunde (`E`, Mönche heilen doppelt so schnell), Heiligkeit (`R`, Mönche +15 HP)
 - Spielstände: mehrere Plätze (Spielstand 1, 2, 3, …), im Hauptmenü laden, im Pausenmenü
   speichern oder überschreiben; einen Platz löscht man in der Liste mit der Löschtaste
   (Entf, am Gamepad Y) — einmal Ja/Nein bestätigen, und der Platz ist weg,
   die Nummer wird beim nächsten Speichern wieder frei
 
-Noch nicht da sind Handelskarren, Bekehren und Reliquien im Kloster und die Einzigartigen der Burg, siehe
+Noch nicht da sind Handelskarren, ein Sieg durch Reliquien und die Einzigartigen der Burg, siehe
 [TODO](TODO.md).
 
 ## Steuerung
@@ -230,13 +242,13 @@ Noch nicht da sind Handelskarren, Bekehren und Reliquien im Kloster und die Einz
 | Eingabe | Wirkung |
 |---|---|
 | Rechtsklick, Rahmen mit der rechten Taste | Einheiten auswählen |
-| Linksklick | Befehl: hingehen (mehrere Soldaten in Aufstellung um den Klick), sammeln, bauen, angreifen; mit Landeinheiten in der Auswahl auf ein eigenes Transportschiff: einsteigen; auf eine eigene Einheit: auswählen; ohne Auswahl auf ein Gebäude: das Gebäude auswählen |
+| Linksklick | Befehl: hingehen (mehrere Soldaten in Aufstellung um den Klick), sammeln, bauen, angreifen, mit Mönchen heilen, bekehren und Reliquien holen; mit Landeinheiten in der Auswahl auf ein eigenes Transportschiff: einsteigen; auf eine eigene Einheit: auswählen; ohne Auswahl auf ein Gebäude: das Gebäude auswählen |
 | Linke Taste gedrückt ziehen | Karte verschieben |
 | Mausrad, `+` / `-` | Zoomen |
 | Pfeiltasten, Bildrand | Kamera schwenken |
 | Klick in die Minimap | Kamera dorthin |
 | `Q` | Im ausgewählten Gebäude ausbilden oder forschen; ohne Auswahl Dorfbewohner im Stadtzentrum |
-| `W` `E` | Weitere Forschungen: Webstuhl im Stadtzentrum, Befiederte Pfeile und Schuppenpanzer in der Schmiede; `W` Speerkämpfer in der Kaserne, Plänkler im Schießstand, Ritter im Stall; `E` in der Kaserne die nächste Stufe der Miliz (Krieger, Schwertkämpfer, Langschwertkämpfer) und mit `R` die des Speerkämpfers (Pikenier, Hellebardier), im Schießstand `E` (Schwerer) Armbrustschütze und `R` Elite-Plänkler, im Stall `E` Leichte Kavallerie und `R` Kavalier, Paladin; in der Belagerungswerkstatt Katapult und Tribok (`Q` Rammbock, in der Burg `Q` Tribok) |
+| `W` `E` | Weitere Forschungen: Webstuhl im Stadtzentrum, Befiederte Pfeile und Schuppenpanzer in der Schmiede; `W` Speerkämpfer in der Kaserne, Plänkler im Schießstand, Ritter im Stall; `E` in der Kaserne die nächste Stufe der Miliz (Krieger, Schwertkämpfer, Langschwertkämpfer) und mit `R` die des Speerkämpfers (Pikenier, Hellebardier), im Schießstand `E` (Schwerer) Armbrustschütze und `R` Elite-Plänkler, im Stall `E` Leichte Kavallerie und `R` Kavalier, Paladin; im Kloster Glaube, Heilkunde (`E`) und Heiligkeit (`R`); in der Belagerungswerkstatt Katapult und Tribok (`Q` Rammbock, in der Burg `Q` Tribok) |
 | `A` | Aufstieg ins nächste Zeitalter |
 | `S` | Mit Triboks in der Auswahl: aufbauen bzw. abbauen (sonst Schießstand bauen) |
 | `Q` `W` `E` / `Y` `X` `C` | Am ausgewählten Markt: 100 Nahrung, Holz, Stein kaufen / verkaufen, mit `Shift` 500 |
@@ -356,6 +368,8 @@ curl 'http://127.0.0.1:8080/order?owner=0' -d '[{"action":"research","tech":"Man
 Befehle: `gather`, `move`, `attack`, `build`, `assign`, `train`, `trainsoldier`, `research`, `trade`, `age`, `tempo`, `camera`, `ai-enable`, `ai-disable`; die Felder zeigt `GET /`. Antwort 200 heißt ausgeführt, 400 falsche Eingabe, 409 vom Spiel abgelehnt (mit Grund), 503 das Spiel steht.
 
 Schiffe (Wiking-Karte, `--land wiking`): `move` der Soldaten auf die Kachel des eigenen Transportschiffs lässt sie einsteigen, `move` des Schiffs auf Land setzt sie dort ab.
+
+Mönche: `attack` auf die Kachel einer feindlichen Einheit bekehrt sie, `move` auf die Kachel einer Reliquie (`relics` in `GET /state`) holt sie und bringt sie ins eigene Kloster.
 
 ## Tests
 

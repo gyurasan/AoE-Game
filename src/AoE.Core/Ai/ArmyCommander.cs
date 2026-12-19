@@ -983,7 +983,7 @@ public sealed class ArmyCommander
             var mid = Centroid(riders);
             EnemyInfo? Pick() =>
                 enemies.Where(e => Cheb(mid.X, mid.Y, e.X, e.Y) <= ChargeRange && !Guarded(e, enemies))
-                       .OrderBy(e => e.Kind is UnitKind.Archer or UnitKind.Catapult ? 0
+                       .OrderBy(e => e.Kind is UnitKind.Archer or UnitKind.Catapult or UnitKind.Monk ? 0
                                    : e.Kind == UnitKind.Villager ? 1 : 2)
                        .ThenBy(e => Cheb(mid.X, mid.Y, e.X, e.Y))
                        .Select(e => (EnemyInfo?)e).FirstOrDefault();
@@ -1350,7 +1350,8 @@ public sealed class ArmyCommander
     /// <summary>
     /// Kampfwert je Lebenspunkt einer Art (Kräftevergleich): grob der Schaden, den sie austeilt.
     /// VERTRAG: UnitKind.Villager 0.5, UnitKind.Militia 4, UnitKind.Spearman 3, UnitKind.Archer 4,
-    /// UnitKind.Cavalry 3, UnitKind.Catapult 2, alles andere (auch null) 3 - als switch-Ausdruck.
+    /// UnitKind.Cavalry 3, UnitKind.Catapult 2, UnitKind.Monk 2 (kämpft nicht, bekehrt aber), alles andere
+    /// (auch null) 3 - als switch-Ausdruck.
     /// </summary>
     private static double Power(UnitKind? kind)
     {
@@ -1362,6 +1363,7 @@ public sealed class ArmyCommander
             UnitKind.Archer => 4,
             UnitKind.Cavalry => 3,
             UnitKind.Catapult => 2,
+            UnitKind.Monk => 2,
             _ => 3
         };
     }

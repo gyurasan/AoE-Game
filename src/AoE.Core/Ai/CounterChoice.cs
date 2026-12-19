@@ -36,7 +36,8 @@ public readonly record struct EnemyPicture(int Soldiers, int Cavalry, int Archer
                 continue;
             }
 
-            if (k == UnitKind.Villager)
+            // Dorfbewohner und Mönche (F16) kämpfen nicht
+            if (k is UnitKind.Villager or UnitKind.Monk)
             {
                 continue;
             }

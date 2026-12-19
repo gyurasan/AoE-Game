@@ -95,17 +95,17 @@ public static class HealRules
     /// Wie viele ganze Lebenspunkte in <paramref name="dt"/> Sekunden dazukommen; der Bruchteil
     /// bleibt in <paramref name="carry"/> für das nächste Bild.
     /// VERTRAG: ist dt kleiner oder gleich 0, bleibt carry unverändert und die Rückgabe ist 0.
-    /// Sonst carry += dt * <see cref="HP_PER_SECOND"/>; ganze = (int)carry (abgerundet);
-    /// carry -= ganze; Rückgabe ganze.
+    /// Sonst carry += dt * <paramref name="hpPerSecond"/> (<see cref="HpPerSecond"/> des Besitzers, ohne
+    /// Angabe <see cref="HP_PER_SECOND"/>); ganze = (int)carry (abgerundet); carry -= ganze; Rückgabe ganze.
     /// </summary>
-    public static int Tick(ref float carry, float dt)
+    public static int Tick(ref float carry, float dt, float hpPerSecond = HP_PER_SECOND)
     {
         // Keine Zeit, kein Heilen; carry bleibt unverändert.
         if (dt <= 0f)
             return 0;
 
         // Bruchteil für das nächste Bild in carry aufheben.
-        carry += dt * HP_PER_SECOND;
+        carry += dt * hpPerSecond;
         int ganze = (int)carry;
         carry -= ganze;
         return ganze;

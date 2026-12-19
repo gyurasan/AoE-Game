@@ -30,7 +30,8 @@ namespace AgeOfEvolutions.Core.AI;
 ///        {"action":"gather","unit":0,"x":10,"y":22}
 ///        {"action":"move","units":[0,1,2],"x":30,"y":40}
 ///          auf die Kachel eines eigenen Transportschiffs: einsteigen; ein Schiff mit Besatzung auf Land: dort absetzen
-///        {"action":"attack","unit":5,"x":50,"y":60}
+///          ein Mönch auf die Kachel einer Reliquie: holen und ins eigene Kloster bringen (F16)
+///        {"action":"attack","unit":5,"x":50,"y":60}        ein Mönch bekehrt die Einheit dort (F16)
 ///        {"action":"build","type":"Farm","x":30,"y":33,"builders":[2,3]}
 ///        {"action":"assign","unit":0,"building":1}
 ///        {"action":"train","villagers":2}
@@ -639,6 +640,7 @@ public sealed class AiApiServer : IDisposable
         var unitStates = new Dictionary<int, string>();   // der echte Zustand, die KI-Brücke kennt „attacking“ nicht
         var aboard = new Dictionary<int, int>();          // Einheit an Bord -> Schiff
         var boarding = new Dictionary<int, int>();        // Einheit auf dem Weg zum Schiff -> Schiff
+        var relicCarriers = _screen.tileMap.Relics.Where(r => r.Carrier != null).Select(r => r.Carrier.Id.GetHashCode()).ToHashSet();
         var ships = new List<ShipDto>();
         var enemyShips = new List<ShipDto>();
         foreach (var u in _screen.units)
@@ -742,9 +744,11 @@ public sealed class AiApiServer : IDisposable
             popCap       = s.PopulationCapacity,
             villageTrain = s.VillagerTrainingCount,
             townCenter   = s.TownCenter == null ? null : Bld(s.TownCenter, buildingDetails),
-            units        = s.Units.Select(u => Unt(u, unitTypes, unitStates, aboard, boarding)).ToList(),
+            units        = s.UnitsWithMonks.Select(u => Unt(u, unitTypes, unitStates, aboard, boarding, relicCarriers)).ToList(),
             ships        = ships,
             enemyShips   = enemyShips,
+            relics       = s.KnownRelics.Select(r => new[] { r.X, r.Y }).ToList(),
+            relicsHeld   = _screen.tileMap.Relics.Count(r => r.Home?.OwnerId == owner),
             buildings    = s.Buildings.Select(b => Bld(b, buildingDetails)).ToList(),
             running      = running,
             winner       = _screen.Winner,
@@ -775,7 +779,7 @@ public sealed class AiApiServer : IDisposable
     };
 
     private static UnitDto Unt(AoE.Core.Ai.UnitSnapshot u, Dictionary<int, UnitType> unitTypes, Dictionary<int, string> unitStates,
-                               Dictionary<int, int> aboard, Dictionary<int, int> boarding)
+                               Dictionary<int, int> aboard, Dictionary<int, int> boarding, HashSet<int> relicCarriers)
     {
         string? at = null;
         int? atX = null;
@@ -807,6 +811,7 @@ public sealed class AiApiServer : IDisposable
             type       = type,
             aboard     = aboard.TryGetValue(u.Id, out int shipId) ? shipId : null,
             boarding   = boarding.TryGetValue(u.Id, out int goalId) ? goalId : null,
+            relic      = relicCarriers.Contains(u.Id),
         };
     }
 
@@ -864,6 +869,8 @@ public sealed class AiApiServer : IDisposable
         public List<EnemyDto> enemies { get; init; } = new();
         public List<ShipDto> ships { get; init; } = new();        // eigene Schiffe
         public List<ShipDto> enemyShips { get; init; } = new();   // sichtbare gegnerische Schiffe
+        public List<int[]> relics { get; init; } = new();         // Reliquien am Boden, wo man sie zuletzt sah: [x, y] (F16)
+        public int relicsHeld { get; init; }                      // Reliquien in eigenen Klöstern, je 30 Gold pro Minute
         public Dictionary<string, object> market { get; init; } = new();
     }
 
@@ -883,6 +890,7 @@ public sealed class AiApiServer : IDisposable
         public string? type { get; init; }        // UnitType der Einheit, z. B. "Villager"
         public int? aboard { get; init; }         // Schiff, auf dem sie mitfährt, oder null
         public int? boarding { get; init; }       // Schiff, zu dem sie unterwegs ist, oder null
+        public bool relic { get; init; }          // der Mönch trägt eine Reliquie (F16)
     }
 
     private sealed class ShipDto

@@ -28,6 +28,16 @@ public sealed class FakeWorld : IWorldState, IWorldActions
 
     public BuildingSnapshot? TownCenter { get; set; }
     public IReadOnlyList<UnitSnapshot> Units => AllUnits;
+
+    // Mönche und Reliquien (F16)
+    public List<MonkSnapshot> AllMonks { get; } = new();
+    public IReadOnlyList<MonkSnapshot> Monks => AllMonks;
+    public List<(int X, int Y)> Relics { get; } = new();
+    public IReadOnlyList<(int X, int Y)> KnownRelics => Relics;
+
+    /// <summary>Wasser bei dieser Spalte trennt zwei Landmassen; null: alles hängt zusammen.</summary>
+    public int? SplitLandAt { get; set; }
+    public bool SameLand(int ax, int ay, int bx, int by) => SplitLandAt is not { } s || ax < s == bx < s;
     public IReadOnlyList<BuildingSnapshot> Buildings => AllBuildings;
 
     private readonly HashSet<(int X, int Y)> _notExplored = new();

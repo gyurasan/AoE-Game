@@ -5,7 +5,8 @@ Das Verhalten prüft `tools/spielablauf -- kloster` (Ausbildung, von selbst und 
 folgen, nichts Falsches heilen, Laufbefehl, Laden). Hier nur der Aufbau, als Eigenschaften und
 nicht als Schreibweisen: HandleHeal und AutoHeal in RTSGameplayScreen.Kloster.cs sind gefüllt und
 stützen sich auf die getesteten Regeln aus AoE.Core (HealRules), statt sie nachzubauen; der
-Spielbildschirm ruft AutoHeal in UpdateUnits und HandleHeal im Zustand Healing auf.
+Spielbildschirm ruft AutoHeal in UpdateUnits (seit 2026-12-19 über UpdateMonks, zusammen mit
+Bekehren und Reliquien) und HandleHeal im Zustand Healing auf.
 """
 
 import sys
@@ -46,8 +47,9 @@ for name in ("HandleHeal", "AutoHeal"):
 
 screen = lies()
 einheiten = methode(screen, "UpdateUnits") or ""
-if "AutoHeal(dt)" not in einheiten:
-    fehler.append("UpdateUnits ruft AutoHeal(dt) nicht auf")
+moenche = methode(kloster, "UpdateMonks") or ""
+if "AutoHeal(dt)" not in einheiten and ("UpdateMonks(dt)" not in einheiten or "AutoHeal(dt)" not in moenche):
+    fehler.append("UpdateUnits ruft AutoHeal(dt) nicht auf, auch nicht über UpdateMonks(dt)")
 if "case UnitState.Healing:" not in einheiten or "HandleHeal(unit, dt)" not in einheiten:
     fehler.append("UpdateUnits: der Zustand Healing ruft HandleHeal(unit, dt) nicht auf")
 

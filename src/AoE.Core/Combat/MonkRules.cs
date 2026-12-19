@@ -32,14 +32,14 @@ public static class MonkRules
     /// <summary>
     /// Kann ein Mönch <paramref name="target"/> bekehren?
     /// VERTRAG: false, wenn target null ist, nicht lebt (IsAlive false) oder eines davon ist:
-    /// BuildingEntity, Ram, Mangonel, Trebuchet, Monk, TransportShip, WarShip. Sonst true. Wem
-    /// das Ziel gehört, prüft der Aufrufer.
+    /// BuildingEntity, Ram, Mangonel, Trebuchet, Monk, TransportShip, WarShip, FishingBoat. Sonst true.
+    /// Wem das Ziel gehört, prüft der Aufrufer.
     /// </summary>
     public static bool CanConvert(UnitEntity target)
     {
         if (target is null || !target.IsAlive)
             return false;
-        if (target is BuildingEntity or Ram or Mangonel or Trebuchet or Monk or TransportShip or WarShip)
+        if (target is BuildingEntity or Ram or Mangonel or Trebuchet or Monk or TransportShip or WarShip or FishingBoat)
             return false;
         return true;
     }

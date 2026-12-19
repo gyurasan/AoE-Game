@@ -45,8 +45,14 @@ public interface IWorldState
     /// <summary>Das Stadtzentrum des Spielers, oder null.</summary>
     BuildingSnapshot? TownCenter { get; }
 
-    /// <summary>Alle Einheiten des Spielers.</summary>
+    /// <summary>Alle Einheiten des Spielers, ohne seine Mönche (<see cref="Monks"/>) und Schiffe.</summary>
     IReadOnlyList<UnitSnapshot> Units { get; }
+
+    /// <summary>Die lebenden Mönche des Spielers an Land (F16).</summary>
+    IReadOnlyList<MonkSnapshot> Monks => Array.Empty<MonkSnapshot>();
+
+    /// <summary>Wo der Spieler Reliquien am Boden weiß (F16) - im Nebel, wo er sie zuletzt sah.</summary>
+    IReadOnlyList<(int X, int Y)> KnownRelics => Array.Empty<(int X, int Y)>();
 
     /// <summary>Alle Gebäude des Spielers, Baustellen inklusive
     /// (erkennbar über <see cref="BuildingSnapshot.IsComplete"/>).</summary>
@@ -165,7 +171,8 @@ public interface IWorldState
 /// ob es ein Gebäude ist, sein aktueller Zustand und — bei Gebäuden —
 /// ob es ein Dorfzentrum ist (das primäre Raubziel, siehe
 /// <see cref="EconomyAi"/>). <see cref="IsAttackingUs"/>: die feindliche
-/// Einheit greift gerade eine eigene Einheit oder ein eigenes Gebäude an —
+/// Einheit greift gerade eine eigene Einheit oder ein eigenes Gebäude an
+/// oder bekehrt eine eigene Einheit (F16) —
 /// egal wie weit vom Stadtzentrum. <see cref="IsArmed"/> (F1): das fertige
 /// Gebäude schießt selbst zurück — Wachturm, Stadtzentrum, Burg. <see cref="Kind"/>:
 /// die Art der feindlichen Einheit (Dorfbewohner, Nahkämpfer, Schütze, Reiter, …) —
@@ -200,6 +207,9 @@ public enum UnitKind
     // Plänkler als Archer und ein Ritter als Cavalry (AiBridge.KindOf)
     Skirmisher,
     Knight,
+    /// <summary>Mönch (F16): als Ausbildungswunsch und bei gesehenen Feinden; die eigenen stehen in
+    /// <see cref="IWorldState.Monks"/>.</summary>
+    Monk,
 }
 
 /// <summary>Zustand einer Einheit aus Sicht der KI — nur die für die Wirtschaft

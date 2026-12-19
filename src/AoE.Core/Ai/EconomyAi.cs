@@ -171,7 +171,11 @@ public sealed class EconomyAi : IAi
     {
         Profile = profile ?? throw new ArgumentNullException(nameof(profile));
         if (Profile.FormationTactics) Army = new ArmyCommander(Profile);
+        Monks = new MonkCommander(Profile);
     }
+
+    /// <summary>Führt die Mönche (F16): Reliquien holen, die Armee begleiten.</summary>
+    public MonkCommander Monks { get; }
 
     /// <summary>Die Armeeführung in Aufstellung (Defense, This is Sparta), sonst null — dann
     /// greifen die Soldaten wie bisher einzeln an (<see cref="Raid"/>).</summary>
@@ -278,6 +282,7 @@ public sealed class EconomyAi : IAi
         //    Soldaten kosten Pop, aber sind der Grund, warum die KI
         //    aggressiver wirkt.
         TrainSoldiers(state, actions, ctx);
+        TrainMonks(state, actions);
         if (!WarriorReserve(state)) TrainIfPossible(state, actions, ctx);
 
         // 4) Freie Dorfbewohner an Quellen — die Ernte bleibt wichtig.
@@ -307,6 +312,10 @@ public sealed class EconomyAi : IAi
             CounterAttack(state, actions, threat, ctx);
         else
             Raid(state, actions, ctx);
+
+        // 5b) Mönche (F16): Reliquien holen, sonst hinter der Armee bleiben -
+        //     heilen und bekehren tun sie dort von selbst.
+        Monks.Tick(state, actions, ctx);
 
         // 6) Markt (F8): Notlösung, wenn eine Ressource ausgeht - vor dem
         //    Aufstieg, damit verkauftes Gold noch im selben Takt zählt.
@@ -459,6 +468,17 @@ public sealed class EconomyAi : IAi
         {
             TryBuildNear(state, actions, workers, BuildingType.University,
                          workersFor: 1, allowPool: true, anchor: null);
+        }
+
+        // 9) Kloster (F16): ab der Ritterzeit, wenn die Armee Kaserne und Schießstand hat.
+        if (Profile.MonkTarget > 0
+            && AgeRules.IsUnlocked(BuildingType.Monastery, state.Age)
+            && state.Resources.Wood >= 175
+            && state.Buildings.Any(b => b.Type == BuildingType.ArcheryRange && b.IsComplete)
+            && !state.Buildings.Any(b => b.Type == BuildingType.Monastery))
+        {
+            TryBuildNear(state, actions, workers, BuildingType.Monastery,
+                         workersFor: 2, allowPool: true, anchor: null);
         }
     }
 
@@ -992,6 +1012,26 @@ public sealed class EconomyAi : IAi
             b.Type == BuildingType.ArcheryRange && b.IsComplete);
         if (range is not null)
             actions.TrainSoldier(BuildingType.ArcheryRange, CounterChoice.For(UnitKind.Archer, state.Age, _seen, state.Resources));
+    }
+
+    /// <summary>So viel Gold muss für einen Mönch da sein: 100 kostet er, der Rest bleibt für den
+    /// nächsten Soldaten.</summary>
+    public const int MonkGold = 140;
+
+    /// <summary>
+    /// Mönche (F16): im fertigen Kloster, bis Profile.MonkTarget erreicht ist (lebende und eingereihte).
+    /// Die Armee geht vor: unter Profile.AgeUpArmy Soldaten, während eines Aufstiegs, an der
+    /// Bevölkerungsgrenze und unter <see cref="MonkGold"/> Gold keiner.
+    /// </summary>
+    private void TrainMonks(IWorldState state, IWorldActions actions)
+    {
+        if (state.Monks.Count + state.QueuedSoldiers(UnitKind.Monk) >= Profile.MonkTarget
+            || state.AgeTarget is not null || state.PopulationCount >= state.PopulationCapacity
+            || state.Resources.Gold < MonkGold
+            || !state.Buildings.Any(b => b.Type == BuildingType.Monastery && b.IsComplete)
+            || state.Units.Count(u => u.Kind != UnitKind.Villager && u.State != UnitStateKind.Dead) < Profile.AgeUpArmy)
+            return;
+        actions.TrainSoldier(BuildingType.Monastery, UnitKind.Monk);
     }
 
     /// <summary>

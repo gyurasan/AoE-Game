@@ -38,19 +38,19 @@ public partial class RTSGameplayScreen
 
     /// <summary>
     /// Mit ausgewählten Mönchen: die eigene Einheit unter dem Linksklick, die einer von ihnen
-    /// heilen kann (HealRules.CanHeal), oder null - dann wählt der Klick wie bisher aus.
+    /// heilen kann (HealRules.CanHeal, keine Reliquie im Arm), oder null - dann wählt der Klick wie bisher aus.
     /// </summary>
     private Unit HealPatientUnder(Vector2 worldPos)
     {
         if (OwnUnitAt(worldPos) is not { } patient)
             return null;
-        return SelectedMonks().Any(m => HealRules.CanHeal(m.Core, patient.Core)) ? patient : null;
+        return SelectedMonks().Any(m => m.Relic == null && HealRules.CanHeal(m.Core, patient.Core)) ? patient : null;
     }
 
     /// <summary>
     /// Schickt Mönche zu einem verwundeten Patienten (F16). Jeder Mönch aus
     /// <paramref name="monks"/>, der ihn heilen kann (HealRules.CanHeal - nicht sich selbst,
-    /// nur eigene, verwundete, keine Geräte und Schiffe), lässt alles andere fallen wie bei
+    /// nur eigene, verwundete, keine Geräte und Schiffe) und keine Reliquie trägt, lässt alles andere fallen wie bei
     /// einem neuen Befehl und bekommt HealTarget = patient. Steht er schon in Reichweite,
     /// heilt er sofort (State Healing); sonst läuft er zum Standplatz neben dem Patienten
     /// (State Moving) und heilt dort - ohne Weg bekommt er keinen Auftrag. Rückgabe: wie viele
@@ -63,21 +63,12 @@ public partial class RTSGameplayScreen
         int sent = 0;
         foreach (var m in monks)
         {
-            if (!HealRules.CanHeal(m.Core, patient.Core))
+            // Mit einer Reliquie im Arm heilt er nicht
+            if (m.Relic != null || !HealRules.CanHeal(m.Core, patient.Core))
                 continue;
             // Was er vorher tat, endet - wie bei jedem neuen Befehl
-            m.BoardShip = null;
-            StopFlee(m);
-            _marchFactor.Remove(m);
-            m.Job = null;
-            m.BuildSite = null;
-            m.RepairTarget = null;
-            m.AttackTarget = null;
-            m.UnitTarget = null;
-            m.AutoTarget = false;
-            m.PreyTarget = null;
+            DropOrders(m);
             m.HealTarget = patient;
-            m.HealCarry = 0f;
             if (HealRules.InRange(Vector2.Distance(m.Position, patient.Position), tileMap.TileSize))
             {
                 m.Path.Clear();
@@ -106,9 +97,13 @@ public partial class RTSGameplayScreen
     /// HEAL_STAND_TILES vom Patienten (näher, wenn der Mönch schon näher steht), mindestens den
     /// Kampfabstand, damit niemand auf dem anderen steht; immer in der Karte.
     /// </summary>
-    private Vector2 HealStandPoint(Unit monk, Unit patient)
+    private Vector2 HealStandPoint(Unit monk, Unit patient) => MonkStandPoint(monk, patient, HEAL_STAND_TILES);
+
+    /// <summary>Wie <see cref="HealStandPoint"/>, aber höchstens <paramref name="tiles"/> Kacheln von
+    /// <paramref name="other"/> - zum Bekehren steht er weiter weg als zum Heilen.</summary>
+    private Vector2 MonkStandPoint(Unit monk, Unit other, float tiles)
     {
-        var dir = monk.Position - patient.Position;
+        var dir = monk.Position - other.Position;
         float dist = dir.Length();
         if (dist < 0.5f)
         {
@@ -118,8 +113,8 @@ public partial class RTSGameplayScreen
         else
             dir /= dist;
         int ts = tileMap.TileSize;
-        float stand = Math.Max(Math.Min(dist, HEAL_STAND_TILES * ts), _combatSpacingTiles * ts);
-        var p = patient.Position + dir * stand;
+        float stand = Math.Max(Math.Min(dist, tiles * ts), _combatSpacingTiles * ts);
+        var p = other.Position + dir * stand;
         return new Vector2(Math.Clamp(p.X, 0f, tileMap.Width * ts), Math.Clamp(p.Y, 0f, tileMap.Height * ts));
     }
 
@@ -145,7 +140,8 @@ public partial class RTSGameplayScreen
     ///   läuft der Mönch ihm nach: monk.TargetPosition = HealStandPoint(monk, patient);
     ///   monk.Path = PathToStand(monk, monk.TargetPosition); ist der Weg leer, StopHealing(monk);
     ///   sonst monk.State = UnitState.Moving. Ende - geheilt wird in diesem Bild nicht.
-    /// - Sonst heilen: float carry = monk.HealCarry; int hp = HealRules.Tick(ref carry, dt);
+    /// - Sonst heilen: float carry = monk.HealCarry; int hp = HealRules.Tick(ref carry, dt,
+    ///   HealRules.HpPerSecond(Techs des Besitzers)) - mit Heilkunde doppelt so schnell;
     ///   monk.HealCarry = carry; ist hp größer 0:
     ///   patient.Health = Math.Min(patient.MaxHealth, patient.Health + hp).
     /// </summary>
@@ -171,20 +167,36 @@ public partial class RTSGameplayScreen
         }
         // Heilen: einen Punkt nach dem anderen, Rest als Bruchteil mitnehmen
         float carry = monk.HealCarry;
-        int hp = HealRules.Tick(ref carry, dt);
+        int hp = HealRules.Tick(ref carry, dt, HealRules.HpPerSecond((monk.OwnerId == 0 ? player1 : player2).Techs));
         monk.HealCarry = carry;
         if (hp > 0)
             patient.Health = Math.Min(patient.MaxHealth, patient.Health + hp);
     }
 
     /// <summary>
-    /// Untätige Mönche heilen von selbst (F16, wie in AoE II), für beide Spieler; UpdateUnits
-    /// ruft es zu Beginn jedes Bilds auf.
+    /// Was die Mönche je Bild von selbst tun (F16); UpdateUnits ruft es vor der Schleife auf: sie erholen
+    /// sich von der letzten Bekehrung, Reliquien bringen Gold und kommen ins Kloster, untätige Mönche
+    /// bekehren Feinde in Reichweite, sonst heilen sie.
+    /// </summary>
+    private void UpdateMonks(float dt)
+    {
+        foreach (var u in units)
+            if (u.RestTimer > 0f)
+                u.RestTimer = Math.Max(0f, u.RestTimer - dt);
+        UpdateRelics(dt);
+        AutoConvert(dt);
+        AutoHeal(dt);
+    }
+
+    /// <summary>
+    /// Untätige Mönche heilen von selbst (F16, wie in AoE II), für beide Spieler; UpdateMonks
+    /// ruft es je Bild auf.
     /// VERTRAG:
     /// - Gesucht wird nur alle HEAL_SEARCH_INTERVAL Sekunden: _healSearchTimer -= dt; ist er
     ///   danach größer 0, Ende; sonst _healSearchTimer = HEAL_SEARCH_INTERVAL und suchen.
     /// - Jeder Mönch m aus units (HealRules.IsHealer(m.Core)), der untätig ist (m.State ist
-    ///   UnitState.Idle oder UnitState.Guarding), sucht den nächsten Patienten: die Einheit p aus
+    ///   UnitState.Idle oder UnitState.Guarding) und weder eine Reliquie trägt noch auf ein Schiff
+    ///   wartet (Relic und BoardShip null), sucht den nächsten Patienten: die Einheit p aus
     ///   units mit HealRules.CanHeal(m.Core, p.Core) und
     ///   Vector2.Distance(m.Position, p.Position) höchstens HealRules.SEARCH_TILES * tileMap.TileSize;
     ///   unter mehreren die mit dem kleinsten Abstand.
@@ -201,7 +213,8 @@ public partial class RTSGameplayScreen
         _healSearchTimer = HEAL_SEARCH_INTERVAL;
         float reach = HealRules.SEARCH_TILES * tileMap.TileSize;
         // Mönche erst sammeln, dann senden
-        var monks = units.Where(m => HealRules.IsHealer(m.Core) && (m.State == UnitState.Idle || m.State == UnitState.Guarding)).ToList();
+        var monks = units.Where(m => HealRules.IsHealer(m.Core) && (m.State == UnitState.Idle || m.State == UnitState.Guarding)
+                                     && m.Relic == null && m.BoardShip == null).ToList();
         foreach (var m in monks)
         {
             // Nächster heilbarer Patient in Reichweite
@@ -239,18 +252,25 @@ public partial class RTSGameplayScreen
             var cell = tileMap.WorldToGrid(patient.Position);
             if (patient.OwnerId != 0 && !tileMap.IsTileVisible((int)cell.X, (int)cell.Y, 0))
                 continue;
-            var foot = WorldToScreen(patient.Position);
-            float size = 24f * cameraZoom;
-            // jeder Mönch im eigenen Takt, sonst steigen alle Kreuze im Gleichschritt
-            float t = animationTime + (monk.GetHashCode() & 0xFF) / 40f;
-            for (int i = 0; i < HEAL_SPARKS; i++)
-            {
-                float phase = (t / HEAL_SPARK_SECONDS + i / (float)HEAL_SPARKS) % 1f;
-                float alpha = phase < 0.2f ? phase / 0.2f : 1f - (phase - 0.2f) / 0.8f;
-                float x = foot.X + (i - (HEAL_SPARKS - 1) / 2f) * size * 0.35f;
-                float y = foot.Y - size * (0.7f + 0.7f * phase);
-                DrawHealCross(spriteBatch, new Vector2(x, y), Math.Max(4f, size * 0.25f), HealGlow * alpha);
-            }
+            DrawRisingCrosses(spriteBatch, patient, monk, HealGlow);
+        }
+    }
+
+    /// <summary>HEAL_SPARKS Kreuze steigen über der Einheit auf und verblassen: grün beim Heilen, golden
+    /// beim Bekehren (DrawConverting).</summary>
+    private void DrawRisingCrosses(SpriteBatch spriteBatch, Unit over, Unit monk, Color colour)
+    {
+        var foot = WorldToScreen(over.Position);
+        float size = 24f * cameraZoom;
+        // jeder Mönch im eigenen Takt, sonst steigen alle Kreuze im Gleichschritt
+        float t = animationTime + (monk.GetHashCode() & 0xFF) / 40f;
+        for (int i = 0; i < HEAL_SPARKS; i++)
+        {
+            float phase = (t / HEAL_SPARK_SECONDS + i / (float)HEAL_SPARKS) % 1f;
+            float alpha = phase < 0.2f ? phase / 0.2f : 1f - (phase - 0.2f) / 0.8f;
+            float x = foot.X + (i - (HEAL_SPARKS - 1) / 2f) * size * 0.35f;
+            float y = foot.Y - size * (0.7f + 0.7f * phase);
+            DrawHealCross(spriteBatch, new Vector2(x, y), Math.Max(4f, size * 0.25f), colour * alpha);
         }
     }
 

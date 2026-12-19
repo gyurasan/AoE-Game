@@ -8,7 +8,12 @@
 // Stufen), werkstatt (Belagerungswerkstatt: Rammbock und
 // Katapult ab der Ritterzeit, Tribok ab der Imperialzeit, auch in der Burg), kloster (F16: Mönch im
 // Kloster, heilt verwundete eigene Einheiten von selbst und auf Linksklick, folgt ihnen, nie Geräte,
-// Gegner oder sich selbst, Laufbefehl beendet es, Laden behält es, kämpft nicht), konter (F2: Taste W bildet
+// Gegner oder sich selbst, Laufbefehl beendet es, Laden behält es, kämpft nicht), bekehren (F16: ein Mönch
+// bekehrt feindliche Einheiten von selbst und auf Befehl, Erholung, Besitzerwechsel, Forschungsstand), reliquien
+// (F16: holen, ins Kloster bringen, Gold, verlieren; Forschungen Glaube, Heilkunde, Heiligkeit), kloster_spielstand
+// (F16: Bekehrung, Erholung und Reliquien überstehen Speichern und Laden, auch an Bord; alte Stände), kloster_ki
+// (F16: der Computergegner holt Reliquien, seine Mönche begleiten die Armee, heilen und bekehren), kloster_bild
+// (F16: Reliquien im Nebel, Hervorhebung, Infozeile, Segensbilder), konter (F2: Taste W bildet
 // in Kaserne, Schießstand und Stall Speerkämpfer, Plänkler und Ritter aus, vorher gesperrt, Bilder und
 // Symbole, Konter im Kampf, Laden), konterki (F2: die KI-Brücke bildet Ritter, Plänkler, Speere aus, die
 // eingebaute KI kontert gesehene Reiter mit Speerkämpfern), milizlinie (F14: Taste E in der Kaserne macht aus
@@ -236,6 +241,17 @@ for (int karte = 1; karte <= KARTEN; karte++)
     // Kloster (F16, 2026-12-17): Mönch ausbilden, heilt von selbst und auf Klick, folgt, nichts Falsches, Laden
     if (gruppen.Contains("kloster"))
         Pruefe($"Karte {karte}, Kloster", () => Kloster.Pruefen(karte, verstoesse));
+    // Bekehren und Reliquien (F16, KL2)
+    if (gruppen.Contains("bekehren"))
+        Pruefe($"Karte {karte}, Bekehren", () => Bekehren.Pruefen(karte, verstoesse));
+    if (gruppen.Contains("reliquien"))
+        Pruefe($"Karte {karte}, Reliquien", () => Reliquien.Pruefen(karte, verstoesse));
+    if (gruppen.Contains("kloster_spielstand"))
+        Pruefe($"Karte {karte}, Klosterspielstand", () => KlosterSpielstand.Pruefen(karte, verstoesse));
+    if (gruppen.Contains("kloster_ki"))
+        Pruefe($"Karte {karte}, Kloster-KI", () => KlosterKi.Pruefen(karte, verstoesse));
+    if (gruppen.Contains("kloster_bild"))
+        Pruefe($"Karte {karte}, Klosterbild", () => KlosterBild.Pruefen(karte, verstoesse));
     // Konter-Einheiten (F2, 2026-12-17): Speerkämpfer, Plänkler, Ritter mit W, gesperrt vorher, Bilder, Kämpfe, Laden
     if (gruppen.Contains("konter"))
         Pruefe($"Karte {karte}, Konter", () => Konter.Pruefen(karte, verstoesse));
@@ -2231,7 +2247,7 @@ static void Niederlage(int karte, List<string> verstoesse)
     MethodInfo regel = typeof(RTSGameplayScreen).GetMethod("DefeatRule",
         BindingFlags.NonPublic | BindingFlags.Static)
         ?? throw new InvalidOperationException("Methode DefeatRule nicht gefunden - umbenannt?");
-    int Regel() => (int)regel.Invoke(null, new object[] { w.Get("units"), w.Map.Buildings, 0 });
+    int Regel() => (int)regel.Invoke(null, new object[] { w.Get("units"), w.Map.Buildings, 0, w.P1.Resources, w.Map.Market });
 
     // VOLL: Dorfbewohner + TC stehen → niemand verloren.
     if (Regel() != -1)
@@ -2244,6 +2260,17 @@ static void Niederlage(int karte, List<string> verstoesse)
         verstoesse.Add($"{wer}: es verbleibt ein Dorfbewohner nach DestroyUnit");
     if (Regel() != -1)
         verstoesse.Add($"{wer}: ohne Dorfbewohner, aber mit stehendem TC gilt das Spiel als verloren");
+
+    // Neue Regel (Dead-End): 0 Dorf + 0 Soldat + Nahrung unter den Dorfkosten
+    // (25) und kein Markt => verloren, selbst wenn das TC noch steht — denn
+    // dann ist nichts mehr herzustellen. Mit Nahrung >= 25 geht es weiter.
+    int foodVorher = w.P1.Resources[Resource.Food];
+    w.P1.Resources.Remove(Resource.Food, foodVorher);   // Nahrung -> 0
+    if (Regel() != 0)
+        verstoesse.Add($"{wer}: 0 Dorf, 0 Soldat, Nahrung 0, TC stehend, kein Markt -> gilt nicht als Dead-End-Verlust");
+    w.P1.Resources.Add(Resource.Food, foodVorher);      // wiederherstellen
+    if (Regel() != -1)
+        verstoesse.Add($"{wer}: 0 Dorf, 0 Soldat, aber Nahrung genug für ein neues Dorf -> gilt fälschlich als verloren");
 
     // Jetzt kommt das TC weg.
     var tc = w.Map.Buildings.FirstOrDefault(b => b.OwnerId == 0 && b.Core.BuildingType == BuildingType.TownCenter)

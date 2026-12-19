@@ -482,6 +482,9 @@ public partial class RTSGameplayScreen
         {
             p.State = UnitState.Dead;
             owner.RemoveUnit(p);
+            // Ein Mönch an Bord hatte eine Reliquie: sie treibt ans nächste Ufer (F16)
+            if (p.Relic != null)
+                tileMap.DropRelic(p.Relic, ship.Position);
         }
         ship.Passengers.Clear();
         if (ship.OwnerId == 0)

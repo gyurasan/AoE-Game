@@ -82,9 +82,35 @@ public sealed class AiBridge : IWorldState, IWorldActions
 
     // Wer an Bord eines eigenen Transportschiffs ist, steht nicht in _screen.units - für die KI
     // bleibt er da (an der Stelle des Schiffs, unterwegs), sonst hielte die Armeeführung die Welle
-    // auf See für aufgerieben
-    public IReadOnlyList<UnitSnapshot> Units
-        => OwnUnits.Select(u => ToUnit(u)).Concat(Riders().Select(r => ToUnit(r.Rider, r.Ship))).ToList();
+    // auf See für aufgerieben. Mönche stehen für sich (Monks, F16): sie kämpfen nicht.
+    public IReadOnlyList<UnitSnapshot> Units => Snapshots(u => !HealRules.IsHealer(u.Core));
+
+    /// <summary>Alle eigenen Einheiten samt Mönchen - für die REST-Schnittstelle.</summary>
+    public IReadOnlyList<UnitSnapshot> UnitsWithMonks => Snapshots(_ => true);
+
+    private List<UnitSnapshot> Snapshots(Func<Unit, bool> wanted)
+        => OwnUnits.Where(wanted).Select(u => ToUnit(u))
+                   .Concat(Riders().Where(r => wanted(r.Rider)).Select(r => ToUnit(r.Rider, r.Ship))).ToList();
+
+    // Mönche und Reliquien (F16)
+    public IReadOnlyList<MonkSnapshot> Monks
+        => OwnUnits.Where(u => u.State != AoE.Core.Entities.UnitState.Dead && HealRules.IsHealer(u.Core)).Select(u =>
+        {
+            var grid = _screen.tileMap.WorldToGrid(u.Position);
+            return new MonkSnapshot
+            {
+                Id = u.Id.GetHashCode(),
+                X = (int)grid.X,
+                Y = (int)grid.Y,
+                Idle = u.State is AoE.Core.Entities.UnitState.Idle or AoE.Core.Entities.UnitState.Guarding
+                       && u.BoardShip == null,
+                CarriesRelic = u.Relic != null,
+                FetchesRelic = u.RelicGoal is { } r ? (r.X, r.Y) : null,
+            };
+        }).ToList();
+
+    public IReadOnlyList<(int X, int Y)> KnownRelics
+        => _screen.tileMap.KnownRelics(Owner).Select(p => (p.X, p.Y)).ToList();
 
     /// <summary>Die Fahrgäste der eigenen Schiffe, je mit ihrem Schiff.</summary>
     private IEnumerable<(Unit Rider, Unit Ship)> Riders()
@@ -197,7 +223,8 @@ public sealed class AiBridge : IWorldState, IWorldActions
             // Owners an — ihr Gebäude- oder Einheiten-Ziel gehört dem Owner.
             // Damit erkennt die KI einen Angriff auch fern vom Stadtzentrum.
             bool attackingUs = (u.AttackTarget is { } at && at.OwnerId == Owner)
-                             || (u.UnitTarget is { } ut && ut.OwnerId == Owner);
+                             || (u.UnitTarget is { } ut && ut.OwnerId == Owner)
+                             || (u.ConvertTarget is { } ct && ct.OwnerId == Owner);   // F16: bekehrt eine der Unseren
             visible.Add(new EnemyInfo(x, y, IsBuilding: false, Health: u.Health, IsAttackingUs: attackingUs,
                                       Kind: KindOf(u)));
         }
@@ -344,6 +371,7 @@ public sealed class AiBridge : IWorldState, IWorldActions
             UnitKind.Catapult => Data.UnitType.Catapult,   // F15: Katapult aus der Belagerungswerkstatt
             UnitKind.Skirmisher => Data.UnitType.Skirmisher,   // F2: Plänkler aus dem Schießstand
             UnitKind.Knight => Data.UnitType.Cavalry,          // F2: Ritter aus dem Stall (Ritterzeit)
+            UnitKind.Monk => Data.UnitType.Monk,               // F16: Mönch aus dem Kloster (Ritterzeit)
             _                 => null,
         };
         if (unitType is null) return;
@@ -419,7 +447,7 @@ public sealed class AiBridge : IWorldState, IWorldActions
     /// Die Art einer Einheit aus Sicht der KI, nach ihrer Kerneinheit: Dorfbewohner;
     /// Bogen- und Plänkler als Schützen (Archer); Späher, Ritter und Kamelreiter als
     /// Reiter (Cavalry); Speerkämpfer; Rammbock, Mangonel, Trebuchet als Belagerung
-    /// (Catapult); alles andere (Miliz und ihre Linie, Mönch) als Nahkämpfer (Militia).
+    /// (Catapult); Mönch (Monk, F16); alles andere (Miliz und ihre Linie) als Nahkämpfer (Militia).
     /// Bis 2026-11-07 war jeder Soldat „Miliz" - die KI konnte Schützen nicht von
     /// Nahkämpfern unterscheiden.
     /// </summary>
@@ -438,6 +466,7 @@ public sealed class AiBridge : IWorldState, IWorldActions
             or Data.UnitType.Paladin or Data.UnitType.ImperialCamel => UnitKind.Cavalry,
         Data.UnitType.SpearMan => UnitKind.Spearman,
         Data.UnitType.Ram or Data.UnitType.Catapult or Data.UnitType.Trebuchet => UnitKind.Catapult,
+        Data.UnitType.Monk => UnitKind.Monk,
         _ => UnitKind.Militia,
     };
 
@@ -448,6 +477,7 @@ public sealed class AiBridge : IWorldState, IWorldActions
         Scout or Knight or CamelRider => UnitKind.Cavalry,
         SpearMan => UnitKind.Spearman,
         Ram or Mangonel or Trebuchet => UnitKind.Catapult,
+        Monk => UnitKind.Monk,
         _ => UnitKind.Militia,
     };
 

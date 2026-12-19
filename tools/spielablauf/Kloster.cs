@@ -34,6 +34,7 @@ static class Kloster
         w.Set("cameraZoom", 1f);
         w.Set("cameraPosition", Vector2.Zero);
         var map = w.Map;
+        KlosterFeld.Ebnen(map);   // kein Wald, kein Wasser: jede freie Kachel ist erreichbar
         int T = map.TileSize;
         var ages = (AgeProgress)(typeof(Player).GetProperty("Ages")?.GetValue(w.P1)
             ?? throw new InvalidOperationException("Player.Ages nicht gefunden"));

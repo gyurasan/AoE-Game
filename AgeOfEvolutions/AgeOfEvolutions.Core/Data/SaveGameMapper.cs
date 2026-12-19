@@ -44,12 +44,15 @@ public static class SaveGameMapper
     ///   BuildSite und AttackTarget = Index des Gebäudes in map.Buildings (IndexOf), UnitTarget =
     ///   Index der Einheit in map.Units - jeweils null, wenn kein Ziel gesetzt ist oder es nicht
     ///   (mehr) in der Liste steht; AutoTarget; HealTarget = Index von unit.HealTarget in map.Units
-    ///   (Mönch, F16; null wie oben); UnloadX/UnloadY = UnloadAt des Schiffs oder null;
+    ///   (Mönch, F16; null wie oben), ConvertTarget ebenso, ConvertTime, ConvertNeed, RestTimer,
+    ///   RelicGoal = Index von unit.RelicGoal in map.Relics; UnloadX/UnloadY = UnloadAt des Schiffs oder null;
     ///   ResumeJob = unit.ResumeJob?.ToState(), ResumeSite = Index von unit.ResumeSite in
     ///   map.Buildings (IndexOf, null wie oben) - die Arbeit vor einer Flucht. Den Fluchtzustand
     ///   selbst (Fleeing, FleeFrom, ...) trägt der Spielbildschirm nach (CaptureFlee).
     ///   Danach die Passagiere aller Schiffe (Unit.Passengers, nicht in map.Units), je Schiff in
     ///   dessen Reihenfolge, mit denselben Werten und Aboard = Index des Schiffs.
+    /// - Relics (F16): je Reliquie aus map.Relics in dieser Reihenfolge X, Y, Carrier = Index des
+    ///   Trägers in save.Units (auch an Bord), Home = Index des Klosters in map.Buildings, sonst null.
     /// - Market = map.Market.ToState() (F8).
     /// </summary>
     /// <exception cref="ArgumentNullException">map, player1 oder player2 ist null.</exception>
@@ -183,6 +186,11 @@ public static class SaveGameMapper
                 UnitTarget = IndexOf(map.Units, unit.UnitTarget),
                 AutoTarget = unit.AutoTarget,
                 HealTarget = IndexOf(map.Units, unit.HealTarget),   // F16: wen der Mönch heilt
+                ConvertTarget = IndexOf(map.Units, unit.ConvertTarget),   // F16: wen er bekehrt
+                ConvertTime = unit.ConvertTime,
+                ConvertNeed = unit.ConvertNeed,
+                RestTimer = unit.RestTimer,
+                RelicGoal = IndexOf(map.Relics, unit.RelicGoal),
                 UnloadX = unit.UnloadAt?.X,
                 UnloadY = unit.UnloadAt?.Y,
                 ResumeJob = unit.ResumeJob?.ToState(),
@@ -191,6 +199,7 @@ public static class SaveGameMapper
             });
         }
         // Passagiere an Bord: hinter allen Einheiten der Karte, mit dem Index ihres Schiffs
+        var saved = new List<Unit>(map.Units);   // die Einheit zu jedem Eintrag von save.Units
         for (int s = 0; s < map.Units.Count; s++)
         {
             Unit ship = map.Units[s];
@@ -209,10 +218,20 @@ public static class SaveGameMapper
                     TargetY = ship.Position.Y,
                     State = AoE.Core.Entities.UnitState.Idle,
                     Health = p.Health,
+                    RestTimer = p.RestTimer,
                     Aboard = s,
                 });
+                saved.Add(p);
             }
         }
+        // Reliquien (F16): der Träger kann auch an Bord sein
+        save.Relics = map.Relics.Select(r => new RelicSave
+        {
+            X = r.X,
+            Y = r.Y,
+            Carrier = IndexOf(saved, r.Carrier),
+            Home = IndexOf(map.Buildings, r.Home),
+        }).ToList();
 
         return save;
     }
@@ -251,13 +270,18 @@ public static class SaveGameMapper
     ///    player.Units (das macht der Spielbildschirm wie beim neuen Spiel).
     /// 7. Querverweise, erst wenn alle Gebäude und Einheiten stehen: BuildSite und
     ///    AttackTarget = map.Buildings[Index], UnitTarget = map.Units[Index]; null, wenn der
-    ///    Index null ist oder außerhalb der Liste liegt. AutoTarget nur mit UnitTarget.
-    ///    HealTarget = map.Units[Index] ebenso (Mönch, F16; null bei null oder außerhalb).
+    ///    Index null ist oder außerhalb der Liste liegt. AutoTarget nur mit UnitTarget oder ConvertTarget.
+    ///    HealTarget = map.Units[Index] ebenso (Mönch, F16; null bei null oder außerhalb), ConvertTarget
+    ///    auch - mit ConvertTime und ConvertNeed, ohne Ziel bleiben beide 0; RestTimer.
+    ///    Reliquien (F16), soweit save.Relics nicht null: je Eintrag eine neue Relic in map.Relics mit X
+    ///    und Y (auf die Karte begrenzt); Carrier = map.Units[Index], wenn er ein Mönch ohne Reliquie
+    ///    ist, und umgekehrt dessen Relic; ohne Träger Home = map.Buildings[Index]. RelicGoal =
+    ///    map.Relics[Index], wie oben.
     ///    ResumeSite = map.Buildings[Index] ebenso (null bei null oder außerhalb).
     /// 7b. Passagiere (Aboard = Index eines Schiffs): aus map.Units in die Passagierliste des
     ///    Schiffs, Position = Lage des Schiffs; UnloadAt aus UnloadX/UnloadY.
-    /// 8. map.RebuildWildAnimals(); map.RestoreExplored(Id, Explored) je Spieler;
-    ///    map.InvalidateNavigation().
+    /// 8. map.RebuildWildAnimals(); map.RestoreExplored(Id, Explored) je Spieler, danach kennt er die
+    ///    Reliquien am Boden auf Erkundetem (UpdateKnownRelics, F16); map.InvalidateNavigation().
     /// Rückgabe: die Karte und die beiden Spieler in der gespeicherten Reihenfolge.
     /// </summary>
     public static (TileMap Map, Player Player1, Player Player2) Restore(SaveGame save)
@@ -386,9 +410,24 @@ public static class SaveGameMapper
             unit.Job = us.Job is null ? null : GatherJob.FromState(us.Job, CoreUnits.CarryCapacity(unit.Type));
             unit.ResumeJob = us.ResumeJob is null ? null : GatherJob.FromState(us.ResumeJob, CoreUnits.CarryCapacity(unit.Type));
             unit.Deployed = us.Deployed;   // F15: alter Stand ohne Feld = abgebaut
+            unit.RestTimer = us.RestTimer; // F16
         }
 
-        // 7. Querverweise, erst wenn alle Gebäude und Einheiten stehen.
+        // 7. Querverweise, erst wenn alle Gebäude und Einheiten stehen. Die Reliquien (F16) zuerst, hier
+        // stehen auch die Passagiere noch in map.Units.
+        foreach (RelicSave rs in save.Relics ?? new List<RelicSave>())
+        {
+            Relic relic = new() { X = Math.Clamp(rs.X, 0, map.Width - 1), Y = Math.Clamp(rs.Y, 0, map.Height - 1) };
+            Unit carrier = rs.Carrier is int c && c >= 0 && c < map.Units.Count ? map.Units[c] : null;
+            if (carrier is { Type: UnitType.Monk, Relic: null })
+            {
+                relic.Carrier = carrier;
+                carrier.Relic = relic;
+            }
+            else if (rs.Home is int h && h >= 0 && h < map.Buildings.Count)
+                relic.Home = map.Buildings[h];
+            map.Relics.Add(relic);
+        }
         for (int i = 0; i < save.Units.Count; i++)
         {
             UnitSave us = save.Units[i];
@@ -399,9 +438,15 @@ public static class SaveGameMapper
                 ? null : map.Buildings[us.AttackTarget.Value];
             unit.UnitTarget = us.UnitTarget is null || us.UnitTarget < 0 || us.UnitTarget >= map.Units.Count
                 ? null : map.Units[us.UnitTarget.Value];
-            unit.AutoTarget = unit.UnitTarget != null && us.AutoTarget;
             unit.HealTarget = us.HealTarget is null || us.HealTarget < 0 || us.HealTarget >= map.Units.Count
                 ? null : map.Units[us.HealTarget.Value];
+            unit.ConvertTarget = us.ConvertTarget is null || us.ConvertTarget < 0 || us.ConvertTarget >= map.Units.Count
+                ? null : map.Units[us.ConvertTarget.Value];
+            unit.ConvertTime = unit.ConvertTarget is null ? 0f : us.ConvertTime;
+            unit.ConvertNeed = unit.ConvertTarget is null ? 0f : us.ConvertNeed;
+            unit.AutoTarget = (unit.UnitTarget != null || unit.ConvertTarget != null) && us.AutoTarget;
+            unit.RelicGoal = us.RelicGoal is null || us.RelicGoal < 0 || us.RelicGoal >= map.Relics.Count
+                ? null : map.Relics[us.RelicGoal.Value];
             unit.ResumeSite = us.ResumeSite is null || us.ResumeSite < 0 || us.ResumeSite >= map.Buildings.Count
                 ? null : map.Buildings[us.ResumeSite.Value];
             if (us.UnloadX is int ux && us.UnloadY is int uy)
@@ -429,6 +474,7 @@ public static class SaveGameMapper
             PlayerSave ps = save.Players[i];
             if (ps.Explored is not null)
                 map.RestoreExplored(players[i].Id, ps.Explored);
+            map.UpdateKnownRelics(i, explored: true);
         }
         map.InvalidateNavigation();
 

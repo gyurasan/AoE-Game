@@ -45,6 +45,7 @@ public class MonkRulesTests
         new object[] { new Monk(1, Ort) },
         new object[] { new TransportShip(1, Ort) },
         new object[] { new WarShip(1, Ort) },
+        new object[] { new FishingBoat(1, Ort) },
     };
 
     [Theory]

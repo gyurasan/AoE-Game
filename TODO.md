@@ -4,6 +4,21 @@
 
 ## Wiederaufnahme — hier weitermachen
 
+**Bugliste aus zwei Partien gegen die Spiel-KI abarbeiten** (2026-12-19) — 22 Punkte mit Beleg und Codestelle in `errors/bugliste-2026-12-19.md`, am Code noch nichts geändert. Zuerst: KI schichtet Sammler nie um und baut Felder, ohne freie zu zählen (1, 2), Niederlage trotz laufender Ausbildung (3), Herbst-Ruckeln (5).
+**Neu dazu:** `tools/partie` (Skript spielt Seite 0 über die Schnittstelle) und `docs/KI-Partie.md` (wie man eine solche Partie startet und was zu beachten ist).
+
+**Niederlage: Dead-End-Regel (0 Dorf + 0 Soldat + kein Nachschub)** (2026-12-19) — Nutzer, beim Zuschauen einer Partie gegen „This is Sparta": „Wenn es keine Dorfbewohner gibt und auch nicht mehr genug Nahrung um neuen auszubilden hat man das Spiel logischerweise verloren. Man kann ja nix mehr machen!" + „beachte aber, wenn ein Marktplatz vorhanden ist und andere Rohstoffe mit denen man wieder Essen tauschen kann, kann man auch wieder Dorfbewohner ausbilden."
+**Davor:** verloren wurde nur ohne Stadtzentrum — ein Spiel mit 0 Dorfbewohnern, 0 Soldaten und 15 Nahrung lief so lange weiter, bis der Feind das (intakte) TC abriss; der Spieler konnte in der Zwischenzeit nichts mehr tun. **Jetzt:** `DefeatRule(units, buildings, ownerId, resources, market)` zählt zusätzlich die eigenen Dorfbewohner und Soldaten und prüft den Nachschub. Ein Spieler ist auch dann geschlagen, wenn weder Dorf noch Soldat lebt und kein neuer Dorfbewohner herstellbar ist — weder direkt (Nahrung < 25) noch über den Markt (kein fertiger Markt, oder nach Verkauf von ⌊Holz/100⌋ + ⌊Stein/100⌋ Los(n) reicht das Gold nicht für ein Los Nahrung). Damit endet eine Partie, in der wirklich nichts mehr zu tun ist, sofort.
+**Code:** `RTSGameplayScreen.DefeatRule` (neue Parameter `ResourcePool`, `MarketPrices`), `CheckDefeat` übergibt `playerX.Resources` + `tileMap.Market`; `tools/spielablauf` Niederlage-Gruppe prüft den Dead-End-Zweig (Nahrung 0 ⇒ verloren, Nahrung wieder ⇒ weiter).
+**Prüfung:** `dotnet build` (0 Fehler) · `dotnet test` 1173/1173 · `tools/spielablauf -- niederlage` (3 Karten grün, inkl. neuem Dead-End-Szenario).
+
+**Kloster fertig: Bekehren, Reliquien, Forschungen im Spiel (F16, KL2 bis KL6)** (2026-12-19) — Nutzer: „kannst du damit weitermachen: … Bekehren/Reliquien sind Kernregeln mit Tests, aber noch nicht im Spiel eingebaut (UI, KI, Bilder folgen)“.
+**Jetzt:** Linksklick mit Mönchen auf einen Feind bekehrt ihn (9 Kacheln, 4 bis 10 s, danach 30 s Erholung), auf eine Reliquie holt sie; der Träger geht von selbst ins nächste eigene Kloster, jede Reliquie bringt dort 30 Gold je Minute und fällt zu Boden, wenn Träger, Schiff oder Kloster verloren gehen. Forschungen `W` Glaube, `E` Heilkunde, `R` Heiligkeit. Der Mönch segnet beim Heilen und Bekehren und trägt die Reliquie im Arm; goldene Kreuze über dem Bekehrten, goldener Erholungsbalken, Reliquien auf der Minikarte, Infozeile für Kloster und Mönch. Der Computergegner baut in der Ritterzeit ein Kloster, bildet zwei Mönche aus (Sparta drei), holt Reliquien, danach begleiten sie die Armee. Spielstand und HTTP-Schnittstelle kennen alles, alte Stände laden ohne Reliquien.
+**Code:** `RTSGameplayScreen.Bekehren.cs`, `.Reliquien.cs`, `.KlosterBilder.cs`, `Data/Relic.cs`, `TileMap.Reliquien.cs`, `src/AoE.Core/Ai/MonkCommander.cs`.
+**Entscheidungen:** (1) Bekehrte bekommen den Forschungsstand des neuen Besitzers und zählen auch über die Bevölkerungsgrenze hinaus. (2) Von selbst bekehrt ein Mönch nur Soldaten, Dorfbewohner nur auf Befehl. (3) Reliquien kennt man wie Gras und Wege nur vom letzten Anblick (`TileMap.KnownRelics`): im Nebel verrät nichts, dass sie geholt wurden. (4) Soldaten wehren sich gegen einen bekehrenden Mönch schon aus 9 Kacheln, sonst stünde sein Opfer wehrlos da. (5) Statt eines Rings um das Ziel steigen goldene Kreuze auf. (6) Die Symbole Heilkunde und Heiligkeit sind aus vorhandenen Bildern zusammengesetzt, nicht gemalt.
+**Prüfung:** Spielablauf-Gruppen `bekehren`, `reliquien`, `kloster_spielstand`, `kloster_ki`, `kloster_bild` (mit `kloster` je 8 Läufe auf 3 Karten grün; `kloster` wackelt nicht mehr, das Feld wird jetzt geebnet); 23 eingebaute Fehler, alle erkannt; `ai-pruefung -- kloster` (Normal gegen Sparta ab der Ritterzeit, 4 Karten: beide bauen, heilen, bekehren, sammeln); `MonkCommanderTests`, `ReliquienKarteTests`, `dotnet test` 1173/1173; Fotos der Szene.
+**Offen:** Reliquien-Sieg (F9); KI-Mönche fahren nicht mit der Fähre; beim Bekehren erklingt nichts Eigenes. Vorbestehende Wackler, auch auf 0855012 gemessen: `hover` (Baum am Kartenrand), `forschung`, `kampfklang`, `reparatur`, `beschuss`, `sichtkontakt`; `update` ist dort fest rot (5 Zeilen). `ai-pruefung -- stufen … seed` wiederholt sich auf derselben Saat nicht.
+
 **Gemaltes Bild für Sieg und Niederlage** (2026-12-19) — Nutzer: „Wenn jemand gewonnen hat, hätte ich noch gern ein generiertes Bild das es schön ilustriert“. Zwei Bilder lokal mit Qwen-Image (`bilder.json`: `endbild`, 1664×928, Stil wie das Menübild): `Backgrounds/sieg.png` (Feldherr und jubelndes Heer vor der eroberten Burg, Seed 61003) und `Backgrounds/niederlage.png` (zerrissenes blaues Banner vor dem brennenden Dorf, rote Banner auf dem Hügel, Seed 61021). `GameOverScreen` (Auftrag EB1, lokale KI) zeigt sie fensterfüllend und blendet in 1,5 s ein, Schrift in Menüschrift auf weichem Schatten; fehlt ein Bild, bleibt die alte Abdunklung. Dabei behoben: der Hinweis „Enter oder Klick“ versprach einen Klick, der nichts tat. Jetzt schließt ein Klick beim Loslassen, aber nur, wenn er nach dem Einblenden begonnen hat. Prüfgruppe `tools/spielablauf endbild`; beide Bildschirme im echten Fenster am Ende eines Spielstands gesehen, den Klick nur in der Prüfgruppe. Verworfen: drei Varianten „Siegeszug durchs Dorf“ (Uniformen aus dem 19. Jahrhundert) und zwei von drei Burgbildern (Himmel als eigenes Bild darübergesetzt).
 
 **Partie über die HTTP-Schnittstelle, volle Bevölkerung, gefundene Fehler** (2026-12-18) — Nutzer: „kannst du die Seite eines Spielers übernemen und gegen die KI spielen … Gleichzeitig ob das game via API wie gewünscht steuerbar ist“, „auch mit maximaler Anzehl Dorfbewohner und Einheiten Testen“, „bitte auch die Wikinger Karte Testen“.
@@ -59,7 +74,7 @@
 **Jetzt:** Kloster Taste Q ab der Ritterzeit: Mönch (100 Gold, 51 s; Kern `Monk`, 30 HP, kein Angriff). Regeln in `src/AoE.Core/Combat/HealRules.cs`: Reichweite 4 Kacheln, 1 LP/s (mehrere Mönche addieren sich), untätige Mönche suchen bis 6 Kacheln im Takt von 1 s; nur eigene, lebende, verwundete Einheiten, nicht sich selbst, keine Belagerungsgeräte, Schiffe, Gebäude. Spiel: `RTSGameplayScreen.Kloster.cs` (HealUnit, HealStandPoint 2 Kacheln vor dem Patienten, HandleHeal, AutoHeal, grüne aufsteigende Kreuze über dem Patienten), Zustand `UnitState.Healing`, `Unit.HealTarget`/`HealCarry`, Blick zum Patienten. Mit ausgewählten Mönchen ist der Linksklick auf eine eigene Verwundete ein Heilauftrag statt der Auswahl (wie das Transportschiff, B2); jeder Befehl über IssueCommand beendet das Heilen; der Mönch folgt dem Patienten. Spielstand: `UnitSave.HealTarget` (Index wie UnitTarget). Bilder: vorhandene `Einheiten/moench` (Stand + 8 Lauf; die 2 Schlagbilder bleiben ungenutzt), `Icons/moench`.
 **Lokale KI:** Verträge, Tests, Prüfgruppe und Einbindung von Claude (die Einbindung noch vor der Anweisung „immer lokale KI“); die Rümpfe von `qwen3.8:27b-q8_0` über `tools/ollama-agent`: MO1 (HealRules, 39 s) und MO2 (HandleHeal, AutoHeal, 37 s), beide auf Anhieb angenommen. Auf dem Mac fehlt `py` für die Abnahmen: beim Aufruf ein Shim `py` → `python3` vorn in den PATH.
 **Prüfung:** Abnahmen zuerst gegen die leeren Rümpfe rot (26 Tests, Gruppe `kloster` mit NotImplementedException) · Build DesktopGL 0 Fehler, 0 Warnungen · `dotnet test` 955/955 (neu `HealRulesTests`, 26) · neue Spielablauf-Gruppe `kloster` auf 3 Karten grün (Ausbildung 51 s, von selbst +10 LP in 10 s, Klick auf eine Miliz 10 Kacheln weg: nach 7 s am Patienten, folgt ihr 7 Kacheln, Rammbock/Gegner/sich selbst bleiben, Laufbefehl beendet, Laden mitten im Heilen, kämpft nicht) · 21 Nachbargruppen grün (soldaten, werkstatt, linksklick, zielen, verteidigung, sichtkontakt, kampfbild, formation, typauswahl, hover, speichern, fischerboot, hafen, schiffsklick, flucht, angriff, reparatur, raubtiere, warteschlange, leiste, auswahl) · Strukturprüfungen: dieselben 48 alten rot wie auf HEAD, neu `mo2_kloster.py` grün. Nicht geprüft: das Bild im laufenden Spiel (Kreuze, Mönchsfigur).
-**Offen:** Bekehren und Glaube, Reliquien (F16), die KI bildet keine Mönche aus.
+**Offen** (inzwischen erledigt, siehe oben): Bekehren und Glaube, Reliquien (F16), die KI bildet keine Mönche aus.
 
 **FX Lautstärke wirkt jetzt, Musik getrennt** (2026-12-16) — Meldung: „Die Sound (nicht die Musik) lässt sich zwar im Menü umstellen, hat aber scheinbar keine Wirkung“, dann: „Musik im Spiel hat eine eigene Einstellung … Du musst unter Lautstärke das ändern. Und umbenennen in FX Lautstärke“ und „Lautstärke FX ist dann das Maximum der Lautstärke für Geräusche die Dorfbewohner und Soldaten etc machen. Musik ändert nur die Musiklautstärke“.
 **Ursachen:** (1) Das Spiel las „Lautstärke“ und „Musik im Spiel“ nur beim Laden (`ApplyStoredGameSettings`), über Pause → Einstellungen geändert, wirkte nichts bis zum nächsten Spiel. (2) Die Musik hing an der Lautstärke: die Menümusik ganz (`MenuMusic.Volume(SoundVolume, …)`), die Spielmusik als Faktor (`GameVolume(SoundVolume, MusicVolume, …)`) - im Menü änderte die Lautstärke hörbar nur die Musik. (3) Menüklick und Angriffswarnung spielten immer voll.
@@ -2110,11 +2125,11 @@ und tat nichts. Seit 2026-12-17 bildet es Mönche aus, die heilen.
       1 LP/s, von selbst bis 6 Kacheln, auf Linksklick gezielt, folgt dem Patienten; keine Geräte,
       Schiffe, Gebäude, nicht sich selbst *(2026-12-17: `HealRules`, `RTSGameplayScreen.Kloster.cs`,
       `HealRulesTests`, Spielablauf `kloster`; Rümpfe von der lokalen KI, Aufgaben MO1/MO2)*
-- [ ] Mönch bekehrt fremde Einheiten (Zeit, Zufall, Reichweite 9; Gebäude und Belagerung immun);
-      Forschung Glaube
-- [ ] KI bildet Mönche aus und lässt ihre Armee heilen
-- [ ] Reliquien auf der Karte; ein Mönch trägt sie ins Kloster, jede bringt laufend Gold;
-      danach Reliquien-Sieg zu F9
+- [x] Mönch bekehrt fremde Einheiten (Zeit, Zufall, Reichweite 9; Gebäude und Belagerung immun);
+      Forschung Glaube *(2026-12-19)*
+- [x] KI bildet Mönche aus und lässt ihre Armee heilen *(2026-12-19)*
+- [x] Reliquien auf der Karte; ein Mönch trägt sie ins Kloster, jede bringt laufend Gold
+      *(2026-12-19)*; der Reliquien-Sieg gehört zu F9
 
 Nutzer 2026-12-06: „wofür kann ein Kloster gebaut werden. Hier muss noch ein Sinn dazu“ - gewählt:
 alle vier Teile (Mönch heilt, Reliquien bringen Gold, Mönch bekehrt, Forschungen).
@@ -2124,7 +2139,7 @@ Abgleich 2026-12-19 (Nutzer: „wir übernehmen das aus github“): Heilen allei
 
 Plan (Werte sind begründete Annahmen, im Spiel nachjustieren):
 
-- [ ] **KL1 Regeln** (`src/AoE.Core/Combat/MonkRules.cs`, `Economy/Relics.cs`, `Research.cs`, Tests):
+- [x] **KL1 Regeln** (`src/AoE.Core/Combat/MonkRules.cs`, `Economy/Relics.cs`, `Research.cs`, Tests):
       Mönch 100 Gold, 51 s, Ritterzeit, Sicht 10. Heilen nach `HealRules` (Heilkunde 2 LP/s).
       Bekehren bis 9 Kacheln, Dauer gleichverteilt
       4–10 s (Ziel mit Glaube ×1,5); danach 30 s Erholung; nicht bekehrbar: Gebäude, Belagerung,
@@ -2132,21 +2147,21 @@ Plan (Werte sind begründete Annahmen, im Spiel nachjustieren):
       beiden Startplätzen, ≥ 8 untereinander, Abstandsunterschied zu den Startplätzen ≤ 20 %;
       0,5 Gold/s je Reliquie im Kloster. Forschungen im Kloster: Glaube (W, 300 Nahrung + 250 Gold,
       60 s), Heilkunde (E, 150 Gold, 35 s), Heiligkeit (R, 120 Gold, 60 s, Mönche +15 LP).
-- [ ] **KL2 Einbau** (`RTSGameplayScreen.Kloster.cs`): Heilkunde ins Heilen (`HealRules.Tick` mit
+- [x] **KL2 Einbau** (`RTSGameplayScreen.Kloster.cs`, `.Bekehren.cs`, `.Reliquien.cs`): Heilkunde ins Heilen (`HealRules.Tick` mit
       `HpPerSecond`); Befehl auf
       Feindeinheit = Bekehren (Soldaten der Auswahl greifen an); untätige Mönche heilen Verwundete
       und bekehren Feinde in Reichweite von selbst; Besitzerwechsel samt Bevölkerung, Auswahl,
       Zielen; Klick auf Reliquie = aufheben, dann von selbst ins nächste eigene Kloster; Reliquie
       fällt beim Tod des Trägers und beim Fall des Klosters; Gold je Reliquie; Bauplatz nicht auf
       einer Reliquie.
-- [ ] **KL3 Bilder**: Mönch (Stand, Lauf, Segensgeste beim Heilen/Bekehren, mit Reliquie im Arm),
-      Reliquie am Boden und auf der Minikarte, Ring um das Bekehrungsziel, Funken beim Heilen,
+- [x] **KL3 Bilder** (`RTSGameplayScreen.KlosterBilder.cs`): Mönch (Stand, Lauf, Segensgeste beim Heilen/Bekehren, mit Reliquie im Arm),
+      Reliquie am Boden und auf der Minikarte, goldene Kreuze über dem Bekehrungsziel (statt Ring), Funken beim Heilen,
       Glaubensbalken, Leiste des Klosters (Reliquien, Gold je Minute), Symbole Heilkunde/Heiligkeit.
-- [ ] **KL4 Spielstand**: Reliquien (Kachel, Träger, Kloster), Erholung der Mönche.
-- [ ] **KL5 Computergegner**: Kloster in der Ritterzeit, Mönche je Stufe, Reliquien einsammeln,
+- [x] **KL4 Spielstand**: Reliquien (Kachel, Träger, Kloster), Erholung der Mönche.
+- [x] **KL5 Computergegner** (`MonkCommander`): Kloster in der Ritterzeit, Mönche je Stufe, Reliquien einsammeln,
       Mönche begleiten die Armee; Mönche zählen nicht als Soldaten.
-- [ ] **KL6 Prüfung**: Spielablauf-Gruppen `kloster`, `heilen`, `bekehren`, `reliquien`,
-      `kloster_spielstand`; KI-gegen-KI (`ai-pruefung`); Fotos.
+- [x] **KL6 Prüfung**: Spielablauf-Gruppen `kloster`, `bekehren`, `reliquien`, `kloster_spielstand`,
+      `kloster_ki`, `kloster_bild`; KI gegen KI (`ai-pruefung -- kloster`); Fotos.
 - [ ] Später: Reliquien-Sieg zu F9
 
 ### F17 · Burg mit eigener Einheit [X]

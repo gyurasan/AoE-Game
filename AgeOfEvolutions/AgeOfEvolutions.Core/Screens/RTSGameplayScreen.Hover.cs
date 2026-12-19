@@ -64,6 +64,8 @@ public partial class RTSGameplayScreen
     /// 7. Mit Auswahl, eigenes fertiges beschädigtes Gebäude und Dorfbewohner in der Auswahl:
     ///    es (Building - der Klick wäre die Reparatur, C15).
     /// 8. Mit Auswahl und ein lebendes, sichtbares Raubtier auf der Kachel: die Kachel (Tile, RT).
+    /// 8b. Mit einem eigenen Mönch ohne Reliquie in der Auswahl und einer bekannten Reliquie am Boden: die
+    ///    Kachel (Tile - der Klick schickt ihn, F16).
     /// 9. Mit Dorfbewohner in der Auswahl und dieselbe Sammelbedingung wie IssueCommand
     ///    (Ressource, Vorrat größer 0, kein Gebäude, von Spieler 0 erforscht): die Kachel (Tile).
     /// Sonst keins.
@@ -95,6 +97,10 @@ public partial class RTSGameplayScreen
         // Lebendes Raubtier: der Klick befiehlt den Angriff (RT)
         if (PredatorAt(gridPos, 0) is { } beast)
             return HoverTarget.Tile(beast.X, beast.Y);
+
+        // Reliquie am Boden mit Mönch in der Auswahl: der Klick schickt ihn sie holen (F16)
+        if (RelicUnder((int)gridPos.X, (int)gridPos.Y))
+            return HoverTarget.Tile((int)gridPos.X, (int)gridPos.Y);
 
         // Erforschte Rohstoffkachel mit Dorfbewohner in der Auswahl: der Klick setzt den Sammelauftrag
         if (hasVillager)
