@@ -1,6 +1,6 @@
 # Refactoring Teil 1 · große Dateien zerlegen
 
-Stand 2026-12-20: **Das Werkzeug und Schritt 1 (`tools/spielablauf`) sind fertig, es folgt Schritt 2.**
+Stand 2026-12-20: **Das Werkzeug, Schritt 1 (`tools/spielablauf`) und Schritt 2 (`RTSGameplayScreen`) sind fertig, es folgt Schritt 3.**
 Überblick und Gründe stehen in
 [docs/Refactoring-Dateigroessen.md](../../../../docs/Refactoring-Dateigroessen.md), alle Zieldateien in
 [Dateiliste.md](Dateiliste.md).
@@ -22,7 +22,7 @@ Vorher muss alles committet sein. Auf dem Mac `python3` statt `py`.
    Vier Aufträge mit je einer Datei und festem Gerüst gingen, dazu eine kurze Nachbesserung. Wichtig war der Satz
    „Rufe read_file und list_dir NICHT auf“, sonst las es den ganzen Ordner und vergaß den Auftrag.
 2. **Vergleichswerte holen:** alle Ablaufgruppen mit `saat=100` laufen lassen und die Ausgabe aufheben.
-3. **Schritt für Schritt** (1 ist erledigt), N = 2, 3, 4:
+3. **Schritt für Schritt** (1 und 2 sind erledigt), N = 3, 4:
    - `dotnet run --project tools/zerlegen -- tools/ollama-agent/vorbereitet/refactoring/plan.json --wurzel . --schritt N`
    - `py tools/ollama-agent/vorbereitet/refactoring/pruefe_zerlegung.py --schritt N`
    - DesktopGL, `tools/ai-pruefung` und `tools/kartenpruefung` bauen, `dotnet test`, dieselben Ablaufgruppen mit
@@ -41,7 +41,10 @@ Vorher muss alles committet sein. Auf dem Mac `python3` statt `py`.
 Der Plan wurde am 2026-12-20 auf einer Wegwerf-Kopie von Commit `512684c` angewendet.
 
 - Alle Builds ohne Fehler, `dotnet test` 1201/1201, 106 Ablaufgruppen mit `saat=100` ohne Unterschied zum Original.
-- Die Gruppe `blick` schwankt auch mit fester Saat, auf beiden Ständen gleich oft (8 und 9 von 12 Läufen rot). Sie
+- Auch mit fester Saat schwanken von Lauf zu Lauf: `blick`, die Zahl der KI-Forschungen in `kiforschung` (15 bis 17), die
+  Jagdzeit in `jagd` und Zeiten in `api`. Lässt man eine Gruppe weg, ändern sich Werte in späteren Gruppen. Zum Vergleich
+  also beide Stände mit genau derselben Gruppenliste laufen lassen.
+- Die Gruppe `blick` schwankt besonders, auf beiden Ständen gleich oft (8 und 9 von 12 Läufen rot). Sie
   taugt nicht zum Vergleich.
 - `dotnet format` ohne `--include` sortiert auch fremde Dateien um. Überflüssige `using`-Zeilen entfernt es nur, wenn
   IDE0005 vorher auf Warnung steht.

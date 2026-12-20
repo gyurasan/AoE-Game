@@ -1,6 +1,6 @@
 # Plan: Dateien und Klassen über 250 Zeilen aufteilen
 
-Stand 2026-12-20: **Schritt 0 und 1 sind umgesetzt**, 2 bis 4 sind geplant und geprobt. Wunsch: Code-Dateien mit mehr als 250 Zeilen wenn möglich
+Stand 2026-12-20: **Schritt 0 bis 2 sind umgesetzt**, 3 und 4 sind geplant und geprobt. Wunsch: Code-Dateien mit mehr als 250 Zeilen wenn möglich
 aufteilen.
 
 ## Ausgangslage

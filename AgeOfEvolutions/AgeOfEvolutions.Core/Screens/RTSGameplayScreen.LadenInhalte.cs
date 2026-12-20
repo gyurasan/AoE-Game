@@ -1,0 +1,399 @@
+using System;
+using System.Linq;
+using AgeOfEvolutions.Core.Audio;
+using AgeOfEvolutions.Core.Data;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Audio;
+using Microsoft.Xna.Framework.Graphics;
+using Age = AoE.Core.Economy.Age;
+using SeasonClock = AoE.Core.World.SeasonClock;
+
+namespace AgeOfEvolutions.Core.Screens;
+
+public partial class RTSGameplayScreen
+{
+    /// <summary>
+    /// The world is built here rather than in the constructor, because the
+    /// GraphicsDevice is only reachable once the ScreenManager has adopted us.
+    /// </summary>
+    public override void LoadContent()
+    {
+        base.LoadContent();
+
+        // Einstellungen aus dem Hauptmenü übernehmen (KI, Startkapital, Tempos,
+        // Abstände, Kamera, Ton). Ohne ScreenManager (headless-Tools) bleiben
+        // die Defaults, also exakt das bisherige Verhalten.
+        ApplyStoredGameSettings();
+
+        graphicsDevice = ScreenManager.GraphicsDevice;
+        screenBounds = new Rectangle(0, 0, graphicsDevice.PresentationParameters.BackBufferWidth,
+                                          graphicsDevice.PresentationParameters.BackBufferHeight);
+
+        // Initialize game — die Karte nimmt das Seitenverhältnis des
+        // BILDSCHIRMS an (Fensterbreite / Fensterhöhe), bei jeder Kartengröße
+        // die gleiche Fläche wie früher. Die Menüleisten fliegen NICHT in die
+        // Rechnung ein (User-Entscheidung 2026-10-11); die Kamera hält die
+        // Karte trotzdem zwischen ihnen (ClampCamera).
+        float aspect = (float)screenBounds.Width / Math.Max(1, screenBounds.Height);
+        var mapDims = MapSizes.Dimensions(_mapSize, aspect);
+        if (_loadedSave != null)
+        {
+            // Spiel laden: die gespeicherte Welt statt einer neuen Karte
+            RestoreWorld(_loadedSave);
+        }
+        else
+        {
+            tileMap = new TileMap(mapDims.Width, mapDims.Height, 32, MapSettings.ForStyle(_mapStyle, _mapSize), _mapStyle);
+            tileMap.PlaceRelics();   // F16: nur auf einer neuen Karte, sonst kommen sie aus dem Spielstand
+            player1 = new Data.Player(0, "Player 1", "Briten", _capital);
+            player2 = new Data.Player(1, "Player 2", "Azteken", _capital);
+            // Jahreszeiten (JZ2): ein neues Spiel nach der Einstellung, Beginn im Frühling
+            tileMap.StartSeasons(SeasonClock.FromMinutes(_seasonYearMinutes), 0);
+        }
+        gatherWorld = new TileMapGatherWorld(tileMap);
+
+        // Add units from tilemap
+        units = tileMap.Units;
+
+        // Assign units to players
+        foreach (var unit in units.Concat(units.Where(u => u.IsShip).SelectMany(u => u.Passengers)).ToList())
+        {
+            if (unit.OwnerId == 0) player1.AddUnit(unit);
+            else player2.AddUnit(unit);
+        }
+
+        // Bevölkerungsgrenze gleich aus den Startgebäuden rechnen
+        UpdatePopulationLimits();
+
+        // Eingebaute KI als Gegner aktivieren — Solo-Spiel bekommt automatisch
+        // einen spielenden Gegenspieler (Owner 1). Die KI tickt im Update-Loop
+        // (0,5 s) und benutzt dieselben owner-generic Screen-Methoden wie der
+        // Mensch. Externe Steuerungen (REST, Netzwerk) steuern über
+        // EnqueueOrder die denselben Pfad nehmen.
+        if (AiEnabled)
+        {
+            if (BothSidesAi)
+            {
+                // Beide Seiten KI — für das Testen von Aggressivität und
+                /// Erkundung: je eine <c>EconomyAi</c> pro Owner.
+                ActivateAi(new AoE.Core.Ai.EconomyAi(_aiProfile), owner: 0);
+                ActivateAi(new AoE.Core.Ai.EconomyAi(_aiProfile), owner: 1);
+                System.Diagnostics.Debug.WriteLine("[AI] Beide Seiten KI (Owner 0 und 1) aktiv.");
+            }
+            else
+            {
+                ActivateAi(new AoE.Core.Ai.EconomyAi(_aiProfile), owner: 1);
+                System.Diagnostics.Debug.WriteLine("[AI] Eingebaute Wirtschaft-KI als Gegner (Owner 1) aktiv.");
+            }
+        }
+
+        // Create placeholder textures
+        tileTexture = CreateTexture(graphicsDevice, 32, 32, Color.Green);
+        BuildAoETextures();
+
+        // Alarm beim Angriff: fehlt die Sound-Datei, läuft die Warnung stumm
+        // (rotes Blinken bleibt) — ein fehlendes Asset darf das Spiel nicht
+        // beim Start umbringen.
+        try
+        {
+            _alarmSound = ScreenManager.Game.Content.Load<SoundEffect>("Sounds/Alarm");
+            _underAttackSoundReady = true;
+        }
+        catch (Microsoft.Xna.Framework.Content.ContentLoadException)
+        {
+            _alarmSound = null;
+            _underAttackSoundReady = false;
+        }
+
+        // Geräusche der Spielwelt aus tools/klang; was fehlt, bleibt stumm
+        _sounds = new SoundBoard();
+        int loadedSounds = _sounds.Load(ScreenManager.Game.Content);
+        Console.WriteLine($"[Klang] {loadedSounds} von {SoundBoard.Names.Length * SoundBoard.VARIANTS} Geräuschvarianten geladen");
+
+        // Gesamtlautstärke der Weltgeräusche (Menü-Option „Sound"); die
+        // Angriffswarnung spielt über _alarmSound und bleibt voll.
+        _sounds.MasterVolume = _soundVolume;
+
+        // Musik im Spiel: das Standardstück der Karte und des Start-Zeitalters (GameMusic,
+        // docs/Musikliste.md); es wechselt mit dem Aufstieg und bei Angriffen, blendet von 0 ein
+        _music.Start(ScreenManager.Game.Content, 0f, _mapStyle, player1.Ages.Current);
+
+        // Symbole der Befehlstasten nach dem Namen der Einheit: dieselbe Taste
+        // Q heißt je Gebäude etwas anderes (Dorfbewohner, Miliz, Bogenschütze,
+        // Späher); fehlt eines, bleibt die Taste ohne Symbol
+        foreach (var (name, asset) in NameIcons)
+        {
+            if (LoadOptional(asset) is { } nameIcon)
+                _nameIcons[name] = nameIcon;
+        }
+
+        // Symbole der Befehlstasten; fehlt eines, zeigt die Taste wie bisher
+        // ihren Namen
+        foreach (var (label, asset) in ButtonIcons)
+        {
+            try
+            {
+                _buttonIcons[label] = ScreenManager.Game.Content.Load<Texture2D>(asset);
+            }
+            catch (Microsoft.Xna.Framework.Content.ContentLoadException)
+            {
+            }
+        }
+
+        // Dorfbewohner-Sprites je Zeitalter und Spielerfarbe. Die
+        // Dunkle Zeit trägt die Grundkleidung unter Einheiten/, spätere Zeitalter ihre
+        // eigene, sonst die des Zeitalters davor; fehlt das Sprite ganz, zeichnet
+        // DrawUnits die Figur wie bisher selbst
+        foreach (var (owner, colour) in new[] { (0, "_blau"), (1, "_rot") })
+        {
+            var stand = LoadOptional("Einheiten/dorfbewohner" + colour);
+            var walk = VillagerWalkCycle(stand, "Einheiten/", colour);
+            // Arbeitsbewegungen (AR1) wie die Gehphasen aus dem Ordner des Standbilds
+            var work = VillagerWorkCycles(stand, "Einheiten/", colour);
+            for (int age = 0; age < AgeFolders.Length; age++)
+            {
+                string folder = "Einheiten/" + AgeFolders[age] + "/";
+                if (LoadOptional(folder + "dorfbewohner" + colour) is { } dressed)
+                {
+                    stand = dressed;
+                    walk = VillagerWalkCycle(dressed, folder, colour);
+                    work = VillagerWorkCycles(dressed, folder, colour);
+                }
+                if (stand != null)
+                    _villagerSprites[((Age)age, owner)] = stand;
+                if (walk != null)
+                    _villagerWalk[((Age)age, owner)] = walk;
+                foreach (var (kind, frames) in work)
+                    _villagerWork[((Age)age, owner, kind)] = frames;
+            }
+        }
+
+        foreach (var (tool, style) in ToolStyles)
+        {
+            if (LoadOptional(style.Asset) is { } tex)
+            {
+                _toolSprites[tool] = tex;
+                _toolGrips[tool] = ToolGrip(tex);
+            }
+        }
+
+        // Pfeilbilder (A4): der einfache und der nach „Befiederte Pfeile“
+        _arrowPlain = LoadOptional("Effekte/pfeil");
+        _arrowFletched = LoadOptional("Effekte/pfeil_befiedert");
+
+        _grassTex = LoadOptional("Boden/gras");
+        _sandTex = LoadOptional("Boden/sand");
+        _sandDuneTex = LoadOptional("Boden/sand_duene");
+        _sandGravelTex = LoadOptional("Boden/sand_kies");
+        _road1Tex = LoadOptional("Boden/weg_feudal");
+        _road2Tex = LoadOptional("Boden/weg_ritter");
+        _road3Tex = LoadOptional("Boden/weg_imperial");
+        _dryGrassTex = LoadOptional("Boden/gras_trocken");
+        _lushGrassTex = LoadOptional("Boden/gras_dunkel");
+        _flowerGrassTex = LoadOptional("Boden/gras_blumen");
+        _tallGrassTex = LoadOptional("Boden/gras_hoch");
+        _bareEarthTex = LoadOptional("Boden/erde_trocken");
+        _soilTex = LoadOptional("Felder/acker");
+        _snowTex = LoadOptional("Boden/schnee");
+        _iceTex = LoadOptional("Boden/eis");
+        _leafTex = LoadOptional("Boden/laub");
+        _slushTex = LoadOptional("Boden/schneematsch");
+        _wheatTex = LoadOptional("Felder/weizen");
+        _waterGroundTex = LoadOptional("Boden/wasser");
+        try
+        {
+            _groundEffect = ScreenManager.Game.Content.Load<Effect>("Effects/Boden");
+        }
+        catch (Microsoft.Xna.Framework.Content.ContentLoadException)
+        {
+        }
+        try
+        {
+            _wheatEffect = ScreenManager.Game.Content.Load<Effect>("Effects/Weizen");
+        }
+        catch (Microsoft.Xna.Framework.Content.ContentLoadException)
+        {
+        }
+        try
+        {
+            _roadEffect = ScreenManager.Game.Content.Load<Effect>("Effects/Wege");
+        }
+        catch (Microsoft.Xna.Framework.Content.ContentLoadException)
+        {
+        }
+        try
+        {
+            _seasonEffect = ScreenManager.Game.Content.Load<Effect>("Effects/Jahreszeit");
+        }
+        catch (Microsoft.Xna.Framework.Content.ContentLoadException)
+        {
+        }
+        try
+        {
+            _fogEffect = ScreenManager.Game.Content.Load<Effect>("Effects/Nebel");
+        }
+        catch (Microsoft.Xna.Framework.Content.ContentLoadException)
+        {
+        }
+        if (_groundEffect != null && _grassTex != null && _sandTex != null)
+        {
+            _groundNoise = BuildNoiseTexture(graphicsDevice);
+            _groundControl = BuildGroundControl(graphicsDevice);
+            _groundLive = new Texture2D(graphicsDevice, tileMap.Width, tileMap.Height);
+            _roadMap = new Texture2D(graphicsDevice, tileMap.Width, tileMap.Height);
+            // Seen, die im Winter ganz zufrieren (JZ6) - das Wasser ändert sich im Spiel nicht
+            _lakeTiles = tileMap.FreezingLakeTiles();
+            _lakeMap = new Texture2D(graphicsDevice, tileMap.Width, tileMap.Height);
+            _lakeMap.SetData(_lakeTiles.Select(l => l ? Color.White : Color.Black).ToArray());
+            // Zu Spielbeginn und nach dem Laden ist der ganze Boden bekannt, auch im Nebel -
+            // das Lebendbild legt UpdateGroundMemory an
+            RefreshGroundLive(true);
+        }
+        // Je Eintrag ein Tupel (Bild, Höhe, Nadelbaum); fehlt ein Bild, fällt nur diese Baumart weg.
+        // Ägypten: die Palmen statt der europäischen Baumarten (PalmAssets), mit Fällstufen wie
+        // jeder andere Baum; fehlen alle Palmenbilder, bleibt der europäische Bestand als Ersatz.
+        (Texture2D Tex, string Asset, float Height, bool Conifer)[] LoadTrees((string Asset, float Height, bool Conifer)[] assets)
+            => assets.Select(a => (Tex: LoadOptional(a.Asset), a.Asset, a.Height, a.Conifer))
+                     .Where(t => t.Tex != null)
+                     .ToArray();
+        var trees = _mapStyle == MapStyle.Egypten ? LoadTrees(PalmAssets) : Array.Empty<(Texture2D Tex, string Asset, float Height, bool Conifer)>();
+        if (trees.Length == 0)
+            trees = LoadTrees(TreeAssets);
+        _treeSprites = trees.Select(t => (t.Tex, t.Height, t.Conifer)).ToArray();
+        _treeFellSprites = trees.Select(t => FellStageSuffixes.Select(s => LoadOptional(t.Asset + s)).ToArray()).ToArray();
+        // Jahreszeiten (JZ7): kahle Laubbäume und Beerenbüsche für den Winter, Symbole (JZ9)
+        LoadSeasonSprites(trees);
+        LoadSeasonIcons();
+        // Leistenbilder je Zeitalter laden; fehlt eines, bleibt die Leiste in diesem Zeitalter braun
+        for (var i = 0; i < PanelAssets.Length; i++)
+            _panelTex[i] = LoadOptional(PanelAssets[i]);
+        for (int i = 0; i < ResourceIcons.Length; i++)
+            _resourceIconTex[i] = LoadOptional(ResourceIcons[i].Asset);
+
+        _tuftSprites = TuftAssets.Select(LoadOptional).Where(t => t != null).ToArray();
+        _berrySprites = BerryAssets.Select(LoadOptional).Where(t => t != null).ToArray();
+        _stoneSprites = LoadPileSprites(StoneAssets);
+        _goldSprites = LoadPileSprites(GoldAssets);
+        _sheepSprites = SheepAssets.Select(LoadOptional).Where(t => t != null).ToArray();
+        _deerSprites = DeerAssets.Select(LoadOptional).Where(t => t != null).ToArray();
+        _rabbitSprites = RabbitAssets.Select(LoadOptional).Where(t => t != null).ToArray();
+        _boarSprites = BoarAssets.Select(LoadOptional).Where(t => t != null).ToArray();
+        _sheepMeat = LoadOptional("Tiere/fleisch_schaf");
+        _deerMeat = LoadOptional("Tiere/fleisch_reh");
+        _rabbitMeat = LoadOptional("Tiere/fleisch_kaninchen");
+        _boarMeat = LoadOptional("Tiere/fleisch_wildschwein");
+        // F11: Aasstufen (nur die verderbenden Arten) und die Sprünge des fliehenden Rehs
+        foreach (var (food, asset) in new (FoodSource Food, string Asset)[]
+        {
+            (FoodSource.Deer, "Tiere/fleisch_reh"),
+            (FoodSource.Boar, "Tiere/fleisch_wildschwein"),
+            (FoodSource.Bear, "Tiere/fleisch_baer"),
+        })
+        {
+            var stages = new[] { LoadOptional(asset + "_75"), LoadOptional(asset + "_50"), LoadOptional(asset + "_25") };
+            if (stages.All(t => t != null))
+                _meatStages[food] = stages;
+        }
+        _deerFlee1 = LoadOptional("Tiere/reh_flucht1");
+        _deerFlee2 = LoadOptional("Tiere/reh_flucht2");
+        // Laufbilder nur, wenn beide da sind - sonst gleitet das Tier wie bisher
+        foreach (var asset in SheepAssets.Concat(DeerAssets).Concat(RabbitAssets).Concat(BoarAssets))
+        {
+            if (LoadOptional(asset) is { } stand && LoadOptional(asset + "_lauf1") is { } lauf1
+                && LoadOptional(asset + "_lauf2") is { } lauf2)
+                _animalWalk[stand] = new[] { lauf1, stand, lauf2, stand };
+        }
+        // Bären und Wölfe: Stand-, Lauf- und Angriffsbilder, das Fleisch des Bären (RT)
+        LoadPredatorSprites();
+
+        // Gebäude-Sprites je Zeitalter und Spielerfarbe. Fehlt das Bild eines
+        // Zeitalters, gilt das des Zeitalters davor, zuletzt das zeitlose unter
+        // Gebaeude/; fehlt auch das, zeichnet DrawBuilding das Gebäude wie bisher
+        // selbst
+        foreach (var (owner, colour) in new[] { (0, "_blau"), (1, "_rot") })
+        {
+            foreach (var (type, asset) in BuildingSprites)
+            {
+                var sprite = LoadBuildingSprite(asset, colour);
+                for (int age = 0; age < AgeFolders.Length; age++)
+                {
+                    sprite = LoadBuildingSprite(AgeAsset(asset, age), colour) ?? sprite;
+                    if (sprite != null)
+                        _buildingSprites[(type, (Age)age, owner)] = sprite;
+                }
+            }
+            var bare = LoadBuildingSprite("Gebaeude/muehle_ohne", colour);
+            for (int age = 0; age < AgeFolders.Length; age++)
+            {
+                bare = LoadBuildingSprite(AgeAsset("Gebaeude/muehle_ohne", age), colour) ?? bare;
+                if (bare != null)
+                    _millBare[((Age)age, owner)] = bare;
+            }
+        }
+        _millSails = LoadOptional("Gebaeude/muehle_fluegel");
+
+        // Soldaten (P1): Standbild je Einheit und Spielerfarbe (wie bei den
+        // Gebäuden _blau für Spieler 0, _rot für Spieler 1); Laufbilder nur,
+        // wenn beide da sind - sonst gleitet die Figur wie ein Dorfbewohner
+        foreach (var (owner, colour) in new[] { (0, "_blau"), (1, "_rot") })
+        {
+            foreach (var (unit, stage, asset) in SoldierFigures())
+            {
+                if (LoadOptional(asset + colour) is { } stand)
+                {
+                    _unitSprites[(unit, stage, owner)] = stand;
+                    // Gehphasen der Soldaten (C4m): acht Laufbilder, wenn alle da sind -
+                    // sonst gleitet die Figur wie ein Dorfbewohner
+                    if (LoadWalk(asset, colour) is { } walk)
+                        _unitWalk[(unit, stage, owner)] = walk;
+                    // Schlagphasen der Soldaten (C4n): acht Bilder, wenn alle da sind -
+                    // sonst schlägt die Figur wie bisher mit dem ganzen Körper aus
+                    if (LoadAttack(asset, colour) is { } attack)
+                        _unitAttack[(unit, stage, owner)] = attack;
+                }
+            }
+        }
+        // Mönch mit Reliquie, Reliquie am Boden (RTSGameplayScreen.KlosterBilder)
+        LoadMonasterySprites();
+        // Winterkleidung der Dorfbewohner und Soldaten (JZ7), nach allen ihren Bildern
+        LoadWinterClothes();
+        // Transport- und Kriegsschiff (RTSGameplayScreen.Schiffe)
+        LoadShipSprites();
+        // Rammbock, Katapult, Tribok und ihre Steine (RTSGameplayScreen.Belagerung)
+        LoadSiegeSprites();
+
+        // Start the camera on player 1's town center instead of the map corner.
+        // Startzoom wie die Zoomgrenzen an der Fensterhöhe ausgerichtet; die
+        // Kartenmitte (Mittenpunkt des freien Bereichs zwischen den Leisten)
+        // liegt in Weltkoordinaten bei bildschirm / (2 * zoom).
+        cameraZoom = ZoomScale;
+        _appliedZoomScale = cameraZoom;
+        var startCell = tileMap.StartPosition(0);
+        var start = tileMap.GridToWorld(new Vector2(startCell.x, startCell.y));
+        cameraPosition = new Vector2(screenBounds.Width / (2f * cameraZoom),
+                                     HUD_TOP_HEIGHT / cameraZoom + FreeHeight / (2f * cameraZoom)) - start;
+        ClampCamera();
+
+        // Spiel laden: die gespeicherte Kamera statt des Startblicks
+        if (_loadedSave != null)
+            RestoreCamera(_loadedSave);
+
+        // Testmodus (--test): die ganze Karte in einen Blick — Zoom so weit
+        // heraus, dass Karte plus beide Leisten ins Fenster passen, Kamera
+        // zeigt die Kartenmitte. Nebel bleibt per TileMap.TestNoFog aus.
+        if (Data.TileMap.TestNoFog)
+        {
+            float mapW = tileMap.Width * tileMap.TileSize;
+            float mapH = tileMap.Height * tileMap.TileSize;
+            _testFit = Math.Min(screenBounds.Width / mapW,
+                                FreeHeight / mapH) * 0.98f;
+            cameraZoom = Math.Max(0.05f, _testFit);
+            _appliedZoomScale = ZoomScale;   // SyncZoomToWindow nicht erneut skalieren
+            cameraPosition = Vector2.Zero;
+            ClampCamera();
+        }
+
+        // Sicht gleich zu Beginn rechnen, sonst wäre der erste Frame schwarz
+        tileMap.UpdateFogOfWarForPlayer(0, units);
+    }
+}
