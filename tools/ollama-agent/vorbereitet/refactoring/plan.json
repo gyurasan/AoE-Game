@@ -1,0 +1,5940 @@
+{
+ "stand": "2026-12-20, Commit 512684c",
+ "hinweis": "Teile stehen nach Signatur, nicht nach Zeilennummer. '@' ist die Datei, die es schon gibt.",
+ "quellen": [
+  {
+   "schritt": 1,
+   "quelle": "tools/spielablauf/Program.cs",
+   "klasse": "Pruefungen",
+   "art": "lokale Funktionen in Klasse",
+   "dateien": [
+    {
+     "datei": "Pruefungen.Angriff.cs",
+     "inhalt": "Gebäude angreifen, Kampfbild",
+     "teile": [
+      {
+       "art": "lokal",
+       "teil": "static void Angriff(int karte, List<string> verstoesse)"
+      },
+      {
+       "art": "lokal",
+       "teil": "static void Kampfbild(List<string> verstoesse)"
+      }
+     ]
+    },
+    {
+     "datei": "Pruefungen.Anlegen.cs",
+     "inhalt": "Anlegen",
+     "teile": [
+      {
+       "art": "lokal",
+       "teil": "static void Anlegen(List<string> verstoesse)"
+      }
+     ]
+    },
+    {
+     "datei": "Pruefungen.Arbeitsbild.cs",
+     "inhalt": "Arbeitsbewegung (AR1; Nutzer 2026-11-27",
+     "teile": [
+      {
+       "art": "lokal",
+       "teil": "static void Arbeitsbild(List<string> verstoesse)"
+      }
+     ]
+    },
+    {
+     "datei": "Pruefungen.Arbeitsklang.cs",
+     "inhalt": "Arbeitsklang",
+     "teile": [
+      {
+       "art": "lokal",
+       "teil": "static void Arbeitsklang(int karte, List<string> verstoesse)"
+      }
+     ]
+    },
+    {
+     "datei": "Pruefungen.Ausbau.cs",
+     "inhalt": "Zeitalter und Wachturm",
+     "teile": [
+      {
+       "art": "lokal",
+       "teil": "static void Zeitalter(List<string> verstoesse)"
+      },
+      {
+       "art": "lokal",
+       "teil": "static void Turm(int karte, List<string> verstoesse)"
+      }
+     ]
+    },
+    {
+     "datei": "Pruefungen.Auswahl.cs",
+     "inhalt": "Gebäude auswählen (B1)",
+     "teile": [
+      {
+       "art": "lokal",
+       "teil": "static void Auswahl(int karte, List<string> verstoesse)"
+      }
+     ]
+    },
+    {
+     "datei": "Pruefungen.BauAblauf.cs",
+     "inhalt": "Haus, Lager, Arbeitsstandort, Weiterbauen",
+     "teile": [
+      {
+       "art": "lokal",
+       "teil": "static float Haus(int karte, int n, List<string> verstoesse)"
+      },
+      {
+       "art": "lokal",
+       "teil": "static void Lager(int karte, List<string> verstoesse)"
+      },
+      {
+       "art": "lokal",
+       "teil": "static void Standort(int karte, List<string> verstoesse)"
+      },
+      {
+       "art": "lokal",
+       "teil": "static void Weiterbauen(int karte, List<string> verstoesse)"
+      }
+     ]
+    },
+    {
+     "datei": "Pruefungen.BauphasenUndEinsturz.cs",
+     "inhalt": "Bauphasen und Einsturz",
+     "teile": [
+      {
+       "art": "lokal",
+       "teil": "static void Bauphasen(int karte, List<string> verstoesse)"
+      },
+      {
+       "art": "lokal",
+       "teil": "static void Einsturz(int karte, List<string> verstoesse)"
+      }
+     ]
+    },
+    {
+     "datei": "Pruefungen.Befehle.cs",
+     "inhalt": "Linksklick als Befehl, Verteilen mehrerer Einheiten",
+     "teile": [
+      {
+       "art": "lokal",
+       "teil": "static void Linksklick(int karte, List<string> verstoesse)"
+      },
+      {
+       "art": "lokal",
+       "teil": "static void Verteilen(int karte, List<string> verstoesse)"
+      }
+     ]
+    },
+    {
+     "datei": "Pruefungen.Belagerung.cs",
+     "inhalt": "Belagerungswaffen im Bild (F15",
+     "teile": [
+      {
+       "art": "lokal",
+       "teil": "static void Belagerung(int karte, List<string> verstoesse)"
+      }
+     ]
+    },
+    {
+     "datei": "Pruefungen.BelagerungRegeln.cs",
+     "inhalt": "F15-Belagerungsregeln",
+     "teile": [
+      {
+       "art": "lokal",
+       "teil": "static void BelagerungRegeln(int karte, List<string> verstoesse)"
+      }
+     ]
+    },
+    {
+     "datei": "Pruefungen.Beschuss.cs",
+     "inhalt": "F1 (Gebaeudeschuss)",
+     "teile": [
+      {
+       "art": "lokal",
+       "teil": "static void Beschuss(int karte, List<string> verstoesse)"
+      }
+     ]
+    },
+    {
+     "datei": "Pruefungen.Blick.cs",
+     "inhalt": "Blick (J1, J2)",
+     "teile": [
+      {
+       "art": "lokal",
+       "teil": "static void Blick(List<string> verstoesse)"
+      },
+      {
+       "art": "lokal",
+       "teil": "static int WorldToGridX(Welt w, Unit u)"
+      }
+     ]
+    },
+    {
+     "datei": "Pruefungen.Dunkel.cs",
+     "inhalt": "Dunkel (K)",
+     "teile": [
+      {
+       "art": "lokal",
+       "teil": "static void Dunkel(int karte, List<string> verstoesse)"
+      }
+     ]
+    },
+    {
+     "datei": "Pruefungen.Einstellungen.cs",
+     "inhalt": "Sprachwahl, Klangbrett und Zoomklang werden geprüft",
+     "teile": [
+      {
+       "art": "lokal",
+       "teil": "static void Sprachwahl(List<string> verstoesse, MainMenuScreen menue, Func<string, MethodInfo> Methode, FieldInfo auswahl)"
+      },
+      {
+       "art": "lokal",
+       "teil": "static void Klangbrett(List<string> verstoesse)"
+      },
+      {
+       "art": "lokal",
+       "teil": "static void Zoomklang(List<string> verstoesse)"
+      }
+     ]
+    },
+    {
+     "datei": "Pruefungen.Faellen.cs",
+     "inhalt": "Fällstufen",
+     "teile": [
+      {
+       "art": "lokal",
+       "teil": "static void Faellen(int karte, List<string> verstoesse)"
+      }
+     ]
+    },
+    {
+     "datei": "Pruefungen.Farm.cs",
+     "inhalt": "Farm anlegen und ernten",
+     "teile": [
+      {
+       "art": "lokal",
+       "teil": "static void FarmAnlegen(int karte, List<string> verstoesse)"
+      },
+      {
+       "art": "lokal",
+       "teil": "static void FarmErnte(int karte, List<string> verstoesse)"
+      }
+     ]
+    },
+    {
+     "datei": "Pruefungen.FeldUndNebelboden.cs",
+     "inhalt": "Nebelboden und Ackerfeld werden geprüft",
+     "teile": [
+      {
+       "art": "lokal",
+       "teil": "static void NebelBoden(int karte, List<string> verstoesse)"
+      },
+      {
+       "art": "lokal",
+       "teil": "static void Feld(List<string> verstoesse)"
+      }
+     ]
+    },
+    {
+     "datei": "Pruefungen.Feldbauern.cs",
+     "inhalt": "Feldbauern",
+     "teile": [
+      {
+       "art": "lokal",
+       "teil": "static void Feldbauern(int karte, List<string> verstoesse)"
+      }
+     ]
+    },
+    {
+     "datei": "Pruefungen.FesterBoden.cs",
+     "inhalt": "Fester Boden (G15)",
+     "teile": [
+      {
+       "art": "lokal",
+       "teil": "static void FesterBoden(int karte, List<string> verstoesse)"
+      }
+     ]
+    },
+    {
+     "datei": "Pruefungen.FeuerUndRauch.cs",
+     "inhalt": "Feuer und Rauch (A5)",
+     "teile": [
+      {
+       "art": "lokal",
+       "teil": "static void FeuerUndRauch(List<string> verstoesse)"
+      }
+     ]
+    },
+    {
+     "datei": "Pruefungen.Flucht.cs",
+     "inhalt": "B1",
+     "teile": [
+      {
+       "art": "lokal",
+       "teil": "static void Flucht(int karte, List<string> verstoesse)"
+      }
+     ]
+    },
+    {
+     "datei": "Pruefungen.FormationMarsch.cs",
+     "inhalt": "B3",
+     "teile": [
+      {
+       "art": "lokal",
+       "teil": "static void FormationMarsch(int karte, List<string> verstoesse)"
+      }
+     ]
+    },
+    {
+     "datei": "Pruefungen.Forschung.cs",
+     "inhalt": "Forschungen (P2)",
+     "teile": [
+      {
+       "art": "lokal",
+       "teil": "static void Forschung(int karte, List<string> verstoesse)"
+      }
+     ]
+    },
+    {
+     "datei": "Pruefungen.Gang.cs",
+     "inhalt": "Gang (H1)",
+     "teile": [
+      {
+       "art": "lokal",
+       "teil": "static void Gang(List<string> verstoesse)"
+      }
+     ]
+    },
+    {
+     "datei": "Pruefungen.GebaeudeWege.cs",
+     "inhalt": "Wege von Gebäuden (C16)",
+     "teile": [
+      {
+       "art": "lokal",
+       "teil": "static void GebaeudeWege(int karte, List<string> verstoesse)"
+      }
+     ]
+    },
+    {
+     "datei": "Pruefungen.Gehen.cs",
+     "inhalt": "Gehen, Gangbild, nicht durch Gebäude",
+     "teile": [
+      {
+       "art": "lokal",
+       "teil": "static void Gehen(List<string> verstoesse)"
+      },
+      {
+       "art": "lokal",
+       "teil": "static void Gangbild(List<string> verstoesse)"
+      },
+      {
+       "art": "lokal",
+       "teil": "static void NichtDurchGebaeude(int karte, List<string> verstoesse)"
+      }
+     ]
+    },
+    {
+     "datei": "Pruefungen.Hafen.cs",
+     "inhalt": "Hafen, Transport- und Kriegsschiffe, Fährdienst der KI",
+     "teile": [
+      {
+       "art": "lokal",
+       "teil": "static void Hafen(List<string> verstoesse)"
+      }
+     ]
+    },
+    {
+     "datei": "Pruefungen.Hauptmenue.cs",
+     "inhalt": "Hauptmenü (E12)",
+     "teile": [
+      {
+       "art": "lokal",
+       "teil": "static void Hauptmenue(List<string> verstoesse)"
+      }
+     ]
+    },
+    {
+     "datei": "Pruefungen.Hilfen.cs",
+     "inhalt": "Hilfsfunktionen, die mehrere Prüfungen benutzen",
+     "teile": [
+      {
+       "art": "lokal",
+       "teil": "static object Screen_of(Welt w)"
+      },
+      {
+       "art": "lokal",
+       "teil": "static object Feldwert(object obj, string name)"
+      },
+      {
+       "art": "lokal",
+       "teil": "static bool ReiheFrei(TileMap map, int x, int y, int laenge)"
+      },
+      {
+       "art": "lokal",
+       "teil": "static Vector2? Freiraum(Welt w, float abstand)"
+      },
+      {
+       "art": "lokal",
+       "teil": "static object Statisch(string name, params object[] args)"
+      },
+      {
+       "art": "lokal",
+       "teil": "static Unit NeueEinheit(Welt w, UnitType typ, int besitzer, Vector2 kachel)"
+      }
+     ]
+    },
+    {
+     "datei": "Pruefungen.Kampfklang.cs",
+     "inhalt": "Kampfklang",
+     "teile": [
+      {
+       "art": "lokal",
+       "teil": "static void Kampfklang(int karte, List<string> verstoesse)"
+      }
+     ]
+    },
+    {
+     "datei": "Pruefungen.KartenUndFenster.cs",
+     "inhalt": "Kartengröße, Zoom und Fenstergröße werden geprüft",
+     "teile": [
+      {
+       "art": "lokal",
+       "teil": "static void Zoom(List<string> verstoesse)"
+      },
+      {
+       "art": "lokal",
+       "teil": "static void Kartengroessen(List<string> verstoesse)"
+      },
+      {
+       "art": "lokal",
+       "teil": "static void Fenster(List<string> verstoesse)"
+      }
+     ]
+    },
+    {
+     "datei": "Pruefungen.Landart.cs",
+     "inhalt": "Landart",
+     "teile": [
+      {
+       "art": "lokal",
+       "teil": "static void Landart(int karte, List<string> verstoesse)"
+      }
+     ]
+    },
+    {
+     "datei": "Pruefungen.Markt.cs",
+     "inhalt": "kaufen und verkaufen am Markt",
+     "teile": [
+      {
+       "art": "lokal",
+       "teil": "static void Markt(int karte, List<string> verstoesse)"
+      },
+      {
+       "art": "lokal",
+       "teil": "static void MarktAblauf(int karte, List<string> verstoesse)"
+      }
+     ]
+    },
+    {
+     "datei": "Pruefungen.Neubauten.cs",
+     "inhalt": "Neue Gebäude (L2)",
+     "teile": [
+      {
+       "art": "lokal",
+       "teil": "static void Neubauten(int karte, List<string> verstoesse)"
+      }
+     ]
+    },
+    {
+     "datei": "Pruefungen.Oberflaeche.cs",
+     "inhalt": "Minimap, untere Leiste und Typauswahl werden geprüft",
+     "teile": [
+      {
+       "art": "lokal",
+       "teil": "static void Minimap(List<string> verstoesse)"
+      },
+      {
+       "art": "lokal",
+       "teil": "static void Leiste(int karte, List<string> verstoesse)"
+      },
+      {
+       "art": "lokal",
+       "teil": "static void TypAuswahl(int karte, List<string> verstoesse)"
+      }
+     ]
+    },
+    {
+     "datei": "Pruefungen.Pfeile.cs",
+     "inhalt": "Pfeile (A3)",
+     "teile": [
+      {
+       "art": "lokal",
+       "teil": "static void Pfeile(int karte, List<string> verstoesse)"
+      }
+     ]
+    },
+    {
+     "datei": "Pruefungen.ReparaturUndWerkzeug.cs",
+     "inhalt": "Reparatur und Werkzeuge werden geprüft",
+     "teile": [
+      {
+       "art": "lokal",
+       "teil": "static void Reparatur(int karte, List<string> verstoesse)"
+      },
+      {
+       "art": "lokal",
+       "teil": "static void Werkzeug(List<string> verstoesse)"
+      }
+     ]
+    },
+    {
+     "datei": "Pruefungen.SchafeUndRehe.cs",
+     "inhalt": "Ernte, Reservierung und Wanderung von Schafen und Rehen werden geprüft",
+     "teile": [
+      {
+       "art": "lokal",
+       "teil": "static void SchafReservierung(int karte, List<string> verstoesse)"
+      },
+      {
+       "art": "lokal",
+       "teil": "static void SchafWanderung(int karte, List<string> verstoesse)"
+      },
+      {
+       "art": "lokal",
+       "teil": "static void RehReservierung(int karte, List<string> verstoesse)"
+      },
+      {
+       "art": "lokal",
+       "teil": "static void RehWanderung(int karte, List<string> verstoesse)"
+      }
+     ]
+    },
+    {
+     "datei": "Pruefungen.Schatten.cs",
+     "inhalt": "Schlagschatten (C7)",
+     "teile": [
+      {
+       "art": "lokal",
+       "teil": "static void Schatten(List<string> verstoesse)"
+      }
+     ]
+    },
+    {
+     "datei": "Pruefungen.Schiffsklick.cs",
+     "inhalt": "B2",
+     "teile": [
+      {
+       "art": "lokal",
+       "teil": "static void Schiffsklick(List<string> verstoesse)"
+      }
+     ]
+    },
+    {
+     "datei": "Pruefungen.SchlagUndSchuss.cs",
+     "inhalt": "Schlag- und Schussbilder, Animation",
+     "teile": [
+      {
+       "art": "lokal",
+       "teil": "static void Schlag(List<string> verstoesse)"
+      },
+      {
+       "art": "lokal",
+       "teil": "static void Schuss(int karte, List<string> verstoesse)"
+      },
+      {
+       "art": "lokal",
+       "teil": "static void Animation(List<string> verstoesse)"
+      }
+     ]
+    },
+    {
+     "datei": "Pruefungen.Sichtkontakt.cs",
+     "inhalt": "Sichtkontakt",
+     "teile": [
+      {
+       "art": "lokal",
+       "teil": "static void Sichtkontakt(int karte, List<string> verstoesse)"
+      }
+     ]
+    },
+    {
+     "datei": "Pruefungen.Soldaten.cs",
+     "inhalt": "Soldaten (P1)",
+     "teile": [
+      {
+       "art": "lokal",
+       "teil": "static void Soldaten(int karte, List<string> verstoesse)"
+      }
+     ]
+    },
+    {
+     "datei": "Pruefungen.Spielzustand.cs",
+     "inhalt": "Niederlage sowie Speichern und Laden werden geprüft",
+     "teile": [
+      {
+       "art": "lokal",
+       "teil": "static void Niederlage(int karte, List<string> verstoesse)"
+      },
+      {
+       "art": "lokal",
+       "teil": "static void Speichern(int karte, List<string> verstoesse)"
+      }
+     ]
+    },
+    {
+     "datei": "Pruefungen.Strassen.cs",
+     "inhalt": "Wege (C12)",
+     "teile": [
+      {
+       "art": "lokal",
+       "teil": "static void Strassen(int karte, List<string> verstoesse)"
+      }
+     ]
+    },
+    {
+     "datei": "Pruefungen.Tierherde.cs",
+     "inhalt": "Herde zieht, Tierschritt, Schlachten",
+     "teile": [
+      {
+       "art": "lokal",
+       "teil": "static void HerdeZieht(int karte, List<string> verstoesse)"
+      },
+      {
+       "art": "lokal",
+       "teil": "static void TierSchritt(int karte, List<string> verstoesse)"
+      },
+      {
+       "art": "lokal",
+       "teil": "static void Schlachten(int karte, List<string> verstoesse)"
+      }
+     ]
+    },
+    {
+     "datei": "Pruefungen.Tueren.cs",
+     "inhalt": "Türen (T1)",
+     "teile": [
+      {
+       "art": "lokal",
+       "teil": "static void Tueren(int karte, List<string> verstoesse)"
+      }
+     ]
+    },
+    {
+     "datei": "Pruefungen.Tuerweg.cs",
+     "inhalt": "Türweg (T16)",
+     "teile": [
+      {
+       "art": "lokal",
+       "teil": "static void Tuerweg(int karte, List<string> verstoesse)"
+      }
+     ]
+    },
+    {
+     "datei": "Pruefungen.UpdateHilfen.cs",
+     "inhalt": "Update-Hilfen (Gruppe updatehilfen, Teil von updatedienst)",
+     "teile": [
+      {
+       "art": "lokal",
+       "teil": "static void UpdateHilfen(List<string> verstoesse)"
+      }
+     ]
+    },
+    {
+     "datei": "Pruefungen.UpdateMenue.cs",
+     "inhalt": "Update",
+     "teile": [
+      {
+       "art": "lokal",
+       "teil": "static void UpdateMenue(List<string> verstoesse, bool mitMenue)"
+      }
+     ]
+    },
+    {
+     "datei": "Pruefungen.Verteidigung.cs",
+     "inhalt": "Verteidigung (K6",
+     "teile": [
+      {
+       "art": "lokal",
+       "teil": "static void Verteidigung(int karte, List<string> verstoesse)"
+      }
+     ]
+    },
+    {
+     "datei": "Pruefungen.Warteschlange.cs",
+     "inhalt": "Warteschlange der Ausbildung",
+     "teile": [
+      {
+       "art": "lokal",
+       "teil": "static void Warteschlange(int karte, List<string> verstoesse)"
+      },
+      {
+       "art": "lokal",
+       "teil": "static void WarteschlangeAblauf(int karte, List<string> verstoesse)"
+      }
+     ]
+    },
+    {
+     "datei": "Pruefungen.Wegkarte.cs",
+     "inhalt": "Wegkarte",
+     "teile": [
+      {
+       "art": "lokal",
+       "teil": "static void Wegkarte(int karte, List<string> verstoesse)"
+      }
+     ]
+    },
+    {
+     "datei": "Pruefungen.Wegregeln.cs",
+     "inhalt": "Wasser und Trampelpfade beeinflussen den Weg",
+     "teile": [
+      {
+       "art": "lokal",
+       "teil": "static void NichtDurchWasser(int karte, List<string> verstoesse)"
+      },
+      {
+       "art": "lokal",
+       "teil": "static void Pfad(int karte, List<string> verstoesse)"
+      }
+     ]
+    },
+    {
+     "datei": "Pruefungen.Werkstatt.cs",
+     "inhalt": "Rammbock und Katapult in der Belagerungswerkstatt",
+     "teile": [
+      {
+       "art": "lokal",
+       "teil": "static void Werkstatt(int karte, List<string> verstoesse)"
+      }
+     ]
+    },
+    {
+     "datei": "Pruefungen.Wind.cs",
+     "inhalt": "Wind, Fahne und Windrad",
+     "teile": [
+      {
+       "art": "lokal",
+       "teil": "static void FahneUndWindrad(List<string> verstoesse)"
+      },
+      {
+       "art": "lokal",
+       "teil": "static void WindProbe(List<string> verstoesse)"
+      }
+     ]
+    },
+    {
+     "datei": "Pruefungen.Zielen.cs",
+     "inhalt": "Gegner per Klick auf die Figur angreifen",
+     "teile": [
+      {
+       "art": "lokal",
+       "teil": "static void Zielen(int karte, List<string> verstoesse)"
+      }
+     ]
+    },
+    {
+     "datei": "Pruefungen.Zielwechsel.cs",
+     "inhalt": "Auto-Antwort und automatischer Zielwechsel werden geprüft",
+     "teile": [
+      {
+       "art": "lokal",
+       "teil": "static void AutoAntwort(int karte, List<string> verstoesse)"
+      },
+      {
+       "art": "lokal",
+       "teil": "static void Zielwechsel(int karte, List<string> verstoesse)"
+      }
+     ]
+    },
+    {
+     "datei": "Welt.cs",
+     "inhalt": "Hilfsklasse Welt: Spielfeld ohne Grafik",
+     "teile": [
+      {
+       "art": "typ",
+       "teil": "Welt"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "schritt": 2,
+   "quelle": "AgeOfEvolutions/AgeOfEvolutions.Core/Screens/RTSGameplayScreen.cs",
+   "klasse": "RTSGameplayScreen",
+   "art": "partial",
+   "dateien": [
+    {
+     "datei": "RTSGameplayScreen.cs",
+     "inhalt": "Grundfelder, Konstruktoren, Eigenschaften",
+     "teile": [
+      {
+       "art": "feld",
+       "teil": "graphicsDevice"
+      },
+      {
+       "art": "feld",
+       "teil": "spriteBatch"
+      },
+      {
+       "art": "feld",
+       "teil": "tileTexture"
+      },
+      {
+       "art": "feld",
+       "teil": "cameraPosition"
+      },
+      {
+       "art": "feld",
+       "teil": "cameraZoom"
+      },
+      {
+       "art": "feld",
+       "teil": "MIN_ZOOM"
+      },
+      {
+       "art": "feld",
+       "teil": "MAX_ZOOM"
+      },
+      {
+       "art": "feld",
+       "teil": "ZOOM_REFERENCE_HEIGHT"
+      },
+      {
+       "art": "eigenschaft",
+       "teil": "FreeHeight"
+      },
+      {
+       "art": "eigenschaft",
+       "teil": "ZoomScale"
+      },
+      {
+       "art": "eigenschaft",
+       "teil": "MinZoom"
+      },
+      {
+       "art": "eigenschaft",
+       "teil": "MaxZoom"
+      },
+      {
+       "art": "feld",
+       "teil": "CAMERA_PAN_SPEED"
+      },
+      {
+       "art": "feld",
+       "teil": "screenBounds"
+      },
+      {
+       "art": "feld",
+       "teil": "tileMap"
+      },
+      {
+       "art": "feld",
+       "teil": "player1"
+      },
+      {
+       "art": "feld",
+       "teil": "player2"
+      },
+      {
+       "art": "feld",
+       "teil": "units"
+      },
+      {
+       "art": "feld",
+       "teil": "selectedUnits"
+      },
+      {
+       "art": "feld",
+       "teil": "selectedBuilding"
+      },
+      {
+       "art": "feld",
+       "teil": "px"
+      },
+      {
+       "art": "feld",
+       "teil": "tileTex"
+      },
+      {
+       "art": "feld",
+       "teil": "unitTex"
+      },
+      {
+       "art": "feld",
+       "teil": "waterTex"
+      },
+      {
+       "art": "feld",
+       "teil": "crownTex"
+      },
+      {
+       "art": "feld",
+       "teil": "drawList"
+      },
+      {
+       "art": "feld",
+       "teil": "gatherWorld"
+      },
+      {
+       "art": "eigenschaft",
+       "teil": "Agents"
+      },
+      {
+       "art": "eigenschaft",
+       "teil": "ActiveAgent"
+      },
+      {
+       "art": "feld",
+       "teil": "HUD_TOP_HEIGHT"
+      },
+      {
+       "art": "feld",
+       "teil": "HUD_BOTTOM_HEIGHT"
+      },
+      {
+       "art": "feld",
+       "teil": "hudMessageTimer"
+      },
+      {
+       "art": "feld",
+       "teil": "_underAttackTimer"
+      },
+      {
+       "art": "feld",
+       "teil": "_gameSeconds"
+      },
+      {
+       "art": "feld",
+       "teil": "_attackAlerts"
+      },
+      {
+       "art": "feld",
+       "teil": "CANCEL_BATCH"
+      },
+      {
+       "art": "feld",
+       "teil": "TRADE_BATCH"
+      },
+      {
+       "art": "feld",
+       "teil": "TUFT_HEIGHT"
+      },
+      {
+       "art": "feld",
+       "teil": "_roadMap"
+      },
+      {
+       "art": "feld",
+       "teil": "_groundLive"
+      },
+      {
+       "art": "feld",
+       "teil": "_groundNoise"
+      },
+      {
+       "art": "feld",
+       "teil": "_unitMotion"
+      },
+      {
+       "art": "feld",
+       "teil": "animationTime"
+      },
+      {
+       "art": "feld",
+       "teil": "_buttons"
+      },
+      {
+       "art": "feld",
+       "teil": "_minimapRect"
+      },
+      {
+       "art": "feld",
+       "teil": "placing"
+      },
+      {
+       "art": "feld",
+       "teil": "_mapStyle"
+      },
+      {
+       "art": "eigenschaft",
+       "teil": "AiEnabled"
+      },
+      {
+       "art": "eigenschaft",
+       "teil": "BothSidesAi"
+      },
+      {
+       "art": "konstruktor",
+       "teil": "RTSGameplayScreen(MapSize mapSize = MapSize.Standard, MapStyle style = MapStyle.Europa)"
+      },
+      {
+       "art": "konstruktor",
+       "teil": "RTSGameplayScreen(SaveGame save)"
+      },
+      {
+       "art": "feld",
+       "teil": "MELEE_STOP_TILES"
+      },
+      {
+       "art": "feld",
+       "teil": "COMBAT_SPACING_TILES"
+      },
+      {
+       "art": "feld",
+       "teil": "_combatSpacingTiles"
+      },
+      {
+       "art": "feld",
+       "teil": "_unitSpeed"
+      },
+      {
+       "art": "feld",
+       "teil": "_productionSpeed"
+      },
+      {
+       "art": "feld",
+       "teil": "_soundVolume"
+      },
+      {
+       "art": "eigenschaft",
+       "teil": "AiProfile"
+      },
+      {
+       "art": "feld",
+       "teil": "_music"
+      },
+      {
+       "art": "eigenschaft",
+       "teil": "GameSeconds"
+      },
+      {
+       "art": "eigenschaft",
+       "teil": "GroundShaded"
+      },
+      {
+       "art": "eigenschaft",
+       "teil": "CurrentSeasonLook"
+      },
+      {
+       "art": "eigenschaft",
+       "teil": "SeasonGroundShaded"
+      }
+     ]
+    },
+    {
+     "datei": "RTSGameplayScreen.Abgabe.cs",
+     "inhalt": "Lauf- und Abgabestandpunkte sowie die dafür nötigen Ressourcen",
+     "teile": [
+      {
+       "art": "methode",
+       "teil": "private Vector2 MoveStandPoint(Vector2 gridTarget, int index, List<Vector2> assigned)"
+      },
+      {
+       "art": "methode",
+       "teil": "internal Vector2 DropOffStand(CorePosition dropOff, Unit unit)"
+      },
+      {
+       "art": "methode",
+       "teil": "private static Resource[] ResourcesFor(BuildingType type)"
+      }
+     ]
+    },
+    {
+     "datei": "RTSGameplayScreen.Ablauf.cs",
+     "inhalt": "Steuert Orders, KI, Update und Simulation des Spielschritts",
+     "teile": [
+      {
+       "art": "feld",
+       "teil": "WATER_FRAMES"
+      },
+      {
+       "art": "feld",
+       "teil": "waterAnimationFrameCounter"
+      },
+      {
+       "art": "feld",
+       "teil": "waterAnimTimer"
+      },
+      {
+       "art": "feld",
+       "teil": "fogTimer"
+      },
+      {
+       "art": "feld",
+       "teil": "FOG_INTERVAL"
+      },
+      {
+       "art": "feld",
+       "teil": "_agents"
+      },
+      {
+       "art": "feld",
+       "teil": "_orderQueue"
+      },
+      {
+       "art": "methode",
+       "teil": "public void EnqueueOrder(System.Action order)"
+      },
+      {
+       "art": "methode",
+       "teil": "public void ActivateAi(AoE.Core.Ai.IAi ai, int owner = 1, float tickInterval = 0.5f)"
+      },
+      {
+       "art": "methode",
+       "teil": "private void DrainOrders()"
+      },
+      {
+       "art": "feld",
+       "teil": "_groundLiveTimer"
+      },
+      {
+       "art": "feld",
+       "teil": "GROUND_LIVE_INTERVAL"
+      },
+      {
+       "art": "feld",
+       "teil": "_loadedSave"
+      },
+      {
+       "art": "methode",
+       "teil": "public override void Update(GameTime gameTime, bool otherScreenHasFocus, bool coveredByOtherScreen)"
+      },
+      {
+       "art": "methode",
+       "teil": "private void Simulate(GameTime gameTime)"
+      }
+     ]
+    },
+    {
+     "datei": "RTSGameplayScreen.AngriffBefehl.cs",
+     "inhalt": "Befehle zum Angriff auf Einheiten und Gebäude",
+     "teile": [
+      {
+       "art": "methode",
+       "teil": "private void EngageUnit(int ownerId, List<Unit> attackers, Unit enemy)"
+      },
+      {
+       "art": "methode",
+       "teil": "internal void AttackBuilding(List<Unit> attackers, Building target)"
+      },
+      {
+       "art": "methode",
+       "teil": "internal void AttackUnit(List<Unit> attackers, Unit target)"
+      }
+     ]
+    },
+    {
+     "datei": "RTSGameplayScreen.AngriffFolgen.cs",
+     "inhalt": "Zerstörung, Ertrinken und Flächenschaden nach Kampfhandlungen",
+     "teile": [
+      {
+       "art": "methode",
+       "teil": "internal void DestroyBuilding(Building b)"
+      },
+      {
+       "art": "methode",
+       "teil": "internal void DestroyUnit(Unit victim)"
+      },
+      {
+       "art": "methode",
+       "teil": "private bool OnLake(Unit u)"
+      },
+      {
+       "art": "methode",
+       "teil": "private void DrownOnBrokenIce()"
+      },
+      {
+       "art": "methode",
+       "teil": "private void ApplySiegeSplash(Unit attacker, Vector2 center, int splash)"
+      }
+     ]
+    },
+    {
+     "datei": "RTSGameplayScreen.AngriffStand.cs",
+     "inhalt": "Standpunkte und Anhalt-Entfernungen für Angriffe",
+     "teile": [
+      {
+       "art": "methode",
+       "teil": "internal Vector2? AttackStand(Unit unit, Building target)"
+      },
+      {
+       "art": "feld",
+       "teil": "_meleeStopTiles"
+      },
+      {
+       "art": "methode",
+       "teil": "private float AttackStopDistance(Unit unit)"
+      },
+      {
+       "art": "methode",
+       "teil": "private Vector2 AttackStandPoint(Unit unit, Unit target)"
+      }
+     ]
+    },
+    {
+     "datei": "RTSGameplayScreen.AngriffWeg.cs",
+     "inhalt": "Wege zu Angriffszielen und Bewegung entlang des Weges",
+     "teile": [
+      {
+       "art": "methode",
+       "teil": "private List<Vector2> PathToStand(Unit unit, Vector2 stand)"
+      },
+      {
+       "art": "methode",
+       "teil": "private List<Vector2> PathToAttack(Unit unit, Unit target)"
+      },
+      {
+       "art": "methode",
+       "teil": "private void HandleAttack(Unit unit, float dt)"
+      }
+     ]
+    },
+    {
+     "datei": "RTSGameplayScreen.AngriffZiele.cs",
+     "inhalt": "Reichweitenprüfung und Suche nach dem nächsten Ziel",
+     "teile": [
+      {
+       "art": "methode",
+       "teil": "private bool InAttackRange(Unit unit, Unit target)"
+      },
+      {
+       "art": "methode",
+       "teil": "internal Unit NearestLiveEnemy(Unit unit, float maxRange)"
+      },
+      {
+       "art": "methode",
+       "teil": "private void NextTarget(Unit unit)"
+      }
+     ]
+    },
+    {
+     "datei": "RTSGameplayScreen.Angriffsreaktion.cs",
+     "inhalt": "Einheiten reagieren automatisch auf sichtbare angreifende Gegner",
+     "teile": [
+      {
+       "art": "feld",
+       "teil": "AUTO_RESPONSE_RADIUS_TILES"
+      },
+      {
+       "art": "feld",
+       "teil": "_autoResponseTimer"
+      },
+      {
+       "art": "methode",
+       "teil": "private void AutoRespond(float dt)"
+      }
+     ]
+    },
+    {
+     "datei": "RTSGameplayScreen.Arbeitsplaetze.cs",
+     "inhalt": "Arbeitsstandpunkte für Sammler und Bauarbeiter",
+     "teile": [
+      {
+       "art": "methode",
+       "teil": "private Vector2? StandCell(CorePosition cell, Vector2 from)"
+      },
+      {
+       "art": "methode",
+       "teil": "private Vector2 WorkStandPoint(Vector2 cell, Vector2 source)"
+      },
+      {
+       "art": "methode",
+       "teil": "private Vector2 BuildStandPoint(Building site, Vector2 cell)"
+      }
+     ]
+    },
+    {
+     "datei": "RTSGameplayScreen.Auftraege.cs",
+     "inhalt": "Befehle, Sammelaufträge und Reservierungen für die Einheiten",
+     "teile": [
+      {
+       "art": "methode",
+       "teil": "private void IssueCommand(Vector2 gridPos)"
+      },
+      {
+       "art": "methode",
+       "teil": "internal void FollowJob(Unit unit)"
+      },
+      {
+       "art": "methode",
+       "teil": "private void ArriveWithJob(Unit unit)"
+      },
+      {
+       "art": "methode",
+       "teil": "private void HarvestFarm(int x, int y, List<Unit> villagers)"
+      },
+      {
+       "art": "methode",
+       "teil": "private void UpdateSheepClaims()"
+      }
+     ]
+    },
+    {
+     "datei": "RTSGameplayScreen.AuftragErteilen.cs",
+     "inhalt": "Befehl an die ausgewählten Einheiten (IssueCommand)",
+     "teile": [
+      {
+       "art": "methode",
+       "teil": "internal void IssueCommand(int ownerId, List<Unit> selectedUnits, Vector2 gridPos)"
+      },
+      {
+       "art": "feld",
+       "teil": "FIELD_FULL_MESSAGE"
+      }
+     ]
+    },
+    {
+     "datei": "RTSGameplayScreen.Ausbildung.cs",
+     "inhalt": "Verwaltet die Ausbildung und bricht Warteschlangen-Einträge ab",
+     "teile": [
+      {
+       "art": "feld",
+       "teil": "VILLAGER_TRAIN_SECONDS"
+      },
+      {
+       "art": "methode",
+       "teil": "private void TrainVillager()"
+      },
+      {
+       "art": "methode",
+       "teil": "internal bool Train(Data.Building b, UnitType unit)"
+      },
+      {
+       "art": "methode",
+       "teil": "internal int CancelTraining(Data.Building b, UnitType unit, int count, int first = 0, int last = int.MaxValue)"
+      },
+      {
+       "art": "methode",
+       "teil": "internal bool TrainVillager(int ownerId)"
+      },
+      {
+       "art": "methode",
+       "teil": "internal bool TrainSoldierForOwner(int ownerId, Data.Building b, UnitType unit)"
+      },
+      {
+       "art": "methode",
+       "teil": "private bool CancelAtQueueSlot(Point cursor, bool shift)"
+      }
+     ]
+    },
+    {
+     "datei": "RTSGameplayScreen.AusbildungAblauf.cs",
+     "inhalt": "Steuert Bevölkerungsgrenze, Ausbildung und Platzierung fertiger Einheiten",
+     "teile": [
+      {
+       "art": "methode",
+       "teil": "private void UpdatePopulationLimits()"
+      },
+      {
+       "art": "feld",
+       "teil": "_waitingSpawn"
+      },
+      {
+       "art": "methode",
+       "teil": "private void UpdateTraining(float dt)"
+      },
+      {
+       "art": "methode",
+       "teil": "private bool Spawn(Building building, UnitType type, Player player)"
+      },
+      {
+       "art": "methode",
+       "teil": "private Vector2? SpawnCell(Building building)"
+      }
+     ]
+    },
+    {
+     "datei": "RTSGameplayScreen.Auswahl.cs",
+     "inhalt": "Einheiten und Gebäude auswählen sowie die eigene Auswahl filtern",
+     "teile": [
+      {
+       "art": "methode",
+       "teil": "private static Rectangle UnitWorldRect(Unit unit)"
+      },
+      {
+       "art": "methode",
+       "teil": "private void SelectUnitsInRectangle(Rectangle selectionRect)"
+      },
+      {
+       "art": "methode",
+       "teil": "private void SelectSingleUnit(Vector2 worldPos)"
+      },
+      {
+       "art": "methode",
+       "teil": "internal Data.Building BuildingUnder(Vector2 worldPos)"
+      },
+      {
+       "art": "methode",
+       "teil": "internal void SelectBuilding(Data.Building b)"
+      },
+      {
+       "art": "methode",
+       "teil": "internal void SelectOnlyType(UnitType type)"
+      },
+      {
+       "art": "methode",
+       "teil": "private Data.Building SelectedOwnTownCenter()"
+      },
+      {
+       "art": "methode",
+       "teil": "private Unit OwnUnitAt(Vector2 worldPos)"
+      }
+     ]
+    },
+    {
+     "datei": "RTSGameplayScreen.AuswahlSuche.cs",
+     "inhalt": "Einheiten und Gebäude unter dem Cursor finden sowie untätige Dorfbewohner auswählen",
+     "teile": [
+      {
+       "art": "feld",
+       "teil": "idleCycleIndex"
+      },
+      {
+       "art": "feld",
+       "teil": "ENEMY_CLICK_SLACK"
+      },
+      {
+       "art": "methode",
+       "teil": "internal Unit EnemyUnitUnder(Vector2 worldPos)"
+      },
+      {
+       "art": "methode",
+       "teil": "internal Unit? EnemyUnitAt(Vector2 gridPos, int ownerId)"
+      },
+      {
+       "art": "methode",
+       "teil": "private List<Unit> IdleVillagers()"
+      },
+      {
+       "art": "methode",
+       "teil": "private void SelectNextIdleVillager()"
+      },
+      {
+       "art": "methode",
+       "teil": "private Building BuildingAt(Vector2 cell)"
+      }
+     ]
+    },
+    {
+     "datei": "RTSGameplayScreen.BaeumeZeichnen.cs",
+     "inhalt": "Stehende, gefällte und fallende Bäume für Waldkacheln zeichnen",
+     "teile": [
+      {
+       "art": "feld",
+       "teil": "CrownSpots"
+      },
+      {
+       "art": "feld",
+       "teil": "TreeSpots"
+      },
+      {
+       "art": "feld",
+       "teil": "FELL_TEX_SCALE"
+      },
+      {
+       "art": "feld",
+       "teil": "FELL_ANCHOR"
+      },
+      {
+       "art": "feld",
+       "teil": "FELL_SHADOW_DENSITY"
+      },
+      {
+       "art": "methode",
+       "teil": "private void DrawCrowns(SpriteBatch spriteBatch, int x, int y)"
+      },
+      {
+       "art": "methode",
+       "teil": "private (Vector2 Foot, int Sprite, int Look) TreeSpot(int x, int y, int k)"
+      },
+      {
+       "art": "methode",
+       "teil": "private void DrawTree(SpriteBatch spriteBatch, int x, int y, int k, bool hover = false)"
+      },
+      {
+       "art": "methode",
+       "teil": "internal static int FellOrder(int x, int y, int k)"
+      },
+      {
+       "art": "methode",
+       "teil": "internal static bool FellsLeft(int look)"
+      },
+      {
+       "art": "methode",
+       "teil": "internal static Rectangle FelledTreeRect(Vector2 footScreen, int texWidth, int texHeight, float height, int standingHeight, float zoom, bool left)"
+      },
+      {
+       "art": "methode",
+       "teil": "private void DrawFelledTree(SpriteBatch spriteBatch, Texture2D tex, Texture2D standing, float height, Vector2 foot, bool left, bool hover)"
+      }
+     ]
+    },
+    {
+     "datei": "RTSGameplayScreen.Bauplatz.cs",
+     "inhalt": "Bauplatz prüfen, Gebäude auswählen und Baustelle anlegen",
+     "teile": [
+      {
+       "art": "methode",
+       "teil": "private bool VillagerSelected()"
+      },
+      {
+       "art": "methode",
+       "teil": "private void TogglePlacing(BuildingType type)"
+      },
+      {
+       "art": "methode",
+       "teil": "private bool CanPlace(BuildingType type, Vector2 cell)"
+      },
+      {
+       "art": "methode",
+       "teil": "internal bool CanPlace(int ownerId, BuildingType type, Vector2 cell)"
+      },
+      {
+       "art": "methode",
+       "teil": "private void PlaceBuilding(BuildingType type, Vector2 cell)"
+      },
+      {
+       "art": "methode",
+       "teil": "private static string BuildingNameOrNull(BuildingType type)"
+      },
+      {
+       "art": "methode",
+       "teil": "private static string BuildingName(BuildingType type)"
+      }
+     ]
+    },
+    {
+     "datei": "RTSGameplayScreen.Baustelle.cs",
+     "inhalt": "Baustellen anlegen, Dorfbewohner zuweisen und Arbeitsplätze bestimmen",
+     "teile": [
+      {
+       "art": "methode",
+       "teil": "internal bool PlaceBuildingFor(int ownerId, BuildingType type, Vector2 cell, List<Unit> builders)"
+      },
+      {
+       "art": "methode",
+       "teil": "internal void AssignBuilder(Unit unit, Building site)"
+      },
+      {
+       "art": "feld",
+       "teil": "WALK_REACH_LIMIT"
+      },
+      {
+       "art": "methode",
+       "teil": "private Vector2? SiteStandCell(Building site, Unit unit, ISet<Point> allowed = null)"
+      }
+     ]
+    },
+    {
+     "datei": "RTSGameplayScreen.BaustelleFertig.cs",
+     "inhalt": "Baustellen fertigstellen und nächste unfertige Baustellen finden",
+     "teile": [
+      {
+       "art": "methode",
+       "teil": "private void UpdateConstruction(float dt)"
+      },
+      {
+       "art": "methode",
+       "teil": "private void FinishConstruction(Building site)"
+      },
+      {
+       "art": "feld",
+       "teil": "SITE_SEARCH_RADIUS"
+      },
+      {
+       "art": "methode",
+       "teil": "private Building NearestUnfinishedSite(Building from)"
+      }
+     ]
+    },
+    {
+     "datei": "RTSGameplayScreen.Bewegung.cs",
+     "inhalt": "Einheiten Schritt für Schritt bewegen, Wegsuche, Ausweichen",
+     "teile": [
+      {
+       "art": "methode",
+       "teil": "private bool StepAlongPath(Unit unit, float dt)"
+      }
+     ]
+    },
+    {
+     "datei": "RTSGameplayScreen.BildFelder.cs",
+     "inhalt": "Felder für geladene Bilder und Klänge",
+     "teile": [
+      {
+       "art": "feld",
+       "teil": "_testFit"
+      },
+      {
+       "art": "feld",
+       "teil": "NameIcons"
+      },
+      {
+       "art": "feld",
+       "teil": "_nameIcons"
+      },
+      {
+       "art": "feld",
+       "teil": "_unitSprites"
+      },
+      {
+       "art": "feld",
+       "teil": "_unitWalk"
+      },
+      {
+       "art": "feld",
+       "teil": "_unitAttack"
+      },
+      {
+       "art": "feld",
+       "teil": "_alarmSound"
+      },
+      {
+       "art": "feld",
+       "teil": "_underAttackSoundReady"
+      },
+      {
+       "art": "feld",
+       "teil": "ButtonIcons"
+      },
+      {
+       "art": "feld",
+       "teil": "_buttonIcons"
+      },
+      {
+       "art": "feld",
+       "teil": "AgeFolders"
+      },
+      {
+       "art": "feld",
+       "teil": "PanelAssets"
+      },
+      {
+       "art": "feld",
+       "teil": "_panelTex"
+      },
+      {
+       "art": "feld",
+       "teil": "_buildingSprites"
+      },
+      {
+       "art": "feld",
+       "teil": "_millBare"
+      },
+      {
+       "art": "feld",
+       "teil": "_millSails"
+      },
+      {
+       "art": "feld",
+       "teil": "_villagerSprites"
+      },
+      {
+       "art": "feld",
+       "teil": "_villagerWalk"
+      },
+      {
+       "art": "feld",
+       "teil": "_toolSprites"
+      },
+      {
+       "art": "feld",
+       "teil": "_toolGrips"
+      },
+      {
+       "art": "feld",
+       "teil": "TreeAssets"
+      },
+      {
+       "art": "feld",
+       "teil": "PalmAssets"
+      },
+      {
+       "art": "feld",
+       "teil": "FellStageSuffixes"
+      },
+      {
+       "art": "feld",
+       "teil": "StoneAssets"
+      },
+      {
+       "art": "feld",
+       "teil": "GoldAssets"
+      },
+      {
+       "art": "feld",
+       "teil": "SheepAssets"
+      },
+      {
+       "art": "feld",
+       "teil": "DeerAssets"
+      },
+      {
+       "art": "feld",
+       "teil": "RabbitAssets"
+      },
+      {
+       "art": "feld",
+       "teil": "BoarAssets"
+      },
+      {
+       "art": "feld",
+       "teil": "_sandDuneTex"
+      },
+      {
+       "art": "feld",
+       "teil": "_sandGravelTex"
+      },
+      {
+       "art": "feld",
+       "teil": "_dryGrassTex,_lushGrassTex,_flowerGrassTex"
+      },
+      {
+       "art": "feld",
+       "teil": "_tallGrassTex,_bareEarthTex"
+      },
+      {
+       "art": "feld",
+       "teil": "_waterGroundTex"
+      },
+      {
+       "art": "feld",
+       "teil": "_soilTex"
+      },
+      {
+       "art": "feld",
+       "teil": "_wheatTex"
+      },
+      {
+       "art": "feld",
+       "teil": "_seasonEffect"
+      },
+      {
+       "art": "feld",
+       "teil": "_fogEffect"
+      },
+      {
+       "art": "feld",
+       "teil": "_lakeTiles"
+      },
+      {
+       "art": "feld",
+       "teil": "_treeSprites"
+      },
+      {
+       "art": "feld",
+       "teil": "_treeFellSprites"
+      },
+      {
+       "art": "feld",
+       "teil": "_resourceIconTex"
+      },
+      {
+       "art": "feld",
+       "teil": "TuftAssets"
+      },
+      {
+       "art": "feld",
+       "teil": "BerryAssets"
+      },
+      {
+       "art": "feld",
+       "teil": "_berrySprites"
+      },
+      {
+       "art": "feld",
+       "teil": "_stoneSprites"
+      },
+      {
+       "art": "feld",
+       "teil": "_goldSprites"
+      },
+      {
+       "art": "feld",
+       "teil": "_sheepSprites"
+      },
+      {
+       "art": "feld",
+       "teil": "_deerSprites"
+      },
+      {
+       "art": "feld",
+       "teil": "_rabbitSprites"
+      },
+      {
+       "art": "feld",
+       "teil": "_boarSprites"
+      },
+      {
+       "art": "feld",
+       "teil": "_animalWalk"
+      },
+      {
+       "art": "feld",
+       "teil": "_sheepMeat"
+      },
+      {
+       "art": "feld",
+       "teil": "_deerMeat"
+      },
+      {
+       "art": "feld",
+       "teil": "_rabbitMeat"
+      },
+      {
+       "art": "feld",
+       "teil": "_boarMeat"
+      },
+      {
+       "art": "feld",
+       "teil": "_meatStages"
+      },
+      {
+       "art": "feld",
+       "teil": "_deerFlee1,_deerFlee2"
+      },
+      {
+       "art": "feld",
+       "teil": "_groundEffect"
+      },
+      {
+       "art": "feld",
+       "teil": "_roadEffect"
+      },
+      {
+       "art": "feld",
+       "teil": "_mapSize"
+      },
+      {
+       "art": "feld",
+       "teil": "_seasonYearMinutes"
+      },
+      {
+       "art": "feld",
+       "teil": "_capital"
+      }
+     ]
+    },
+    {
+     "datei": "RTSGameplayScreen.BodenSteuerbild.cs",
+     "inhalt": "Das Bodensteuerbild erzeugen und Wasser prüfen",
+     "teile": [
+      {
+       "art": "feld",
+       "teil": "GROUND_CONTROL_TEXELS"
+      },
+      {
+       "art": "feld",
+       "teil": "GROUND_SMOOTHING"
+      },
+      {
+       "art": "methode",
+       "teil": "private Texture2D BuildGroundControl(GraphicsDevice gd)"
+      },
+      {
+       "art": "methode",
+       "teil": "private bool NextToWater(int x, int y)"
+      }
+     ]
+    },
+    {
+     "datei": "RTSGameplayScreen.BodenZeichnen.cs",
+     "inhalt": "Boden, Jahreszeit und Bodenshader zeichnen",
+     "teile": [
+      {
+       "art": "feld",
+       "teil": "_grassTex"
+      },
+      {
+       "art": "feld",
+       "teil": "_sandTex"
+      },
+      {
+       "art": "feld",
+       "teil": "_snowTex,_iceTex,_leafTex,_slushTex,_lakeMap"
+      },
+      {
+       "art": "feld",
+       "teil": "MultiplyTwice"
+      },
+      {
+       "art": "feld",
+       "teil": "GROUND_TEXELS"
+      },
+      {
+       "art": "feld",
+       "teil": "GRASS_TEXELS"
+      },
+      {
+       "art": "feld",
+       "teil": "_groundControl"
+      },
+      {
+       "art": "methode",
+       "teil": "private void DrawGround(SpriteBatch spriteBatch)"
+      },
+      {
+       "art": "methode",
+       "teil": "private void DrawGroundShaded(SpriteBatch spriteBatch)"
+      },
+      {
+       "art": "feld",
+       "teil": "LEAF_TEX_REPEAT"
+      },
+      {
+       "art": "methode",
+       "teil": "private void DrawSeasonGround(SpriteBatch spriteBatch)"
+      }
+     ]
+    },
+    {
+     "datei": "RTSGameplayScreen.DorfbewohnerZeichnen.cs",
+     "inhalt": "Zeichnet Dorfbewohner mit ihren Bewegungs- und Arbeitsbildern",
+     "teile": [
+      {
+       "art": "feld",
+       "teil": "TOOL_REST"
+      },
+      {
+       "art": "feld",
+       "teil": "VillagerWalkHub"
+      },
+      {
+       "art": "methode",
+       "teil": "private void DrawVillager(SpriteBatch spriteBatch, Unit unit, Texture2D figure, Vector2 screenPos, int size, bool hover = false)"
+      }
+     ]
+    },
+    {
+     "datei": "RTSGameplayScreen.Eingabe.cs",
+     "inhalt": "Maus und Tastatur auswerten",
+     "teile": [
+      {
+       "art": "feld",
+       "teil": "ZOOM_STEP"
+      },
+      {
+       "art": "feld",
+       "teil": "previousScrollWheel"
+      },
+      {
+       "art": "feld",
+       "teil": "scrollInitialised"
+      },
+      {
+       "art": "feld",
+       "teil": "selectionRectangle"
+      },
+      {
+       "art": "feld",
+       "teil": "dragCameraStart"
+      },
+      {
+       "art": "feld",
+       "teil": "isDragging"
+      },
+      {
+       "art": "feld",
+       "teil": "hudPressed"
+      },
+      {
+       "art": "feld",
+       "teil": "hudRightPressed"
+      },
+      {
+       "art": "feld",
+       "teil": "DRAG_THRESHOLD"
+      },
+      {
+       "art": "feld",
+       "teil": "previousMouse"
+      },
+      {
+       "art": "feld",
+       "teil": "previousKeyboard"
+      },
+      {
+       "art": "feld",
+       "teil": "Researches"
+      },
+      {
+       "art": "feld",
+       "teil": "MarketKeys"
+      },
+      {
+       "art": "feld",
+       "teil": "mouseGridCell"
+      },
+      {
+       "art": "methode",
+       "teil": "public override void HandleInput(GameTime gameTime, InputState inputState)"
+      },
+      {
+       "art": "methode",
+       "teil": "private void LeftClick(Vector2 screenPos)"
+      },
+      {
+       "art": "feld",
+       "teil": "FilterKeys"
+      }
+     ]
+    },
+    {
+     "datei": "RTSGameplayScreen.EingabeSpiel.cs",
+     "inhalt": "Maus und Tastatur im Spiel (HandleRtsInput), eine lange Methode",
+     "teile": [
+      {
+       "art": "methode",
+       "teil": "private void HandleRtsInput(GameTime gameTime, KeyboardState? keyboardInput = null, MouseState? mouseInput = null)"
+      }
+     ]
+    },
+    {
+     "datei": "RTSGameplayScreen.EinheitenAblauf.cs",
+     "inhalt": "ein Schritt aller Einheiten (UpdateUnits)",
+     "teile": [
+      {
+       "art": "methode",
+       "teil": "private void UpdateUnits(GameTime gameTime)"
+      }
+     ]
+    },
+    {
+     "datei": "RTSGameplayScreen.EinheitenPhasen.cs",
+     "inhalt": "Bewegung und Schlaganimationen der Einheiten",
+     "teile": [
+      {
+       "art": "feld",
+       "teil": "AttackTimeline"
+      },
+      {
+       "art": "methode",
+       "teil": "private int AttackPhase(float timer)"
+      },
+      {
+       "art": "methode",
+       "teil": "private void UpdateUnitMotion(float dt)"
+      },
+      {
+       "art": "methode",
+       "teil": "internal bool IsStriking(Unit unit)"
+      },
+      {
+       "art": "methode",
+       "teil": "private int VillagerWalkPhase(float walked)"
+      }
+     ]
+    },
+    {
+     "datei": "RTSGameplayScreen.EinheitenZeichnen.cs",
+     "inhalt": "alle Einheiten zeichnen (DrawUnits), eine lange Methode",
+     "teile": [
+      {
+       "art": "feld",
+       "teil": "TUFTS_PER_TILE"
+      },
+      {
+       "art": "feld",
+       "teil": "_depth"
+      },
+      {
+       "art": "methode",
+       "teil": "private void DrawUnits(SpriteBatch spriteBatch)"
+      }
+     ]
+    },
+    {
+     "datei": "RTSGameplayScreen.ErsatzBoden.cs",
+     "inhalt": "Ersatztexturen für Gras, Straßen, Waldboden und Felder",
+     "teile": [
+      {
+       "art": "feld",
+       "teil": "WATER_VARIANTS"
+      },
+      {
+       "art": "feld",
+       "teil": "CROWN_VARIANTS"
+      },
+      {
+       "art": "feld",
+       "teil": "_road1Tex"
+      },
+      {
+       "art": "feld",
+       "teil": "_road2Tex"
+      },
+      {
+       "art": "feld",
+       "teil": "_road3Tex"
+      },
+      {
+       "art": "methode",
+       "teil": "private void BuildAoETextures()"
+      },
+      {
+       "art": "methode",
+       "teil": "private Texture2D BuildGrassTexture(GraphicsDevice gd)"
+      },
+      {
+       "art": "methode",
+       "teil": "private Texture2D RoadTextureFor(int level)"
+      },
+      {
+       "art": "methode",
+       "teil": "private void EnsureRoadTextures()"
+      },
+      {
+       "art": "methode",
+       "teil": "private Texture2D BuildRoadTexture(GraphicsDevice gd, int stufe)"
+      },
+      {
+       "art": "methode",
+       "teil": "private Texture2D BuildForestFloorTexture(GraphicsDevice gd)"
+      },
+      {
+       "art": "methode",
+       "teil": "private Texture2D BuildFarmTexture(GraphicsDevice gd)"
+      }
+     ]
+    },
+    {
+     "datei": "RTSGameplayScreen.ErsatzEffekte.cs",
+     "inhalt": "Erzeugt Shader-, Warn- und Kronenbilder und verwaltet Texture Units",
+     "teile": [
+      {
+       "art": "feld",
+       "teil": "CROWN_SIZE"
+      },
+      {
+       "art": "feld",
+       "teil": "ALERT_RADIUS"
+      },
+      {
+       "art": "feld",
+       "teil": "ALERT_RIM"
+      },
+      {
+       "art": "feld",
+       "teil": "ALERT_SUPERSAMPLE"
+      },
+      {
+       "art": "methode",
+       "teil": "private Texture2D CreateTexture(GraphicsDevice device, int width, int height, Color color)"
+      },
+      {
+       "art": "methode",
+       "teil": "private Texture2D BuildCrownTexture(GraphicsDevice gd, int variant)"
+      },
+      {
+       "art": "methode",
+       "teil": "private void ReleaseTextureUnits()"
+      },
+      {
+       "art": "methode",
+       "teil": "private static float[] BoxBlurWrap(float[] v, int size, int r)"
+      },
+      {
+       "art": "methode",
+       "teil": "private static Texture2D BuildNoiseTexture(GraphicsDevice gd, int finestCells = 64, int seed = 4711, int blur = 0)"
+      },
+      {
+       "art": "methode",
+       "teil": "private Texture2D AlertDiscTexture()"
+      }
+     ]
+    },
+    {
+     "datei": "RTSGameplayScreen.ErsatzFiguren.cs",
+     "inhalt": "Ersatztexturen für Dorfbewohner, Speerträger, Bogenschützen und Reiter",
+     "teile": [
+      {
+       "art": "methode",
+       "teil": "private Texture2D BuildVillagerTexture(GraphicsDevice gd, Color playerColor)"
+      },
+      {
+       "art": "methode",
+       "teil": "private Texture2D BuildSpearManTexture(GraphicsDevice gd, Color playerColor)"
+      },
+      {
+       "art": "methode",
+       "teil": "private Texture2D BuildArcherTexture(GraphicsDevice gd, Color playerColor)"
+      },
+      {
+       "art": "methode",
+       "teil": "private Texture2D BuildCavalryTexture(GraphicsDevice gd, Color playerColor)"
+      }
+     ]
+    },
+    {
+     "datei": "RTSGameplayScreen.ErsatzKacheln.cs",
+     "inhalt": "Ersatztexturen für Sand, Fels, Wasser, Berg und Gold",
+     "teile": [
+      {
+       "art": "feld",
+       "teil": "_texRng"
+      },
+      {
+       "art": "methode",
+       "teil": "private Texture2D BuildSandTexture(GraphicsDevice gd)"
+      },
+      {
+       "art": "methode",
+       "teil": "private Texture2D BuildRockTexture(GraphicsDevice gd)"
+      },
+      {
+       "art": "methode",
+       "teil": "private Texture2D BuildWaterTexture(GraphicsDevice gd, int frame, int variant)"
+      },
+      {
+       "art": "methode",
+       "teil": "private Texture2D BuildMountainTexture(GraphicsDevice gd)"
+      },
+      {
+       "art": "methode",
+       "teil": "private Texture2D BuildGoldTexture(GraphicsDevice gd)"
+      }
+     ]
+    },
+    {
+     "datei": "RTSGameplayScreen.ErsatzTiere.cs",
+     "inhalt": "Ersatztexturen für Tiere und Beeren, Kacheltextur wählen",
+     "teile": [
+      {
+       "art": "methode",
+       "teil": "private Texture2D BuildBerryTexture(GraphicsDevice gd)"
+      },
+      {
+       "art": "methode",
+       "teil": "private Texture2D BuildSheepTexture(GraphicsDevice gd)"
+      },
+      {
+       "art": "methode",
+       "teil": "private Texture2D BuildDeerTexture(GraphicsDevice gd)"
+      },
+      {
+       "art": "methode",
+       "teil": "private Texture2D BuildFishTexture(GraphicsDevice gd)"
+      },
+      {
+       "art": "feld",
+       "teil": "_sheepTex"
+      },
+      {
+       "art": "feld",
+       "teil": "_berryTex"
+      },
+      {
+       "art": "feld",
+       "teil": "_fishTex"
+      },
+      {
+       "art": "feld",
+       "teil": "_farmTex"
+      },
+      {
+       "art": "feld",
+       "teil": "_deerTex"
+      },
+      {
+       "art": "methode",
+       "teil": "private Texture2D BuildDeerTextureCached()"
+      },
+      {
+       "art": "methode",
+       "teil": "private Texture2D BuildSheepTextureCached()"
+      },
+      {
+       "art": "methode",
+       "teil": "private Texture2D BuildBerryTextureCached()"
+      },
+      {
+       "art": "methode",
+       "teil": "private Texture2D BuildFishTextureCached()"
+      },
+      {
+       "art": "methode",
+       "teil": "private Texture2D BuildFarmTextureCached()"
+      },
+      {
+       "art": "methode",
+       "teil": "private Texture2D GetTileTexture(Data.Tile tile)"
+      }
+     ]
+    },
+    {
+     "datei": "RTSGameplayScreen.Forschung.cs",
+     "inhalt": "Forschungen und Zeitalter",
+     "teile": [
+      {
+       "art": "methode",
+       "teil": "private Age AgeOf(int owner)"
+      },
+      {
+       "art": "methode",
+       "teil": "internal bool Research(Data.Building b, Tech tech)"
+      },
+      {
+       "art": "methode",
+       "teil": "internal Data.Building ResearchSiteFor(int ownerId, Tech tech)"
+      },
+      {
+       "art": "methode",
+       "teil": "internal bool ResearchForOwner(int ownerId, Tech tech)"
+      },
+      {
+       "art": "methode",
+       "teil": "internal bool AdvanceAge(int ownerId)"
+      },
+      {
+       "art": "methode",
+       "teil": "private void AdvanceAge()"
+      },
+      {
+       "art": "methode",
+       "teil": "private void UpdateAges(float dt)"
+      },
+      {
+       "art": "methode",
+       "teil": "private void UpdateResearch(float dt)"
+      }
+     ]
+    },
+    {
+     "datei": "RTSGameplayScreen.GebaeudeArten.cs",
+     "inhalt": "Haus, Baustelle, Mühle, Wachturm sowie Holz- und Bergbaulager",
+     "teile": [
+      {
+       "art": "methode",
+       "teil": "private void DrawHouse(SpriteBatch spriteBatch, Rectangle rect, bool isPlayer1)"
+      },
+      {
+       "art": "methode",
+       "teil": "private void DrawConstructionSite(SpriteBatch spriteBatch, Rectangle rect, float progress)"
+      },
+      {
+       "art": "methode",
+       "teil": "private void DrawMill(SpriteBatch spriteBatch, Rectangle rect, bool isPlayer1)"
+      },
+      {
+       "art": "methode",
+       "teil": "private void DrawTower(SpriteBatch spriteBatch, Rectangle rect, bool isPlayer1)"
+      },
+      {
+       "art": "methode",
+       "teil": "private void DrawLumberCamp(SpriteBatch spriteBatch, Rectangle rect, bool isPlayer1)"
+      },
+      {
+       "art": "methode",
+       "teil": "private void DrawMiningCamp(SpriteBatch spriteBatch, Rectangle rect, bool isPlayer1)"
+      }
+     ]
+    },
+    {
+     "datei": "RTSGameplayScreen.GebaeudeDetails.cs",
+     "inhalt": "Gebäudehöhe, Fahnen, Mühlräder und Unterstände als zeichnerische Details",
+     "teile": [
+      {
+       "art": "feld",
+       "teil": "MILL_SAIL_SPEED"
+      },
+      {
+       "art": "feld",
+       "teil": "FLAG_WAVE"
+      },
+      {
+       "art": "feld",
+       "teil": "FLAG_SPEED"
+      },
+      {
+       "art": "methode",
+       "teil": "private float BuildingSpriteHeight(Data.Building b)"
+      },
+      {
+       "art": "methode",
+       "teil": "private void DrawWavingFlag(SpriteBatch spriteBatch, Texture2D sprite, Rectangle area, Rectangle cloth, float phase)"
+      },
+      {
+       "art": "methode",
+       "teil": "private float FlagWave(float frei, float time)"
+      },
+      {
+       "art": "methode",
+       "teil": "private void DrawMillSails(SpriteBatch spriteBatch, Rectangle area, float phase, (Vector2 Hub, float Size) mill)"
+      },
+      {
+       "art": "methode",
+       "teil": "private float MillSailAngle(float time)"
+      },
+      {
+       "art": "methode",
+       "teil": "private void DrawShed(SpriteBatch spriteBatch, Rectangle rect, bool isPlayer1, Color wall, Color roof, Color roofTop)"
+      }
+     ]
+    },
+    {
+     "datei": "RTSGameplayScreen.GebaeudeZeichnen.cs",
+     "inhalt": "Zentrale Gebäudezeichnung, Auswahl, Lebensbalken und gemeinsame Bildgrundlagen",
+     "teile": [
+      {
+       "art": "methode",
+       "teil": "private void DrawBuildingSelection(SpriteBatch spriteBatch, Data.Building b)"
+      },
+      {
+       "art": "methode",
+       "teil": "private void DrawBuildingHealth(SpriteBatch spriteBatch, Data.Building b)"
+      },
+      {
+       "art": "methode",
+       "teil": "private void DrawBuilding(SpriteBatch spriteBatch, Data.Building b, bool hover = false)"
+      },
+      {
+       "art": "methode",
+       "teil": "private static Rectangle BuildingPart(Rectangle rect, int x, int y, int width, int height)"
+      },
+      {
+       "art": "methode",
+       "teil": "private void spriteDraw(SpriteBatch sb, Texture2D tex, Rectangle r, Color c)"
+      }
+     ]
+    },
+    {
+     "datei": "RTSGameplayScreen.GrasZeichnen.cs",
+     "inhalt": "Wertrauschen und Grasbüschel für Kacheln und Figuren zeichnen",
+     "teile": [
+      {
+       "art": "feld",
+       "teil": "TUFT_MIN_PIXELS"
+      },
+      {
+       "art": "feld",
+       "teil": "_tuftSprites"
+      },
+      {
+       "art": "methode",
+       "teil": "private static float ValueNoise(float fx, float fy, int salt)"
+      },
+      {
+       "art": "methode",
+       "teil": "private float TallGrassAt(int x, int y)"
+      },
+      {
+       "art": "methode",
+       "teil": "private (Vector2 Foot, int Sprite, float Scale, bool Flip, int Look, float Chance) TuftSpot(int x, int y, int k)"
+      },
+      {
+       "art": "methode",
+       "teil": "private void DrawTuftAt(SpriteBatch spriteBatch, Vector2 foot, Texture2D tex, float scale, bool flip, int look, float alpha)"
+      },
+      {
+       "art": "methode",
+       "teil": "private void DrawGrassTuft(SpriteBatch spriteBatch, int x, int y, int k)"
+      },
+      {
+       "art": "methode",
+       "teil": "private void DrawGrassAroundFeet(SpriteBatch spriteBatch, Vector2 feet, int seed)"
+      }
+     ]
+    },
+    {
+     "datei": "RTSGameplayScreen.KachelnZeichnen.cs",
+     "inhalt": "Kacheln, Wasser und Ufer zeichnen",
+     "teile": [
+      {
+       "art": "methode",
+       "teil": "private void DrawTileMap(SpriteBatch spriteBatch)"
+      },
+      {
+       "art": "methode",
+       "teil": "private void DrawGroundImage(SpriteBatch spriteBatch, Texture2D image, int x, int y, Rectangle rect, Vector2 drift = default, float alpha = 1f)"
+      },
+      {
+       "art": "methode",
+       "teil": "private void DrawWater(SpriteBatch spriteBatch, int x, int y, Rectangle rect)"
+      },
+      {
+       "art": "methode",
+       "teil": "private void DrawShore(SpriteBatch spriteBatch, int x, int y, Rectangle rect)"
+      },
+      {
+       "art": "methode",
+       "teil": "private bool IsLand(int x, int y)"
+      },
+      {
+       "art": "methode",
+       "teil": "private Color GetTileColor(AgeOfEvolutions.Core.Data.Tile tile)"
+      }
+     ]
+    },
+    {
+     "datei": "RTSGameplayScreen.Kamera.cs",
+     "inhalt": "Kamera, Zoom und Umrechnung zwischen Bildschirm und Karte",
+     "teile": [
+      {
+       "art": "feld",
+       "teil": "_appliedZoomScale"
+      },
+      {
+       "art": "feld",
+       "teil": "EDGE_SCROLL_MARGIN"
+      },
+      {
+       "art": "feld",
+       "teil": "selectionStart"
+      },
+      {
+       "art": "feld",
+       "teil": "dragStart"
+      },
+      {
+       "art": "methode",
+       "teil": "private void PanCamera(KeyboardState keyboard, MouseState mouse, float dt)"
+      },
+      {
+       "art": "feld",
+       "teil": "_cameraPanSpeed"
+      },
+      {
+       "art": "methode",
+       "teil": "private void RestoreCamera(SaveGame save)"
+      },
+      {
+       "art": "methode",
+       "teil": "private void CenterCameraOnMinimapPoint(Point cursor)"
+      },
+      {
+       "art": "methode",
+       "teil": "private Vector2 WorldToScreen(Vector2 worldPos)"
+      },
+      {
+       "art": "methode",
+       "teil": "private Rectangle TileScreenRect(int x, int y, int width = 1, int height = 1)"
+      },
+      {
+       "art": "methode",
+       "teil": "private void ClampCamera()"
+      },
+      {
+       "art": "methode",
+       "teil": "private void SyncZoomToWindow()"
+      },
+      {
+       "art": "methode",
+       "teil": "private void ZoomAt(Vector2 cursor, float factor)"
+      },
+      {
+       "art": "methode",
+       "teil": "private Vector2 ScreenToWorld(Vector2 screenPos)"
+      },
+      {
+       "art": "methode",
+       "teil": "private Vector2 WorldToGrid(Vector2 worldPos)"
+      },
+      {
+       "art": "methode",
+       "teil": "private Vector2 GridToWorld(Vector2 gridPos)"
+      }
+     ]
+    },
+    {
+     "datei": "RTSGameplayScreen.KlangArbeitKampf.cs",
+     "inhalt": "Erzeugt Arbeits- und Kampfklänge aus Animationen und Treffern",
+     "teile": [
+      {
+       "art": "methode",
+       "teil": "internal static bool StrikeLanded(float t, float dt, float rate)"
+      },
+      {
+       "art": "methode",
+       "teil": "private string WorkSoundFor(Unit unit)"
+      },
+      {
+       "art": "methode",
+       "teil": "private void UpdateWorkSounds(float dt)"
+      },
+      {
+       "art": "methode",
+       "teil": "internal static string UnitHitSound(Unit attacker, Unit target)"
+      }
+     ]
+    },
+    {
+     "datei": "RTSGameplayScreen.KlangSteuerung.cs",
+     "inhalt": "Steuert Musik, Lautstärke und räumliche Klangwiedergabe",
+     "teile": [
+      {
+       "art": "feld",
+       "teil": "_sounds"
+      },
+      {
+       "art": "feld",
+       "teil": "SoundLog"
+      },
+      {
+       "art": "feld",
+       "teil": "SOUND_FADE_TILES"
+      },
+      {
+       "art": "feld",
+       "teil": "SOUND_PAN_WIDTH"
+      },
+      {
+       "art": "feld",
+       "teil": "SOUND_ZOOM_FAR"
+      },
+      {
+       "art": "feld",
+       "teil": "_musicPercent"
+      },
+      {
+       "art": "feld",
+       "teil": "MUSIC_FADE_IN_SECONDS"
+      },
+      {
+       "art": "feld",
+       "teil": "_musicFade"
+      },
+      {
+       "art": "methode",
+       "teil": "private float GameMusicVolume()"
+      },
+      {
+       "art": "methode",
+       "teil": "private void UpdateMusic(float dt)"
+      },
+      {
+       "art": "methode",
+       "teil": "internal void ApplyVolumeSettings(AgeOfEvolutions.Core.Settings.AgeOfEvolutionsSettings s)"
+      },
+      {
+       "art": "methode",
+       "teil": "private void FollowVolumeSettings()"
+      },
+      {
+       "art": "methode",
+       "teil": "internal void EmitSound(string name, Vector2 worldPos)"
+      },
+      {
+       "art": "methode",
+       "teil": "internal static float ZoomLoudness(float zoom, float minZoom, float maxZoom)"
+      },
+      {
+       "art": "methode",
+       "teil": "internal static (float Volume, float Pan) SoundMix(Vector2 worldPos, Vector2 viewMin, Vector2 viewMax, float fade)"
+      }
+     ]
+    },
+    {
+     "datei": "RTSGameplayScreen.Laden.cs",
+     "inhalt": "Bilder und Klänge laden und freigeben",
+     "teile": [
+      {
+       "art": "feld",
+       "teil": "ATTACK_FRAMES"
+      },
+      {
+       "art": "feld",
+       "teil": "MillHubs"
+      },
+      {
+       "art": "feld",
+       "teil": "_millHubs"
+      },
+      {
+       "art": "feld",
+       "teil": "FlagCloth"
+      },
+      {
+       "art": "feld",
+       "teil": "_flagCloths"
+      },
+      {
+       "art": "feld",
+       "teil": "PileStageSuffixes"
+      },
+      {
+       "art": "feld",
+       "teil": "_fogNoise"
+      },
+      {
+       "art": "feld",
+       "teil": "_alertDisc"
+      },
+      {
+       "art": "methode",
+       "teil": "public override void UnloadContent()"
+      },
+      {
+       "art": "methode",
+       "teil": "private Texture2D LoadOptional(string asset)"
+      },
+      {
+       "art": "methode",
+       "teil": "private Texture2D LoadBuildingSprite(string asset, string colour)"
+      },
+      {
+       "art": "methode",
+       "teil": "private Texture2D[] LoadAttack(string asset, string colour)"
+      },
+      {
+       "art": "methode",
+       "teil": "private Texture2D[] LoadWalk(string asset, string colour)"
+      },
+      {
+       "art": "methode",
+       "teil": "private Texture2D[] VillagerWalkCycle(Texture2D stand, string folder, string colour)"
+      },
+      {
+       "art": "methode",
+       "teil": "private static string AgeAsset(string asset, int age)"
+      },
+      {
+       "art": "methode",
+       "teil": "private Texture2D[][] LoadPileSprites(string[] assets)"
+      },
+      {
+       "art": "feld",
+       "teil": "_fogMask"
+      },
+      {
+       "art": "feld",
+       "teil": "_fogMaskBuf"
+      },
+      {
+       "art": "feld",
+       "teil": "_fogRaw"
+      },
+      {
+       "art": "feld",
+       "teil": "_fogDarkRaw"
+      }
+     ]
+    },
+    {
+     "datei": "RTSGameplayScreen.LadenInhalte.cs",
+     "inhalt": "alle Bilder und Klänge laden (LoadContent), eine lange Methode",
+     "teile": [
+      {
+       "art": "methode",
+       "teil": "public override void LoadContent()"
+      }
+     ]
+    },
+    {
+     "datei": "RTSGameplayScreen.LeisteFlaechen.cs",
+     "inhalt": "Zeichnet Leistenflächen, Infofeld und Warteschlangenfelder",
+     "teile": [
+      {
+       "art": "feld",
+       "teil": "PANEL_TILE"
+      },
+      {
+       "art": "methode",
+       "teil": "private void DrawPanel(SpriteBatch spriteBatch, Rectangle area)"
+      },
+      {
+       "art": "methode",
+       "teil": "private (int Left, float Width) InfoArea()"
+      },
+      {
+       "art": "methode",
+       "teil": "private void DrawQueueSlot(SpriteBatch sb, QueueSlot slot, Point cursor)"
+      }
+     ]
+    },
+    {
+     "datei": "RTSGameplayScreen.LeisteKlicks.cs",
+     "inhalt": "Prüft Leistenklicks und bestimmt die anklickbaren Warteschlangenfelder",
+     "teile": [
+      {
+       "art": "feld",
+       "teil": "QUEUE_SLOT_SIZE"
+      },
+      {
+       "art": "feld",
+       "teil": "QUEUE_SLOT_GAP"
+      },
+      {
+       "art": "methode",
+       "teil": "private bool IsOverHud(Point p)"
+      },
+      {
+       "art": "methode",
+       "teil": "private void HandleHudButtons(Point cursor, bool shift = false)"
+      },
+      {
+       "art": "methode",
+       "teil": "private void HandleHudRightClick(Point cursor, bool shift)"
+      },
+      {
+       "art": "methode",
+       "teil": "private List<QueueSlot> QueueSlots()"
+      }
+     ]
+    },
+    {
+     "datei": "RTSGameplayScreen.LeisteTexte.cs",
+     "inhalt": "Erzeugt Status-, Kosten- und Warntexte für die Leiste",
+     "teile": [
+      {
+       "art": "methode",
+       "teil": "internal string BuildingStatus(Data.Building b)"
+      },
+      {
+       "art": "methode",
+       "teil": "private static string CostText(Dictionary<Resource, int> cost)"
+      },
+      {
+       "art": "methode",
+       "teil": "private List<string> WrapHudText(string text, float maxWidth)"
+      }
+     ]
+    },
+    {
+     "datei": "RTSGameplayScreen.LeisteZeichnen.cs",
+     "inhalt": "Zeichnet die komplette Leistenoberfläche",
+     "teile": [
+      {
+       "art": "feld",
+       "teil": "LimitColor"
+      },
+      {
+       "art": "feld",
+       "teil": "PanelEdge"
+      },
+      {
+       "art": "feld",
+       "teil": "RESOURCE_ICON_SIZE"
+      },
+      {
+       "art": "methode",
+       "teil": "private void DrawUI(SpriteBatch spriteBatch)"
+      }
+     ]
+    },
+    {
+     "datei": "RTSGameplayScreen.Markt.cs",
+     "inhalt": "Handel am Markt, Vorräte und ihre Namen",
+     "teile": [
+      {
+       "art": "methode",
+       "teil": "internal int TradeAtMarket(Data.Building b, Resource good, bool buy, int lots)"
+      },
+      {
+       "art": "methode",
+       "teil": "internal bool TradeForOwner(int ownerId, Resource good, bool buy)"
+      },
+      {
+       "art": "methode",
+       "teil": "private void UpdateResources(GameTime gameTime)"
+      },
+      {
+       "art": "methode",
+       "teil": "private static string ResourceName(Resource resource)"
+      },
+      {
+       "art": "methode",
+       "teil": "private static string ResourceNameDe(Resource resource)"
+      }
+     ]
+    },
+    {
+     "datei": "RTSGameplayScreen.Minikarte.cs",
+     "inhalt": "Minikarte und Alarme darauf",
+     "teile": [
+      {
+       "art": "feld",
+       "teil": "_underAttackLastSound"
+      },
+      {
+       "art": "feld",
+       "teil": "UNDER_ATTACK_FLASH_SECONDS"
+      },
+      {
+       "art": "feld",
+       "teil": "UNDER_ATTACK_SOUND_COOLDOWN"
+      },
+      {
+       "art": "feld",
+       "teil": "IsoCol"
+      },
+      {
+       "art": "feld",
+       "teil": "IsoSheep"
+      },
+      {
+       "art": "feld",
+       "teil": "IsoFarm"
+      },
+      {
+       "art": "feld",
+       "teil": "IsoBuilding"
+      },
+      {
+       "art": "feld",
+       "teil": "MINIMAP_MARGIN"
+      },
+      {
+       "art": "feld",
+       "teil": "MINIMAP_SIZE"
+      },
+      {
+       "art": "feld",
+       "teil": "ALERT_OPACITY"
+      },
+      {
+       "art": "feld",
+       "teil": "AlertColor"
+      },
+      {
+       "art": "methode",
+       "teil": "private void RaiseUnderAttack()"
+      },
+      {
+       "art": "methode",
+       "teil": "private Color SeasonMinimapColour(Color c, Data.Tile tile, int x, int y, SeasonLook look)"
+      },
+      {
+       "art": "methode",
+       "teil": "private Rectangle MinimapRect()"
+      },
+      {
+       "art": "methode",
+       "teil": "private Rectangle MinimapPanel()"
+      },
+      {
+       "art": "methode",
+       "teil": "private Vector2 MinimapPoint(float x, float y, Rectangle r)"
+      },
+      {
+       "art": "methode",
+       "teil": "private void DrawMinimap(SpriteBatch sb, Rectangle r)"
+      },
+      {
+       "art": "methode",
+       "teil": "private void DrawMinimapFrame(SpriteBatch sb, Rectangle f, Color color)"
+      },
+      {
+       "art": "methode",
+       "teil": "private void DrawAttackAlerts(SpriteBatch sb, Rectangle r)"
+      }
+     ]
+    },
+    {
+     "datei": "RTSGameplayScreen.NebelGedaechtnis.cs",
+     "inhalt": "Speichert und aktualisiert den zuletzt gesehenen Boden",
+     "teile": [
+      {
+       "art": "feld",
+       "teil": "_groundLiveData"
+      },
+      {
+       "art": "methode",
+       "teil": "internal void UpdateGroundMemory(bool all)"
+      },
+      {
+       "art": "methode",
+       "teil": "internal float SeenTallGrassAt(int x, int y)"
+      },
+      {
+       "art": "methode",
+       "teil": "private void RefreshGroundLive(bool all = false)"
+      }
+     ]
+    },
+    {
+     "datei": "RTSGameplayScreen.NebelZeichnen.cs",
+     "inhalt": "Nebel zeichnen und seine Maske weichzeichnen",
+     "teile": [
+      {
+       "art": "methode",
+       "teil": "private void DrawFog(SpriteBatch spriteBatch)"
+      },
+      {
+       "art": "feld",
+       "teil": "FOG_DARKEN"
+      },
+      {
+       "art": "methode",
+       "teil": "private void BuildFogMaskBlur()"
+      },
+      {
+       "art": "methode",
+       "teil": "private void BlurFog(float[] src, float[] dst)"
+      },
+      {
+       "art": "feld",
+       "teil": "_fogBlur"
+      },
+      {
+       "art": "feld",
+       "teil": "_fogTemp"
+      },
+      {
+       "art": "feld",
+       "teil": "_fogDarkBlur"
+      }
+     ]
+    },
+    {
+     "datei": "RTSGameplayScreen.Niederlage.cs",
+     "inhalt": "Sieg und Niederlage, Endbildschirm",
+     "teile": [
+      {
+       "art": "feld",
+       "teil": "_gameOverShown"
+      },
+      {
+       "art": "methode",
+       "teil": "internal static int DefeatRule(IEnumerable<Unit> units, IEnumerable<Building> buildings, int playerId, ResourcePool resources, MarketPrices market, Age age, IEnumerable<Relic> relics)"
+      },
+      {
+       "art": "methode",
+       "teil": "internal void CheckDefeat()"
+      },
+      {
+       "art": "methode",
+       "teil": "internal GameOverScreen EndScreen(int winnerId)"
+      }
+     ]
+    },
+    {
+     "datei": "RTSGameplayScreen.Reparatur.cs",
+     "inhalt": "Gebäude reparieren",
+     "teile": [
+      {
+       "art": "methode",
+       "teil": "private void UpdateRepair(float dt)"
+      },
+      {
+       "art": "methode",
+       "teil": "private void ReleaseRepairers(Building b)"
+      },
+      {
+       "art": "methode",
+       "teil": "internal bool RepairBuildingFor(int ownerId, Building target, List<Unit> workers)"
+      }
+     ]
+    },
+    {
+     "datei": "RTSGameplayScreen.RohstoffeZeichnen.cs",
+     "inhalt": "Beerenbüsche, Feldfrüchte sowie Stein- und Goldhaufen zeichnen",
+     "teile": [
+      {
+       "art": "feld",
+       "teil": "_wheatEffect"
+      },
+      {
+       "art": "feld",
+       "teil": "BERRY_WIDTH"
+      },
+      {
+       "art": "methode",
+       "teil": "private Vector2 BerryFoot(int x, int y)"
+      },
+      {
+       "art": "methode",
+       "teil": "private void DrawBerryBush(SpriteBatch spriteBatch, int x, int y, bool hover = false)"
+      },
+      {
+       "art": "methode",
+       "teil": "private Texture2D[][] PileSprites(TileType type)"
+      },
+      {
+       "art": "methode",
+       "teil": "private void DrawField(SpriteBatch spriteBatch, Data.Tile tile, Rectangle rect)"
+      },
+      {
+       "art": "methode",
+       "teil": "private void DrawWheat(SpriteBatch spriteBatch)"
+      },
+      {
+       "art": "feld",
+       "teil": "FIELD_MARGIN_NEAR"
+      },
+      {
+       "art": "feld",
+       "teil": "FIELD_MARGIN_FAR"
+      },
+      {
+       "art": "methode",
+       "teil": "private Rectangle FieldPart(Data.Tile tile, int imageWidth, int imageHeight)"
+      },
+      {
+       "art": "methode",
+       "teil": "private (float Growth, Color Tint) WheatLook(Data.Tile tile)"
+      },
+      {
+       "art": "methode",
+       "teil": "private void DrawPile(SpriteBatch spriteBatch, int x, int y, Texture2D[][] sprites, bool hover = false)"
+      }
+     ]
+    },
+    {
+     "datei": "RTSGameplayScreen.Spielstand.cs",
+     "inhalt": "speichern und laden",
+     "teile": [
+      {
+       "art": "feld",
+       "teil": "_aiProfile"
+      },
+      {
+       "art": "methode",
+       "teil": "internal SaveGame CaptureSave()"
+      },
+      {
+       "art": "methode",
+       "teil": "private void RestoreWorld(SaveGame save)"
+      }
+     ]
+    },
+    {
+     "datei": "RTSGameplayScreen.Spielzustand.cs",
+     "inhalt": "Bündelt Spielerabfragen, Einstellungen, Meldungen und Jahreszeiten",
+     "teile": [
+      {
+       "art": "feld",
+       "teil": "hudMessage"
+      },
+      {
+       "art": "feld",
+       "teil": "HUD_MESSAGE_SECONDS"
+      },
+      {
+       "art": "feld",
+       "teil": "_gatherSpeed"
+      },
+      {
+       "art": "feld",
+       "teil": "_populationCap"
+      },
+      {
+       "art": "methode",
+       "teil": "internal Data.Player PlayerOf(Unit unit)"
+      },
+      {
+       "art": "methode",
+       "teil": "internal Building TownCenterOf(int ownerId)"
+      },
+      {
+       "art": "methode",
+       "teil": "private void ApplyStoredGameSettings()"
+      },
+      {
+       "art": "methode",
+       "teil": "internal void ApplyGameSettings(AgeOfEvolutions.Core.Settings.AgeOfEvolutionsSettings s)"
+      },
+      {
+       "art": "feld",
+       "teil": "_settingsManager"
+      },
+      {
+       "art": "methode",
+       "teil": "private void ShowHudMessage(string text)"
+      },
+      {
+       "art": "methode",
+       "teil": "internal void UpdateSeasons()"
+      },
+      {
+       "art": "feld",
+       "teil": "ICE_THAW_MESSAGE"
+      },
+      {
+       "art": "methode",
+       "teil": "private string WinterFarmMessage()"
+      }
+     ]
+    },
+    {
+     "datei": "RTSGameplayScreen.Stadtverteidigung.cs",
+     "inhalt": "Stadtzentren werden verteidigt und erhaltene Treffer werden registriert",
+     "teile": [
+      {
+       "art": "feld",
+       "teil": "_lastDamageP0"
+      },
+      {
+       "art": "feld",
+       "teil": "_lastDamageP1"
+      },
+      {
+       "art": "feld",
+       "teil": "TOWN_DEFENSE_RADIUS"
+      },
+      {
+       "art": "feld",
+       "teil": "TOWN_DEFENSE_INTERVAL"
+      },
+      {
+       "art": "feld",
+       "teil": "_townDefenseTimer"
+      },
+      {
+       "art": "methode",
+       "teil": "private void DefendTownCenters(float dt)"
+      },
+      {
+       "art": "methode",
+       "teil": "internal double LastDamageReceivedAt(int playerId)"
+      },
+      {
+       "art": "methode",
+       "teil": "private void RegisterDamageTaken(int playerId, Vector2 worldPos)"
+      }
+     ]
+    },
+    {
+     "datei": "RTSGameplayScreen.StrassenZeichnen.cs",
+     "inhalt": "Wege prüfen, vorbereiten und zeichnen",
+     "teile": [
+      {
+       "art": "feld",
+       "teil": "ROAD_TEXELS"
+      },
+      {
+       "art": "feld",
+       "teil": "_roadMapData"
+      },
+      {
+       "art": "feld",
+       "teil": "_roadDrawData"
+      },
+      {
+       "art": "methode",
+       "teil": "internal bool RoadDrawnAt(int x, int y)"
+      },
+      {
+       "art": "methode",
+       "teil": "internal Color[] RoadDrawData()"
+      },
+      {
+       "art": "methode",
+       "teil": "private void DrawRoads(SpriteBatch spriteBatch)"
+      }
+     ]
+    },
+    {
+     "datei": "RTSGameplayScreen.Tabellen.cs",
+     "inhalt": "feste Tabellen",
+     "teile": [
+      {
+       "art": "feld",
+       "teil": "VillagerCost"
+      },
+      {
+       "art": "feld",
+       "teil": "Products"
+      },
+      {
+       "art": "feld",
+       "teil": "SoldierSprites"
+      },
+      {
+       "art": "feld",
+       "teil": "ToolStyles"
+      },
+      {
+       "art": "feld",
+       "teil": "ResourceIcons"
+      },
+      {
+       "art": "feld",
+       "teil": "BuildMenu"
+      }
+     ]
+    },
+    {
+     "datei": "RTSGameplayScreen.TastenLayout.cs",
+     "inhalt": "Legt die Befehlstasten an und ordnet sie in der unteren Leiste",
+     "teile": [
+      {
+       "art": "feld",
+       "teil": "_buttonsLayoutHeight"
+      },
+      {
+       "art": "feld",
+       "teil": "_buttonsLayoutBuilders"
+      },
+      {
+       "art": "feld",
+       "teil": "_buttonsLayoutAge"
+      },
+      {
+       "art": "feld",
+       "teil": "_buttonsLayoutBuilding"
+      },
+      {
+       "art": "feld",
+       "teil": "_buttonsLayoutTechs"
+      },
+      {
+       "art": "feld",
+       "teil": "_buttonsLayoutSelectionTypes"
+      },
+      {
+       "art": "feld",
+       "teil": "_buttonsLayoutArmy"
+      },
+      {
+       "art": "methode",
+       "teil": "private void LayoutButtons()"
+      },
+      {
+       "art": "methode",
+       "teil": "private void AddButton(ref int x, int size, int gap, int y, string label, string name, string hint, Action action, string? hotkey = null)"
+      },
+      {
+       "art": "methode",
+       "teil": "private void AddButton(ref int x, int size, int gap, int y, string label, string name, string hint, BuildingType? type, Action action, Action<int> rightAction = null, AoE.Core.Ai.FormationLayout? formation = null, string? hotkey = null)"
+      },
+      {
+       "art": "methode",
+       "teil": "private void AddMarketButton(ref int x, int size, int gap, int y, Data.Building market, Resource good, bool buy, Keys key)"
+      }
+     ]
+    },
+    {
+     "datei": "RTSGameplayScreen.TastenZeichnen.cs",
+     "inhalt": "Zeichnet Befehls- und Markttasten samt Symbolen, Texten und Pfeilen",
+     "teile": [
+      {
+       "art": "methode",
+       "teil": "private string MarketHint(Resource good, bool buy)"
+      },
+      {
+       "art": "methode",
+       "teil": "private Texture2D ResourceIconOf(Resource resource)"
+      },
+      {
+       "art": "methode",
+       "teil": "private void DrawTradeArrow(SpriteBatch sb, Rectangle r, bool up)"
+      },
+      {
+       "art": "methode",
+       "teil": "private void DrawCommandButton(SpriteBatch sb, CommandButton b, Point cursor)"
+      },
+      {
+       "art": "methode",
+       "teil": "private static string ButtonLabel(CommandButton b)"
+      }
+     ]
+    },
+    {
+     "datei": "RTSGameplayScreen.TiereZeichnen.cs",
+     "inhalt": "Tiere und Fleisch zeichnen",
+     "teile": [
+      {
+       "art": "feld",
+       "teil": "SHEEP_WIDTH"
+      },
+      {
+       "art": "feld",
+       "teil": "DEER_WIDTH"
+      },
+      {
+       "art": "feld",
+       "teil": "RABBIT_WIDTH"
+      },
+      {
+       "art": "feld",
+       "teil": "BOAR_WIDTH"
+      },
+      {
+       "art": "feld",
+       "teil": "WALK_CYCLES_PER_STEP"
+      },
+      {
+       "art": "feld",
+       "teil": "_deerFallback"
+      },
+      {
+       "art": "methode",
+       "teil": "private Texture2D[] AnimalSprites(FoodSource food)"
+      },
+      {
+       "art": "methode",
+       "teil": "private bool MeatOnGround(Data.Tile tile, int x, int y)"
+      },
+      {
+       "art": "methode",
+       "teil": "private Vector2 AnimalFoot(Data.Tile tile, int x, int y)"
+      },
+      {
+       "art": "methode",
+       "teil": "private void DrawAnimal(SpriteBatch spriteBatch, Data.Tile tile, int x, int y, Texture2D[] sprites, bool hover = false)"
+      },
+      {
+       "art": "methode",
+       "teil": "private int WalkPhase(float glide)"
+      }
+     ]
+    },
+    {
+     "datei": "RTSGameplayScreen.TuerLage.cs",
+     "inhalt": "Bestimmt Lage und Tiefe der Tür eines Gebäudes",
+     "teile": [
+      {
+       "art": "feld",
+       "teil": "BuildingSprites"
+      },
+      {
+       "art": "feld",
+       "teil": "DoorCenters"
+      },
+      {
+       "art": "feld",
+       "teil": "DoorFractions"
+      },
+      {
+       "art": "feld",
+       "teil": "DoorDepths"
+      },
+      {
+       "art": "methode",
+       "teil": "internal float DoorFraction(Data.Building b)"
+      },
+      {
+       "art": "methode",
+       "teil": "internal float DoorDepthOf(Data.Building b)"
+      },
+      {
+       "art": "methode",
+       "teil": "internal int DoorColumnOf(Data.Building b)"
+      }
+     ]
+    },
+    {
+     "datei": "RTSGameplayScreen.TuerWege.cs",
+     "inhalt": "Erstellt und verbindet die Wege bis zu den Türen",
+     "teile": [
+      {
+       "art": "methode",
+       "teil": "internal (Vector2 DoorTile, float Depth)? DoorRoadOf(Data.Building b)"
+      },
+      {
+       "art": "feld",
+       "teil": "DOOR_ROAD_MAX"
+      },
+      {
+       "art": "methode",
+       "teil": "internal int ConnectDoorRoad(Data.Building b)"
+      },
+      {
+       "art": "methode",
+       "teil": "private void ConnectToRoads(Building b)"
+      },
+      {
+       "art": "methode",
+       "teil": "private void ConnectAllToRoads(int ownerId)"
+      }
+     ]
+    },
+    {
+     "datei": "RTSGameplayScreen.TuerWegeZeichnen.cs",
+     "inhalt": "Berechnet und zeichnet die Türwege in Welt-Pixeln",
+     "teile": [
+      {
+       "art": "methode",
+       "teil": "internal List<Rectangle> DoorRoadRects()"
+      },
+      {
+       "art": "methode",
+       "teil": "private void DrawDoorRoad(SpriteBatch spriteBatch)"
+      }
+     ]
+    },
+    {
+     "datei": "RTSGameplayScreen.Typen.cs",
+     "inhalt": "innere Typen (Tasten, Warteschlange, Werkzeuge, Bewegung)",
+     "teile": [
+      {
+       "art": "typ:StructDeclaration",
+       "teil": "RTSGameplayScreen.CommandButton"
+      },
+      {
+       "art": "typ:RecordStructDeclaration",
+       "teil": "RTSGameplayScreen.QueueSlot"
+      },
+      {
+       "art": "typ:EnumDeclaration",
+       "teil": "RTSGameplayScreen.Tool"
+      },
+      {
+       "art": "typ:RecordStructDeclaration",
+       "teil": "RTSGameplayScreen.ToolStyle"
+      },
+      {
+       "art": "typ:StructDeclaration",
+       "teil": "RTSGameplayScreen.UnitMotion"
+      },
+      {
+       "art": "typ:ClassDeclaration",
+       "teil": "RTSGameplayScreen.TextureBuilder"
+      },
+      {
+       "art": "typ:StructDeclaration",
+       "teil": "RTSGameplayScreen.DepthEntry"
+      }
+     ]
+    },
+    {
+     "datei": "RTSGameplayScreen.WerkzeugZeichnen.cs",
+     "inhalt": "Wählt, dreht und zeichnet Werkzeuge für die Arbeit",
+     "teile": [
+      {
+       "art": "feld",
+       "teil": "VillagerFist"
+      },
+      {
+       "art": "methode",
+       "teil": "private Tool ToolFor(Unit unit)"
+      },
+      {
+       "art": "methode",
+       "teil": "private static float SwingAngle(ToolStyle style, float t)"
+      },
+      {
+       "art": "methode",
+       "teil": "private void DrawTool(SpriteBatch spriteBatch, Tool tool, float angle, Texture2D figure, Vector2 feet, int size, float stretch, float tilt, bool facingLeft)"
+      },
+      {
+       "art": "methode",
+       "teil": "private static Vector2 ToolGrip(Texture2D tex)"
+      }
+     ]
+    },
+    {
+     "datei": "RTSGameplayScreen.ZeichnenAblauf.cs",
+     "inhalt": "Zeichnet die Spielwelt und ihre Sichtbarkeit",
+     "teile": [
+      {
+       "art": "methode",
+       "teil": "public override void Draw(GameTime gameTime)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "schritt": 3,
+   "quelle": "AgeOfEvolutions/AgeOfEvolutions.Core/Data/TileMap.cs",
+   "klasse": "TileMap",
+   "art": "partial",
+   "dateien": [
+    {
+     "datei": "TileMap.cs",
+     "inhalt": "Felder, Konstruktoren, Eigenschaften, einfache Abfragen",
+     "teile": [
+      {
+       "art": "eigenschaft",
+       "teil": "Width"
+      },
+      {
+       "art": "eigenschaft",
+       "teil": "Height"
+      },
+      {
+       "art": "eigenschaft",
+       "teil": "TileSize"
+      },
+      {
+       "art": "feld",
+       "teil": "tiles"
+      },
+      {
+       "art": "eigenschaft",
+       "teil": "Resources"
+      },
+      {
+       "art": "eigenschaft",
+       "teil": "Units"
+      },
+      {
+       "art": "eigenschaft",
+       "teil": "Buildings"
+      },
+      {
+       "art": "eigenschaft",
+       "teil": "Settings"
+      },
+      {
+       "art": "eigenschaft",
+       "teil": "Style"
+      },
+      {
+       "art": "konstruktor",
+       "teil": "TileMap(int width, int height, int tileSize = 32, MapSettings settings = null, MapStyle style = MapStyle.Europa)"
+      },
+      {
+       "art": "konstruktor",
+       "teil": "TileMap(int width, int height, int tileSize, MapSettings settings, MapStyle style, bool generate)"
+      },
+      {
+       "art": "feld",
+       "teil": "_random"
+      },
+      {
+       "art": "feld",
+       "teil": "FourDirs"
+      },
+      {
+       "art": "feld",
+       "teil": "STONE_AMOUNT"
+      },
+      {
+       "art": "feld",
+       "teil": "GOLD_AMOUNT"
+      },
+      {
+       "art": "feld",
+       "teil": "WOOD_AMOUNT"
+      },
+      {
+       "art": "feld",
+       "teil": "_startP1"
+      },
+      {
+       "art": "feld",
+       "teil": "_startP2"
+      },
+      {
+       "art": "methode",
+       "teil": "public Tile GetTile(int x, int y)"
+      },
+      {
+       "art": "eigenschaft",
+       "teil": "CurrentRoadLevel"
+      },
+      {
+       "art": "eigenschaft",
+       "teil": "Market"
+      },
+      {
+       "art": "feld",
+       "teil": "_deerCoords"
+      },
+      {
+       "art": "feld",
+       "teil": "_rabbitCoords"
+      },
+      {
+       "art": "feld",
+       "teil": "_boarCoords"
+      },
+      {
+       "art": "feld",
+       "teil": "_claimed"
+      },
+      {
+       "art": "feld",
+       "teil": "_wildRng"
+      },
+      {
+       "art": "eigenschaft",
+       "teil": "SheepCount"
+      },
+      {
+       "art": "eigenschaft",
+       "teil": "DeerCount"
+      },
+      {
+       "art": "eigenschaft",
+       "teil": "RabbitCount"
+      },
+      {
+       "art": "eigenschaft",
+       "teil": "BoarCount"
+      },
+      {
+       "art": "methode",
+       "teil": "public Vector2 WorldToGrid(Vector2 worldPosition)"
+      },
+      {
+       "art": "methode",
+       "teil": "public Vector2 GridToWorld(Vector2 gridPosition)"
+      },
+      {
+       "art": "feld",
+       "teil": "_navGrid"
+      },
+      {
+       "art": "eigenschaft",
+       "teil": "NavGrid"
+      },
+      {
+       "art": "feld",
+       "teil": "TestNoFog"
+      },
+      {
+       "art": "feld",
+       "teil": "TestSeed"
+      },
+      {
+       "art": "eigenschaft",
+       "teil": "_testNoFog"
+      }
+     ]
+    },
+    {
+     "datei": "TileMap.BeerenUndFische.cs",
+     "inhalt": "Fischschwärme, Beerenbüsche und das Leeren erschöpfter Ressourcen",
+     "teile": [
+      {
+       "art": "methode",
+       "teil": "private void PlaceFish()"
+      },
+      {
+       "art": "methode",
+       "teil": "private bool IsCoast(int x, int y)"
+      },
+      {
+       "art": "methode",
+       "teil": "private void PlaceBerryBushes(List<(int x, int y, int radius)> woods)"
+      },
+      {
+       "art": "methode",
+       "teil": "public void ClearResource(Tile tile)"
+      }
+     ]
+    },
+    {
+     "datei": "TileMap.FelderUndGras.cs",
+     "inhalt": "Felder, Gras, Blumen und Bodenarten",
+     "teile": [
+      {
+       "art": "methode",
+       "teil": "private void RememberGround()"
+      },
+      {
+       "art": "feld",
+       "teil": "GREEN_BANK_DEPTH"
+      },
+      {
+       "art": "methode",
+       "teil": "private void AddGreenBanks()"
+      },
+      {
+       "art": "feld",
+       "teil": "FARM_FOOD"
+      },
+      {
+       "art": "feld",
+       "teil": "FARM_REGROW_SECONDS"
+      },
+      {
+       "art": "methode",
+       "teil": "public void PlantCrop(int x, int y, int size, int food = FARM_FOOD)"
+      },
+      {
+       "art": "feld",
+       "teil": "WEAR_REGROW_SECONDS"
+      },
+      {
+       "art": "methode",
+       "teil": "public void RegrowGrass(float dt)"
+      },
+      {
+       "art": "methode",
+       "teil": "public void RegrowCrop(float dt)"
+      },
+      {
+       "art": "methode",
+       "teil": "public bool IsFarmTaken(int x, int y, Unit except = null)"
+      },
+      {
+       "art": "methode",
+       "teil": "public (int X, int Y)? FreeFarmTile(int x, int y, Unit farmer, int maxDistance)"
+      }
+     ]
+    },
+    {
+     "datei": "TileMap.Gebaeude.cs",
+     "inhalt": "Gebäude setzen, finden, entfernen, Bauplätze prüfen",
+     "teile": [
+      {
+       "art": "methode",
+       "teil": "public Building AddBuilding(int x, int y, string buildingType, int ownerId, int size = 4)"
+      },
+      {
+       "art": "methode",
+       "teil": "public void RemoveBuilding(Building building)"
+      },
+      {
+       "art": "methode",
+       "teil": "public bool CanPlaceBuilding(int x, int y, int size)"
+      },
+      {
+       "art": "feld",
+       "teil": "_navDirty"
+      }
+     ]
+    },
+    {
+     "datei": "TileMap.Inseln.cs",
+     "inhalt": "Platziert und formt die Startinseln der Wiking-Karte",
+     "teile": [
+      {
+       "art": "feld",
+       "teil": "_islands"
+      },
+      {
+       "art": "feld",
+       "teil": "ISLAND_GAP"
+      },
+      {
+       "art": "feld",
+       "teil": "ISLAND_EDGE"
+      },
+      {
+       "art": "methode",
+       "teil": "public static int StartIslandRadius(int width, int height)"
+      },
+      {
+       "art": "methode",
+       "teil": "private void PlaceIslands()"
+      },
+      {
+       "art": "feld",
+       "teil": "ISLAND_MIN_TILES"
+      },
+      {
+       "art": "methode",
+       "teil": "private void RemoveLandSpecks()"
+      },
+      {
+       "art": "methode",
+       "teil": "private bool TryPlaceIsland(int r)"
+      },
+      {
+       "art": "methode",
+       "teil": "private bool IslandConflict(int cx, int cy, int r)"
+      },
+      {
+       "art": "methode",
+       "teil": "private void StampLand(int cx, int cy, int radius)"
+      },
+      {
+       "art": "methode",
+       "teil": "private bool InSoftCircle(int x, int y, int cx, int cy, float radius, Random rng)"
+      }
+     ]
+    },
+    {
+     "datei": "TileMap.KarteErzeugen.cs",
+     "inhalt": "Erzeugt Karten und verwaltet deren Land- und Wasserregionen",
+     "teile": [
+      {
+       "art": "methode",
+       "teil": "public static TileMap CreateBlank(int width, int height, int tileSize, MapSettings settings)"
+      },
+      {
+       "art": "methode",
+       "teil": "private void InitializeRandomMap()"
+      },
+      {
+       "art": "methode",
+       "teil": "private TileType GetRandomTileType(int x, int y)"
+      },
+      {
+       "art": "feld",
+       "teil": "_landRegion"
+      },
+      {
+       "art": "feld",
+       "teil": "_waterRegion"
+      },
+      {
+       "art": "feld",
+       "teil": "_regionsDirty"
+      },
+      {
+       "art": "methode",
+       "teil": "public void InvalidateRegions()"
+      },
+      {
+       "art": "methode",
+       "teil": "public int LandRegion(int x, int y)"
+      },
+      {
+       "art": "methode",
+       "teil": "public int WaterRegion(int x, int y)"
+      },
+      {
+       "art": "methode",
+       "teil": "public bool SameLand(int ax, int ay, int bx, int by)"
+      },
+      {
+       "art": "methode",
+       "teil": "private void EnsureRegions()"
+      },
+      {
+       "art": "methode",
+       "teil": "internal static float _RandomRange(Random rng, float min, float max)"
+      }
+     ]
+    },
+    {
+     "datei": "TileMap.RohstoffKlumpen.cs",
+     "inhalt": "Verteilung von Ressourcenklumpen, Lichtungen und zufälligen Werten",
+     "teile": [
+      {
+       "art": "feld",
+       "teil": "PALM_WATER_RANGE"
+      },
+      {
+       "art": "methode",
+       "teil": "private List<(int x, int y)> PlacePalmCenters(int count, int minSize)"
+      },
+      {
+       "art": "methode",
+       "teil": "private List<(int x, int y)> PlaceClusterCenters(int count, int minSize, bool needLand = false)"
+      },
+      {
+       "art": "methode",
+       "teil": "private void StampResource(int cx, int cy, int radius, TileType type, Resource resource, int baseAmount, bool overWater = false)"
+      },
+      {
+       "art": "methode",
+       "teil": "private void StampClearing(int cx, int cy, int radius)"
+      },
+      {
+       "art": "methode",
+       "teil": "private void AddResourcePatches()"
+      },
+      {
+       "art": "methode",
+       "teil": "private int RandomInt(int min, int max)"
+      }
+     ]
+    },
+    {
+     "datei": "TileMap.Sicht.cs",
+     "inhalt": "Sichtweite und Nebel",
+     "teile": [
+      {
+       "art": "feld",
+       "teil": "_visibility"
+      },
+      {
+       "art": "feld",
+       "teil": "_registeredUnits"
+      },
+      {
+       "art": "methode",
+       "teil": "public void UpdateFogOfWarForPlayer(int playerId, List<Unit> units)"
+      },
+      {
+       "art": "methode",
+       "teil": "public string ExploredMask(int playerId)"
+      },
+      {
+       "art": "methode",
+       "teil": "public void RestoreExplored(int playerId, string? mask)"
+      },
+      {
+       "art": "methode",
+       "teil": "public bool IsTileVisible(int x, int y, int playerId = 0)"
+      },
+      {
+       "art": "methode",
+       "teil": "public bool IsTileExplored(int x, int y, int playerId = 0)"
+      },
+      {
+       "art": "methode",
+       "teil": "public IReadOnlyList<(int X, int Y)> FrontierTargets(int playerId, (int X, int Y) home)"
+      }
+     ]
+    },
+    {
+     "datei": "TileMap.StartRohstoffe.cs",
+     "inhalt": "Startrohstoffe und ihre Platzierung auf der Wiking-Karte",
+     "teile": [
+      {
+       "art": "methode",
+       "teil": "private void PlaceIslandStartResources(int tcX, int tcY, int dirX, int dirY, int islandRadius)"
+      },
+      {
+       "art": "feld",
+       "teil": "ISLAND_START_MIN_TILES"
+      },
+      {
+       "art": "methode",
+       "teil": "private void StampNearStart(int mx, int my, (int x, int y) prefer, int distance, TileType type, Resource resource, int amount, int tcX, int tcY)"
+      },
+      {
+       "art": "methode",
+       "teil": "private bool TooCloseToStart(int x, int y, int dist)"
+      }
+     ]
+    },
+    {
+     "datei": "TileMap.Startplaetze.cs",
+     "inhalt": "Startplätze der Spieler suchen und ausstatten",
+     "teile": [
+      {
+       "art": "methode",
+       "teil": "private void ChooseStartPositionsOnIslands()"
+      },
+      {
+       "art": "methode",
+       "teil": "private void PlaceStartResources(int tcX, int tcY, int dirX, int dirY)"
+      },
+      {
+       "art": "methode",
+       "teil": "private void PlaceStartCluster(int cx, int cy, TileType type, Resource resource, int baseAmount)"
+      },
+      {
+       "art": "methode",
+       "teil": "public (int x, int y) StartPosition(int owner)"
+      },
+      {
+       "art": "methode",
+       "teil": "private void ChooseStartPositions()"
+      },
+      {
+       "art": "methode",
+       "teil": "private void PlaceStartingPositions()"
+      },
+      {
+       "art": "methode",
+       "teil": "private void ClearStartArea(int x, int y)"
+      },
+      {
+       "art": "methode",
+       "teil": "public Unit AddUnit(UnitType type, int x, int y, int ownerId)"
+      },
+      {
+       "art": "methode",
+       "teil": "public Unit AddVillager(int x, int y, int ownerId)"
+      }
+     ]
+    },
+    {
+     "datei": "TileMap.Strassen.cs",
+     "inhalt": "Wege anlegen, prüfen und durch Zeitaufstieg ausbauen",
+     "teile": [
+      {
+       "art": "feld",
+       "teil": "WEAR_PER_STEP"
+      },
+      {
+       "art": "methode",
+       "teil": "public void Trample(int x, int y)"
+      },
+      {
+       "art": "methode",
+       "teil": "public static int LevelOfAge(Age age)"
+      },
+      {
+       "art": "feld",
+       "teil": "ROAD_WEAR_MIN"
+      },
+      {
+       "art": "methode",
+       "teil": "public void UpgradeRoads(int level)"
+      },
+      {
+       "art": "methode",
+       "teil": "public bool CanCarryRoad(int x, int y)"
+      }
+     ]
+    },
+    {
+     "datei": "TileMap.StrassenVerbindung.cs",
+     "inhalt": "Verbindet ein Gebäude mit einem Stadtzentrum",
+     "teile": [
+      {
+       "art": "feld",
+       "teil": "ROAD_NEW_TILE_COST"
+      },
+      {
+       "art": "methode",
+       "teil": "public int ConnectBuilding(Building building, int level)"
+      }
+     ]
+    },
+    {
+     "datei": "TileMap.TiereBewegen.cs",
+     "inhalt": "Steuert Wanderung, Flucht und Umzüge der Tiere einschließlich der Prüfung freier Wiesen",
+     "teile": [
+      {
+       "art": "feld",
+       "teil": "WILD_STEP_SECONDS"
+      },
+      {
+       "art": "methode",
+       "teil": "public void UpdateDeer(float dt, IReadOnlyList<Unit> units)"
+      },
+      {
+       "art": "methode",
+       "teil": "private void UpdateWild(List<(int x, int y)> coords, float dt, float min, float max, int radius, FoodSource source)"
+      },
+      {
+       "art": "methode",
+       "teil": "private (int x, int y)? WanderStep(Tile t, int radius, FoodSource source)"
+      },
+      {
+       "art": "methode",
+       "teil": "private (int x, int y)? FleeStep(Tile t, Vector2 threatPos, FoodSource source)"
+      },
+      {
+       "art": "methode",
+       "teil": "private (int x, int y) MoveAnimal(Tile t, int dx, int dy, FoodSource source)"
+      },
+      {
+       "art": "methode",
+       "teil": "private static bool FreeWildTile(Tile n)"
+      }
+     ]
+    },
+    {
+     "datei": "TileMap.TiereFleisch.cs",
+     "inhalt": "Entfernt Wild aus dem Bestand und verwaltet die Fleischreife erlegter Tiere",
+     "teile": [
+      {
+       "art": "methode",
+       "teil": "public void ClearResourceAndRemoveSheep(Tile tile)"
+      },
+      {
+       "art": "methode",
+       "teil": "public void Slaughter(int x, int y)"
+      },
+      {
+       "art": "feld",
+       "teil": "_spoilCarry"
+      },
+      {
+       "art": "methode",
+       "teil": "public void UpdateSpoilage(float dt)"
+      },
+      {
+       "art": "methode",
+       "teil": "public int MeatStage(int x, int y)"
+      },
+      {
+       "art": "methode",
+       "teil": "public void RemoveSheep(int x, int y)"
+      }
+     ]
+    },
+    {
+     "datei": "TileMap.TierePlatzieren.cs",
+     "inhalt": "Baut Wander-Bestände und setzt Schafe, Rehe sowie deren Herden auf geeigneten Kacheln ab",
+     "teile": [
+      {
+       "art": "methode",
+       "teil": "public void RebuildWildAnimals()"
+      },
+      {
+       "art": "feld",
+       "teil": "_landShare"
+      },
+      {
+       "art": "methode",
+       "teil": "private int LandScaled(int n, int atLeast = 0)"
+      },
+      {
+       "art": "methode",
+       "teil": "private void PlaceSheep(List<(int x, int y)> woodCenters)"
+      },
+      {
+       "art": "methode",
+       "teil": "private void PlaceDeer(List<(int x, int y)> woodCenters)"
+      },
+      {
+       "art": "methode",
+       "teil": "private (int x, int y) NearStart(int sx, int sy)"
+      },
+      {
+       "art": "methode",
+       "teil": "private int PlaceDeerHerd(int cx, int cy, int count)"
+      },
+      {
+       "art": "feld",
+       "teil": "_sheepCoords"
+      }
+     ]
+    },
+    {
+     "datei": "TileMap.TiereVerwalten.cs",
+     "inhalt": "Verwaltet Kleinwild, Tierreservierungen, Schlachtungen und die Taktung einzelner Wildtierarten",
+     "teile": [
+      {
+       "art": "methode",
+       "teil": "private void PlaceSmallGame(FoodSource source, List<(int x, int y)> coords, int groupsMin, int groupsMax, int perMin, int perMax, int food, float maxSeconds)"
+      },
+      {
+       "art": "methode",
+       "teil": "private WildAnimal NewAnimal(float maxSeconds)"
+      },
+      {
+       "art": "methode",
+       "teil": "public bool IsClaimed(int x, int y)"
+      },
+      {
+       "art": "methode",
+       "teil": "public void SyncSheepClaims(HashSet<(int x, int y)> aktiv)"
+      },
+      {
+       "art": "methode",
+       "teil": "public void UpdateSheep(float dt)"
+      },
+      {
+       "art": "methode",
+       "teil": "public void UpdateRabbits(float dt)"
+      }
+     ]
+    },
+    {
+     "datei": "TileMap.Wasser.cs",
+     "inhalt": "Erzeugt Seen, Strände und Wasserkacheln",
+     "teile": [
+      {
+       "art": "methode",
+       "teil": "private void AddLakes()"
+      },
+      {
+       "art": "methode",
+       "teil": "private bool NearStartArea(int cx, int cy, float r)"
+      },
+      {
+       "art": "methode",
+       "teil": "private void AddBeaches()"
+      },
+      {
+       "art": "methode",
+       "teil": "private bool IsAdjacentWater(int x, int y, bool[,] water)"
+      },
+      {
+       "art": "methode",
+       "teil": "private bool NearWater(int x, int y, int dist)"
+      }
+     ]
+    },
+    {
+     "datei": "TileMap.Wegsuche.cs",
+     "inhalt": "Wege suchen, Erreichbarkeit, begehbare Kacheln",
+     "teile": [
+      {
+       "art": "methode",
+       "teil": "public bool IsWalkable(int x, int y)"
+      },
+      {
+       "art": "methode",
+       "teil": "public bool IsKnownWalkable(int x, int y, int playerId)"
+      },
+      {
+       "art": "feld",
+       "teil": "_knownGrid"
+      },
+      {
+       "art": "methode",
+       "teil": "public List<Vector2> FindPathKnown(int playerId, Vector2 start, Vector2 end)"
+      },
+      {
+       "art": "methode",
+       "teil": "public bool IsSegmentWalkable(Vector2 from, Vector2 to, float clearance, int? playerId = null)"
+      },
+      {
+       "art": "methode",
+       "teil": "public void InvalidateNavigation()"
+      },
+      {
+       "art": "methode",
+       "teil": "public List<Vector2> FindPath(Vector2 start, Vector2 end)"
+      }
+     ]
+    },
+    {
+     "datei": "Building.cs",
+     "inhalt": "Klasse Building",
+     "teile": [
+      {
+       "art": "typ",
+       "teil": "Building"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "schritt": 4,
+   "quelle": "src/AoE.Core/Ai/EconomyAi.cs",
+   "klasse": "EconomyAi",
+   "art": "partial",
+   "dateien": [
+    {
+     "datei": "EconomyAi.cs",
+     "inhalt": "Felder, Konstruktoren, Eigenschaften",
+     "teile": [
+      {
+       "art": "feld",
+       "teil": "DefenseRadius"
+      },
+      {
+       "art": "eigenschaft",
+       "teil": "Profile"
+      },
+      {
+       "art": "konstruktor",
+       "teil": "EconomyAi()"
+      },
+      {
+       "art": "konstruktor",
+       "teil": "EconomyAi(AiProfile profile)"
+      },
+      {
+       "art": "eigenschaft",
+       "teil": "Monks"
+      },
+      {
+       "art": "eigenschaft",
+       "teil": "Army"
+      },
+      {
+       "art": "eigenschaft",
+       "teil": "Seen"
+      }
+     ]
+    },
+    {
+     "datei": "EconomyAi.Ablauf.cs",
+     "inhalt": "ein Schritt der Wirtschafts-KI und gemeinsame Abfragen",
+     "teile": [
+      {
+       "art": "feld",
+       "teil": "MaxGatherersPerTick"
+      },
+      {
+       "art": "feld",
+       "teil": "_scoutId"
+      },
+      {
+       "art": "methode",
+       "teil": "public void Tick(IWorldState state, IWorldActions actions, float dt, AiContext ctx)"
+      },
+      {
+       "art": "methode",
+       "teil": "private static ResourceVector CostOf(Dictionary<Resource, int> cost)"
+      },
+      {
+       "art": "methode",
+       "teil": "static List<UnitSnapshot> FreeWorkers(IWorldState state, int? scoutId)"
+      }
+     ]
+    },
+    {
+     "datei": "EconomyAi.Armee.cs",
+     "inhalt": "Militärische und gemischte Ausbildung nach Profil",
+     "teile": [
+      {
+       "art": "feld",
+       "teil": "VillagerFoodCost"
+      },
+      {
+       "art": "feld",
+       "teil": "MilitiaFoodCost"
+      },
+      {
+       "art": "feld",
+       "teil": "WarriorVillagerFloor"
+      },
+      {
+       "art": "feld",
+       "teil": "WarriorArmyExtra"
+      },
+      {
+       "art": "methode",
+       "teil": "private void TrainMixedArmy(IWorldState state, IWorldActions actions)"
+      },
+      {
+       "art": "methode",
+       "teil": "private static int QueuedArmy(IWorldState state)"
+      },
+      {
+       "art": "methode",
+       "teil": "private bool WarriorReserve(IWorldState state)"
+      }
+     ]
+    },
+    {
+     "datei": "EconomyAi.Ausbildung.cs",
+     "inhalt": "Soldaten und Mönche ausbilden",
+     "teile": [
+      {
+       "art": "feld",
+       "teil": "MaxQueue"
+      },
+      {
+       "art": "feld",
+       "teil": "_seen"
+      },
+      {
+       "art": "methode",
+       "teil": "private void TrainSoldiers(IWorldState state, IWorldActions actions, AiContext ctx)"
+      },
+      {
+       "art": "methode",
+       "teil": "public static BuildingType TrainingPlace(IWorldState state, BuildingType building, UnitKind kind)"
+      },
+      {
+       "art": "feld",
+       "teil": "MonkGold"
+      },
+      {
+       "art": "methode",
+       "teil": "private void TrainMonks(IWorldState state, IWorldActions actions)"
+      },
+      {
+       "art": "methode",
+       "teil": "private static void TrainIfPossible(IWorldState state, IWorldActions actions, AiContext ctx)"
+      }
+     ]
+    },
+    {
+     "datei": "EconomyAi.Bauplatzsuche.cs",
+     "inhalt": "Bindet Ressourcen an Lager und sucht nahe Bauplätze für deren Bau",
+     "teile": [
+      {
+       "art": "feld",
+       "teil": "BuildSpotRadius"
+      },
+      {
+       "art": "feld",
+       "teil": "AnchorSearchRadius"
+      },
+      {
+       "art": "methode",
+       "teil": "private static Resource? AnchorResourceFor(BuildingType type)"
+      },
+      {
+       "art": "methode",
+       "teil": "private static void PlanAnchored(IWorldState state, IWorldActions actions, List<UnitSnapshot> workers, BuildingType type, int workersFor, bool allowPool)"
+      },
+      {
+       "art": "methode",
+       "teil": "private static bool TryBuildNear(IWorldState state, IWorldActions actions, List<UnitSnapshot> workers, BuildingType type, int workersFor, bool allowPool, (int X, int Y)? anchor)"
+      }
+     ]
+    },
+    {
+     "datei": "EconomyAi.Baustellen.cs",
+     "inhalt": "Baustellen besetzen, Armeegebäude planen",
+     "teile": [
+      {
+       "art": "feld",
+       "teil": "MaxWorkersPerSite"
+      },
+      {
+       "art": "methode",
+       "teil": "private bool PlanArmyBuildings(IWorldState state, IWorldActions actions, List<UnitSnapshot> workers)"
+      },
+      {
+       "art": "methode",
+       "teil": "private static void FillSites(IWorldState state, IWorldActions actions, List<UnitSnapshot> workers)"
+      },
+      {
+       "art": "methode",
+       "teil": "private bool HoldForBarracks(IWorldState state, IWorldActions actions, List<UnitSnapshot> workers)"
+      }
+     ]
+    },
+    {
+     "datei": "EconomyAi.Bedrohung.cs",
+     "inhalt": "Eine Bedrohung der Siedlung erkennen",
+     "teile": [
+      {
+       "art": "feld",
+       "teil": "UnderAttackWindowSeconds"
+      },
+      {
+       "art": "feld",
+       "teil": "ThreatRadius"
+      },
+      {
+       "art": "methode",
+       "teil": "private static bool SettlementUnderThreat(IWorldState state, out EnemyInfo threat)"
+      }
+     ]
+    },
+    {
+     "datei": "EconomyAi.Forschung.cs",
+     "inhalt": "Forschung und Zeitalter",
+     "teile": [
+      {
+       "art": "methode",
+       "teil": "private void AgeUpIfPossible(IWorldState state, IWorldActions actions, AiContext ctx)"
+      },
+      {
+       "art": "methode",
+       "teil": "private static void ResearchIfUseful(IWorldState state, IWorldActions actions, AiContext ctx)"
+      }
+     ]
+    },
+    {
+     "datei": "EconomyAi.Gebaeudeplanung.cs",
+     "inhalt": "Plant Gebäude anhand von Kosten, Kasernenbedarf und vorhandenen Ankern",
+     "teile": [
+      {
+       "art": "feld",
+       "teil": "BarracksWood"
+      },
+      {
+       "art": "feld",
+       "teil": "FarmMinimumFood"
+      },
+      {
+       "art": "feld",
+       "teil": "FarmWinterCutoffSeconds"
+      },
+      {
+       "art": "feld",
+       "teil": "WinterFoodReserve"
+      },
+      {
+       "art": "methode",
+       "teil": "private void PlanBuilding(IWorldState state, IWorldActions actions, List<UnitSnapshot> workers, AiContext ctx)"
+      },
+      {
+       "art": "feld",
+       "teil": "CastleStone"
+      }
+     ]
+    },
+    {
+     "datei": "EconomyAi.Kundschafter.cs",
+     "inhalt": "Späher schicken",
+     "teile": [
+      {
+       "art": "feld",
+       "teil": "_scoutTarget"
+      },
+      {
+       "art": "feld",
+       "teil": "_scoutUnreachable"
+      },
+      {
+       "art": "methode",
+       "teil": "private void RunScout(IWorldState state, IWorldActions actions, AiContext ctx)"
+      },
+      {
+       "art": "methode",
+       "teil": "private (int X, int Y)? NextScoutTarget(IWorldState state, UnitSnapshot scout)"
+      }
+     ]
+    },
+    {
+     "datei": "EconomyAi.Markt.cs",
+     "inhalt": "Handel am Markt",
+     "teile": [
+      {
+       "art": "feld",
+       "teil": "TradeIntervalSeconds"
+      },
+      {
+       "art": "feld",
+       "teil": "TradeGoldLow"
+      },
+      {
+       "art": "feld",
+       "teil": "TradeStockLow"
+      },
+      {
+       "art": "feld",
+       "teil": "TradeKeep"
+      },
+      {
+       "art": "feld",
+       "teil": "TradeGoldKeep"
+      },
+      {
+       "art": "feld",
+       "teil": "_lastTradeTime"
+      },
+      {
+       "art": "methode",
+       "teil": "private void TradeAtMarket(IWorldState state, IWorldActions actions, AiContext ctx)"
+      }
+     ]
+    },
+    {
+     "datei": "EconomyAi.Sammler.cs",
+     "inhalt": "Dorfbewohner auf Rohstoffe verteilen",
+     "teile": [
+      {
+       "art": "feld",
+       "teil": "SourceSearchRadius"
+      },
+      {
+       "art": "feld",
+       "teil": "W_DARK"
+      },
+      {
+       "art": "feld",
+       "teil": "W_FEUDAL"
+      },
+      {
+       "art": "feld",
+       "teil": "W_CASTLE"
+      },
+      {
+       "art": "feld",
+       "teil": "W_IMPERIAL"
+      },
+      {
+       "art": "feld",
+       "teil": "W_DARK_WARRIOR"
+      },
+      {
+       "art": "methode",
+       "teil": "private static Dictionary<Resource, double> WeightsFor(Age age)"
+      },
+      {
+       "art": "feld",
+       "teil": "PriorityOrder"
+      },
+      {
+       "art": "methode",
+       "teil": "private void SendToSources(IWorldState state, IWorldActions actions, List<UnitSnapshot> workers)"
+      }
+     ]
+    },
+    {
+     "datei": "EconomyAi.Ueberfall.cs",
+     "inhalt": "Soldaten gegen Angreifer schicken, Gegenangriff",
+     "teile": [
+      {
+       "art": "feld",
+       "teil": "_lastRaidTime"
+      },
+      {
+       "art": "methode",
+       "teil": "private void Raid(IWorldState state, IWorldActions actions, AiContext ctx)"
+      },
+      {
+       "art": "methode",
+       "teil": "private void CounterAttack(IWorldState state, IWorldActions actions, EnemyInfo threat, AiContext ctx, bool villagersOnly = false)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "schritt": 4,
+   "quelle": "src/AoE.Core/Ai/ArmyCommander.cs",
+   "klasse": "ArmyCommander",
+   "art": "partial",
+   "dateien": [
+    {
+     "datei": "ArmyCommander.cs",
+     "inhalt": "Phasen, Felder, Eigenschaften",
+     "teile": [
+      {
+       "art": "feld",
+       "teil": "InPlaceShare"
+      },
+      {
+       "art": "feld",
+       "teil": "ChargeSeconds"
+      },
+      {
+       "art": "feld",
+       "teil": "RestSeconds"
+      },
+      {
+       "art": "feld",
+       "teil": "CavalryFallback"
+      },
+      {
+       "art": "feld",
+       "teil": "BeatenExtra"
+      },
+      {
+       "art": "feld",
+       "teil": "_profile"
+      },
+      {
+       "art": "eigenschaft",
+       "teil": "Phase"
+      },
+      {
+       "art": "eigenschaft",
+       "teil": "Anchor"
+      },
+      {
+       "art": "eigenschaft",
+       "teil": "Facing"
+      },
+      {
+       "art": "eigenschaft",
+       "teil": "Target"
+      },
+      {
+       "art": "eigenschaft",
+       "teil": "Rally"
+      },
+      {
+       "art": "eigenschaft",
+       "teil": "HomeFacing"
+      },
+      {
+       "art": "eigenschaft",
+       "teil": "Wave"
+      },
+      {
+       "art": "eigenschaft",
+       "teil": "Joining"
+      },
+      {
+       "art": "eigenschaft",
+       "teil": "WaveCavalry"
+      },
+      {
+       "art": "eigenschaft",
+       "teil": "HomeCavalry"
+      },
+      {
+       "art": "eigenschaft",
+       "teil": "Slots"
+      },
+      {
+       "art": "feld",
+       "teil": "_stepAt"
+      },
+      {
+       "art": "feld",
+       "teil": "_beaten"
+      },
+      {
+       "art": "feld",
+       "teil": "_beatenAt"
+      },
+      {
+       "art": "feld",
+       "teil": "_ordered"
+      },
+      {
+       "art": "feld",
+       "teil": "_slots"
+      },
+      {
+       "art": "konstruktor",
+       "teil": "ArmyCommander(AiProfile profile)"
+      },
+      {
+       "art": "eigenschaft",
+       "teil": "KnownBuildings"
+      },
+      {
+       "art": "eigenschaft",
+       "teil": "Beaten"
+      },
+      {
+       "art": "eigenschaft",
+       "teil": "RequiredWave"
+      },
+      {
+       "art": "eigenschaft",
+       "teil": "Scout"
+      },
+      {
+       "art": "typ:ClassDeclaration",
+       "teil": "ArmyCommander.CavalryCycle"
+      }
+     ]
+    },
+    {
+     "datei": "ArmyCommander.Ablauf.cs",
+     "inhalt": "ein Schritt, Phasen und Grundabfragen",
+     "teile": [
+      {
+       "art": "feld",
+       "teil": "CalmSeconds"
+      },
+      {
+       "art": "feld",
+       "teil": "HomeHelpRadius"
+      },
+      {
+       "art": "feld",
+       "teil": "HomeRecall"
+      },
+      {
+       "art": "feld",
+       "teil": "LeashSlack"
+      },
+      {
+       "art": "feld",
+       "teil": "ForgetRadius"
+      },
+      {
+       "art": "feld",
+       "teil": "_now"
+      },
+      {
+       "art": "feld",
+       "teil": "_lastHomeEnemy"
+      },
+      {
+       "art": "feld",
+       "teil": "_kitedAt"
+      },
+      {
+       "art": "feld",
+       "teil": "_homeCav"
+      },
+      {
+       "art": "methode",
+       "teil": "public void Tick(IWorldState state, IWorldActions actions, AiContext ctx, EnemyInfo? homeThreat = null)"
+      },
+      {
+       "art": "methode",
+       "teil": "private List<EnemyInfo> Intruders(IWorldState state, IReadOnlyList<EnemyInfo> visible, (int X, int Y) home, EnemyInfo? threat)"
+      },
+      {
+       "art": "methode",
+       "teil": "private void RememberBuildings(IWorldState state, IReadOnlyList<EnemyInfo> visible)"
+      }
+     ]
+    },
+    {
+     "datei": "ArmyCommander.Aufstellung.cs",
+     "inhalt": "Formation und Sammelplatz",
+     "teile": [
+      {
+       "art": "feld",
+       "teil": "RallyDistance"
+      },
+      {
+       "art": "feld",
+       "teil": "RallySearch"
+      },
+      {
+       "art": "feld",
+       "teil": "RallyRefreshSeconds"
+      },
+      {
+       "art": "feld",
+       "teil": "MarchStep"
+      },
+      {
+       "art": "feld",
+       "teil": "ReorderSeconds"
+      },
+      {
+       "art": "feld",
+       "teil": "_rallyAt"
+      },
+      {
+       "art": "feld",
+       "teil": "_rallyCount"
+      },
+      {
+       "art": "feld",
+       "teil": "_rallyFacing"
+      },
+      {
+       "art": "feld",
+       "teil": "_rallySet"
+      },
+      {
+       "art": "methode",
+       "teil": "private void HoldFormation(IWorldState state, IWorldActions actions, double now, List<UnitSnapshot> units, (int X, int Y) anchor, (float X, float Y) facing)"
+      },
+      {
+       "art": "methode",
+       "teil": "private void MoveTo(IWorldActions actions, UnitSnapshot u, (int X, int Y) slot, double now, bool force = false)"
+      },
+      {
+       "art": "methode",
+       "teil": "private static double InPlace(List<UnitSnapshot> units, IReadOnlyDictionary<int, (int X, int Y)> slots)"
+      },
+      {
+       "art": "methode",
+       "teil": "private (int X, int Y) ChooseRally(IWorldState state, (int X, int Y) home, List<UnitSnapshot> reserve, double now)"
+      },
+      {
+       "art": "methode",
+       "teil": "private static int FormationCost(IWorldState state, (int X, int Y) anchor, (float X, float Y) facing, List<UnitSnapshot> units)"
+      },
+      {
+       "art": "methode",
+       "teil": "private static (int X, int Y) Advance(IWorldState state, (int X, int Y) from, (int X, int Y) to)"
+      },
+      {
+       "art": "methode",
+       "teil": "private static (float X, float Y) Direction((int X, int Y) from, (int X, int Y) to, (float X, float Y) fallback)"
+      },
+      {
+       "art": "methode",
+       "teil": "private static (int X, int Y) SnapWalkable(IWorldState state, (int X, int Y) p)"
+      },
+      {
+       "art": "methode",
+       "teil": "private static (int X, int Y) Centroid(IEnumerable<UnitSnapshot> units)"
+      }
+     ]
+    },
+    {
+     "datei": "ArmyCommander.Erkunden.cs",
+     "inhalt": "Gegner suchen",
+     "teile": [
+      {
+       "art": "feld",
+       "teil": "WorkMemorySeconds"
+      },
+      {
+       "art": "feld",
+       "teil": "ScoutIdleSeconds"
+      },
+      {
+       "art": "feld",
+       "teil": "_workSeen"
+      },
+      {
+       "art": "feld",
+       "teil": "_scoutId"
+      },
+      {
+       "art": "feld",
+       "teil": "_scoutTarget"
+      },
+      {
+       "art": "feld",
+       "teil": "_scoutAt"
+      },
+      {
+       "art": "feld",
+       "teil": "_scoutUnreachable"
+      },
+      {
+       "art": "methode",
+       "teil": "private List<UnitSnapshot> Explore(IWorldState state, IWorldActions actions, AiContext ctx, List<UnitSnapshot> reserve, (int X, int Y)? objective, bool threatened, double now)"
+      },
+      {
+       "art": "methode",
+       "teil": "private static (int X, int Y) Guess(IWorldState state)"
+      },
+      {
+       "art": "methode",
+       "teil": "private static (int X, int Y)? AimedFog(IWorldState state, (int X, int Y) from, (int X, int Y) guess, HashSet<(int X, int Y)> skip)"
+      },
+      {
+       "art": "methode",
+       "teil": "private static (int X, int Y)? NearestFog(IWorldState state, (int X, int Y) from, HashSet<(int X, int Y)> skip)"
+      },
+      {
+       "art": "methode",
+       "teil": "private static (int X, int Y) Home(IWorldState state)"
+      },
+      {
+       "art": "methode",
+       "teil": "private void RememberWork(IReadOnlyList<EnemyInfo> visible, double now)"
+      }
+     ]
+    },
+    {
+     "datei": "ArmyCommander.Kampf.cs",
+     "inhalt": "Steuert Geplänkel, Belagerung, Ausweichen und Verteidigung",
+     "teile": [
+      {
+       "art": "feld",
+       "teil": "KiteDistance"
+      },
+      {
+       "art": "feld",
+       "teil": "KiteStep"
+      },
+      {
+       "art": "feld",
+       "teil": "KiteCooldownSeconds"
+      },
+      {
+       "art": "feld",
+       "teil": "ArcherReach"
+      },
+      {
+       "art": "feld",
+       "teil": "ArcherSupport"
+      },
+      {
+       "art": "feld",
+       "teil": "DefendRadius"
+      },
+      {
+       "art": "methode",
+       "teil": "private HashSet<int> Skirmish(IWorldState state, IWorldActions actions, List<UnitSnapshot> wave, List<EnemyInfo> enemies, bool cavalryOnIt, double now)"
+      },
+      {
+       "art": "methode",
+       "teil": "private void Siege(IWorldActions actions, List<UnitSnapshot> wave, IReadOnlyList<EnemyInfo> visible, (int X, int Y) target)"
+      },
+      {
+       "art": "methode",
+       "teil": "private void Fight(IWorldState state, IWorldActions actions, AiContext ctx, List<UnitSnapshot> units, List<EnemyInfo> enemies, (float X, float Y) facing, (int X, int Y) anchor, CavalryCycle cav)"
+      },
+      {
+       "art": "methode",
+       "teil": "private bool Kite(IWorldState state, IWorldActions actions, UnitSnapshot u, List<EnemyInfo> enemies, (float X, float Y) facing, double now)"
+      },
+      {
+       "art": "methode",
+       "teil": "public static bool DefendsItself(UnitSnapshot u, IReadOnlyList<EnemyInfo> enemies)"
+      },
+      {
+       "art": "methode",
+       "teil": "public static Func<int, int, bool>? UnderFire((int X, int Y)? target, IReadOnlyDictionary<(int X, int Y), EnemyInfo> known)"
+      },
+      {
+       "art": "methode",
+       "teil": "private static bool IsMelee(EnemyInfo e)"
+      },
+      {
+       "art": "methode",
+       "teil": "private static int Cheb(int ax, int ay, int bx, int by)"
+      }
+     ]
+    },
+    {
+     "datei": "ArmyCommander.Ueberfahrt.cs",
+     "inhalt": "Schiffe und Landung",
+     "teile": [
+      {
+       "art": "feld",
+       "teil": "CrossWaitSeconds"
+      },
+      {
+       "art": "feld",
+       "teil": "CrossGiveUpSeconds"
+      },
+      {
+       "art": "feld",
+       "teil": "_crossSince"
+      },
+      {
+       "art": "feld",
+       "teil": "_beachhead"
+      },
+      {
+       "art": "methode",
+       "teil": "private void Cross(IWorldState state, IWorldActions actions, AiContext ctx, List<UnitSnapshot> wave, (int X, int Y) target, double now)"
+      }
+     ]
+    },
+    {
+     "datei": "ArmyCommander.Wellenlauf.cs",
+     "inhalt": "Steuert die Angriffs- und Abbruchlogik der Welle",
+     "teile": [
+      {
+       "art": "feld",
+       "teil": "JoinDistance"
+      },
+      {
+       "art": "feld",
+       "teil": "StepTimeoutSeconds"
+      },
+      {
+       "art": "feld",
+       "teil": "InPlaceTolerance"
+      },
+      {
+       "art": "feld",
+       "teil": "EngageRadius"
+      },
+      {
+       "art": "feld",
+       "teil": "SiegeDistance"
+      },
+      {
+       "art": "feld",
+       "teil": "ChargeRange"
+      },
+      {
+       "art": "feld",
+       "teil": "RetreatShare"
+      },
+      {
+       "art": "feld",
+       "teil": "SkirmishMax"
+      },
+      {
+       "art": "feld",
+       "teil": "SkirmishMinWave"
+      },
+      {
+       "art": "feld",
+       "teil": "WaveLeash"
+      },
+      {
+       "art": "feld",
+       "teil": "RetreatGiveUpSeconds"
+      },
+      {
+       "art": "feld",
+       "teil": "_avoided"
+      },
+      {
+       "art": "feld",
+       "teil": "_lastWaveEnemy"
+      },
+      {
+       "art": "feld",
+       "teil": "_retreatSince"
+      },
+      {
+       "art": "methode",
+       "teil": "private void RunWave(IWorldState state, IWorldActions actions, AiContext ctx, List<UnitSnapshot> wave, int alive, IReadOnlyList<EnemyInfo> visible, (int X, int Y) home)"
+      },
+      {
+       "art": "feld",
+       "teil": "_underFire"
+      }
+     ]
+    },
+    {
+     "datei": "ArmyCommander.Wellenvorbereitung.cs",
+     "inhalt": "Startet, sichert und verstärkt die Heimwache und beendet die Welle",
+     "teile": [
+      {
+       "art": "feld",
+       "teil": "ReinforceMin"
+      },
+      {
+       "art": "feld",
+       "teil": "GatherTimeoutSeconds"
+      },
+      {
+       "art": "feld",
+       "teil": "BeatenForgetSeconds"
+      },
+      {
+       "art": "feld",
+       "teil": "_wave"
+      },
+      {
+       "art": "feld",
+       "teil": "_joining"
+      },
+      {
+       "art": "feld",
+       "teil": "_waveStart"
+      },
+      {
+       "art": "feld",
+       "teil": "_gatherSince"
+      },
+      {
+       "art": "feld",
+       "teil": "_lastRaidEnd"
+      },
+      {
+       "art": "feld",
+       "teil": "_waveCav"
+      },
+      {
+       "art": "methode",
+       "teil": "private void TryLaunch(IWorldState state, AiContext ctx, List<UnitSnapshot> reserve, (int X, int Y)? objective)"
+      },
+      {
+       "art": "methode",
+       "teil": "private HashSet<int> GuardOf(List<UnitSnapshot> reserve)"
+      },
+      {
+       "art": "methode",
+       "teil": "private void Reinforce(IWorldState state, AiContext ctx, List<UnitSnapshot> reserve)"
+      },
+      {
+       "art": "methode",
+       "teil": "private void EndWave(AiContext ctx, string why)"
+      }
+     ]
+    },
+    {
+     "datei": "ArmyCommander.Zielwahl.cs",
+     "inhalt": "Wählt Ziele und vergleicht Kampfkräfte",
+     "teile": [
+      {
+       "art": "feld",
+       "teil": "WorkRadius"
+      },
+      {
+       "art": "feld",
+       "teil": "WorkBonus"
+      },
+      {
+       "art": "feld",
+       "teil": "WorkCap"
+      },
+      {
+       "art": "feld",
+       "teil": "OutmatchedRatio"
+      },
+      {
+       "art": "feld",
+       "teil": "AvoidRadius"
+      },
+      {
+       "art": "feld",
+       "teil": "AvoidSeconds"
+      },
+      {
+       "art": "feld",
+       "teil": "ArmedCover"
+      },
+      {
+       "art": "feld",
+       "teil": "GuardRadius"
+      },
+      {
+       "art": "feld",
+       "teil": "GuardLimit"
+      },
+      {
+       "art": "feld",
+       "teil": "_knownBuildings"
+      },
+      {
+       "art": "methode",
+       "teil": "public static bool Guarded(EnemyInfo e, IReadOnlyList<EnemyInfo> enemies)"
+      },
+      {
+       "art": "methode",
+       "teil": "private (int X, int Y)? Objective((int X, int Y) from)"
+      },
+      {
+       "art": "methode",
+       "teil": "private (int X, int Y)? NearestBuilding((int X, int Y) from)"
+      },
+      {
+       "art": "methode",
+       "teil": "private (int X, int Y)? EconomicBuilding((int X, int Y) from)"
+      },
+      {
+       "art": "methode",
+       "teil": "private bool Avoided(EnemyInfo e)"
+      },
+      {
+       "art": "methode",
+       "teil": "private static double Power(UnitKind? kind)"
+      },
+      {
+       "art": "methode",
+       "teil": "private static double Strength(IEnumerable<EnemyInfo> enemies)"
+      },
+      {
+       "art": "methode",
+       "teil": "private static double Strength(IEnumerable<UnitSnapshot> units)"
+      },
+      {
+       "art": "methode",
+       "teil": "private static bool Outmatched(List<UnitSnapshot> wave, List<EnemyInfo> near)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "schritt": 4,
+   "quelle": "src/AoE.Core/Ai/Formation.cs",
+   "klasse": "Formation",
+   "art": "partial",
+   "dateien": [
+    {
+     "datei": "Formation.cs",
+     "inhalt": "Konstanten, Rollen und Plätze nach Gruppen",
+     "teile": [
+      {
+       "art": "feld",
+       "teil": "Gap"
+      },
+      {
+       "art": "feld",
+       "teil": "Spacing"
+      },
+      {
+       "art": "feld",
+       "teil": "PerRank"
+      },
+      {
+       "art": "feld",
+       "teil": "SearchRadius"
+      },
+      {
+       "art": "methode",
+       "teil": "public static FormationRole RoleOf(UnitKind kind)"
+      },
+      {
+       "art": "methode",
+       "teil": "public static Dictionary<int, (int X, int Y)> Slots((int X, int Y) anchor, (float X, float Y) facing, IReadOnlyList<UnitSnapshot> units, Func<int, int, bool> walkable)"
+      },
+      {
+       "art": "methode",
+       "teil": "public static Dictionary<int, (int X, int Y)> Slots((int X, int Y) anchor, (float X, float Y) facing, IReadOnlyList<UnitSnapshot> units, Func<int, int, bool> walkable, FormationLayout layout)"
+      },
+      {
+       "art": "methode",
+       "teil": "private static void PlaceGroups((int X, int Y) anchor, float fx, float fy, float px, float py, float step, List<UnitSnapshot> front, List<UnitSnapshot> ranged, List<UnitSnapshot> flank, Dictionary<int, (int X, int Y)> result, HashSet<(int X, int Y)> taken, Func<int, int, bool> walkable)"
+      }
+     ]
+    },
+    {
+     "datei": "Formation.Flanken.cs",
+     "inhalt": "Plätze nach Position, Flanken",
+     "teile": [
+      {
+       "art": "methode",
+       "teil": "public static Dictionary<int, (int X, int Y)> SlotsByPosition((int X, int Y) anchor, (float X, float Y) facing, IReadOnlyList<UnitSnapshot> units, Func<int, int, bool> walkable)"
+      },
+      {
+       "art": "methode",
+       "teil": "public static Dictionary<int, (int X, int Y)> SlotsByPosition((int X, int Y) anchor, (float X, float Y) facing, IReadOnlyList<UnitSnapshot> units, Func<int, int, bool> walkable, FormationLayout layout)"
+      },
+      {
+       "art": "methode",
+       "teil": "private static void AssignFlank((int X, int Y) anchor, float fx, float fy, float px, float py, float step, int frontCount, int rangedCount, List<UnitSnapshot> flank, Dictionary<int, (int X, int Y)> result, HashSet<(int X, int Y)> taken, Func<int, int, bool> walkable)"
+      }
+     ]
+    },
+    {
+     "datei": "Formation.Kacheln.cs",
+     "inhalt": "Anker und freie Kacheln suchen",
+     "teile": [
+      {
+       "art": "methode",
+       "teil": "public static (int X, int Y) AnchorForCenter((int X, int Y) center, (float X, float Y) facing, IReadOnlyList<UnitSnapshot> units)"
+      },
+      {
+       "art": "methode",
+       "teil": "public static (int X, int Y) PickTile(float x, float y, (int X, int Y) anchor, HashSet<(int X, int Y)> taken, Func<int, int, bool> walkable)"
+      }
+     ]
+    },
+    {
+     "datei": "FormationRole.cs",
+     "inhalt": "Rolle und Art der Aufstellung",
+     "teile": [
+      {
+       "art": "typ",
+       "teil": "FormationLayout"
+      },
+      {
+       "art": "typ",
+       "teil": "FormationRole"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "schritt": 4,
+   "quelle": "src/AoE.Core/Economy/Research.cs",
+   "klasse": null,
+   "art": "je Typ",
+   "dateien": [
+    {
+     "datei": "Tech.cs",
+     "inhalt": "Enthält das Enum der verfügbaren Forschungen in ihrer Reihenfolge.",
+     "teile": [
+      {
+       "art": "typ",
+       "teil": "Tech"
+      }
+     ]
+    },
+    {
+     "datei": "TechRules.cs",
+     "inhalt": "Enthält die zentrale Tabelle mit den Regeln aller Forschungen.",
+     "teile": [
+      {
+       "art": "typ",
+       "teil": "TechRules"
+      }
+     ]
+    },
+    {
+     "datei": "TechProgress.cs",
+     "inhalt": "Enthält den Forschungsstand eines Spielers samt zugehörigem Speicherstand.",
+     "teile": [
+      {
+       "art": "typ",
+       "teil": "TechProgress"
+      },
+      {
+       "art": "typ",
+       "teil": "TechProgressState"
+      }
+     ]
+    },
+    {
+     "datei": "ResearchSlot.cs",
+     "inhalt": "Enthält die Forschung in einem Gebäude samt zugehörigem Speicherstand.",
+     "teile": [
+      {
+       "art": "typ",
+       "teil": "ResearchSlot"
+      },
+      {
+       "art": "typ",
+       "teil": "ResearchSlotState"
+      }
+     ]
+    },
+    {
+     "datei": "TechEffects.cs",
+     "inhalt": "Enthält die vereinfachten Spielwirkungen aller Forschungen.",
+     "teile": [
+      {
+       "art": "typ",
+       "teil": "TechEffects"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "schritt": 4,
+   "quelle": "src/AoE.Core/Entities/UnitTypes.cs",
+   "klasse": null,
+   "art": "je Typ",
+   "dateien": [
+    {
+     "datei": "UnitSpeeds.cs",
+     "inhalt": "UnitSpeeds definiert das Lauftempo nach Fortbewegung.",
+     "teile": [
+      {
+       "art": "typ",
+       "teil": "UnitSpeeds"
+      }
+     ]
+    },
+    {
+     "datei": "Villager.cs",
+     "inhalt": "Villager beschreibt spezifische Einheiten-Typen.",
+     "teile": [
+      {
+       "art": "typ",
+       "teil": "Villager"
+      }
+     ]
+    },
+    {
+     "datei": "Scout.cs",
+     "inhalt": "Scout ist die Späher-Einheit als Reiter.",
+     "teile": [
+      {
+       "art": "typ",
+       "teil": "Scout"
+      }
+     ]
+    },
+    {
+     "datei": "Militia.cs",
+     "inhalt": "Militia beschreibt die Infanterie als Miliz.",
+     "teile": [
+      {
+       "art": "typ",
+       "teil": "Militia"
+      }
+     ]
+    },
+    {
+     "datei": "SpearMan.cs",
+     "inhalt": "SpearMan beschreibt den Speerkämpfer.",
+     "teile": [
+      {
+       "art": "typ",
+       "teil": "SpearMan"
+      }
+     ]
+    },
+    {
+     "datei": "Archer.cs",
+     "inhalt": "Archer beschreibt den Bogenschützen.",
+     "teile": [
+      {
+       "art": "typ",
+       "teil": "Archer"
+      }
+     ]
+    },
+    {
+     "datei": "Longbowman.cs",
+     "inhalt": "Longbowman beschreibt den Langbogenschützen mit größerer Reichweite.",
+     "teile": [
+      {
+       "art": "typ",
+       "teil": "Longbowman"
+      }
+     ]
+    },
+    {
+     "datei": "Skirmisher.cs",
+     "inhalt": "Skirmisher beschreibt die Skirmisher-Einheit.",
+     "teile": [
+      {
+       "art": "typ",
+       "teil": "Skirmisher"
+      }
+     ]
+    },
+    {
+     "datei": "Knight.cs",
+     "inhalt": "Knight beschreibt den Ritter als Kavallerie.",
+     "teile": [
+      {
+       "art": "typ",
+       "teil": "Knight"
+      }
+     ]
+    },
+    {
+     "datei": "CamelRider.cs",
+     "inhalt": "CamelRider beschreibt den Kamelreiter.",
+     "teile": [
+      {
+       "art": "typ",
+       "teil": "CamelRider"
+      }
+     ]
+    },
+    {
+     "datei": "Ram.cs",
+     "inhalt": "Ram beschreibt die Rammböcker.",
+     "teile": [
+      {
+       "art": "typ",
+       "teil": "Ram"
+      }
+     ]
+    },
+    {
+     "datei": "Mangonel.cs",
+     "inhalt": "Mangonel beschreibt das Belagerungsgerät Mangonel.",
+     "teile": [
+      {
+       "art": "typ",
+       "teil": "Mangonel"
+      }
+     ]
+    },
+    {
+     "datei": "Trebuchet.cs",
+     "inhalt": "Trebuchet beschreibt das große Belagerungsgerät.",
+     "teile": [
+      {
+       "art": "typ",
+       "teil": "Trebuchet"
+      }
+     ]
+    },
+    {
+     "datei": "Monk.cs",
+     "inhalt": "Monk beschreibt den Mönch zum Heilen, Bekehren und Transportieren von Reliquien.",
+     "teile": [
+      {
+       "art": "typ",
+       "teil": "Monk"
+      }
+     ]
+    },
+    {
+     "datei": "TransportShip.cs",
+     "inhalt": "TransportShip beschreibt das Transportschiff für Landeinheiten.",
+     "teile": [
+      {
+       "art": "typ",
+       "teil": "TransportShip"
+      }
+     ]
+    },
+    {
+     "datei": "WarShip.cs",
+     "inhalt": "WarShip beschreibt das Kriegsschiff mit Pfeilangriff.",
+     "teile": [
+      {
+       "art": "typ",
+       "teil": "WarShip"
+      }
+     ]
+    },
+    {
+     "datei": "FishingBoat.cs",
+     "inhalt": "FishingBoat beschreibt das Fischerboot für den Hafen.",
+     "teile": [
+      {
+       "art": "typ",
+       "teil": "FishingBoat"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "schritt": 4,
+   "quelle": "src/AoE.Core/Map/VisibilitySystem.cs",
+   "klasse": null,
+   "art": "je Typ",
+   "dateien": [
+    {
+     "datei": "VisibilitySystem.cs",
+     "inhalt": "Enthält das Sichtbarkeits-System.",
+     "teile": [
+      {
+       "art": "typ",
+       "teil": "VisibilitySystem"
+      }
+     ]
+    },
+    {
+     "datei": "TileVisibility.cs",
+     "inhalt": "Definiert den Sichtbarkeits-Zustand einer Kachel.",
+     "teile": [
+      {
+       "art": "typ",
+       "teil": "TileVisibility"
+      }
+     ]
+    },
+    {
+     "datei": "Tile.cs",
+     "inhalt": "Definiert die Kachel-Informationen.",
+     "teile": [
+      {
+       "art": "typ",
+       "teil": "Tile"
+      }
+     ]
+    },
+    {
+     "datei": "TerrainType.cs",
+     "inhalt": "Definiert die Geländetypen.",
+     "teile": [
+      {
+       "art": "typ",
+       "teil": "TerrainType"
+      }
+     ]
+    },
+    {
+     "datei": "MapGrid.cs",
+     "inhalt": "Definiert das Karten-Gitter.",
+     "teile": [
+      {
+       "art": "typ",
+       "teil": "MapGrid"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "schritt": 4,
+   "quelle": "src/AoE.Core/World/Seasons.cs",
+   "klasse": null,
+   "art": "je Typ",
+   "dateien": [
+    {
+     "datei": "Season.cs",
+     "inhalt": "Enthält das Enum Season mit den vier Jahreszeiten in ihrer Reihenfolge.",
+     "teile": [
+      {
+       "art": "typ",
+       "teil": "Season"
+      }
+     ]
+    },
+    {
+     "datei": "Climate.cs",
+     "inhalt": "Enthält das Enum Climate für die Klimaregeln einer Karte.",
+     "teile": [
+      {
+       "art": "typ",
+       "teil": "Climate"
+      }
+     ]
+    },
+    {
+     "datei": "SeasonClock.cs",
+     "inhalt": "Enthält den Struct SeasonClock zur Berechnung der Jahreszeit aus der Spielzeit.",
+     "teile": [
+      {
+       "art": "typ",
+       "teil": "SeasonClock"
+      }
+     ]
+    },
+    {
+     "datei": "SeasonLook.cs",
+     "inhalt": "Enthält den RecordStruct SeasonLook für die sichtbaren Eigenschaften der Jahreszeit.",
+     "teile": [
+      {
+       "art": "typ",
+       "teil": "SeasonLook"
+      }
+     ]
+    },
+    {
+     "datei": "SeasonRules.cs",
+     "inhalt": "Enthält den Class SeasonRules mit den Spielregeln der Jahreszeiten.",
+     "teile": [
+      {
+       "art": "typ",
+       "teil": "SeasonRules"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "schritt": 4,
+   "quelle": "src/AoE.Core/Entities/Buildings.cs",
+   "klasse": null,
+   "art": "je Typ",
+   "dateien": [
+    {
+     "datei": "BuildingType.cs",
+     "inhalt": "Enthält die Gebäude-Typen und die zugehörige Ressourcen-Abgabestelle.",
+     "teile": [
+      {
+       "art": "typ",
+       "teil": "BuildingType"
+      },
+      {
+       "art": "typ",
+       "teil": "ResourceDropOff"
+      }
+     ]
+    },
+    {
+     "datei": "Buildings.cs",
+     "inhalt": "Beinhaltet den Hauptteil mit der Gebäude-Entität.",
+     "teile": [
+      {
+       "art": "typ",
+       "teil": "BuildingEntity"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "schritt": 4,
+   "quelle": "src/AoE.Core/Economy/VillagerLogic.cs",
+   "klasse": null,
+   "art": "je Typ",
+   "dateien": [
+    {
+     "datei": "ResourcePool.cs",
+     "inhalt": "Enthält das Ressourcen-Konto des Spielers.",
+     "teile": [
+      {
+       "art": "typ",
+       "teil": "ResourcePool"
+      }
+     ]
+    },
+    {
+     "datei": "ResourceSource.cs",
+     "inhalt": "Enthält die Ressourcen-Quelle im Spiel.",
+     "teile": [
+      {
+       "art": "typ",
+       "teil": "ResourceSource"
+      }
+     ]
+    },
+    {
+     "datei": "ResourceDropOffPoint.cs",
+     "inhalt": "Enthält die Abgabestelle und ihren Typ.",
+     "teile": [
+      {
+       "art": "typ",
+       "teil": "ResourceDropOffPoint"
+      },
+      {
+       "art": "typ",
+       "teil": "ResourceDropOffType"
+      }
+     ]
+    },
+    {
+     "datei": "VillagerLogic.cs",
+     "inhalt": "Behält Dorfbewohner-Logik und Sammel-Loop in der Hauptdatei.",
+     "teile": [
+      {
+       "art": "typ",
+       "teil": "VillagerLogic"
+      }
+     ]
+    },
+    {
+     "datei": "ResourceManager.cs",
+     "inhalt": "Enthält den Ressourcen-Manager für das Spiel.",
+     "teile": [
+      {
+       "art": "typ",
+       "teil": "ResourceManager"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "schritt": 4,
+   "quelle": "src/AoE.Core/Pathfinding/Pathfinding.cs",
+   "klasse": null,
+   "art": "je Typ",
+   "dateien": [
+    {
+     "datei": "Pathfinding.cs",
+     "inhalt": "Der Hauptteil mit dem Pfadsuch-Algorithmus bleibt unverändert in dieser Datei.",
+     "teile": [
+      {
+       "art": "typ",
+       "teil": "Pathfinding"
+      }
+     ]
+    },
+    {
+     "datei": "MovementSystem.cs",
+     "inhalt": "Enthält das Bewegungssystem für Einheiten.",
+     "teile": [
+      {
+       "art": "typ",
+       "teil": "MovementSystem"
+      }
+     ]
+    },
+    {
+     "datei": "FormationMovement.cs",
+     "inhalt": "Enthält die Gruppen-Bewegung und die zugehörigen Formationen.",
+     "teile": [
+      {
+       "art": "typ",
+       "teil": "FormationMovement"
+      },
+      {
+       "art": "typ",
+       "teil": "Formation"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "schritt": 4,
+   "quelle": "src/AoE.Core/Economy/GatherJob.cs",
+   "klasse": null,
+   "art": "je Typ",
+   "dateien": [
+    {
+     "datei": "GatherPhase.cs",
+     "inhalt": "Enthält das Enum für die Phasen des Sammelkreislaufs.",
+     "teile": [
+      {
+       "art": "typ",
+       "teil": "GatherPhase"
+      }
+     ]
+    },
+    {
+     "datei": "IGatherWorld.cs",
+     "inhalt": "Enthält die Schnittstelle für die benötigten Weltdaten des Sammelauftrags.",
+     "teile": [
+      {
+       "art": "typ",
+       "teil": "IGatherWorld"
+      }
+     ]
+    },
+    {
+     "datei": "GatherJob.cs",
+     "inhalt": "Behält den Hauptteil mit dem Sammelauftrag als reiner Logikklasse.",
+     "teile": [
+      {
+       "art": "typ",
+       "teil": "GatherJob"
+      }
+     ]
+    },
+    {
+     "datei": "GatherJobState.cs",
+     "inhalt": "Enthält den gespeicherten Stand zur Fortsetzung nach dem Laden.",
+     "teile": [
+      {
+       "art": "typ",
+       "teil": "GatherJobState"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "schritt": 4,
+   "quelle": "src/AoE.Core/Ai/IAiWorld.cs",
+   "klasse": null,
+   "art": "je Typ",
+   "dateien": [
+    {
+     "datei": "IWorldState.cs",
+     "inhalt": "Enthält das Interface für den Lese-Zugriff auf die Spielwelt aus KI-Sicht.",
+     "teile": [
+      {
+       "art": "typ",
+       "teil": "IWorldState"
+      }
+     ]
+    },
+    {
+     "datei": "EnemyInfo.cs",
+     "inhalt": "Enthält den RecordStruct für sichtbare Feinde.",
+     "teile": [
+      {
+       "art": "typ",
+       "teil": "EnemyInfo"
+      }
+     ]
+    },
+    {
+     "datei": "ResourceVector.cs",
+     "inhalt": "Enthält den RecordStruct für den vierstelligen Ressourcenvektor.",
+     "teile": [
+      {
+       "art": "typ",
+       "teil": "ResourceVector"
+      }
+     ]
+    },
+    {
+     "datei": "UnitSnapshot.cs",
+     "inhalt": "Enthält die eng verwandten Typen für Einheitentypen, Zustände und Einheitensnapshots.",
+     "teile": [
+      {
+       "art": "typ",
+       "teil": "UnitKind"
+      },
+      {
+       "art": "typ",
+       "teil": "UnitStateKind"
+      },
+      {
+       "art": "typ",
+       "teil": "UnitSnapshot"
+      }
+     ]
+    },
+    {
+     "datei": "BuildingSnapshot.cs",
+     "inhalt": "Enthält den Snapshot eines Gebäudes des Spielers.",
+     "teile": [
+      {
+       "art": "typ",
+       "teil": "BuildingSnapshot"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

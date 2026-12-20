@@ -1,6 +1,6 @@
 # Plan: Dateien und Klassen über 250 Zeilen aufteilen
 
-Stand 2026-12-20, **nur geplant, nichts umgebaut**. Wunsch: Code-Dateien mit mehr als 250 Zeilen wenn möglich
+Stand 2026-12-20: **Schritt 0 und 1 sind umgesetzt**, 2 bis 4 sind geplant und geprobt. Wunsch: Code-Dateien mit mehr als 250 Zeilen wenn möglich
 aufteilen.
 
 ## Ausgangslage
@@ -33,46 +33,54 @@ wirklich. Der Plan macht deshalb beides, in dieser Reihenfolge.
 
 ## Schritte
 
-### 0 · Vorbereiten
+Schritt 0 bis 4 sind **Teil 1**. Er ist fertig geplant und auf einer Wegwerf-Kopie geprobt: jede Methode und jedes Feld
+hat eine Zieldatei. Anleitung, Auftrag fürs Werkzeug und Abnahme liegen in
+[tools/ollama-agent/vorbereitet/refactoring](../tools/ollama-agent/vorbereitet/refactoring/LIESMICH.md), alle Zieldateien
+mit Inhalt und Länge in der [Dateiliste](../tools/ollama-agent/vorbereitet/refactoring/Dateiliste.md).
 
-- Offene Änderungen (sieben Korrekturen, Burg und Universität) zuerst committen, sonst vermischt sich alles.
-- Kleines Werkzeug `tools/zerlegen`: verschiebt genannte Methoden samt Kommentar in eine neue `partial`-Datei und
-  prüft, dass vorher und nachher genau dieselben Methoden mit demselben Text da sind.
-- Eine Liste der Dateien über 250 Zeilen als Prüfung, damit die Zahl nicht wieder wächst.
+| Schritt | Datei | Zeilen heute | danach | größte Datei danach |
+|---|---|---|---|---|
+| 1 | `spielablauf/Program.cs` | 12.107 | 61 Dateien | 487 |
+| 2 | `RTSGameplayScreen.cs` | 11.084 | 71 Dateien | 399 |
+| 3 | `TileMap.cs` | 2.896 | 19 Dateien | 225 |
+| 4 | `EconomyAi.cs` | 1.598 | 13 Dateien | 192 |
+| 4 | `ArmyCommander.cs` | 1.439 | 9 Dateien | 245 |
+| 4 | zehn kleinere Dateien der Spielregeln | 4.227 | 55 Dateien | 273 |
 
-### 1 · `tools/spielablauf/Program.cs` (12.107 → rund 60 Dateien)
+Danach sind noch 17 dieser Dateien länger als 250 Zeilen: zwölf enthalten eine einzige lange Methode (Schritt 7), vier
+einen einzelnen Typ mit 252 bis 288 Zeilen, dazu `spielablauf/Program.cs` mit 455, bis Schritt 1b die Tabelle bringt.
+
+### 0 · Werkzeug
+
+- `tools/zerlegen` (schreibt die lokale KI) verteilt die Teile nach `plan.json` und ändert keine Codezeile. Der
+  C#-Parser kommt aus dem installierten .NET-SDK.
+- Die Abnahme vergleicht alte und neue Zeilen unabhängig vom Werkzeug.
+
+### 1 · `tools/spielablauf/Program.cs`
 
 Geringstes Risiko, weil kein Spielcode betroffen ist, und der größte Gewinn.
 
-- Je Prüfgruppe eine Datei, wie es `Kloster.cs`, `Konter.cs` oder `BurgUni.cs` schon vormachen.
-- Die Hilfsklasse `Welt` (278 Zeilen) bekommt eine eigene Datei.
-- Statt der langen Kette aus `if (gruppen.Contains(…))` eine Tabelle: Gruppenname → Prüfung.
-- Sieben Prüfungen sind einzeln länger als 250 Zeilen (`Hafen` 462, `Schatten` 438, `UpdateMenue` 382,
-  `FormationMarsch` 354, `Forschung` 347, `Tuerweg` 341, `Sichtkontakt` 306). Sie bekommen hier nur eine eigene Datei.
+- Die Prüfungen sind heute lokale Funktionen. Sie werden Methoden der Klasse `Pruefungen`, lange Prüfungen bekommen
+  eine eigene Datei, kurze stehen nach Thema zusammen. `Welt` zieht in eine eigene Datei.
+- **1b:** Statt der 112 Abfragen `if (gruppen.Contains(…))` eine Tabelle: Gruppenname → Prüfung.
+- **1c:** Zwei Beschreibungen stehen über der falschen Funktion (`Hafen`, `Zielen`) und wandern zurück.
 
-### 2 · `RTSGameplayScreen.cs` (11.084 → rund 45 Dateien)
+### 2 · `RTSGameplayScreen.cs`
 
-Weiter mit `partial`, wie bei den 18 vorhandenen Teildateien. In drei Teilschritten, nach jedem wird geprüft:
+Weiter mit `partial`, wie bei den 18 vorhandenen Teildateien. Themen: Boden, Pflanzen, Tiere, Gebäude, Einheiten und
+Nebel zeichnen; Leiste, Minikarte, Ersatzbilder; Eingabe, Auswahl, Angriff, Aufträge, Türen, Bauen, Ausbildung,
+Forschung, Verteidigung; Laden, Ablauf, Klang, Spielstand, Kamera. Felder stehen bei den Methoden, die sie benutzen,
+viel benutzte bleiben in der Hauptdatei.
 
-| Teil | Themen | Zeilen |
-|---|---|---|
-| 2a Zeichnen | Boden und Straßen, Gras und Felder, Bäume und Tiere, Gebäude, Einheiten, Nebel, Leiste, Minikarte, Ersatzbilder | 4.700 |
-| 2b Befehle und Regeln | Eingabe, Auswahl, Angriff, Aufträge und Wege, Türen, Bauen, Reparatur, Ausbildung, Forschung, Markt, Verteidigung | 4.100 |
-| 2c Rahmen | Felder und Tabellen, Laden, Ablauf, Klang, Spielstand, Niederlage, Kamera | 2.300 |
+### 3 · `TileMap.cs`
 
-Im Rest bleiben Felder, Konstruktor und der Ablauf eines Spielschritts.
-
-### 3 · `TileMap.cs` (2.896 → rund 12 Dateien)
-
-Kartenerzeugung (Inseln, Seen, Rohstoffe, Startplätze, Wild), Wegsuche, Gebäude und Bauplätze, Straßen, Felder und
-Gras, Tiere, Sicht.
+Karte, Inseln, Wasser, Rohstoffe, Startplätze, Wegsuche, Gebäude, Straßen, Felder und Gras, Sicht und vier Dateien für
+die Tiere. `Building` bekommt eine eigene Datei.
 
 ### 4 · Spielregeln in `src/AoE.Core` (12 Dateien)
 
-- **Nur auseinanderlegen:** `Research.cs` enthält sechs Typen, `UnitTypes.cs` siebzehn. Je Typ eine Datei,
-  kleine zusammen.
-- **Nach Aufgaben teilen:** `EconomyAi` in Bauen, Ausbilden, Sammler, Kundschafter, Überfall, Markt; `ArmyCommander`
-  in Welle, Kampf, Aufstellung, Erkunden, Überfahrt.
+- **Je Typ eine Datei:** neun Dateien, zum Beispiel `UnitTypes.cs` mit 17 Typen.
+- **Nach Aufgaben:** `EconomyAi`, `ArmyCommander` und `Formation` werden `partial`.
 
 ### 5 · Übrige Dateien des Spiels (rund 25)
 
@@ -115,19 +123,20 @@ Danach die sieben langen Prüfungen aus Schritt 1.
 
 1. Das Werkzeug meldet: dieselben Methoden, derselbe Text.
 2. Build DesktopGL ohne Fehler, alle Unit-Tests grün.
-3. Alle 100 Ablaufgruppen vorher und nachher auf denselben Karten (`saat=100`): dieselben Ergebnisse.
+3. Alle Ablaufgruppen vorher und nachher auf denselben Karten (`saat=100`): dieselben Ergebnisse. `blick` schwankt auch
+   dann und zählt nicht mit.
 4. Nach Schritt 2, 6 und 7 zusätzlich das echte Spiel mit Fotos. Das Zeichnen prüft kein Test vollständig.
 
 ## Worauf zu achten ist
 
 - `tools/spielablauf` greift über Namen auf private Felder und Methoden zu. Solange die Klasse gleich bleibt
   (Schritt 1 bis 5), stört das nicht. In Schritt 6 müssen die Prüfungen mitziehen.
-- 16 alte Abnahmeskripte in `tools/ollama-agent/checks` suchen Text in `RTSGameplayScreen.cs`. Sie gehören
-  zu erledigten Aufgaben und werden nicht angepasst.
+- 41 alte Abnahmeskripte in `tools/ollama-agent/checks` nennen eine der Dateien, die in Teil 1 geteilt werden. Sie
+  gehören zu erledigten Aufgaben und werden nicht angepasst; `run_tasks.py --recheck` meldet sie danach als rot.
 - `docs/PROJEKT_STRUKTUR.md` beschreibt die Dateien und wird je Schritt nachgezogen.
 - `git blame` zeigt für verschobene Zeilen den neuen Commit. `git blame -C` findet den alten.
 
 ## Empfehlung
 
-Schritt 0 bis 4 am Stück, das löst die großen Brocken bei kleinem Risiko. Danach neu entscheiden, ob 5 bis 7 sich
+Schritt 0 bis 4 nacheinander, mit einem Commit nach jedem Schritt: Das löst die großen Brocken bei kleinem Risiko. Danach neu entscheiden, ob 5 bis 7 sich
 lohnen.

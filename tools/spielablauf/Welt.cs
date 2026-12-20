@@ -1,0 +1,288 @@
+using System.Reflection;
+using AgeOfEvolutions.Core.Data;
+using AgeOfEvolutions.Core.Screens;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Input;
+using BuildingType = AoE.Core.Entities.BuildingType;
+using CoreVillager = AoE.Core.Entities.Villager;
+using Resource = AoE.Core.Entities.Resource;
+
+class Welt
+{
+    const BindingFlags F = BindingFlags.NonPublic | BindingFlags.Instance;
+    static readonly Type T = typeof(RTSGameplayScreen);
+    readonly RTSGameplayScreen _screen = new();
+    public readonly TileMap Map;
+    public readonly Player P1, P2;
+    readonly List<Unit> _units;
+    double _zeit, _nebel;
+
+    /// <summary>
+    /// Die Referenzkarte aller Gruppen (64×64, unskalierte <see cref="MapSettings"/>) —
+    /// exakt die Karte, die vor dem Größen-Umbau (2026-10-23) „Standard“ hieß,
+    /// damit die Gruppen ihre ursprünglichen Karteninhalte weiter prüfen.
+    /// </summary>
+    public Welt(float aspect = 1f)
+        : this(MapSizes.Dimensions(MapSizes.BaseSide, aspect), MapSettings.Default, MapStyle.Europa) { }
+
+    /// <summary>
+    /// Eine Welt in der gewählten Größe (Standard 90², Kontinent 128², World 181²)
+    /// mit dem zum Format passenden Seitenverhältnis und (optional) der Landart —
+    /// Europa bleibt exakt die alte Karte, Ägypten und Wiking erzeugen ihren Boden.
+    /// </summary>
+    public Welt(MapSize groesse, float aspect = 1f, MapStyle land = MapStyle.Europa)
+        : this(MapSizes.Dimensions(groesse, aspect), MapSettings.ForStyle(land, groesse), land) { }
+
+    private Welt((int Width, int Height) dims, MapSettings settings, MapStyle land)
+    {
+        P1 = new(0, "P1", "Briten");
+        P2 = new(1, "P2", "Azteken");
+        Map = new TileMap(dims.Width, dims.Height, 32, settings, land);
+        // F1: Wachtürme, Stadtzentren und Burgen schießen - viele Szenarien stehen
+        // neben dem Start-Stadtzentrum und würden beschossen. Die Gruppe beschuss
+        // schaltet den Beschuss für sich wieder an.
+        RTSGameplayScreen.TestBombard = false;
+        // Bären und Wölfe der Kartenerzeugung (RT) beißen sonst zufällig in andere Abläufe -
+        // etwa die Auto-Antwort in der Kartenmitte. Die Gruppe raubtiere stellt ihre eigenen auf.
+        for (int x = 0; x < Map.Width; x++)
+            for (int y = 0; y < Map.Height; y++)
+                if (Map.GetTile(x, y) is { } t && t.Food.IsPredator())
+                {
+                    t.Food = FoodSource.None;
+                    t.Animal = null;
+                    t.ResourceType = null;
+                    t.ResourceAmount = 0;
+                }
+        // (die Listen der Raubtiere räumt UpdatePredators beim ersten Bild selbst auf)
+        _units = Map.Units;
+        foreach (var u in _units)
+            (u.OwnerId == 0 ? P1 : P2).AddUnit(u);
+        P1.Resources.Add(Resource.Wood, 1000);   // genug für jeden Ablauf
+        Set("tileMap", Map);
+        Set("gatherWorld", new TileMapGatherWorld(Map));
+        Set("player1", P1);
+        Set("player2", P2);
+        Set("units", _units);
+        Map.UpdateFogOfWarForPlayer(0, _units);
+        Call("UpdatePopulationLimits");
+    }
+
+    /// <summary>
+    /// Eine Welt aus einem Spielstand (SV3), so wie LoadContent sie beim Laden aufbaut:
+    /// RestoreWorld, dann Spielerlisten, Sammelwelt, Einheitenliste, Sicht und Bevölkerung.
+    /// </summary>
+    public Welt(SaveGame stand)
+    {
+        Call("RestoreWorld", stand);
+        RTSGameplayScreen.TestBombard = false;    // wie im Hauptbauer (F1)
+        Map = (TileMap)Get("tileMap");
+        P1 = (Player)Get("player1");
+        P2 = (Player)Get("player2");
+        _units = Map.Units;
+        // wie LoadContent: auch wer an Bord eines Schiffs ist, zählt zur Bevölkerung
+        foreach (var u in _units.Concat(_units.Where(s => s.IsShip).SelectMany(s => s.Passengers)).ToList())
+            (u.OwnerId == 0 ? P1 : P2).AddUnit(u);
+        Set("gatherWorld", new TileMapGatherWorld(Map));
+        Set("units", _units);
+        Map.UpdateFogOfWarForPlayer(0, _units);
+        Call("UpdatePopulationLimits");
+    }
+
+    /// <summary>Wert einer privaten Eigenschaft des Spielbildschirms (ZoomScale, FreeHeight).</summary>
+    public object Prop(string name) => (T.GetProperty(name, F)
+        ?? throw new InvalidOperationException($"Eigenschaft RTSGameplayScreen.{name} nicht gefunden - umbenannt?"))
+        .GetValue(_screen);
+
+    /// <summary>Wert einer Konstante des Spielbildschirms (HUD_TOP_HEIGHT).</summary>
+    public static object Konstante(string name) => (T.GetField(name, BindingFlags.NonPublic | BindingFlags.Static)
+        ?? throw new InvalidOperationException($"Konstante RTSGameplayScreen.{name} nicht gefunden - umbenannt?"))
+        .GetValue(null);
+
+    // Seit C4b; fehlt sie, laufen die übrigen Gruppen trotzdem - die Gruppe
+    // zeitalter verlangt sie ausdrücklich
+    static readonly MethodInfo UpdateAges = T.GetMethod("UpdateAges", F);
+    // Seit P2: die Forschungen in den Gebäuden
+    static readonly MethodInfo UpdateResearch = T.GetMethod("UpdateResearch", F);
+
+    static FieldInfo Feld(string name) => T.GetField(name, F)
+        ?? throw new InvalidOperationException($"Feld RTSGameplayScreen.{name} nicht gefunden - umbenannt?");
+
+    public void Set(string name, object wert) => Feld(name).SetValue(_screen, wert);
+
+    public object Get(string name) => Feld(name).GetValue(_screen);
+
+    public RTSGameplayScreen Screen => _screen;
+
+    /// <summary>Die Befehlstasten, wie LayoutButtons sie zuletzt angelegt hat.</summary>
+    public List<(string Label, Rectangle Rect)> Tasten()
+        => ((System.Collections.IEnumerable)Get("_buttons")).Cast<object>()
+            .Select(b => ((string)b.GetType().GetField("Label").GetValue(b),
+                          (Rectangle)b.GetType().GetField("Rect").GetValue(b)))
+            .ToList();
+
+    /// <summary>Die Befehlstasten mit ihrem vollständigen Namen für die Filterprüfung.</summary>
+    public List<(string Label, string Name, string Hotkey, Rectangle Rect)> TastenDetails()
+        => ((System.Collections.IEnumerable)Get("_buttons")).Cast<object>()
+            .Select(b => (Label: (string)b.GetType().GetField("Label").GetValue(b),
+                          Name: (string)b.GetType().GetField("Name").GetValue(b),
+                          Hotkey: (string)b.GetType().GetField("Hotkey")?.GetValue(b),
+                          Rect: (Rectangle)b.GetType().GetField("Rect").GetValue(b)))
+            .ToList();
+
+    /// <summary>
+    /// Linksklick auf einen Bildschirmpunkt, so wie das Spiel ihn sieht: ein Bild
+    /// mit gedrückter, eines mit losgelassener Taste durch HandleRtsInput.
+    /// </summary>
+    public void Klick(Point p)
+    {
+        var gt = new GameTime(TimeSpan.FromSeconds(_zeit), TimeSpan.FromSeconds(1.0 / 60));
+        foreach (var taste in new[] { ButtonState.Pressed, ButtonState.Released })
+            Call("HandleRtsInput", gt, new KeyboardState(),
+                 new MouseState(p.X, p.Y, 0, taste, ButtonState.Released, ButtonState.Released,
+                                ButtonState.Released, ButtonState.Released));
+    }
+
+    public object Call(string name, params object[] args)
+    {
+        // Methode nach Name UND Argumentanzahl auflösen: RTSGameplayScreen
+        // hat seit der KI-Schnittstelle teils mehrere Overloads desselben Namens
+        // (z. B. CanPlace/PlaceBuilding mit und ohne ownerId). GetMethod(name)
+        // wirft bei mehreren Namens-Treffern AmbiguousMatchException.
+        var m = T.GetMethods(F).Where(x => x.Name == name && x.GetParameters().Length == args.Length)
+            .FirstOrDefault()
+            ?? throw new InvalidOperationException(
+                $"Methode RTSGameplayScreen.{name}({args.Length} Argumente) nicht gefunden - umbenannt?");
+        return m.Invoke(_screen, args);
+    }
+
+    public IEnumerable<Unit> Dorfbewohner() => _units.Where(u => u.OwnerId == 0 && u.Core is CoreVillager);
+
+    /// <summary>Die KI-Brücke des Spiels für <paramref name="owner"/> - wie AiAgent sie anlegt (F8).</summary>
+    public AgeOfEvolutions.Core.AI.AiBridge KiBruecke(int owner) => new(_screen) { Owner = owner };
+
+    /// <summary>Die HTTP-Schnittstelle (AiApiServer) vor dieser Welt.</summary>
+    public AgeOfEvolutions.Core.AI.AiApiServer Api(int port) => new(_screen, port);
+
+    /// <summary>Der Spielbildschirm selbst - für öffentliche Methoden wie Update.</summary>
+    public RTSGameplayScreen Bildschirm => _screen;
+
+    public List<Unit> Auswahl() => (List<Unit>)Feld("selectedUnits").GetValue(_screen);
+
+    public void Waehle(List<Unit> auswahl)
+    {
+        var sel = Auswahl();
+        foreach (var u in sel)
+            u.IsSelected = false;
+        sel.Clear();
+        foreach (var u in auswahl)
+        {
+            u.IsSelected = true;
+            sel.Add(u);
+        }
+        // Wie im Spiel: Einheiten und Gebäude sind nie zugleich ausgewählt (B1)
+        if (auswahl.Count > 0)
+            T.GetField("selectedBuilding", F)?.SetValue(_screen, null);
+    }
+
+    /// <summary>Kurzer Linksklick auf einen Weltpunkt — Kamera und Zoom werden
+    /// mit umgerechnet (ScreenToWorld ist die Umkehrung).</summary>
+    public void Linksklick(Vector2 welt)
+    {
+        // ScreenToWorld(p) = p / zoom - kamera: Bildschirm- und Weltkoordinaten
+        // unterscheiden sich um Kamera und Zoom. ClampCamera kann die Kamera
+        // verschieben (z. B. wenn screenBounds breiter ist als die Karte —
+        // Formationstasten, 2026-11-15), deshalb Weltpunkt nach Bildschirm
+        // umrechnen: (welt + kamera) * zoom.
+        var kamera = (Vector2)Feld("cameraPosition").GetValue(_screen);
+        float zoom = (float)Feld("cameraZoom").GetValue(_screen);
+        Call("LeftClick", new Vector2((welt.X + kamera.X) * zoom, (welt.Y + kamera.Y) * zoom));
+    }
+
+    /// <summary>
+    /// Ein Bauplatz, auf den das Gebäude passt, möglichst <paramref name="abstand"/>
+    /// Kacheln vom Dorfbewohner. Optional mit Wald im Umkreis, oder höchstens
+    /// <paramref name="hoechstens"/> Kacheln von einem anderen Bauplatz.
+    /// </summary>
+    public Vector2 Bauplatz(BuildingType typ, Unit von, float abstand, int waldImUmkreis = 0,
+                            Vector2? nahAn = null, float hoechstens = 0)
+    {
+        var start = Map.WorldToGrid(von.Position);
+        var kandidaten = new List<Vector2>();
+        // ganze Karte abtasten - die Startplätze sind zufällig (SZ1), der
+        // erkundete Streifen um sie herum kann bis an den rechten Rand reichen
+        for (int x = 0; x < Map.Width; x++)
+        for (int y = 0; y < Map.Height; y++)
+        {
+            var c = new Vector2(x, y);
+            if (!(bool)Call("CanPlace", typ, c))
+                continue;
+            if (nahAn != null && (Vector2.Distance(c, nahAn.Value) > hoechstens || Vector2.Distance(c, nahAn.Value) < 3))
+                continue;
+            if (waldImUmkreis > 0 && !Umkreis(x, y, waldImUmkreis).Any(t => t?.ResourceType == Resource.Wood && t.ResourceAmount > 0))
+                continue;
+            kandidaten.Add(c);
+        }
+        if (kandidaten.Count == 0)
+            throw new InvalidOperationException($"kein Bauplatz für {typ} gefunden");
+        return kandidaten.OrderBy(c => Math.Abs(Vector2.Distance(c, start) - abstand)).First();
+    }
+
+    /// <summary>Eine begehbare, freie Kachel etwa <paramref name="abstand"/> Kacheln vom Dorfbewohner.</summary>
+    public Vector2 FreieKachel(Unit von, float abstand)
+    {
+        var start = Map.WorldToGrid(von.Position);
+        return Enumerable.Range(0, Map.Width).SelectMany(x => Enumerable.Range(0, Map.Height).Select(y => new Vector2(x, y)))
+            .Where(c => Map.IsWalkable((int)c.X, (int)c.Y) && Map.GetTile((int)c.X, (int)c.Y).ResourceType == null
+                        && !_units.Any(u => Map.WorldToGrid(u.Position) == c))
+            .OrderBy(c => Math.Abs(Vector2.Distance(c, start) - abstand))
+            .First();
+    }
+
+    IEnumerable<Tile> Umkreis(int x, int y, int r)
+    {
+        for (int dx = -r; dx <= r; dx++)
+            for (int dy = -r; dy <= r; dy++)
+                yield return Map.GetTile(x + dx, y + dy);
+    }
+
+    /// <summary>
+    /// Lässt die Spielschleife laufen, bis die Bedingung gilt, höchstens
+    /// <paramref name="sekunden"/> lang. Rückgabe: vergangene Zeit.
+    /// </summary>
+    public float LaufeBis(Func<bool> bedingung, float sekunden)
+    {
+        const float dt = 1f / 60f;
+        int bilder = 0;
+        while (bilder * dt < sekunden)
+        {
+            _zeit += dt;
+            bilder++;
+            var gt = new GameTime(TimeSpan.FromSeconds(_zeit), TimeSpan.FromSeconds(dt));
+            Call("UpdateUnits", gt);
+            Call("UpdatePopulationLimits");
+            Call("UpdateTraining", dt);
+            UpdateResearch?.Invoke(_screen, new object[] { dt });
+            UpdateAges?.Invoke(_screen, new object[] { dt });
+            Call("UpdateConstruction", dt);
+            Call("UpdateRepair", dt);
+            Call("UpdateDeviceRepair", dt);   // F15: Reparatur der Belagerungsgeräte
+            Call("UpdateSheepClaims");
+            Map.RegrowCrop(dt);
+            Map.RegrowGrass(dt);
+            Map.UpdateSheep(dt);
+            Map.UpdateDeer(dt, _units);   // F11: Rehe fliehen vor Einheiten
+            Map.UpdateRabbits(dt);
+            Map.UpdateSpoilage(dt);       // F11: erlegtes Wild verdirbt
+            Map.Market.Update(dt);   // Kurse am Markt kehren zurück (F8)
+            _nebel -= dt;
+            if (_nebel <= 0)
+            {
+                _nebel = 0.25;
+                Map.UpdateFogOfWarForPlayer(0, _units);
+            }
+            if (bedingung())
+                break;
+        }
+        return bilder * dt;
+    }
+}
