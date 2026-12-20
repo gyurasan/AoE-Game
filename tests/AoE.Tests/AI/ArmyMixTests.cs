@@ -166,7 +166,8 @@ public class ArmyMixTests
             w.AddBuilding(BuildingType.TownCenter, 10, 10, complete: true);
             w.AddBuilding(BuildingType.Barracks, 20, 10, complete: true);
             for (int i = 0; i < n; i++) w.AddSoldier(30, 30, UnitKind.Militia);
-            Tick(p, w);
+            // Spielzeit nach allen Mindestzeiten der Stufen: hier zählt nur die Armee
+            new EconomyAi(p).Tick(w, w, 0.5f, new AiContext(1) { Time = 3600 });
             Assert.Equal(n >= armee, w.Log.Contains("ageup()"));
         }
     }
@@ -199,13 +200,20 @@ public class ArmyMixTests
     }
 
     [Fact]
-    public void Normal_zaehlt_die_Warteschlange_nicht_wie_bisher()
+    public void Normal_zaehlt_die_Warteschlange_jetzt_auch()
     {
+        // Bugliste 2026-12-20, Punkt 4: ohne die Warteschlange reihte Standard bis zu 19 Milizen bei Soll 8 ein
         var w = Welt(Age.Feudal);
         for (int i = 0; i < 6; i++) w.AddSoldier(30, 30, UnitKind.Militia);
-        w.Queued[UnitKind.Militia] = 5;
+        w.Queued[UnitKind.Militia] = 2;                       // 6 + 2 = Soll 8
         Tick(AiProfile.Standard, w);
-        Assert.Contains(Miliz, w.Log);
+        Assert.DoesNotContain(w.Log, l => l.StartsWith("soldier("));
+
+        var luecke = Welt(Age.Feudal);
+        for (int i = 0; i < 6; i++) luecke.AddSoldier(30, 30, UnitKind.Militia);
+        luecke.Queued[UnitKind.Militia] = 1;                  // 6 + 1 < 8
+        Tick(AiProfile.Standard, luecke);
+        Assert.Contains(Miliz, luecke.Log);
     }
 
     [Fact]

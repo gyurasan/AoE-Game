@@ -4863,6 +4863,171 @@
         "py tools/ollama-agent/vorbereitet/refactoring/pruefe_werkzeug.py"
       ],
       "prompt": "Aufgabe RF0e: Drei kleine Ersetzungen mit replace_in_file. Jeder SUCHTEXT kommt genau einmal vor. Nichts anderes ändern, jede Ersetzung nur einmal, danach sofort finish.\n\n1) tools/zerlegen/Program.cs. SUCHTEXT: Math.Max(großte,\nERSATZ: derselbe Text mit dem richtig geschriebenen Namen der Variable, größte.\n\n2) tools/zerlegen/Program.cs. SUCHTEXT: string zielPfad = Path.Combine(wurzel, ergebnis.Key);\nERSATZ: Die Zieldatei liegt im Ordner der Quelldatei, nicht in der Wurzel: statt wurzel der Ordner von quellPfad (Path.GetDirectoryName).\n\n3) tools/zerlegen/Quelltext.cs. SUCHTEXT:\n        EnumMemberDeclarationSyntax enumMitglied => enumMitglied.Identifier.Text,\nERSATZ: davor zwei neue Zeilen, der SUCHTEXT bleibt dahinter stehen: für IndexerDeclarationSyntax der Name \"this\" mit der Parameterliste, für OperatorDeclarationSyntax der Name \"operator \" mit OperatorToken und Parameterliste; beide Texte durch die vorhandene Methode Kompakt.\n\nRufe read_file und list_dir NICHT auf. Beginne gleich mit replace_in_file."
+    },
+    {
+      "id": "BL1a",
+      "title": "Bugliste 1: SpawnSearch - neue Einheiten nicht in eine zugebaute Tasche",
+      "auto": false,
+      "max_turns": 8,
+      "think": "low",
+      "context_files": [],
+      "allow_write": [
+        "src/AoE.Core/Map/SpawnSearch.cs"
+      ],
+      "verify": [
+        "dotnet build src/AoE.Core -v q --nologo",
+        "dotnet test tests/AoE.Tests/AoE.Tests.csproj --nologo -v q --filter \"FullyQualifiedName~SpawnSearchTests\""
+      ],
+      "prompt": "Aufgabe BL1a: Lege mit write_file die neue Datei src/AoE.Core/Map/SpawnSearch.cs an. Übernimm das Gerüst unten wörtlich (Kommentare, Namen, Signaturen) und ersetze nur die beiden Zeilen throw new NotImplementedException(); durch Code nach dem VERTRAG darüber. Keine weiteren Methoden außer privaten Hilfen, kein LINQ nötig.\n\nGERÜST:\nusing System;\nusing System.Collections.Generic;\n\nnamespace AoE.Core.Map;\n\n/// <summary>\n/// Wohin eine fertig ausgebildete Einheit an ihr Gebäude kommt (Bugliste 2026-12-20, Punkt 1: neue\n/// Dorfbewohner erschienen in einer zugebauten Tasche am Stadtzentrum und kamen nicht mehr heraus).\n/// </summary>\npublic static class SpawnSearch\n{\n    /// <summary>So weit (Ringe) sucht <see cref=\"FindCell\"/> um das Gebäude.</summary>\n    public const int MaxRing = 8;\n\n    /// <summary>So viele zusammenhängende begehbare Kacheln muss eine Kachel erreichen, damit sie als offen gilt.</summary>\n    public const int OpenSize = 24;\n\n    /// <summary>\n    /// VERTRAG: Sucht Ring um Ring r = 1 bis MaxRing um das Rechteck x..x+width-1, y..y+height-1. Ring r:\n    /// left = x - r, right = x + width - 1 + r, top = y - r, bottom = y + height - 1 + r; Reihenfolge wie\n    /// bisher im Spiel: äußere Schleife Zeile cy von top bis bottom, innere Schleife Spalte cx von left bis\n    /// right, nur Randkacheln (cx == left oder cx == right oder cy == top oder cy == bottom).\n    /// Kandidat ist eine Kachel mit walkable(cx, cy) und nicht occupied(cx, cy). Die erste offene Kandidatin\n    /// (IsOpen(cx, cy, walkable)) ist das Ergebnis. Gibt es keine offene, die erste Kandidatin überhaupt\n    /// (wie früher); gibt es gar keine, null.\n    /// </summary>\n    public static (int X, int Y)? FindCell(int x, int y, int width, int height,\n                                           Func<int, int, bool> walkable,\n                                           Func<int, int, bool> occupied)\n    {\n        throw new NotImplementedException();\n    }\n\n    /// <summary>\n    /// VERTRAG: false, wenn walkable(x, y) false ist. Sonst Breitensuche ab (x, y) über die vier Nachbarn\n    /// (links, rechts, oben, unten; nicht schräg) auf begehbaren Kacheln, jede Kachel einmal (HashSet).\n    /// Gezählt wird jede erreichte Kachel einschließlich der ersten; true, sobald die Zahl OpenSize erreicht;\n    /// false, wenn die Suche vorher leerläuft. Belegung durch Einheiten spielt hier keine Rolle.\n    /// </summary>\n    public static bool IsOpen(int x, int y, Func<int, int, bool> walkable)\n    {\n        throw new NotImplementedException();\n    }\n}\n\nRufe read_file und list_dir NICHT auf. Beginne gleich mit write_file bzw. replace_in_file. Nichts anderes ändern, danach sofort finish."
+    },
+    {
+      "id": "BL1b",
+      "title": "Bugliste 1: SpawnCell im Spiel über SpawnSearch",
+      "auto": false,
+      "max_turns": 8,
+      "think": "low",
+      "context_files": [],
+      "allow_write": [
+        "AgeOfEvolutions/AgeOfEvolutions.Core/Screens/RTSGameplayScreen.AusbildungAblauf.cs"
+      ],
+      "verify": [
+        "dotnet build AgeOfEvolutions/AgeOfEvolutions.DesktopGL/AgeOfEvolutions.DesktopGL.csproj -v q --nologo",
+        "dotnet test tests/AoE.Tests/AoE.Tests.csproj --nologo -v q --filter \"FullyQualifiedName~SpawnSearchTests\"",
+        "dotnet run --project tools/spielablauf -- saat=100 bauen tasche"
+      ],
+      "prompt": "Aufgabe BL1b: Datei AgeOfEvolutions/AgeOfEvolutions.Core/Screens/RTSGameplayScreen.AusbildungAblauf.cs. Die Methode SpawnCell(Building building) steht am Ende der Datei; sie beginnt mit diesem Text (Kommentar und Kopf):\n\n    /// <summary>\n    /// Nächste freie Kachel rund um ein Gebäude: Ring um Ring nach außen,\n    /// höchstens 8 Kacheln weit, jeweils zeilenweise von oben links. Frei\n    /// heißt begehbar und ohne Einheit darauf. null, wenn keine frei ist.\n    /// </summary>\n    private Vector2? SpawnCell(Building building)\n    {\n        for (int r = 1; r <= 8; r++)\n\nund endet mit der Zeile '        return null;', danach '    }' und der schließenden Klammer der Klasse '}'.\n\nErsetze mit replace_in_file den ganzen Block vom Kommentar '    /// <summary>' über SpawnCell bis einschließlich der Zeile '        return null;' und der folgenden Zeile '    }' der Methode durch diese neue Fassung (die schließende Klammer der Klasse bleibt):\n\n    /// <summary>\n    /// Kachel für eine fertige Einheit rund um ein Gebäude: Ring um Ring nach außen, höchstens 8 Kacheln\n    /// weit, zeilenweise von oben links; frei heißt begehbar und ohne Einheit darauf. Bevorzugt eine Kachel,\n    /// von der ein Weg hinausführt (AoE.Core.Map.SpawnSearch, Bugliste 2026-12-20: sonst erschienen neue\n    /// Dorfbewohner in einer zugebauten Tasche). null, wenn keine frei ist.\n    /// </summary>\n    private Vector2? SpawnCell(Building building)\n    {\n        var cell = AoE.Core.Map.SpawnSearch.FindCell(building.X, building.Y, building.Width, building.Height,\n            (x, y) => tileMap.IsWalkable(x, y),\n            (x, y) => units.Any(u => WorldToGrid(u.Position) == new Vector2(x, y)));\n        return cell is { } c ? new Vector2(c.X, c.Y) : null;\n    }\n\nTipp: Lies zuerst nur die Zeilen der Methode mit read_file und offset/limit, falls du den alten Block genau brauchst; sie liegt ab etwa Zeile 96. Sonst keine Dateien lesen. Nichts anderes ändern, danach sofort finish."
+    },
+    {
+      "id": "F18a",
+      "title": "Abriss: DemolishBuilding",
+      "auto": false,
+      "max_turns": 8,
+      "think": "low",
+      "context_files": [],
+      "allow_write": [
+        "AgeOfEvolutions/AgeOfEvolutions.Core/Screens/RTSGameplayScreen.Abriss.cs",
+        "AgeOfEvolutions/AgeOfEvolutions.Core/Localization/Lang.En.cs"
+      ],
+      "verify": [
+        "dotnet build AgeOfEvolutions/AgeOfEvolutions.DesktopGL/AgeOfEvolutions.DesktopGL.csproj -v q --nologo",
+        "dotnet test tests/AoE.Tests/AoE.Tests.csproj --nologo -v q --filter \"FullyQualifiedName~LangTests\""
+      ],
+      "prompt": "Aufgabe F18a, zwei Schritte.\n\n1) Lege mit write_file die neue Datei AgeOfEvolutions/AgeOfEvolutions.Core/Screens/RTSGameplayScreen.Abriss.cs an. Übernimm das Gerüst unten wörtlich und ersetze nur die Zeile throw new System.NotImplementedException(); durch Code nach dem VERTRAG darüber.\n\nGERÜST:\nusing System.Linq;\nusing AgeOfEvolutions.Core.Data;\nusing AgeOfEvolutions.Core.Localization;\nusing BuildingRules = AoE.Core.Economy.BuildingRules;\nusing BuildingType = AoE.Core.Entities.BuildingType;\n\nnamespace AgeOfEvolutions.Core.Screens;\n\npublic partial class RTSGameplayScreen\n{\n    /// <summary>\n    /// Reißt ein eigenes Gebäude oder eine Baustelle ab (Bugliste 2026-12-20, Nutzer: „die angefangene Arbeit\n    /// eines Dorfbewohners … nicht wieder löschen“): Entf oder Rücktaste beim ausgewählten Gebäude.\n    /// VERTRAG:\n    /// - false, ohne etwas zu ändern, wenn b.OwnerId != ownerId, wenn tileMap.Buildings b nicht enthält oder\n    ///   wenn b.Core.BuildingType == BuildingType.TownCenter ist.\n    /// - owner = ownerId == 0 ? player1 : player2.\n    /// - Ist b eine unfertige Baustelle (b.Construction is { IsComplete: false } bau), bekommt owner den nicht\n    ///   verbauten Teil zurück: für jedes (res, menge) aus BuildingRules.CostOf(b.Core.BuildingType)\n    ///   owner.Resources.Add(res, (int)(menge * (1f - bau.Progress))). Ein fertiges Gebäude erstattet nichts.\n    /// - Laufende Ausbildung kommt zurück: while (b.Training.CancelLast(owner.Resources)) { }\n    /// - Dann DestroyBuilding(b) (Einsturz, Forschung zurück, Bauarbeiter untätig, Auswahl weg), danach\n    ///   ShowHudMessage(Lang.F(\"{0} abgerissen\", Lang.T(b.Type))).\n    /// - true.\n    /// </summary>\n    internal bool DemolishBuilding(int ownerId, Building b)\n    {\n        throw new System.NotImplementedException();\n    }\n}\n\n\n2) Datei AgeOfEvolutions/AgeOfEvolutions.Core/Localization/Lang.En.cs, replace_in_file. SUCHTEXT:\n        [\"{0} zerstört\"] = \"{0} destroyed\",\nERSATZ: dieselbe Zeile und darunter zwei neue Zeilen mit derselben Einrückung:\n        [\"{0} abgerissen\"] = \"{0} demolished\",\n        [\"Entf oder Rücktaste: abreißen\"] = \"Del or Backspace: demolish\",\n\nRufe read_file und list_dir NICHT auf. Beginne gleich mit write_file bzw. replace_in_file. Nichts anderes ändern, danach sofort finish."
+    },
+    {
+      "id": "F18b",
+      "title": "Abriss: Entf/Rücktaste und Hinweis in der Leiste",
+      "auto": false,
+      "max_turns": 8,
+      "think": "low",
+      "context_files": [],
+      "allow_write": [
+        "AgeOfEvolutions/AgeOfEvolutions.Core/Screens/RTSGameplayScreen.EingabeSpiel.cs",
+        "AgeOfEvolutions/AgeOfEvolutions.Core/Screens/RTSGameplayScreen.LeisteTexte.cs"
+      ],
+      "verify": [
+        "dotnet build AgeOfEvolutions/AgeOfEvolutions.DesktopGL/AgeOfEvolutions.DesktopGL.csproj -v q --nologo",
+        "dotnet test tests/AoE.Tests/AoE.Tests.csproj --nologo -v q --filter \"FullyQualifiedName~LangTests\"",
+        "dotnet run --project tools/spielablauf -- saat=100 abriss forschung"
+      ],
+      "prompt": "Aufgabe F18b: zwei Ersetzungen mit replace_in_file, jeder SUCHTEXT kommt genau einmal vor.\n\n1) Datei AgeOfEvolutions/AgeOfEvolutions.Core/Screens/RTSGameplayScreen.EingabeSpiel.cs. SUCHTEXT:\n        if (keyboard.IsKeyDown(Keys.A) && previousKeyboard.IsKeyUp(Keys.A))\n            AdvanceAge();\nERSATZ: derselbe Text, dahinter eine Leerzeile und diese neuen Zeilen:\n        // Abriss (Bugliste 2026-12-20): Entf oder die Rücktaste (Mac: „delete“) reißt das ausgewählte\n        // eigene Gebäude ab, eine Baustelle mit Erstattung des nicht verbauten Teils\n        if (selectedBuilding != null\n            && (keyboard.IsKeyDown(Keys.Delete) && previousKeyboard.IsKeyUp(Keys.Delete)\n                || keyboard.IsKeyDown(Keys.Back) && previousKeyboard.IsKeyUp(Keys.Back)))\n            DemolishBuilding(0, selectedBuilding);\n\n2) Datei AgeOfEvolutions/AgeOfEvolutions.Core/Screens/RTSGameplayScreen.LeisteTexte.cs. SUCHTEXT:\n        text += \"   \" + Lang.F(\"{0}/{1} LP\", b.Health, b.MaxHealth);\n\n        // Baustelle: Bau-Fortschritt\nERSATZ: die erste Zeile bleibt, dann diese drei neuen Zeilen, dann die Leerzeile und der Kommentar wie vorher:\n        // Abriss: eigene Gebäude und Baustellen außer dem Stadtzentrum\n        if (b.OwnerId == 0 && b.Core.BuildingType != BuildingType.TownCenter)\n            text += \"   \" + Lang.T(\"Entf oder Rücktaste: abreißen\");\n\nRufe read_file und list_dir NICHT auf. Beginne gleich mit write_file bzw. replace_in_file. Nichts anderes ändern, danach sofort finish."
+    },
+    {
+      "id": "BL0a",
+      "title": "Bugliste 0/3: Drosseln je KI-Stufe im Profil",
+      "auto": false,
+      "max_turns": 8,
+      "think": "low",
+      "context_files": [],
+      "allow_write": [
+        "src/AoE.Core/AI/AiProfile.cs"
+      ],
+      "verify": [
+        "dotnet build src/AoE.Core -v q --nologo",
+        "dotnet test tests/AoE.Tests/AoE.Tests.csproj --nologo -v q --filter \"FullyQualifiedName~StufenDrosselTests.Die_Stufen_haben_ihre_Drosseln|FullyQualifiedName~StufenDrosselTests.Ohne_Angabe_keine_Drossel\""
+      ],
+      "prompt": "Aufgabe BL0a: Datei src/AoE.Core/AI/AiProfile.cs, vier Ersetzungen mit replace_in_file. Jeder SUCHTEXT kommt genau einmal vor.\n\n1) SUCHTEXT:\n    public int AgeUpArmy { get; init; } = 5;\nERSATZ: dieselbe Zeile, danach eine Leerzeile und:\n    /// <summary>Höchstens so viele Dorfbewohner (lebende plus eingereihte); 0: keine Grenze. Bugliste\n    /// 2026-12-20: die KI füllte sonst die ganze Bevölkerung mit Dorfbewohnern, und nur „This is Sparta“\n    /// darf so stark sein.</summary>\n    public int MaxVillagers { get; init; }\n\n    /// <summary>Frühestens ab dieser Spielminute steigt die KI in die Feudalzeit auf; 0: sofort.</summary>\n    public int FeudalMinute { get; init; }\n\n    /// <summary>Frühestens ab dieser Spielminute in die Ritterzeit; 0: sofort.</summary>\n    public int CastleMinute { get; init; }\n\n    /// <summary>Frühestens ab dieser Spielminute in die Imperialzeit; 0: sofort.</summary>\n    public int ImperialMinute { get; init; }\n\n    /// <summary>Spielsekunde, ab der der Aufstieg in <paramref name=\"next\"/> erlaubt ist: Feudal\n    /// FeudalMinute * 60, Castle CastleMinute * 60, Imperial ImperialMinute * 60, sonst 0.</summary>\n    public int EarliestAgeUpSeconds(AoE.Core.Economy.Age next) => next switch\n    {\n        AoE.Core.Economy.Age.Feudal => FeudalMinute * 60,\n        AoE.Core.Economy.Age.Castle => CastleMinute * 60,\n        AoE.Core.Economy.Age.Imperial => ImperialMinute * 60,\n        _ => 0,\n    };\n\n2) SUCHTEXT (Ende des Profils Defense):\n        TowerCount        = 2,\n        MonkTarget        = 2,\n    };\nERSATZ: vor der Zeile '    };' vier neue Zeilen in derselben Ausrichtung:\n        MaxVillagers      = 40,\n        FeudalMinute      = 14,\n        CastleMinute      = 26,\n        ImperialMinute    = 40,\n\n3) SUCHTEXT (Ende des Profils Standard):\n        HomeDefenseRadius = 10,\n        MonkTarget        = 2,\n    };\nERSATZ: ebenso vor '    };':\n        MaxVillagers      = 50,\n        FeudalMinute      = 12,\n        CastleMinute      = 22,\n        ImperialMinute    = 34,\n\n4) SUCHTEXT (Ende des Profils Sparta):\n        WarriorPeople     = true,\n        MonkTarget        = 3,\n    };\nERSATZ: ebenso vor '    };' nur eine Zeile (Sparta steigt ohne Mindestzeit auf):\n        MaxVillagers      = 100,\n\nPrüfe vorher NICHT, ob es Age in AoE.Core.Economy gibt - es gibt es. Rufe read_file und list_dir NICHT auf. Beginne gleich mit write_file bzw. replace_in_file. Nichts anderes ändern, danach sofort finish."
+    },
+    {
+      "id": "BL0b",
+      "title": "Bugliste 0/3/4: Obergrenze Dorfbewohner, Soll mit Warteschlange, Mindestzeit je Zeitalter",
+      "auto": false,
+      "max_turns": 8,
+      "think": "low",
+      "context_files": [],
+      "allow_write": [
+        "src/AoE.Core/AI/EconomyAi.cs"
+      ],
+      "verify": [
+        "dotnet build src/AoE.Core -v q --nologo",
+        "dotnet test tests/AoE.Tests/AoE.Tests.csproj --nologo -v q --filter \"FullyQualifiedName~AoE.Tests.StufenDrosselTests\"",
+        "dotnet test tests/AoE.Tests/AoE.Tests.csproj --nologo -v q"
+      ],
+      "prompt": "Aufgabe BL0b: Datei src/AoE.Core/AI/EconomyAi.cs (groß - NICHT lesen). Drei Ersetzungen mit replace_in_file, jeder SUCHTEXT kommt genau einmal vor.\n\n1) SUCHTEXT:\n    private static void TrainIfPossible(IWorldState state, IWorldActions actions, AiContext ctx)\n    {\n        if (state.TownCenter is null) return;\n        if (state.AgeTarget is not null) return;           // Aufstieg blockiert Ausbildung\n        if (state.PopulationCount >= state.PopulationCapacity) return;\n        if (state.VillagerTrainingCount >= MaxQueue) return;\n        if (state.Resources.Food < VillagerFoodCost) return;\n        actions.TrainVillager();\nERSATZ: dieselbe Methode, aber ohne 'static' (also 'private void TrainIfPossible(...)'), und vor der letzten Zeile '        actions.TrainVillager();' diese neuen Zeilen:\n        // Bugliste 2026-12-20 (0, 3): höchstens Profile.MaxVillagers Dorfbewohner, lebende und eingereihte\n        if (Profile.MaxVillagers > 0\n            && state.Units.Count(u => u.Kind == UnitKind.Villager && u.State != UnitStateKind.Dead)\n               + state.VillagerTrainingCount >= Profile.MaxVillagers)\n            return;\n\n2) SUCHTEXT:\n        if (inField >= Profile.SoldierTarget) return;\nERSATZ:\n        // Bugliste 2026-12-20 (4): das Soll zählt die Warteschlange mit, sonst reiht die KI jede halbe\n        // Sekunde weiter ein, bis die ersten fertig sind (gemessen: 19 Milizen bei Soll 8)\n        if (inField + QueuedArmy(state) >= Profile.SoldierTarget) return;\n\n3) SUCHTEXT:\n        Age next = (Age)((int)state.Age + 1);\n        var cost = AgeRules.CostOf(next);\nERSATZ: zwischen den beiden Zeilen zwei neue:\n        // Bugliste 2026-12-20 (0): Defense und Standard frühestens ab der Minute ihrer Stufe\n        if (ctx.Time < Profile.EarliestAgeUpSeconds(next)) return;\n\nDie Namen Profile, QueuedArmy, UnitKind, UnitStateKind und ctx gibt es dort schon. Rufe read_file und list_dir NICHT auf. Beginne gleich mit write_file bzw. replace_in_file. Nichts anderes ändern, danach sofort finish."
+    },
+    {
+      "id": "BL2a",
+      "title": "Bugliste 2: weitere Lager, wenn das alte keine Quelle mehr hat",
+      "auto": false,
+      "max_turns": 8,
+      "think": "low",
+      "context_files": [],
+      "allow_write": [
+        "src/AoE.Core/AI/EconomyAi.cs"
+      ],
+      "verify": [
+        "dotnet build src/AoE.Core -v q --nologo",
+        "dotnet test tests/AoE.Tests/AoE.Tests.csproj --nologo -v q --filter \"FullyQualifiedName~LagerNachziehenTests&FullyQualifiedName!~Untaetige&FullyQualifiedName!~Suche_an_den_Lagern&FullyQualifiedName!~Ohne_Lager\""
+      ],
+      "prompt": "Aufgabe BL2a: Datei src/AoE.Core/AI/EconomyAi.cs (groß - NICHT lesen). Zwei Ersetzungen mit replace_in_file, jeder SUCHTEXT kommt genau einmal vor.\n\n1) SUCHTEXT:\n    public const int AnchorSearchRadius = 20;\nERSATZ: dieselbe Zeile, danach eine Leerzeile und:\n    /// <summary>Hat ein fertiges Lager in diesem Umkreis (Kacheln) noch eine Quelle seines Rohstoffs, braucht es\n    /// kein weiteres (Bugliste 2026-12-20, Punkt 2).</summary>\n    public const int CampReach = 10;\n\n    /// <summary>Bis zu diesem Abstand vom Stadtzentrum sucht die KI die Quelle für ein weiteres Lager.</summary>\n    public const int FarAnchorRadius = 40;\n\n    /// <summary>Höchstens so viele Lager je Art.</summary>\n    public const int MaxCampsPerType = 4;\n\n2) SUCHTEXT (Anfang der Methode PlanAnchored):\n        if (state.Buildings.Any(b => b.Type == type)) return;   // fertig ODER im Bau\n        Resource? res = AnchorResourceFor(type);\n        if (res is null) return;\n        if (state.Resources.Wood < 100) return;                 // Kosten des Lagers\n\n        var tc = state.TownCenter!;\n        (int X, int Y)? anchor = state.FindSource(res.Value, tc.X + tc.Width / 2, tc.Y + tc.Height / 2, AnchorSearchRadius);\nERSATZ:\n        // Bugliste 2026-12-20 (2): nicht nur ein Lager je Art - ein weiteres, wenn keines mehr eine Quelle hat\n        var own = state.Buildings.Where(b => b.Type == type).ToList();\n        if (own.Any(b => !b.IsComplete)) return;               // eines ist im Bau\n        if (own.Count >= MaxCampsPerType) return;\n        Resource? res = AnchorResourceFor(type);\n        if (res is null) return;\n        if (state.Resources.Wood < 100) return;                 // Kosten des Lagers\n        foreach (var camp in own)\n            if (state.FindSource(res.Value, camp.X + camp.Width / 2, camp.Y + camp.Height / 2, CampReach) is not null)\n                return;                                         // ein Lager hat noch eine Quelle\n\n        var tc = state.TownCenter!;\n        int radius = own.Count == 0 ? AnchorSearchRadius : FarAnchorRadius;\n        (int X, int Y)? anchor = state.FindSource(res.Value, tc.X + tc.Width / 2, tc.Y + tc.Height / 2, radius);\n\nDie Zeilen danach (if (anchor is null) return; usw.) bleiben unverändert. Rufe read_file und list_dir NICHT auf. Beginne gleich mit write_file bzw. replace_in_file. Nichts anderes ändern, danach sofort finish."
+    },
+    {
+      "id": "BL2b",
+      "title": "Bugliste 2: Untätige suchen auch rund um die eigenen Lager",
+      "auto": false,
+      "max_turns": 8,
+      "think": "low",
+      "context_files": [],
+      "allow_write": [
+        "src/AoE.Core/AI/EconomyAi.cs"
+      ],
+      "verify": [
+        "dotnet build src/AoE.Core -v q --nologo",
+        "dotnet test tests/AoE.Tests/AoE.Tests.csproj --nologo -v q --filter \"FullyQualifiedName~LagerNachziehenTests|FullyQualifiedName~VieleUntaetigeTests\"",
+        "dotnet test tests/AoE.Tests/AoE.Tests.csproj --nologo -v q"
+      ],
+      "prompt": "Aufgabe BL2b: Datei src/AoE.Core/AI/EconomyAi.cs (groß - NICHT lesen), Methode SendToSources. Zwei Ersetzungen mit replace_in_file, jeder SUCHTEXT kommt genau einmal vor.\n\n1) SUCHTEXT:\n        while (workers.Count > 0)\n        {\n            // Für jeden freien Arbeiter die günstigste Option suchen\nERSATZ: davor (vor der Zeile '        while (workers.Count > 0)') diese neuen Zeilen, dann der SUCHTEXT unverändert:\n        // Bugliste 2026-12-20 (2): Wer in seiner Nähe nichts findet, sucht rund um die eigenen fertigen Lager\n        // (Mühle: Nahrung, Holzfällerlager: Holz, Bergbaulager: Gold und Stein) - je Takt und Rohstoff nur einmal.\n        var amLager = new Dictionary<Resource, (int X, int Y)?>();\n        (int X, int Y)? AmLager(Resource r)\n        {\n            if (amLager.TryGetValue(r, out var bekannt)) return bekannt;\n            var lager = r switch\n            {\n                Resource.Food => BuildingType.Mill,\n                Resource.Wood => BuildingType.LumberCamp,\n                _ => BuildingType.MiningCamp,\n            };\n            (int X, int Y)? gefunden = null;\n            foreach (var b in state.Buildings)\n            {\n                if (b.Type != lager || !b.IsComplete) continue;\n                gefunden = state.FindSource(r, b.X + b.Width / 2, b.Y + b.Height / 2, SourceSearchRadius);\n                if (gefunden is not null) break;\n            }\n            amLager[r] = gefunden;\n            return gefunden;\n        }\n\n2) SUCHTEXT:\n            foreach (var worker in workers)\n            {\n                foreach (var r in order)\n                {\n                    var src = state.FindSource(r, worker.X, worker.Y, SourceSearchRadius);\nERSATZ: derselbe Text, nur am Ende der letzten Zeile vor dem Semikolon ' ?? AmLager(r)' anhängen, also:\n                    var src = state.FindSource(r, worker.X, worker.Y, SourceSearchRadius) ?? AmLager(r);\n\nResource, BuildingType und Dictionary sind in der Datei bekannt. Rufe read_file und list_dir NICHT auf. Beginne gleich mit write_file bzw. replace_in_file. Nichts anderes ändern, danach sofort finish."
+    },
+    {
+      "id": "BL5",
+      "title": "Bugliste 5: Skript-Spieler kennt Langbogenschützen, Tribok aus der Burg",
+      "auto": false,
+      "max_turns": 6,
+      "think": "low",
+      "context_files": [],
+      "allow_write": [
+        "tools/partie/spieler.py"
+      ],
+      "verify": [
+        "py tools/ollama-agent/checks/bl5_langbogen.py"
+      ],
+      "prompt": "Aufgabe BL5: Datei tools/partie/spieler.py, zwei Ersetzungen mit replace_in_file, jeder SUCHTEXT kommt genau einmal vor.\n\n1) SUCHTEXT:\n                 \"Catapult\": {\"wood\": 160, \"gold\": 135}, \"Monk\": {\"gold\": 100}, \"Trebuchet\": {\"wood\": 200, \"gold\": 200}}[typ]\nERSATZ: derselbe Text, nur vor '}[typ]' den Eintrag ', \"Longbowman\": {\"wood\": 35, \"gold\": 40}' anfügen.\n\n2) SUCHTEXT:\n                   \"Cavalry\": \"stable\", \"Ram\": \"siegeworkshop\", \"Catapult\": \"siegeworkshop\", \"Monk\": \"monastery\", \"Trebuchet\": \"siegeworkshop\"}[typ]\nERSATZ: derselbe Text, aber \"Trebuchet\": \"castle\" statt \"Trebuchet\": \"siegeworkshop\" (Triboks kommen im Spiel aus der Burg), und vor '}[typ]' den Eintrag ', \"Longbowman\": \"castle\"' anfügen.\n\nRufe read_file und list_dir NICHT auf. Beginne gleich mit write_file bzw. replace_in_file. Nichts anderes ändern, danach sofort finish."
+    },
+    {
+      "id": "BL6",
+      "title": "Bugliste 0/4: eingereihte Soldaten zählen für den Aufstieg",
+      "auto": false,
+      "max_turns": 6,
+      "think": "low",
+      "context_files": [],
+      "allow_write": [
+        "src/AoE.Core/Ai/EconomyAi.cs"
+      ],
+      "verify": [
+        "dotnet build src/AoE.Core -v q --nologo",
+        "dotnet test tests/AoE.Tests/AoE.Tests.csproj --nologo -v q --filter \"FullyQualifiedName~StufenDrosselTests|FullyQualifiedName~ArmyMixTests|FullyQualifiedName~EconomyAiTests\""
+      ],
+      "prompt": "Aufgabe BL6: Datei src/AoE.Core/Ai/EconomyAi.cs (groß - NICHT lesen), Methode AgeUpIfPossible. Eine Ersetzung mit replace_in_file, der SUCHTEXT kommt genau einmal vor.\n\nSUCHTEXT:\n        int inField = state.Units.Count(u => u.Kind != UnitKind.Villager\n                                             && u.State != UnitStateKind.Dead);\n        if (inField < Profile.AgeUpArmy)\n            return;\n\nERSATZ:\n        int inField = state.Units.Count(u => u.Kind != UnitKind.Villager\n                                             && u.State != UnitStateKind.Dead);\n        // Partie auf Ägypten (2026-12-20): Seit das Soll die Warteschlange mitzählt, stehen oft nur wenige\n        // Soldaten im Feld und der Rest bezahlt in der Kaserne - die zählen für den Aufstieg mit, sonst\n        // bleibt die KI unter Druck für immer in ihrem Zeitalter.\n        if (inField + QueuedArmy(state) < Profile.AgeUpArmy)\n            return;\n\nQueuedArmy gibt es in der Datei schon. Rufe read_file und list_dir NICHT auf. Beginne gleich mit replace_in_file. Nichts anderes ändern, danach sofort finish."
     }
   ]
 }

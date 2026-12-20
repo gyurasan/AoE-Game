@@ -116,6 +116,16 @@ public sealed class EconomyAi : IAi
     /// weil ein Lager 30 Kacheln vom Dorf entfernt nutzlos wäre.</summary>
     public const int AnchorSearchRadius = 20;
 
+    /// <summary>Hat ein fertiges Lager in diesem Umkreis (Kacheln) noch eine Quelle seines Rohstoffs, braucht es
+    /// kein weiteres (Bugliste 2026-12-20, Punkt 2).</summary>
+    public const int CampReach = 10;
+
+    /// <summary>Bis zu diesem Abstand vom Stadtzentrum sucht die KI die Quelle für ein weiteres Lager.</summary>
+    public const int FarAnchorRadius = 40;
+
+    /// <summary>Höchstens so viele Lager je Art.</summary>
+    public const int MaxCampsPerType = 4;
+
     /// <summary>Maximale Chebyshev-Distanz, auf die (untätige) Dorfbewohner
     /// einen sichtbaren Feind angreifen, statt tatenlos zu stehen. Kleiner als
     /// die eigene Sichtweite der Bedrohung; große Scharen werden von den
@@ -587,13 +597,20 @@ public sealed class EconomyAi : IAi
     private static void PlanAnchored(IWorldState state, IWorldActions actions,
         List<UnitSnapshot> workers, BuildingType type, int workersFor, bool allowPool)
     {
-        if (state.Buildings.Any(b => b.Type == type)) return;   // fertig ODER im Bau
+        // Bugliste 2026-12-20 (2): nicht nur ein Lager je Art - ein weiteres, wenn keines mehr eine Quelle hat
+        var own = state.Buildings.Where(b => b.Type == type).ToList();
+        if (own.Any(b => !b.IsComplete)) return;               // eines ist im Bau
+        if (own.Count >= MaxCampsPerType) return;
         Resource? res = AnchorResourceFor(type);
         if (res is null) return;
         if (state.Resources.Wood < 100) return;                 // Kosten des Lagers
+        foreach (var camp in own)
+            if (state.FindSource(res.Value, camp.X + camp.Width / 2, camp.Y + camp.Height / 2, CampReach) is not null)
+                return;                                         // ein Lager hat noch eine Quelle
 
         var tc = state.TownCenter!;
-        (int X, int Y)? anchor = state.FindSource(res.Value, tc.X + tc.Width / 2, tc.Y + tc.Height / 2, AnchorSearchRadius);
+        int radius = own.Count == 0 ? AnchorSearchRadius : FarAnchorRadius;
+        (int X, int Y)? anchor = state.FindSource(res.Value, tc.X + tc.Width / 2, tc.Y + tc.Height / 2, radius);
         if (anchor is null) return;   // nichts in der Nähe abzulegen → kein Lager
         if (!state.IsExplored(anchor.Value.X, anchor.Value.Y)) return;
 
@@ -1003,7 +1020,9 @@ public sealed class EconomyAi : IAi
         // Wie viele Soldaten stehen im Feld (alive, nicht Dorfbewohner)?
         int inField = state.Units.Count(u => u.Kind != UnitKind.Villager
                                              && u.State != UnitStateKind.Dead);
-        if (inField >= Profile.SoldierTarget) return;
+        // Bugliste 2026-12-20 (4): das Soll zählt die Warteschlange mit, sonst reiht die KI jede halbe
+        // Sekunde weiter ein, bis die ersten fertig sind (gemessen: 19 Milizen bei Soll 8)
+        if (inField + QueuedArmy(state) >= Profile.SoldierTarget) return;
 
         // Gemischte Armee nach Anteilen (Defense, Sparta); sonst wie bisher. Die gemischte Armee
         // zählt die Warteschlangen mit: sonst reiht die KI jede halbe Sekunde weiter Milizen ein,
@@ -1409,13 +1428,18 @@ public sealed class EconomyAi : IAi
         return true;   // Holz für die Kaserne sparen
     }
 
-    private static void TrainIfPossible(IWorldState state, IWorldActions actions, AiContext ctx)
+    private void TrainIfPossible(IWorldState state, IWorldActions actions, AiContext ctx)
     {
         if (state.TownCenter is null) return;
         if (state.AgeTarget is not null) return;           // Aufstieg blockiert Ausbildung
         if (state.PopulationCount >= state.PopulationCapacity) return;
         if (state.VillagerTrainingCount >= MaxQueue) return;
         if (state.Resources.Food < VillagerFoodCost) return;
+        // Bugliste 2026-12-20 (0, 3): höchstens Profile.MaxVillagers Dorfbewohner, lebende und eingereihte
+        if (Profile.MaxVillagers > 0
+            && state.Units.Count(u => u.Kind == UnitKind.Villager && u.State != UnitStateKind.Dead)
+               + state.VillagerTrainingCount >= Profile.MaxVillagers)
+            return;
         actions.TrainVillager();
     }
 
@@ -1460,6 +1484,29 @@ public sealed class EconomyAi : IAi
                 assigned[u.Gathering.Value.Resource] = n + 1;
         }
 
+        // Bugliste 2026-12-20 (2): Wer in seiner Nähe nichts findet, sucht rund um die eigenen fertigen Lager
+        // (Mühle: Nahrung, Holzfällerlager: Holz, Bergbaulager: Gold und Stein) - je Takt und Rohstoff nur einmal.
+        var amLager = new Dictionary<Resource, (int X, int Y)?>();
+        (int X, int Y)? AmLager(Resource r)
+        {
+            if (amLager.TryGetValue(r, out var bekannt)) return bekannt;
+            var lager = r switch
+            {
+                Resource.Food => BuildingType.Mill,
+                Resource.Wood => BuildingType.LumberCamp,
+                _ => BuildingType.MiningCamp,
+            };
+            (int X, int Y)? gefunden = null;
+            foreach (var b in state.Buildings)
+            {
+                if (b.Type != lager || !b.IsComplete) continue;
+                gefunden = state.FindSource(r, b.X + b.Width / 2, b.Y + b.Height / 2, SourceSearchRadius);
+                if (gefunden is not null) break;
+            }
+            amLager[r] = gefunden;
+            return gefunden;
+        }
+
         while (workers.Count > 0)
         {
             // Für jeden freien Arbeiter die günstigste Option suchen
@@ -1475,7 +1522,7 @@ public sealed class EconomyAi : IAi
             {
                 foreach (var r in order)
                 {
-                    var src = state.FindSource(r, worker.X, worker.Y, SourceSearchRadius);
+                    var src = state.FindSource(r, worker.X, worker.Y, SourceSearchRadius) ?? AmLager(r);
                     if (src is null) continue;
                     // Die KI darf nur an Quellen arbeiten, die ihr Besitzer
                     // kennt — eine unerforschte Kachel ist für sie nicht
@@ -1538,10 +1585,15 @@ public sealed class EconomyAi : IAi
             return;
         int inField = state.Units.Count(u => u.Kind != UnitKind.Villager
                                              && u.State != UnitStateKind.Dead);
-        if (inField < Profile.AgeUpArmy)
+        // Partie auf Ägypten (2026-12-20): Seit das Soll die Warteschlange mitzählt, stehen oft nur wenige
+        // Soldaten im Feld und der Rest bezahlt in der Kaserne - die zählen für den Aufstieg mit, sonst
+        // bleibt die KI unter Druck für immer in ihrem Zeitalter.
+        if (inField + QueuedArmy(state) < Profile.AgeUpArmy)
             return;
 
         Age next = (Age)((int)state.Age + 1);
+        // Bugliste 2026-12-20 (0): Defense und Standard frühestens ab der Minute ihrer Stufe
+        if (ctx.Time < Profile.EarliestAgeUpSeconds(next)) return;
         var cost = AgeRules.CostOf(next);
         if (!state.Resources.CanAfford(CostOf(cost))) return;
         // Nahrungspuffer: nach dem Kauf mindestens 100 übrig.

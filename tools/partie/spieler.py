@@ -398,9 +398,9 @@ class Spieler:
         for typ, n in p["truppen"].items():
             k = {"Militia": {"food": 60, "gold": 20}, "SpearMan": {"food": 35, "wood": 25}, "Archer": {"wood": 25, "gold": 45},
                  "Skirmisher": {"food": 25, "wood": 35}, "Scout": {"food": 80}, "Cavalry": {"food": 60, "gold": 75}, "Ram": {"wood": 160, "gold": 75},
-                 "Catapult": {"wood": 160, "gold": 135}, "Monk": {"gold": 100}, "Trebuchet": {"wood": 200, "gold": 200}}[typ]
+                 "Catapult": {"wood": 160, "gold": 135}, "Monk": {"gold": 100}, "Trebuchet": {"wood": 200, "gold": 200}, "Longbowman": {"wood": 35, "gold": 40}}[typ]
             geb = {"Militia": "barracks", "SpearMan": "barracks", "Archer": "archeryrange", "Skirmisher": "archeryrange", "Scout": "stable",
-                   "Cavalry": "stable", "Ram": "siegeworkshop", "Catapult": "siegeworkshop", "Monk": "monastery", "Trebuchet": "siegeworkshop"}[typ]
+                   "Cavalry": "stable", "Ram": "siegeworkshop", "Catapult": "siegeworkshop", "Monk": "monastery", "Trebuchet": "castle", "Longbowman": "castle"}[typ]
             hs = self.meine(geb, True)
             if zahl[typ] < n and hs and min(len(h["training"]) for h in hs) < 2 and self.kann(k, spare):
                 self.befehl({"action": "trainsoldier", "type": typ, "count": 1})

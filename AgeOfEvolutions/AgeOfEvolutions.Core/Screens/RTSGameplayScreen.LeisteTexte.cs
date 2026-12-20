@@ -36,6 +36,9 @@ public partial class RTSGameplayScreen
         // Name, bei fremden Gebäuden mit Hinweis auf den Gegner
         string text = Lang.T(b.Type) + (b.OwnerId != 0 ? Lang.T(" (Gegner)") : "");
         text += "   " + Lang.F("{0}/{1} LP", b.Health, b.MaxHealth);
+        // Abriss: eigene Gebäude und Baustellen außer dem Stadtzentrum
+        if (b.OwnerId == 0 && b.Core.BuildingType != BuildingType.TownCenter)
+            text += "   " + Lang.T("Entf oder Rücktaste: abreißen");
 
         // Baustelle: Bau-Fortschritt
         if (!b.IsComplete)

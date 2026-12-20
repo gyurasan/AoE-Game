@@ -108,6 +108,13 @@ public partial class RTSGameplayScreen
         if (keyboard.IsKeyDown(Keys.A) && previousKeyboard.IsKeyUp(Keys.A))
             AdvanceAge();
 
+        // Abriss (Bugliste 2026-12-20): Entf oder die Rücktaste (Mac: „delete“) reißt das ausgewählte
+        // eigene Gebäude ab, eine Baustelle mit Erstattung des nicht verbauten Teils
+        if (selectedBuilding != null
+            && (keyboard.IsKeyDown(Keys.Delete) && previousKeyboard.IsKeyUp(Keys.Delete)
+                || keyboard.IsKeyDown(Keys.Back) && previousKeyboard.IsKeyUp(Keys.Back)))
+            DemolishBuilding(0, selectedBuilding);
+
         // F15: S baut aufgestellte Triboks der Auswahl ab und aufgebaute auf —
         // nur wenn überhaupt ein Tribok ausgewählt ist, sonst gehört S wie bisher
         // dem Baumenü (Schießstand).

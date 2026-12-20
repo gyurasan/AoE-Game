@@ -301,6 +301,8 @@ public static partial class Lang
 
         // --- Hinweise im Spiel -------------------------------------------------------------
         ["{0} zerstört"] = "{0} destroyed",
+        ["{0} abgerissen"] = "{0} demolished",
+        ["Entf oder Rücktaste: abreißen"] = "Del or Backspace: demolish",
         ["{0} besiegt"] = "{0} defeated",
         ["Erst ab der {0}"] = "Not before the {0}",
         ["Erst einen Dorfbewohner auswählen"] = "Select a villager first",

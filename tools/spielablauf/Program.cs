@@ -63,7 +63,11 @@
 // (ganz nah volle Lautstärke, ganz fern 5 %, je Mausrad-Rastung gleich viel). hover (C17) prüft
 // die Mauszeiger-Hervorhebung: HoverUnder trifft dieselbe Stelle wie der Linksklick - Figur,
 // Gegner (nur mit Auswahl), Gebäude, Reparatur, Baum (nur mit Dorfbewohner), Raubtier, und
-// HandleRtsInput pflegt das Feld _hover. Bären und
+// HandleRtsInput pflegt das Feld _hover. tasche (Bugliste 2026-12-20, Tasche.cs): ein am
+// Stadtzentrum zugebautes Eck nimmt keine neuen Einheiten mehr auf, SpawnCell wählt eine Kachel mit
+// Weg hinaus. abriss (Abriss.cs): Baustellen und eigene Gebäude lassen sich mit Entf oder der
+// Rücktaste abreißen - Erstattung des nicht verbauten Teils und der Ausbildung, nie das
+// Stadtzentrum, nie ein fremdes Gebäude. Bären und
 // Wölfe prüft raubtiere (Raubtiere.cs: zuschlagen, nicht verfolgen, Gegenwehr, Jagd, Abstand),
 // ihre Lauf- und Angriffsphasen raubtieranim (RaubtierAnimation.cs). F1 prüft beschuss:
 // Wachturm und Stadtzentrum schießen auf nächste sichtbare Feinde im Takt, außerhalb der
@@ -425,6 +429,11 @@ for (int karte = 1; karte <= KARTEN; karte++)
     // Mauszeiger-Hervorhebung (C17): was der Linksklick unter dem Zeiger täte, wird leicht heller gezeichnet
     if (gruppen.Contains("hover"))
         Pruefe($"Karte {karte}, Hover", () => Hover.Pruefen(karte, verstoesse));
+    // Bugliste 2026-12-20: neue Einheiten nicht in eine zugebaute Tasche; Gebäude und Baustellen abreißen
+    if (gruppen.Contains("tasche"))
+        Pruefe($"Karte {karte}, Tasche", () => Tasche.Pruefen(karte, verstoesse));
+    if (gruppen.Contains("abriss"))
+        Pruefe($"Karte {karte}, Abriss", () => Abriss.Pruefen(karte, verstoesse));
 }
 
 if (verstoesse.Count > 0)

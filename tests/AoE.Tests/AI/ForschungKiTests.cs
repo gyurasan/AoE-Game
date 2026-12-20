@@ -239,7 +239,9 @@ public class ForschungKiTests
         for (int i = 0; i < 8; i++)
             w.AddSoldier(22, 24);
         w.Researchable.Add(Tech.Loom);
-        var log = Tick(w);
+        // Spielzeit nach allen Mindestzeiten der Stufen
+        new EconomyAi(AiProfile.Standard).Tick(w, w, 0.1f, new AiContext(1) { Time = 3600 });
+        var log = w.Log;
         int auf = log.IndexOf("ageup()"), forscht = log.IndexOf("research(Loom)");
         Assert.True(auf >= 0 && forscht > auf, string.Join(" ", log));
     }

@@ -289,7 +289,8 @@ public class EconomyAiTests
         // 3) Kosten + 100 Reserve + wehrbereit → Aufstieg.
         var ok = new FakeWorld { Resources = new ResourceVector(650, 500, 100, 200), PopulationCapacity = 30 };
         ArmWorld(ok);
-        ai.Tick(ok, ok, 0.1f, new AiContext(1));
+        // Spielzeit nach allen Mindestzeiten der Stufen (AiProfile.EarliestAgeUpSeconds)
+        ai.Tick(ok, ok, 0.1f, new AiContext(1) { Time = 3600 });
         Assert.Contains("ageup()", ok.Log);
     }
 
@@ -841,7 +842,7 @@ public class EconomyAiTests
             w.AddSoldier();
         Assert.True(AiProfile.Standard.RaidMinSoldiers < AiProfile.Standard.SoldierTarget);
 
-        ai.Tick(w, w, 0.1f, new AiContext(1));
+        ai.Tick(w, w, 0.1f, new AiContext(1) { Time = 3600 });   // nach allen Mindestzeiten der Stufen
 
         Assert.Contains("ageup()", w.Log);
     }

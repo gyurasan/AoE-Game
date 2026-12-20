@@ -115,6 +115,30 @@ public sealed record AiProfile
     /// <see cref="RaidMinSoldiers"/> - Defense greift nie an und käme so nie aus der Dunklen Zeit.</summary>
     public int AgeUpArmy { get; init; } = 5;
 
+    /// <summary>Höchstens so viele Dorfbewohner (lebende plus eingereihte); 0: keine Grenze. Bugliste
+    /// 2026-12-20: die KI füllte sonst die ganze Bevölkerung mit Dorfbewohnern, und nur „This is Sparta“
+    /// darf so stark sein.</summary>
+    public int MaxVillagers { get; init; }
+
+    /// <summary>Frühestens ab dieser Spielminute steigt die KI in die Feudalzeit auf; 0: sofort.</summary>
+    public int FeudalMinute { get; init; }
+
+    /// <summary>Frühestens ab dieser Spielminute in die Ritterzeit; 0: sofort.</summary>
+    public int CastleMinute { get; init; }
+
+    /// <summary>Frühestens ab dieser Spielminute in die Imperialzeit; 0: sofort.</summary>
+    public int ImperialMinute { get; init; }
+
+    /// <summary>Spielsekunde, ab der der Aufstieg in <paramref name="next"/> erlaubt ist: Feudal
+    /// FeudalMinute * 60, Castle CastleMinute * 60, Imperial ImperialMinute * 60, sonst 0.</summary>
+    public int EarliestAgeUpSeconds(AoE.Core.Economy.Age next) => next switch
+    {
+        AoE.Core.Economy.Age.Feudal => FeudalMinute * 60,
+        AoE.Core.Economy.Age.Castle => CastleMinute * 60,
+        AoE.Core.Economy.Age.Imperial => ImperialMinute * 60,
+        _ => 0,
+    };
+
     // -------------------------------------------------------------------
     // Die drei Stufen des Menüs, dazu das Testprofil.
     // -------------------------------------------------------------------
@@ -137,6 +161,10 @@ public sealed record AiProfile
         CavalryPercent    = 0,
         TowerCount        = 2,
         MonkTarget        = 2,
+        MaxVillagers      = 40,
+        FeudalMinute      = 14,
+        CastleMinute      = 26,
+        ImperialMinute    = 40,
     };
 
     /// <summary>Normal: ausbalanciert — Angriffswellen wie bisher (die Default-KI).</summary>
@@ -150,6 +178,10 @@ public sealed record AiProfile
         DefenseMax        = 4,
         HomeDefenseRadius = 10,
         MonkTarget        = 2,
+        MaxVillagers      = 50,
+        FeudalMinute      = 12,
+        CastleMinute      = 22,
+        ImperialMinute    = 34,
     };
 
     /// <summary>This is Sparta: große gemischte Armee (25 % Nahkampf, 35 % Bogen,
@@ -183,6 +215,7 @@ public sealed record AiProfile
         ForceCheck        = true,
         WarriorPeople     = true,
         MonkTarget        = 3,
+        MaxVillagers      = 100,
     };
 
     /// <summary>

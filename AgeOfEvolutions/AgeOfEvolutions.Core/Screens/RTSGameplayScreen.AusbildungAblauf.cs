@@ -94,29 +94,16 @@ public partial class RTSGameplayScreen
     }
 
     /// <summary>
-    /// Nächste freie Kachel rund um ein Gebäude: Ring um Ring nach außen,
-    /// höchstens 8 Kacheln weit, jeweils zeilenweise von oben links. Frei
-    /// heißt begehbar und ohne Einheit darauf. null, wenn keine frei ist.
+    /// Kachel für eine fertige Einheit rund um ein Gebäude: Ring um Ring nach außen, höchstens 8 Kacheln
+    /// weit, zeilenweise von oben links; frei heißt begehbar und ohne Einheit darauf. Bevorzugt eine Kachel,
+    /// von der ein Weg hinausführt (AoE.Core.Map.SpawnSearch, Bugliste 2026-12-20: sonst erschienen neue
+    /// Dorfbewohner in einer zugebauten Tasche). null, wenn keine frei ist.
     /// </summary>
     private Vector2? SpawnCell(Building building)
     {
-        for (int r = 1; r <= 8; r++)
-        {
-            int left = building.X - r, right = building.X + building.Width - 1 + r;
-            int top = building.Y - r, bottom = building.Y + building.Height - 1 + r;
-            for (int y = top; y <= bottom; y++)
-            {
-                for (int x = left; x <= right; x++)
-                {
-                    // Nur der Rand des Rings, das Innere ist schon geprüft
-                    if (x != left && x != right && y != top && y != bottom)
-                        continue;
-                    var cell = new Vector2(x, y);
-                    if (tileMap.IsWalkable(x, y) && !units.Any(u => WorldToGrid(u.Position) == cell))
-                        return cell;
-                }
-            }
-        }
-        return null;
+        var cell = AoE.Core.Map.SpawnSearch.FindCell(building.X, building.Y, building.Width, building.Height,
+            (x, y) => tileMap.IsWalkable(x, y),
+            (x, y) => units.Any(u => WorldToGrid(u.Position) == new Vector2(x, y)));
+        return cell is { } c ? new Vector2(c.X, c.Y) : null;
     }
 }
