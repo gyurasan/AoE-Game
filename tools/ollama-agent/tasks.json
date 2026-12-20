@@ -4529,6 +4529,235 @@
         "py tools/ollama-agent/checks/kl1_regeln.py reliquien"
       ],
       "prompt": "Aufgabe KL1b (F16 Kloster: Reliquien auf der Karte): zwei leere Rümpfe füllen.\n\nDatei src/AoE.Core/Economy/Relics.cs (klein, ~90 Zeilen) - lies sie EINMAL ganz. Zwei Methoden werfen `throw new NotImplementedException();`: RelicRules.CountFor und RelicRules.ChoosePlaces. Ersetze beide Rümpfe genau nach ihrem VERTRAG im XML-Kommentar darüber (je eine replace_in_file). Konstanten und Kommentare nicht ändern. Die Datei hat implizite usings (List, Func, Random, Math).\n\nAufbau ChoosePlaces, Zeile für Zeile:\n- `var chosen = new List<(int X, int Y)>();` und bei `count <= 0` sofort `return chosen;` (ohne rng zu benutzen).\n- Kandidaten: `var candidates = new List<(int X, int Y)>();` dann `for (int y = 0; y < height; y++)` außen, `for (int x = 0; x < width; x++)` innen, `if (free(x, y)) candidates.Add((x, y));`.\n- Eine lokale Hilfsfunktion für die Luftlinie: `static double Dist((int X, int Y) a, (int X, int Y) b) => Math.Sqrt((double)(a.X - b.X) * (a.X - b.X) + (double)(a.Y - b.Y) * (a.Y - b.Y));`\n- `for (int pass = 1; pass <= 3 && chosen.Count < count; pass++)`: darin `var list = new List<(int X, int Y)>(candidates);` und `while (chosen.Count < count && list.Count > 0)`: `int i = rng.Next(list.Count); var c = list[i]; list.RemoveAt(i);` - das RemoveAt ist wichtig, sonst endet die Schleife nie. Dann d1, d2 rechnen und die Bedingungen des Durchgangs prüfen (pass 1: Startabstand MIN_START_DISTANCE, Fairness, Abstand MIN_SPACING; pass 2: Startabstand MIN_START_DISTANCE / 2.0, Abstand MIN_SPACING / 2.0; pass 3: Abstand 1). Abstand heißt: zu JEDEM schon gewählten Platz mindestens so weit (`chosen.Any(p => Dist(p, c) < spacing)` → nicht wählen). Erfüllt: `chosen.Add(c);`\n- Zuletzt `return chosen;`.\n\nJede Ersetzung nur einmal; nach OK nicht wiederholen und nicht nachlesen; danach sofort finish.\nAbnahme: die Tests RelicRulesTests (mit Zeitgrenze - eine Endlosschleife fällt durch) und eine Strukturprüfung - du musst davon nichts lesen."
+    },
+    {
+      "id": "FR1",
+      "title": "Niederlage: Ausbildung, bezahlbare Einheiten und Reliquiengold zählen als Nachschub",
+      "auto": false,
+      "max_turns": 14,
+      "think": "high",
+      "context_files": [],
+      "allow_write": [
+        "AgeOfEvolutions/AgeOfEvolutions.Core/Screens/RTSGameplayScreen.cs"
+      ],
+      "verify": [
+        "dotnet run --project tools/spielablauf -- niederlage niederlage_nachschub",
+        "dotnet test tests/AoE.Tests/AoE.Tests.csproj --nologo -v q"
+      ],
+      "prompt": "Aufgabe FR1 (Bugliste 2026-12-19 Punkte 3 und 13, Code-Review 2026-12-20): Wer keine Einheiten mehr hat, verliert heute auch dann sofort, wenn gerade ein bezahlter Dorfbewohner ausgebildet wird, wenn ein Gebäude noch etwas bezahlen kann oder wenn Markt und Reliquie Gold bringen. Das ist falsch.\n\nDatei: AgeOfEvolutions/AgeOfEvolutions.Core/Screens/RTSGameplayScreen.cs. Sie hat über 10000 Zeilen - lies sie NICHT. Alle Suchtexte stehen hier und kommen genau einmal vor. Fünf Ersetzungen mit replace_in_file:\n\n1) Parameter. SUCHTEXT:\n                                   ResourcePool resources, MarketPrices market)\n    {\n        bool hasTC = false, hasMarket = false;\nZwei Parameter kommen dahinter dazu: `Age age, IEnumerable<Relic> relics` (Reihenfolge: resources, market, age, relics). Zu den beiden bool kommen zwei weitere lokale bool: `training` (ein eigenes Gebäude bildet gerade aus) und `affordable` (ein eigenes fertiges Gebäude kann eine Einheit bezahlen), beide anfangs false.\n\n2) Gebäudeschleife. SUCHTEXT:\n            if (b.Core.BuildingType == BuildingType.Market && b.IsComplete) hasMarket = true;\nDahinter (gleiche Schleife, fremde Gebäude sind dort schon mit continue übersprungen):\n- training wird true, wenn b.Training.Count > 0.\n- affordable wird true, wenn b.IsComplete, resources nicht null ist und es in der statischen Tabelle Products einen Eintrag p gibt mit p.Building == b.Core.BuildingType, p.From <= age und resources.HasEnough(p.Cost). Products ist ein Array von Tupeln mit den Namen Building, Key, Unit, Cost, Seconds, From; System.Linq ist eingebunden (Products.Any(p => ...)).\n\n3) Nach dem Zählen der Einheiten. SUCHTEXT:\n            return -1;   // Es lebt noch etwas → weiter.\nDahinter: ist training oder affordable true, `return -1;` (es kommt noch jemand) - mit einem kurzen Kommentar, dass die Kosten einer laufenden Ausbildung schon bezahlt sind.\n\n4) Reliquiengold. SUCHTEXT:\n        // Oder über den Markt: Holz/Stein verkaufen → Gold → ein Los Nahrung.\nDAVOR: hat der Spieler einen fertigen Markt (hasMarket) und ist relics nicht null und liegt mindestens eine Reliquie r mit r.Home nicht null und r.Home.OwnerId == playerId in einem seiner Klöster, `return -1;` - das Gold für Nahrung kommt von selbst. Danach steht der SUCHTEXT unverändert.\n\n5) Aufruf in CheckDefeat. SUCHTEXT (zwei Zeilen):\n        int loser = DefeatRule(units, tileMap.Buildings, 0, player1.Resources, tileMap.Market);\n        if (loser < 0) loser = DefeatRule(units, tileMap.Buildings, 1, player2.Resources, tileMap.Market);\nBeide Aufrufe bekommen hinten das Zeitalter des jeweiligen Spielers (player1.Ages.Current bzw. player2.Ages.Current) und tileMap.Relics.\n\n6) Beschreibung. SUCHTEXT (sechs Zeilen):\n    /// (2) Dead-End: weder ein LEBCENDER Dorfbewohner noch ein Soldat, und kein\n    ///     neuer Dorfbewohner herstellbar — weder direkt (Nahrung reicht nicht\n    ///     für die Dorfkosten) noch über den Markt (kein fertiger Markt, oder\n    ///     nach Verkauf von Holz/Stein reicht das Gold nicht für ein Los Nahrung).\n    ///     Dann ist wirklich nichts mehr zu tun: niemand sammelt, baut, repariert\n    ///     oder kämpft, und keine Produktion ist möglich.\nERSATZ: dieselbe Regel (2), neu beschrieben: weder ein lebender Dorfbewohner noch ein Soldat, kein eigenes Gebäude bildet gerade aus, kein fertiges eigenes Gebäude kann eine Einheit aus Products bezahlen, die es im Zeitalter <paramref name=\"age\"/> schon gibt, und auch der Markt hilft nicht (kein fertiger Markt, oder weder eine Reliquie in einem eigenen Kloster noch genug Gold für ein Los Nahrung nach Verkauf von Holz und Stein). Jede Zeile beginnt mit `    /// `.\n\nJede Ersetzung nur einmal; nach OK nicht wiederholen und nicht nachlesen. Kommentare deutsch, kurz, mit echten Umlauten. Keine anderen Methoden ändern. Danach sofort finish. Die Abnahme (Spielablauf-Gruppen und Tests) musst du nicht lesen."
+    },
+    {
+      "id": "FR2",
+      "title": "Bekehren: versperrter Platz vor dem Ziel hält den Mönch nicht mehr auf",
+      "auto": false,
+      "max_turns": 12,
+      "think": "high",
+      "context_files": [
+        "AgeOfEvolutions/AgeOfEvolutions.Core/Screens/RTSGameplayScreen.Bekehren.cs"
+      ],
+      "allow_write": [
+        "AgeOfEvolutions/AgeOfEvolutions.Core/Screens/RTSGameplayScreen.Bekehren.cs"
+      ],
+      "verify": [
+        "dotnet run --project tools/spielablauf -- bekehren_weg bekehren kloster kloster_ki kloster_spielstand",
+        "dotnet test tests/AoE.Tests/AoE.Tests.csproj --nologo -v q"
+      ],
+      "prompt": "Aufgabe FR2 (Code-Review 2026-12-20): Ein Bekehrungsbefehl auf einen entfernten Feind verpufft ohne Meldung, wenn der Platz 8 Kacheln vor dem Ziel ein Baum, Wasser oder Gebäude ist: FollowConvertTarget plant nur zu diesem einen Punkt, FindPath liefert für eine gesperrte Kachel einen leeren Weg, und der Mönch bleibt stehen.\n\nDatei: AgeOfEvolutions/AgeOfEvolutions.Core/Screens/RTSGameplayScreen.Bekehren.cs (unten vorgeladen).\n\n1) Neue private Methode `List<Vector2> PathToConvert(Unit monk, Unit target)` direkt VOR FollowConvertTarget. VERTRAG (als XML-Kommentar darüber, kurz):\n- Standplatz stand = MonkStandPoint(monk, target, CONVERT_STAND_TILES); Weg = PathToStand(monk, stand). Ist er nicht leer, ist er das Ergebnis.\n- Sonst bis zu dreimal: stand rückt um die Hälfte des Restes näher ans Ziel (stand += (target.Position - stand) * 0.5f), Weg = PathToStand(monk, stand); der erste nicht leere Weg ist das Ergebnis.\n- Sonst PathToStand(monk, target.Position) - auf die Kachel des Ziels selbst. Der Mönch hält ohnehin an, sobald er in Reichweite ist (UpdateUnits). Leer bleibt der Weg nur, wenn gar keiner zum Ziel führt.\nDasselbe Muster hat PathToAttack für Soldaten; du musst es nicht lesen.\n\n2) FollowConvertTarget benutzt sie: monk.Path = PathToConvert(monk, target). monk.TargetPosition ist der letzte Punkt des Wegs (monk.Path[^1]), aber erst nach der Prüfung auf einen leeren Weg gesetzt. Der Rest der Methode (StopConverting, false, State Moving, true) bleibt.\n\n3) Die VERTRAG-Kommentare von ConvertUnits und HandleConvert nennen noch `MonkStandPoint(...)` und `PathToStand(...)` für das Hinlaufen: dort kurz auf FollowConvertTarget verweisen (nur Kommentar, kein Code).\n\nJede Ersetzung nur einmal; nach OK nicht wiederholen und nicht nachlesen. Kommentare deutsch, kurz, mit echten Umlauten. Keine anderen Methoden ändern. Danach sofort finish. Die Abnahme (Spielablauf-Gruppen und Tests) musst du nicht lesen."
+    },
+    {
+      "id": "FR3",
+      "title": "Reliquie heimtragen: eingeschlossener Platz oder Kloster, dann der nächste",
+      "auto": false,
+      "max_turns": 12,
+      "think": "high",
+      "context_files": [
+        "AgeOfEvolutions/AgeOfEvolutions.Core/Screens/RTSGameplayScreen.Reliquien.cs"
+      ],
+      "allow_write": [
+        "AgeOfEvolutions/AgeOfEvolutions.Core/Screens/RTSGameplayScreen.Reliquien.cs"
+      ],
+      "verify": [
+        "dotnet run --project tools/spielablauf -- traeger_weg reliquien kloster_ki kloster_spielstand",
+        "dotnet test tests/AoE.Tests/AoE.Tests.csproj --nologo -v q"
+      ],
+      "prompt": "Aufgabe FR3 (Code-Review 2026-12-20): Ein Mönch mit Reliquie bleibt für immer stehen, wenn die Randkachel am Kloster, die ihm in Luftlinie am nächsten liegt, eingeschlossen ist. SendRelicHome probiert nur diesen einen Platz (AttackStand) und nur das nächste Kloster.\n\nDatei: AgeOfEvolutions/AgeOfEvolutions.Core/Screens/RTSGameplayScreen.Reliquien.cs (unten vorgeladen).\n\n1) Neue private Methode `bool WalkToMonastery(Unit monk, Building b)` direkt VOR dem XML-Kommentar von SendRelicHome. VERTRAG (als XML-Kommentar darüber, kurz):\n- Zuerst wie bisher: ist AttackStand(monk, b) nicht null und path = PathToStand(monk, Platz) nicht leer, dann monk.TargetPosition = Platz, monk.Path = path, monk.State = UnitState.Moving, Rückgabe true.\n- Sonst die übrigen Randkacheln: reach = tileMap.WalkReach(new Point((int)c.X, (int)c.Y), int.MaxValue) mit c = tileMap.WorldToGrid(monk.Position) - alle Kacheln, die er zu Fuß erreicht. Kandidaten sind die Kacheln (x, y) im Ring um die Grundfläche (x von b.X - 1 bis b.X + b.Width, y von b.Y - 1 bis b.Y + b.Height), die in reach sind. Das Innere der Grundfläche ist gesperrt und steht darum nie in reach. Nach Abstand ihrer Mitte (tileMap.GridToWorld(new Vector2(x, y))) zu monk.Position geordnet, die nächste zuerst: path = PathToStand(monk, Mitte); der erste nicht leere Weg gilt (TargetPosition, Path, State Moving, true).\n- Kein Weg: monk.Path.Clear(), monk.State = UnitState.Idle, false. monk.Relic ändert sich nie.\n\n2) SendRelicHome umbauen. Neues Verhalten:\n- Trägt er keine: false (wie bisher).\n- Ist <paramref name=\"monastery\"/> angegeben: kein eigenes fertiges Kloster (IsMonasteryOf false) heißt false; sonst ist es das einzige Ziel.\n- Ist es null: Ziele sind ALLE Gebäude aus tileMap.Buildings mit IsMonasteryOf(b, monk.OwnerId) auf derselben Landmasse (SameLand wie bisher), nach Abstand geordnet (Vector2.Distance(monk.Position, BuildingCenter(b))), als Liste (ToList). Ist sie leer, false, und er bleibt, wie er ist (kein DropOrders).\n- DropOrders(monk) einmal.\n- Für jedes Ziel der Reihe nach: steht er schon daran (AtBuilding), ArriveWithRelic(monk) und true; sonst, wenn WalkToMonastery(monk, Ziel), true.\n- Kein Ziel erreichbar: State Idle, false.\nDen VERTRAG-Kommentar von SendRelicHome dazu passend neu schreiben.\n\nSignatur von SendRelicHome bleibt gleich. System.Linq und Microsoft.Xna.Framework (Point, Vector2) sind eingebunden.\n\nJede Ersetzung nur einmal; nach OK nicht wiederholen und nicht nachlesen. Kommentare deutsch, kurz, mit echten Umlauten. Keine anderen Methoden ändern. Danach sofort finish. Die Abnahme (Spielablauf-Gruppen und Tests) musst du nicht lesen.\n\nLies KEINE andere Datei und liste keine Ordner auf: Die übrigen Teile der Klasse sind zu groß für deinen Kontext, ein read_file darauf bricht die Aufgabe ab. Alles, was du aufrufst, gibt es schon mit genau diesen Signaturen:\n  public HashSet<Point> WalkReach(Point from, int limit = 6000)   (über tileMap.)\n  public bool SameLand(int ax, int ay, int bx, int by)   (über tileMap.)\n  internal Vector2? AttackStand(Unit unit, Building target)\n  private bool AtBuilding(Unit unit, Building b)\n  internal Vector2 BuildingCenter(Building b)\n  private List<Vector2> PathToStand(Unit unit, Vector2 stand)\n  private static bool IsMonasteryOf(Building b, int ownerId)\n  private void DropOrders(Unit unit)\nPathToStand liefert nie null, ohne Weg eine leere Liste. Beginne gleich mit replace_in_file."
+    },
+    {
+      "id": "FR4",
+      "title": "Reliquie fällt nie auf ein Landstück, das niemand erreicht",
+      "auto": false,
+      "max_turns": 10,
+      "think": "high",
+      "context_files": [
+        "AgeOfEvolutions/AgeOfEvolutions.Core/Data/TileMap.Reliquien.cs"
+      ],
+      "allow_write": [
+        "AgeOfEvolutions/AgeOfEvolutions.Core/Data/TileMap.Reliquien.cs"
+      ],
+      "verify": [
+        "dotnet run --project tools/spielablauf -- reliquie_fall reliquien kloster_spielstand",
+        "dotnet test tests/AoE.Tests/AoE.Tests.csproj --nologo -v q"
+      ],
+      "prompt": "Aufgabe FR4 (Code-Review 2026-12-20): Sinkt ein Schiff mit einem Reliquienträger, legt DropRelic die Reliquie auf die nächste freie Landkachel - das kann ein Inselchen von vier Kacheln sein, auf dem niemand sie holen kann. PlaceRelics achtet mit RELIC_MIN_LAND (20 Kacheln) darauf, DropRelic nicht.\n\nDatei: AgeOfEvolutions/AgeOfEvolutions.Core/Data/TileMap.Reliquien.cs (unten vorgeladen). Nur DropRelic und seinen VERTRAG-Kommentar ändern. Neue Regel für die Kachel:\n1. Ist die Kachel unter <paramref name=\"at\"/> selbst frei (FreeForRelic), bleibt die Reliquie genau dort: Wer dort stand, kam auch hin. Das gilt auch auf einem kleinen Landstück.\n2. Sonst die Kachel mit FreeForRelic, deren Mitte at am nächsten liegt und deren zu Fuß zusammenhängendes Landstück mindestens RELIC_MIN_LAND Kacheln hat. Größe: WalkReach(new Point(x, y), RELIC_MIN_LAND).Count >= RELIC_MIN_LAND - die Grenze als zweites Argument hält die Suche kurz.\n3. Gibt es keine solche, die nächste Kachel mit FreeForRelic ohne Rücksicht auf die Größe (wie bisher).\n4. Gibt es auch die nicht, die Kachel unter at, auf die Karte begrenzt (wie bisher).\nBei gleichem Abstand gilt wie bisher die zuerst gefundene (y außen, x innen).\n\nUmsetzung in EINEM Durchlauf über die Karte: zwei Bestwerte führen, einen für Regel 2 (fest) und einen für Regel 3 (irgendeine). Reihenfolge der Prüfungen je Kachel, die billigen zuerst: Abstand (schlechter als beide Bestwerte: weiter), dann FreeForRelic, dann erst WalkReach - und das nur, wenn der Abstand den Bestwert für Regel 2 unterbietet. Auf der Karte mit 181 x 181 Kacheln darf das nicht spürbar dauern; merke dir darum Kacheln kleiner Landstücke in einem HashSet<Point> (alle Kacheln, die WalkReach für ein zu kleines Stück liefert) und prüfe sie nicht noch einmal.\nDer Schluss der Methode (relic.X, relic.Y, Carrier, Home) bleibt unverändert: erst suchen, dann setzen.\n\nJede Ersetzung nur einmal; nach OK nicht wiederholen und nicht nachlesen. Kommentare deutsch, kurz, mit echten Umlauten. Keine anderen Methoden ändern. Danach sofort finish. Die Abnahme (Spielablauf-Gruppen und Tests) musst du nicht lesen.\n\nLies KEINE andere Datei und liste keine Ordner auf: Die übrigen Teile von TileMap sind zu groß für deinen Kontext, danach wüsstest du den Auftrag nicht mehr. Alles, was du aufrufst, gibt es schon:\n  public HashSet<Point> WalkReach(Point from, int limit = 6000) - die zu Fuß zusammenhängenden Kacheln um from, höchstens etwa limit viele\n  FreeForRelic, GridToWorld, WorldToGrid und die Kartengröße benutzt DropRelic schon (siehe unten in der vorgeladenen Datei).\nBeginne gleich mit replace_in_file auf DropRelic."
+    },
+    {
+      "id": "FR5",
+      "title": "Vor einem Bekehrten, der jetzt dazugehört, flieht niemand mehr",
+      "auto": false,
+      "max_turns": 6,
+      "think": "low",
+      "context_files": [],
+      "allow_write": [
+        "AgeOfEvolutions/AgeOfEvolutions.Core/Screens/RTSGameplayScreen.Flucht.cs"
+      ],
+      "verify": [
+        "dotnet run --project tools/spielablauf -- flucht_bekehrt flucht bekehren",
+        "dotnet test tests/AoE.Tests/AoE.Tests.csproj --nologo -v q"
+      ],
+      "prompt": "Aufgabe FR5 (Code-Review 2026-12-20): Ein Dorfbewohner flieht weiter vor einem Soldaten, den ein Mönch inzwischen bekehrt hat und der jetzt demselben Spieler gehört.\n\nDatei: AgeOfEvolutions/AgeOfEvolutions.Core/Screens/RTSGameplayScreen.Flucht.cs - lies sie NICHT. Genau zwei Ersetzungen mit replace_in_file:\n\n1) SUCHTEXT (eine Zeile, kommt einmal vor):\n            if (from == null || from.State == UnitState.Dead || !units.Contains(from))\nERSATZ: dieselbe Bedingung, dazu `|| from.OwnerId == unit.OwnerId` (bekehrt - er gehört jetzt dazu). Höchstens 120 Zeichen je Zeile, sonst umbrechen.\n\n2) SUCHTEXT (zwei Zeilen Kommentar):\n    /// - Der Angreifer ist tot, entfernt von der Karte oder nicht mehr sichtbar\n    ///   für den Besitzer: ResumeWork.\nERSATZ: dieselbe Regel, ergänzt um den Fall, dass er bekehrt ist und jetzt demselben Besitzer gehört (F16).\n\nJede Ersetzung nur einmal; nach OK nicht wiederholen und nicht nachlesen. Kommentare deutsch, kurz, mit echten Umlauten. Keine anderen Methoden ändern. Danach sofort finish. Die Abnahme (Spielablauf-Gruppen und Tests) musst du nicht lesen."
+    },
+    {
+      "id": "KB1",
+      "title": "Langbogenschütze: Werte und Kampfklasse",
+      "auto": false,
+      "max_turns": 6,
+      "think": "low",
+      "context_files": [],
+      "allow_write": [
+        "src/AoE.Core/Entities/UnitTypes.cs",
+        "src/AoE.Core/Combat/DamageCalculator.cs"
+      ],
+      "verify": [
+        "dotnet test tests/AoE.Tests/AoE.Tests.csproj --nologo -v q --filter \"Name~Langbogenschuetze_Werte|Name~Langbogenschuetze_zaehlt\""
+      ],
+      "prompt": "Aufgabe KB1 (F17): Die Klasse Longbowman ist angelegt, ihr CreateStats wirft noch. Zwei Ersetzungen mit replace_in_file, die Dateien musst du nicht lesen.\n\n1) src/AoE.Core/Entities/UnitTypes.cs. SUCHTEXT:\n    private static UnitStats CreateStats() => throw new NotImplementedException();\nERSATZ: CreateStats gibt ein neues UnitStats zurück mit HitPoints 35, BaseAttack 6, Range 6, Speed UnitSpeeds.Foot, VisionRange 7. Schreibe wie bei Archer zwei private const int BASE_HP und BASE_ATTACK direkt davor.\n\n2) src/AoE.Core/Combat/DamageCalculator.cs. SUCHTEXT:\n            \"Archer\" => UnitClass.Archer,\nERSATZ: dieselbe Zeile, danach eine zweite für \"Longbowman\" mit derselben Klasse UnitClass.Archer.\n\nDie Verträge stehen schon als XML-Kommentar im Code; ändere keine Kommentare, keine Tests und keine anderen Methoden. Jede Ersetzung nur einmal; nach OK nicht wiederholen und nicht nachlesen. Eigene Kommentare deutsch, kurz, mit echten Umlauten. Danach sofort finish. Die Abnahme musst du nicht lesen."
+    },
+    {
+      "id": "KB2",
+      "title": "Forschungstabelle: fünf Forschungen für Universität und Burg",
+      "auto": false,
+      "max_turns": 14,
+      "think": "high",
+      "context_files": [],
+      "allow_write": [
+        "src/AoE.Core/Economy/Research.cs"
+      ],
+      "verify": [
+        "dotnet test tests/AoE.Tests/AoE.Tests.csproj --nologo -v q --filter \"FullyQualifiedName~ResearchTests|Name~Baukunst_erst_nach\""
+      ],
+      "prompt": "Aufgabe KB2 (F17): Fünf neue Werte stehen schon in der Aufzählung Tech, aber die Methoden von TechRules kennen sie nicht und werfen. Datei: src/AoE.Core/Economy/Research.cs. Lies sie NICHT, alle Suchtexte stehen hier und kommen genau einmal vor. Sieben Ersetzungen mit replace_in_file; der SUCHTEXT bleibt jeweils stehen, die neuen Zeilen kommen direkt dahinter.\n\nWerte:\n  Architecture    University  Imperial  300 Nahrung, 200 Holz   70 s  \"Baukunst\"               nach Masonry\n  TreadmillCrane  University  Castle    300 Nahrung, 200 Holz   50 s  \"Tretkran\"\n  Chemistry       University  Imperial  300 Nahrung, 200 Gold  100 s  \"Chemie\"\n  SiegeEngineers  University  Imperial  500 Nahrung, 600 Holz   45 s  \"Belagerungsingenieure\"\n  Conscription    Castle      Imperial  150 Nahrung, 150 Gold   60 s  \"Wehrpflicht\"\nNahrung ist Resource.Food, Holz Resource.Wood, Gold Resource.Gold.\n\n1) CostOf. SUCHTEXT:\n        Tech.Sanctity => new Dictionary<Resource, int> { [Resource.Gold] = 120 },\n2) SecondsOf. SUCHTEXT:\n        Tech.Sanctity => 60f,\n3) BuildingOf. SUCHTEXT:\n        Tech.Masonry => BuildingType.University,\n   Dahinter eine Zeile für Architecture, TreadmillCrane, Chemistry und SiegeEngineers (mit `or` verbunden) und eine für Conscription => BuildingType.Castle.\n4) RequiredAgeOf. SUCHTEXT:\n        Tech.Masonry => Age.Castle,\n   Dahinter TreadmillCrane => Age.Castle und die vier anderen => Age.Imperial.\n5) NameOf. SUCHTEXT:\n        Tech.Sanctity => \"Heiligkeit\",\n6) EffectOf. SUCHTEXT:\n        Tech.Sanctity => \"Mönche +15 LP\",\n   Dahinter genau diese Texte:\n        Tech.Architecture => \"Gebäude +10 % LP, Rüstung +1\",\n        Tech.TreadmillCrane => \"Dorfbewohner bauen 20 % schneller\",\n        Tech.Chemistry => \"Schützen Angriff +1, schießende Gebäude Angriff +2\",\n        Tech.SiegeEngineers => \"Katapult und Tribok Reichweite +1, Belagerung gegen Gebäude +20 %\",\n        Tech.Conscription => \"Soldaten 33 % schneller ausgebildet\",\n7) PrerequisiteOf. SUCHTEXT:\n        Tech.Paladin => Tech.Cavalier,\n   Dahinter Architecture => Masonry.\n\nDie Verträge stehen schon als XML-Kommentar im Code; ändere keine Kommentare, keine Tests und keine anderen Methoden. Jede Ersetzung nur einmal; nach OK nicht wiederholen und nicht nachlesen. Eigene Kommentare deutsch, kurz, mit echten Umlauten. Danach sofort finish. Die Abnahme musst du nicht lesen."
+    },
+    {
+      "id": "KB3",
+      "title": "Wirkung: Baukunst, Chemie, Belagerungsingenieure, Tretkran, Wehrpflicht",
+      "auto": false,
+      "max_turns": 14,
+      "think": "high",
+      "context_files": [],
+      "allow_write": [
+        "src/AoE.Core/Economy/Research.cs"
+      ],
+      "verify": [
+        "dotnet test tests/AoE.Tests/AoE.Tests.csproj --nologo -v q --filter \"FullyQualifiedName~BurgUniversitaetTests|FullyQualifiedName~ResearchTests|Name~Affects_sagt_genau\""
+      ],
+      "prompt": "Aufgabe KB3 (F17): Die Wirkung der fünf neuen Forschungen in der Klasse TechEffects. Datei: src/AoE.Core/Economy/Research.cs. Lies sie NICHT, alle Suchtexte stehen hier und kommen genau einmal vor. Ersetzungen mit replace_in_file:\n\n1) Fletching wirkt auch auf den Langbogenschützen. SUCHTEXT:\n                if (entity is not (Archer or Skirmisher)\nERSATZ: dieselbe Zeile, zusätzlich Longbowman in der Klammer.\n\n2) Baukunst wirkt genau wie die Maurerkunst. SUCHTEXT:\n            case Tech.Masonry:\n                // Maurerkunst: nur Gebäude werden stärker.\nERSATZ: davor eine zweite Sprungmarke `case Tech.Architecture:`, der Kommentar nennt beide. Der Rumpf bleibt.\n\n3) Neue Fälle. SUCHTEXT:\n            case Tech.Sanctity:\n                // Heiligkeit: nur Mönche halten mehr aus.\nDAVOR zwei neue Fälle, danach der SUCHTEXT unverändert:\n- `case Tech.Chemistry:` Ist entity ein BuildingEntity mit Stats.Range größer 0 (Muster `BuildingEntity { Stats.Range: > 0 }`): Stats.BaseAttack += 2, return true. Ist entity Archer, Skirmisher oder Longbowman: Stats.BaseAttack += 1, return true. Sonst return false.\n- `case Tech.SiegeEngineers:` Ist entity nicht Ram, Mangonel oder Trebuchet: return false. Sonst int gesamt = entity.Stats.GetTotalAttack(UnitClass.Building); dann entity.Stats.AddAttackBonus(UnitClass.Building, gesamt - entity.Stats.BaseAttack + gesamt / 5) - AddAttackBonus SETZT den Bonus, es addiert nicht. Ist entity kein Ram: entity.Stats.Range += 1. return true.\n\n4) Affects. SUCHTEXT:\n        Tech.Fletching => unit is Archer or Skirmisher,\nERSATZ: `Tech.Fletching or Tech.Chemistry => unit is Archer or Skirmisher or Longbowman,` und dahinter eine Zeile `Tech.SiegeEngineers => unit is Ram or Mangonel or Trebuchet,`.\n\n5) SUCHTEXT:\n    public static float BuildFactor(TechProgress techs) => throw new NotImplementedException();\nERSATZ: 1.2f, wenn techs.IsResearched(Tech.TreadmillCrane), sonst 1f.\n\n6) SUCHTEXT:\n    public static float TrainingFactor(TechProgress techs, BuildingType building) => throw new NotImplementedException();\nERSATZ: 1.33f, wenn techs.IsResearched(Tech.Conscription) und building Barracks, ArcheryRange, Stable oder Castle ist, sonst 1f.\n\nDie Verträge stehen schon als XML-Kommentar im Code; ändere keine Kommentare, keine Tests und keine anderen Methoden. Jede Ersetzung nur einmal; nach OK nicht wiederholen und nicht nachlesen. Eigene Kommentare deutsch, kurz, mit echten Umlauten. Danach sofort finish. Die Abnahme musst du nicht lesen."
+    },
+    {
+      "id": "KB4",
+      "title": "Forschungswahl der KI: Wehrpflicht, Tretkran, Baukunst nach der Armee",
+      "auto": false,
+      "max_turns": 8,
+      "think": "high",
+      "context_files": [
+        "src/AoE.Core/Ai/ResearchChoice.cs"
+      ],
+      "allow_write": [
+        "src/AoE.Core/Ai/ResearchChoice.cs"
+      ],
+      "verify": [
+        "dotnet test tests/AoE.Tests/AoE.Tests.csproj --nologo -v q --filter \"Name~Wehrpflicht_Tretkran_und_Baukunst|Name~Jede_Forschung_des_Spiels|FullyQualifiedName~ForschungKiTests&Name~orschung\""
+      ],
+      "prompt": "Aufgabe KB4 (F17): src/AoE.Core/Ai/ResearchChoice.cs (unten vorgeladen). Die Liste Late mit ihrem Vertrag ist schon da, Next benutzt sie noch nicht.\n\nIn der Methode Next:\n1) Die Menge `other` (Forschungen, die im Armee-Schritt nicht mitzählen) umfasst zusätzlich Late.\n2) Gibt es keine Forschung für die Armee (army ist null), kommt als neuer Schritt die erste Forschung aus Late, für die state.CanResearch(t) und Affordable(state, t) gelten - unabhängig von Soldaten und Mönchen.\n3) Erst wenn auch dort nichts geht, kommt das Kloster wie bisher, nur ab MIN_MONKS Mönchen.\nDie Kommentare der Schritte fortlaufend nummerieren.\n\nDie Verträge stehen schon als XML-Kommentar im Code; ändere keine Kommentare, keine Tests und keine anderen Methoden. Jede Ersetzung nur einmal; nach OK nicht wiederholen und nicht nachlesen. Eigene Kommentare deutsch, kurz, mit echten Umlauten. Danach sofort finish. Die Abnahme musst du nicht lesen."
+    },
+    {
+      "id": "KB5",
+      "title": "KI baut eine Burg und bildet dort Schützen aus",
+      "auto": false,
+      "max_turns": 14,
+      "think": "high",
+      "context_files": [],
+      "allow_write": [
+        "src/AoE.Core/Ai/EconomyAi.cs"
+      ],
+      "verify": [
+        "dotnet test tests/AoE.Tests/AoE.Tests.csproj --nologo -v q --filter \"FullyQualifiedName~ForschungKiTests|FullyQualifiedName~EconomyAi\""
+      ],
+      "prompt": "Aufgabe KB5 (F17): Der Computergegner baut eine Burg und bildet seine Schützen dort aus. Datei: src/AoE.Core/Ai/EconomyAi.cs (über 1300 Zeilen) - lies sie NICHT, alle Suchtexte stehen hier und kommen genau einmal vor. Fünf Ersetzungen mit replace_in_file:\n\n1) Burg bauen. SUCHTEXT:\n        //     (auch keine Baustelle): TryBuildNear mit workersFor 3, allowPool true, anchor null.\nDer SUCHTEXT bleibt, direkt dahinter kommt der Code (das Muster der Nachbarschritte):\n        if (AgeRules.IsUnlocked(BuildingType.Castle, state.Age)\n            && state.Resources.Stone >= CastleStone\n            && state.Buildings.Any(b => b.Type == BuildingType.Barracks && b.IsComplete)\n            && state.Buildings.Count(b => b.Type == BuildingType.Tower && b.IsComplete) >= Profile.TowerCount\n            && !state.Buildings.Any(b => b.Type == BuildingType.Castle))\n        {\n            TryBuildNear(state, actions, workers, BuildingType.Castle,\n                         workersFor: 3, allowPool: true, anchor: null);\n        }\n\n2) TrainingPlace. SUCHTEXT:\n    public static BuildingType TrainingPlace(IWorldState state, BuildingType building, UnitKind kind) => building;\nERSATZ: BuildingType.Castle, wenn kind == UnitKind.Archer, state.Age >= Age.Castle und state.Buildings ein fertiges (IsComplete) Gebäude vom Typ BuildingType.Castle enthält, sonst building.\n\n3) Standard-Armee. SUCHTEXT:\n        // Kaserne zuerst (Milizen), dann Schießstand (Bogenschützen).\nDAVOR, danach der SUCHTEXT unverändert: zähle die eigenen Schützen - state.Units mit Kind UnitKind.Archer und State nicht UnitStateKind.Dead, plus state.QueuedSoldiers(UnitKind.Archer). Sind es weniger als Profile.SoldierTarget / 4 und ist TrainingPlace(state, BuildingType.ArcheryRange, UnitKind.Archer) gleich BuildingType.Castle, dann actions.TrainSoldier(BuildingType.Castle, UnitKind.Archer). Kein return, es geht mit der Kaserne weiter.\n\n4) Schießstand. SUCHTEXT:\n            actions.TrainSoldier(BuildingType.ArcheryRange, CounterChoice.For(UnitKind.Archer, state.Age, _seen, state.Resources));\nERSATZ: erst die Art `var kind = CounterChoice.For(...)` wie bisher bestimmen, dann actions.TrainSoldier(TrainingPlace(state, BuildingType.ArcheryRange, kind), kind). Davor steht `if (range is not null)` ohne Klammern: setze geschweifte Klammern um beide Anweisungen.\n\n5) Gemischte Armee. SUCHTEXT:\n                actions.TrainSoldier(x.c.Building, CounterChoice.For(x.c.Kind, state.Age, _seen, state.Resources));\nERSATZ: ebenso über `var kind` und TrainingPlace(state, x.c.Building, kind). Davor steht `foreach (var x in ordered)` ohne Klammern: setze geschweifte Klammern um beide Anweisungen.\n\nDie Verträge stehen schon als XML-Kommentar im Code; ändere keine Kommentare, keine Tests und keine anderen Methoden. Jede Ersetzung nur einmal; nach OK nicht wiederholen und nicht nachlesen. Eigene Kommentare deutsch, kurz, mit echten Umlauten. Danach sofort finish. Die Abnahme musst du nicht lesen."
+    },
+    {
+      "id": "KB6",
+      "title": "Englische Texte der neuen Forschungen",
+      "auto": false,
+      "max_turns": 6,
+      "think": "low",
+      "context_files": [],
+      "allow_write": [
+        "AgeOfEvolutions/AgeOfEvolutions.Core/Localization/Lang.En.cs"
+      ],
+      "verify": [
+        "dotnet test tests/AoE.Tests/AoE.Tests.csproj --nologo -v q"
+      ],
+      "prompt": "Aufgabe KB6 (F17): AgeOfEvolutions/AgeOfEvolutions.Core/Localization/Lang.En.cs, die Datei nicht lesen. Zwei Ersetzungen mit replace_in_file, der SUCHTEXT bleibt jeweils stehen, die neuen Zeilen kommen in derselben Form direkt dahinter:\n\n1) SUCHTEXT:\n        [\"Heiligkeit\"] = \"Sanctity\",\nDahinter: Baukunst = Architecture, Tretkran = Treadmill Crane, Chemie = Chemistry, Belagerungsingenieure = Siege Engineers, Wehrpflicht = Conscription.\n\n2) SUCHTEXT:\n        [\"Mönche +15 LP\"] = \"monks +15 HP\",\nDahinter:\n        [\"Dorfbewohner bauen 20 % schneller\"] = \"villagers build 20 % faster\",\n        [\"Schützen Angriff +1, schießende Gebäude Angriff +2\"] = \"archers attack +1, shooting buildings attack +2\",\n        [\"Katapult und Tribok Reichweite +1, Belagerung gegen Gebäude +20 %\"] = \"mangonel and trebuchet range +1, siege vs. buildings +20 %\",\n        [\"Soldaten 33 % schneller ausgebildet\"] = \"soldiers trained 33 % faster\",\n\nDie Verträge stehen schon als XML-Kommentar im Code; ändere keine Kommentare, keine Tests und keine anderen Methoden. Jede Ersetzung nur einmal; nach OK nicht wiederholen und nicht nachlesen. Eigene Kommentare deutsch, kurz, mit echten Umlauten. Danach sofort finish. Die Abnahme musst du nicht lesen."
+    },
+    {
+      "id": "SB1",
+      "title": "Langbogenschütze im Spiel und für die KI",
+      "auto": false,
+      "max_turns": 8,
+      "think": "low",
+      "context_files": [],
+      "allow_write": [
+        "AgeOfEvolutions/AgeOfEvolutions.Core/Data/CoreUnits.cs",
+        "AgeOfEvolutions/AgeOfEvolutions.Core/AI/AiBridge.cs"
+      ],
+      "verify": [
+        "dotnet run --project tools/spielablauf -- soldaten kloster_ki",
+        "dotnet test tests/AoE.Tests/AoE.Tests.csproj --nologo -v q --filter FullyQualifiedName!~Kleine_Wiking_Startinseln"
+      ],
+      "prompt": "Aufgabe SB1 (F17): Der Langbogenschütze hat jetzt eine eigene Kernklasse AoE.Core.Entities.Longbowman und kommt aus der Burg. Drei Ersetzungen, alle Suchtexte kommen genau einmal vor:\n\n1) AgeOfEvolutions/AgeOfEvolutions.Core/Data/CoreUnits.cs. SUCHTEXT:\n            UnitType.Longbowman => new Archer(ownerId, at),\nERSATZ: dieselbe Zeile mit new Longbowman(ownerId, at).\n\n2) AgeOfEvolutions/AgeOfEvolutions.Core/AI/AiBridge.cs. SUCHTEXT:\n            UnitKind.Archer   => Data.UnitType.Archer,\nDAVOR eine Zeile (der SUCHTEXT bleibt dahinter stehen): ist soldier UnitKind.Archer und building BuildingType.Castle, dann Data.UnitType.Longbowman - im switch-Ausdruck also `UnitKind.Archer when building == BuildingType.Castle => Data.UnitType.Longbowman,` mit einem kurzen Kommentar (F17).\n\n3) AgeOfEvolutions/AgeOfEvolutions.Core/AI/AiBridge.cs. SUCHTEXT:\n        AoE.Core.Entities.Archer or Skirmisher => UnitKind.Archer,\nERSATZ: dieselbe Zeile, zusätzlich `or AoE.Core.Entities.Longbowman`.\n\nLies keine Dateien und liste keine Ordner auf, beginne gleich mit replace_in_file. Jede Ersetzung nur einmal; nach OK nicht wiederholen und nicht nachlesen. Keine anderen Methoden ändern. Kommentare deutsch, kurz, mit echten Umlauten. Danach sofort finish. Die Abnahme musst du nicht lesen."
+    },
+    {
+      "id": "SB2",
+      "title": "Wehrpflicht und Tretkran wirken auf Ausbildung und Baustellen",
+      "auto": false,
+      "max_turns": 8,
+      "think": "high",
+      "context_files": [],
+      "allow_write": [
+        "AgeOfEvolutions/AgeOfEvolutions.Core/Screens/RTSGameplayScreen.cs"
+      ],
+      "verify": [
+        "dotnet run --project tools/spielablauf -- bauen soldaten reparatur warteschlange",
+        "dotnet test tests/AoE.Tests/AoE.Tests.csproj --nologo -v q --filter FullyQualifiedName!~Kleine_Wiking_Startinseln"
+      ],
+      "prompt": "Aufgabe SB2 (F17): Zwei Faktoren aus AoE.Core wirken im Spiel: TechEffects.TrainingFactor(TechProgress techs, BuildingType building) und TechEffects.BuildFactor(TechProgress techs). Datei: AgeOfEvolutions/AgeOfEvolutions.Core/Screens/RTSGameplayScreen.cs. Sie hat über 10000 Zeilen - lies sie NICHT, sonst ist dein Kontext voll. Drei Ersetzungen mit replace_in_file, alle Suchtexte kommen genau einmal vor:\n\n1) Ausbildung. SUCHTEXT:\n            if (!building.Training.Update(dts, player.PopulationCount, player.PopulationLimit,\nERSATZ: statt dts wird dts * TechEffects.TrainingFactor(player.Techs, building.Core.BuildingType) übergeben. Davor eine Zeile Kommentar: Wehrpflicht (F17), Soldaten sind schneller ausgebildet. Höchstens 120 Zeichen je Zeile, sonst umbrechen.\n\n2) Baustellen. SUCHTEXT:\n            if (site.Construction.Update(dt * _productionSpeed, builders))\nERSATZ: dt * _productionSpeed * TechEffects.BuildFactor(Techs des Besitzers); der Besitzer ist player1, wenn site.OwnerId 0 ist, sonst player2 (Eigenschaft Techs). Kurzer Kommentar: Tretkran (F17). Reparaturen bleiben, wie sie sind.\n\n3) Dauer auf der Ausbildungstaste. SUCHTEXT:\n                          Lang.F(\"{0}, {1} s   Rechtsklick bricht eine Ausbildung ab\", CostText(entry.Cost), (int)entry.Seconds),\nERSATZ: derselbe Text, aber statt (int)entry.Seconds die wirkliche Dauer: (int)MathF.Round(entry.Seconds / TechEffects.TrainingFactor(player1.Techs, entry.Building)).\n\nLies keine Dateien und liste keine Ordner auf, beginne gleich mit replace_in_file. Jede Ersetzung nur einmal; nach OK nicht wiederholen und nicht nachlesen. Keine anderen Methoden ändern. Kommentare deutsch, kurz, mit echten Umlauten. Danach sofort finish. Die Abnahme musst du nicht lesen."
+    },
+    {
+      "id": "SB3",
+      "title": "Burg und Universität: Tasten, Einheiten, Forschungen, Bilder",
+      "auto": false,
+      "max_turns": 14,
+      "think": "high",
+      "context_files": [],
+      "allow_write": [
+        "AgeOfEvolutions/AgeOfEvolutions.Core/Screens/RTSGameplayScreen.cs"
+      ],
+      "verify": [
+        "dotnet run --project tools/spielablauf -- burg universitaet werkstatt soldaten",
+        "dotnet run --project tools/spielablauf -- kloster forschung konter konterki api speichern",
+        "dotnet test tests/AoE.Tests/AoE.Tests.csproj --nologo -v q --filter FullyQualifiedName!~Kleine_Wiking_Startinseln"
+      ],
+      "prompt": "Aufgabe SB3 (F17): Die Burg bildet Langbogenschützen und als einzige den Tribok aus und erforscht die Wehrpflicht; die Universität bekommt vier Forschungen dazu. Datei: AgeOfEvolutions/AgeOfEvolutions.Core/Screens/RTSGameplayScreen.cs. Sie hat über 10000 Zeilen - lies sie NICHT, sonst ist dein Kontext voll. Fünf Ersetzungen mit replace_in_file, alle Suchtexte kommen genau einmal vor:\n\n1) Tabelle Products: der Tribok verschwindet aus der Werkstatt, die Burg bekommt zwei Einheiten. SUCHTEXT (vier Zeilen):\n        (BuildingType.SiegeWorkshop, Keys.E, UnitType.Trebuchet,\n         new Dictionary<Resource, int> { [Resource.Wood] = 200, [Resource.Gold] = 200 }, 50f, Age.Imperial),\n        (BuildingType.Castle, Keys.Q, UnitType.Trebuchet,\n         new Dictionary<Resource, int> { [Resource.Wood] = 200, [Resource.Gold] = 200 }, 50f, Age.Imperial),\nERSATZ: ein Kommentar `// Burg (F17): Langbogenschütze ab der Ritterzeit, den Tribok gibt es nur hier`, dann zwei Einträge derselben Form:\n- BuildingType.Castle, Keys.Q, UnitType.Longbowman, 35 Wood und 40 Gold, 18f, Age.Castle\n- BuildingType.Castle, Keys.W, UnitType.Trebuchet, 200 Wood und 200 Gold, 50f, Age.Imperial\n\n2) Kommentar darüber. SUCHTEXT (zwei Zeilen):\n        // Belagerung (F15): Rammbock und Katapult (Mangonel) ab der Ritterzeit, der Tribok\n        // (Trebuchet) ab der Imperialzeit - in der Werkstatt, der Tribok auch in der Burg\nERSATZ: eine Zeile: Belagerung (F15): Rammbock und Katapult (Mangonel) ab der Ritterzeit in der Werkstatt.\n\n3) Tabelle Researches. SUCHTEXT:\n        (Tech.Masonry, Keys.Q),\nDahinter: Kommentar, dass Q nach der Maurerkunst die Baukunst zeigt (F17), dann (Tech.Architecture, Keys.Q), (Tech.TreadmillCrane, Keys.W), (Tech.Chemistry, Keys.E), (Tech.SiegeEngineers, Keys.R) und für die Burg, wo Q und W ausbilden, (Tech.Conscription, Keys.E) - je eine Zeile.\n\n4) Tabelle NameIcons. SUCHTEXT:\n        (\"Glaube\", \"Icons/glaube\"), (\"Heilkunde\", \"Icons/heilkunde\"), (\"Heiligkeit\", \"Icons/heiligkeit\"),   // F16\nDahinter zwei bis drei Zeilen derselben Form (F17): (\"Langbogenschütze\", \"Icons/langbogenschuetze\"), (\"Baukunst\", \"Icons/baukunst\"), (\"Tretkran\", \"Icons/tretkran\"), (\"Chemie\", \"Icons/chemie\"), (\"Belagerungsingenieure\", \"Icons/belagerungsingenieure\"), (\"Wehrpflicht\", \"Icons/wehrpflicht\").\n\n5) Tabelle SoldierSprites. SUCHTEXT:\n        (UnitType.Skirmisher, \"Einheiten/plaenkler\", 1f),     // F2: Stand, Gang und Wurf\nDahinter eine Zeile: UnitType.Longbowman, \"Einheiten/langbogenschuetze\", 1f, mit Kommentar F17.\n\nLies keine Dateien und liste keine Ordner auf, beginne gleich mit replace_in_file. Jede Ersetzung nur einmal; nach OK nicht wiederholen und nicht nachlesen. Keine anderen Methoden ändern. Kommentare deutsch, kurz, mit echten Umlauten. Danach sofort finish. Die Abnahme musst du nicht lesen."
     }
   ]
 }

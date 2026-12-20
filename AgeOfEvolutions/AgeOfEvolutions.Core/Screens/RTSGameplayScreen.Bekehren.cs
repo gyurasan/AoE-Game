@@ -69,17 +69,42 @@ public partial class RTSGameplayScreen
         monk.State = UnitState.Idle;
     }
 
+    /// <summary>Weg des Mönchs zu seinem Bekehrungsziel. VERTRAG:
+    /// - Standplatz stand = MonkStandPoint(monk, target, CONVERT_STAND_TILES); Weg = PathToStand(monk,
+    ///   stand). Ist er nicht leer, ist er das Ergebnis.
+    /// - Sonst bis zu dreimal: stand rückt um die Hälfte des Restes näher ans Ziel
+    ///   (stand += (target.Position - stand) * 0.5f), Weg = PathToStand(monk, stand); der erste
+    ///   nicht leere Weg ist das Ergebnis.
+    /// - Sonst PathToStand(monk, target.Position) - auf die Kachel des Ziels selbst. Der Mönch hält
+    ///   ohnehin an, sobald er in Reichweite ist (UpdateUnits). Leer bleibt der Weg nur, wenn gar
+    ///   keiner zum Ziel führt.</summary>
+    private List<Vector2> PathToConvert(Unit monk, Unit target)
+    {
+        Vector2 stand = MonkStandPoint(monk, target, CONVERT_STAND_TILES);
+        List<Vector2> path = PathToStand(monk, stand);
+        if (path.Count > 0)
+            return path;
+        for (int i = 0; i < 3; i++)
+        {
+            stand += (target.Position - stand) * 0.5f;
+            path = PathToStand(monk, stand);
+            if (path.Count > 0)
+                return path;
+        }
+        return PathToStand(monk, target.Position);
+    }
+
     /// <summary>Der Mönch läuft auf CONVERT_STAND_TILES an sein Bekehrungsziel heran. Ohne Weg hört er auf:
     /// false.</summary>
     private bool FollowConvertTarget(Unit monk, Unit target)
     {
-        monk.TargetPosition = MonkStandPoint(monk, target, CONVERT_STAND_TILES);
-        monk.Path = PathToStand(monk, monk.TargetPosition);
+        monk.Path = PathToConvert(monk, target);
         if (monk.Path.Count == 0)
         {
             StopConverting(monk);
             return false;
         }
+        monk.TargetPosition = monk.Path[^1];
         monk.State = UnitState.Moving;
         return true;
     }
@@ -97,9 +122,8 @@ public partial class RTSGameplayScreen
     ///   MonkRules.ConversionSeconds(tileMap.RollConversion(), hat der Besitzer des Ziels (OwnerId 0
     ///   player1, sonst player2) Tech.Faith erforscht: Techs.IsResearched).
     /// - Steht das Ziel in Reichweite (InConvertRange(m, target)): m.Path.Clear(), State Converting.
-    ///   Sonst läuft m hin: m.TargetPosition = MonkStandPoint(m, target, CONVERT_STAND_TILES); m.Path =
-    ///   PathToStand(m, m.TargetPosition); ist der Weg leer, StopConverting(m), und m zählt nicht;
-    ///   sonst State Moving.
+    ///   Sonst läuft m hin: FollowConvertTarget(m, target); ist der Weg leer, StopConverting(m), und
+    ///   m zählt nicht; sonst State Moving.
     /// - Rückgabe: wie viele Mönche jetzt bekehren oder dorthin unterwegs sind.
     /// </summary>
     internal int ConvertUnits(List<Unit> monks, Unit target)
@@ -142,9 +166,8 @@ public partial class RTSGameplayScreen
     ///   Besitzer des Mönchs (gleiche OwnerId), ist MonkRules.CanConvert(target.Core) false oder trägt
     ///   der Mönch eine Reliquie (monk.Relic nicht null): StopConverting(monk), Ende.
     /// - Außer Reichweite (!InConvertRange(monk, target)): hat er das Ziel von selbst gewählt
-    ///   (monk.AutoTarget), StopConverting(monk). Sonst läuft er nach: monk.TargetPosition =
-    ///   MonkStandPoint(monk, target, CONVERT_STAND_TILES); monk.Path = PathToStand(monk,
-    ///   monk.TargetPosition); ist der Weg leer, StopConverting(monk), sonst State Moving.
+    ///   (monk.AutoTarget), StopConverting(monk). Sonst läuft er nach: FollowConvertTarget(monk,
+    ///   target); ist der Weg leer, StopConverting(monk), sonst State Moving.
     ///   ConvertTime bleibt beim Nachlaufen erhalten. Ende.
     /// - Erholt er sich noch (monk.RestTimer größer 0): er wartet, Ende.
     /// - Ist monk.ConvertTime noch 0 (die Bekehrung beginnt gerade), gilt das Ziel als angegriffen:

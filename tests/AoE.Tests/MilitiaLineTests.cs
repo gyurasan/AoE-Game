@@ -43,7 +43,7 @@ public class MilitiaLineTests
     {
         Assert.Equal(Tech.ManAtArms, TechRules.PrerequisiteOf(Tech.Swordsman));
         Assert.Equal(Tech.Swordsman, TechRules.PrerequisiteOf(Tech.LongSwordsman));
-        foreach (var tech in Enum.GetValues<Tech>().Except(UnitLinesTests.SpaetereStufen))
+        foreach (var tech in Enum.GetValues<Tech>().Except(UnitLinesTests.SpaetereStufen).Where(t => t != Tech.Architecture))   // Baukunst: nach der Maurerkunst (F17)
             Assert.Null(TechRules.PrerequisiteOf(tech));
         Assert.Throws<ArgumentOutOfRangeException>(() => TechRules.PrerequisiteOf((Tech)99));
     }

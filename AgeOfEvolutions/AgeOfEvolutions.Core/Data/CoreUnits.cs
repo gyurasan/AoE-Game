@@ -37,7 +37,7 @@ public static class CoreUnits
 
             // Fernkampf
             UnitType.Archer => new Archer(ownerId, at),
-            UnitType.Longbowman => new Archer(ownerId, at),
+            UnitType.Longbowman => new Longbowman(ownerId, at),
             UnitType.CavalryArcher => new Archer(ownerId, at),
             UnitType.Skirmisher => new Skirmisher(ownerId, at),
 

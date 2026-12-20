@@ -85,49 +85,112 @@ public partial class RTSGameplayScreen
     }
 
     /// <summary>
+    /// Bringt einen Mönch mit Reliquie zu einem Kloster (F16).
+    /// VERTRAG:
+    /// - Zuerst AttackStand(monk, b): ist der Platz nicht null und PathToStand(monk, Platz) nicht
+    ///   leer, TargetPosition = Platz, Path = dieser Weg, State Moving, true.
+    /// - Sonst die erreichbaren Randkacheln des Rings um die Grundfläche: reach =
+    ///   tileMap.WalkReach(Kachel des Mönchs, int.MaxValue); Kandidaten nach Abstand ihrer Mitte zu
+    ///   monk.Position, der erste nicht leere PathToStand-Weg gilt (TargetPosition, Path, Moving, true).
+    /// - Kein Weg: Path leeren, State Idle, false. monk.Relic bleibt unverändert.
+    /// </summary>
+    private bool WalkToMonastery(Unit monk, Building b)
+    {
+        if (AttackStand(monk, b) is { } stand)
+        {
+            var path = PathToStand(monk, stand);
+            if (path.Count > 0)
+            {
+                monk.TargetPosition = stand;
+                monk.Path = path;
+                monk.State = UnitState.Moving;
+                return true;
+            }
+        }
+
+        var c = tileMap.WorldToGrid(monk.Position);
+        var reach = tileMap.WalkReach(new Point((int)c.X, (int)c.Y), int.MaxValue);
+        var candidates = new List<Point>();
+        for (int x = b.X - 1; x <= b.X + b.Width; x++)
+        {
+            for (int y = b.Y - 1; y <= b.Y + b.Height; y++)
+            {
+                if (x != b.X - 1 && x != b.X + b.Width
+                    && y != b.Y - 1 && y != b.Y + b.Height)
+                    continue;
+                var p = new Point(x, y);
+                if (reach.Contains(p))
+                    candidates.Add(p);
+            }
+        }
+
+        foreach (var p in candidates.OrderBy(p => Vector2.Distance(
+                     monk.Position, tileMap.GridToWorld(new Vector2(p.X, p.Y)))))
+        {
+            var center = tileMap.GridToWorld(new Vector2(p.X, p.Y));
+            var path = PathToStand(monk, center);
+            if (path.Count == 0)
+                continue;
+            monk.TargetPosition = center;
+            monk.Path = path;
+            monk.State = UnitState.Moving;
+            return true;
+        }
+
+        monk.Path.Clear();
+        monk.State = UnitState.Idle;
+        return false;
+    }
+
+    /// <summary>
     /// Ein Mönch mit Reliquie trägt sie ins Kloster (F16).
     /// VERTRAG:
     /// - Trägt er keine (monk.Relic null): false.
-    /// - Ziel ist <paramref name="monastery"/>; ist es null, das nächste aus tileMap.Buildings mit
-    ///   IsMonasteryOf(b, monk.OwnerId) auf derselben Landmasse (tileMap.SameLand(Kachel des Mönchs,
-    ///   b.X + b.Width / 2, b.Y + b.Height / 2)), gemessen von monk.Position zu BuildingCenter(b).
-    ///   Gibt es keins, false - er bleibt, wie er ist.
-    /// - Ist ein übergebenes Ziel kein eigenes fertiges Kloster (IsMonasteryOf false): false.
-    /// - DropOrders(monk) (die Reliquie behält er). Steht er schon daran (AtBuilding(monk, Ziel)),
-    ///   ArriveWithRelic(monk) und true.
-    /// - Sonst der Platz am Gebäude: AttackStand(monk, Ziel); ist er null, State Idle und false.
-    ///   monk.TargetPosition = Platz; monk.Path = PathToStand(monk, Platz); ist der Weg leer, State Idle
-    ///   und false; sonst State Moving und true.
+    /// - Ist <paramref name="monastery"/> angegeben, muss es ein eigenes fertiges Kloster sein
+    ///   (IsMonasteryOf), sonst false; es ist das einzige Ziel.
+    /// - Ist es null, Ziele sind alle Gebäude aus tileMap.Buildings mit IsMonasteryOf(b, monk.OwnerId)
+    ///   auf derselben Landmasse (tileMap.SameLand wie bisher), nach Abstand von monk.Position zu
+    ///   BuildingCenter(b) geordnet (ToList). Ist die Liste leer: false, er bleibt, wie er ist (kein
+    ///   DropOrders).
+    /// - DropOrders(monk) einmal. Für jedes Ziel der Reihe nach: steht er schon daran (AtBuilding),
+    ///   ArriveWithRelic(monk) und true; sonst WalkToMonastery(monk, Ziel), bei true Ende.
+    /// - Kein Ziel erreichbar: State Idle, false. monk.Relic ändert sich nicht.
     /// </summary>
     internal bool SendRelicHome(Unit monk, Building monastery = null)
     {
         if (monk.Relic == null)
             return false;
-        if (monastery == null)
+        List<Building> targets;
+        if (monastery != null)
+        {
+            if (!IsMonasteryOf(monastery, monk.OwnerId))
+                return false;
+            targets = new List<Building> { monastery };
+        }
+        else
         {
             var c = tileMap.WorldToGrid(monk.Position);
-            monastery = tileMap.Buildings
+            targets = tileMap.Buildings
                 .Where(b => IsMonasteryOf(b, monk.OwnerId)
                             && tileMap.SameLand((int)c.X, (int)c.Y, b.X + b.Width / 2, b.Y + b.Height / 2))
-                .MinBy(b => Vector2.Distance(monk.Position, BuildingCenter(b)));
+                .OrderBy(b => Vector2.Distance(monk.Position, BuildingCenter(b)))
+                .ToList();
+            if (targets.Count == 0)
+                return false;
         }
-        if (!IsMonasteryOf(monastery, monk.OwnerId))
-            return false;
         DropOrders(monk);
-        if (AtBuilding(monk, monastery))
+        foreach (var target in targets)
         {
-            ArriveWithRelic(monk);
-            return true;
+            if (AtBuilding(monk, target))
+            {
+                ArriveWithRelic(monk);
+                return true;
+            }
+            if (WalkToMonastery(monk, target))
+                return true;
         }
-        if (AttackStand(monk, monastery) is not { } stand)
-        {
-            monk.State = UnitState.Idle;
-            return false;
-        }
-        monk.TargetPosition = stand;
-        monk.Path = PathToStand(monk, stand);
-        monk.State = monk.Path.Count > 0 ? UnitState.Moving : UnitState.Idle;
-        return monk.Path.Count > 0;
+        monk.State = UnitState.Idle;
+        return false;
     }
 
     /// <summary>

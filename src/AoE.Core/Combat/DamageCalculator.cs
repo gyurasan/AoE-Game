@@ -104,6 +104,7 @@ public static class DamageCalculator
             "Militia" => UnitClass.Infantry,
             "Spearman" => UnitClass.Spearman,
             "Archer" => UnitClass.Archer,
+            "Longbowman" => UnitClass.Archer,
             "Skirmisher" => UnitClass.Skirmisher,
             "Knight" => UnitClass.Cavalry,
             "CamelRider" => UnitClass.Camel,

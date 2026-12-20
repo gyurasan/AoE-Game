@@ -4,6 +4,16 @@
 
 ## Wiederaufnahme — hier weitermachen
 
+**Burg und Universität mit eigenen Funktionen (F17), sieben Korrekturen am Kloster und an der Niederlage** (2026-12-20) — Nutzer: „Frage zu Burg und Universität, was für Funktionen können diese haben. Aktuell macht die Burg das gleiche wie auch schon ein anderes Gebäude“ → Vorschlag → „ja, erst die sieben Fehler, dann Burg und Universität“; zur Chemie: „dann reicht +1“, „oder +2“ (Schützen +1, schießende Gebäude +2).
+**Jetzt:** Burg `Q` Langbogenschütze (35 Holz + 40 Gold, 18 s, 35 LP, Angriff 6, Reichweite 6, Ritterzeit), `W` Tribok (nur noch hier), `E` Wehrpflicht (Kaserne, Schießstand, Stall, Burg 33 % schneller). Universität `Q` Maurerkunst → Baukunst, `W` Tretkran (bauen 20 % schneller), `E` Chemie, `R` Belagerungsingenieure. Werkstatt nur noch Rammbock und Katapult. Der Computergegner baut höchstens eine Burg (650 Stein, fertige Kaserne und Wachtürme), holt dort Langbogenschützen und forscht Wehrpflicht, Tretkran, Baukunst nach den Forschungen der Armee.
+**Korrekturen:** Niederlage zählt laufende und bezahlbare Ausbildung sowie Markt mit Reliquie (Bugliste 3 und 13); Mönche finden zum Bekehren einen Weg um Hindernisse; Reliquienträger weichen auf das nächste erreichbare Kloster aus; Reliquien fallen nie auf unerreichbares Land; Bekehrte fliehen nicht mehr vor den neuen Gefährten.
+**Bilder (lokal, Qwen auf dem Mac):** fünf Symbole und acht Schussbilder `langbogenschuetze_schlag1` bis `8`, blau/rot. Gemalt über dem kleiner gesetzten Spielbild (Gruppe `schuetzen`, `hoehe` 780), damit der ganze Langbogen auf die Leinwand passt.
+**Lokale KI:** FR1 bis FR5, KB1 bis KB6, SB1 bis SB3 mit `nemochonk-nano:latest`, zwei Agenten zugleich auf einem eigenen Ollama-Server (61,7 → zusammen 106,8 Token/s). Die große `RTSGameplayScreen.cs` darf der Agent nicht lesen, sonst vergisst er den Auftrag: Suchtexte und Signaturen gehören in den Auftrag. Bei fünf der 14 Aufträge war der abgelehnte Code richtig, der Fehler lag in der Abnahme (falsche Argumente, wacklige Prüfungen).
+**Prüfung:** neu `BurgUniversitaetTests`, Gruppen `burg`, `universitaet`, `niederlage_nachschub`, `bekehren_weg`, `traeger_weg`, `reliquie_fall`, `flucht_bekehrt`; `dotnet test` 1201/1201. Neu `saat=N` für `tools/spielablauf`: feste Karten. Damit alle 100 Gruppen auf altem und neuem Stand verglichen, keine Verschlechterung. KI gegen KI, 36 Partien: 46 von 72 Seiten bauen eine Burg (vorher keine), meist um die 34. bis 45. Minute. Sparta gegen Normal auf 96 Karten: Sparta verliert 16-mal (vorher 17-mal). Fotos aus dem echten Spiel.
+**Offen:** Das Heilen (`HealUnit`, `HandleHeal`) hat denselben Wegfehler wie vorher das Bekehren. Rote Gruppen mit `saat=100`, auch vor diesen Änderungen: Anlegen eines Schiffs, `sichtkontakt`, Holzfällerlager, Türen. Wehrturm/Bergfried und Einheiten im Gebäude sind nicht gebaut. Der Skript-Spieler in `tools/partie` läuft nur unter Windows.
+
+**Refactoring geplant: Dateien über 250 Zeilen aufteilen** (2026-12-20) — Nutzer: „Klassen (bzw Dateien) mit mehr als 250 Zeilen sollten wenn möglich aufgeteilt werden“. Plan in `docs/Refactoring-Dateigroessen.md`, noch nichts umgebaut.
+
 **Bugliste aus zwei Partien gegen die Spiel-KI abarbeiten** (2026-12-19) — 22 Punkte mit Beleg und Codestelle in `errors/bugliste-2026-12-19.md`, am Code noch nichts geändert. Zuerst: KI schichtet Sammler nie um und baut Felder, ohne freie zu zählen (1, 2), Niederlage trotz laufender Ausbildung (3), Herbst-Ruckeln (5).
 **Neu dazu:** `tools/partie` (Skript spielt Seite 0 über die Schnittstelle) und `docs/KI-Partie.md` (wie man eine solche Partie startet und was zu beachten ist).
 
@@ -2097,7 +2107,7 @@ vorhandenen Einheiten. Bilder je Stufe (Qwen). Weitere Linien nach F2.
 - [x] Schützen-Linien (2026-12-18): Armbrustschütze mit `E`, Elite-Plänkler mit `R` im Schießstand ab der
       Ritterzeit *(Aufgaben SL0 bis SL3 der lokalen KI; `ArcherLineTests`, Spielablauf `schuetzenlinie`)*
 - [x] Schussbilder Armbrustschütze (2026-12-18): 8 Phasen, blau/rot; Symbol neu
-- [ ] Schussbilder für den Langbogenschützen
+- [x] Schussbilder für den Langbogenschützen (2026-12-20): 8 Phasen, blau/rot
 
 ### F15 · Belagerung: Rammbock, Mangonel, Trebuchet [X]
 
@@ -2106,7 +2116,7 @@ die Burg den Tribok; die Geräte haben Bilder und werfen Steine, kämpfen aber n
 Einheiten.
 
 - [x] Ausbildung: Werkstatt `Q` Rammbock 160 Holz + 75 Gold 36 s, `W` Katapult 160 Holz + 135 Gold
-      46 s (Ritterzeit), `E` Tribok 200 Holz + 200 Gold 50 s (Imperialzeit), Burg `Q` Tribok;
+      46 s (Ritterzeit); Tribok 200 Holz + 200 Gold 50 s (Imperialzeit), seit F17 nur Burg `W`;
       Prüfung `tools/spielablauf werkstatt`
 - [ ] Rammbock: +125 gegen Gebäude, gegen Einheiten fast nichts, hohe Fernkampf-Rüstung
 - [ ] Mangonel: Flächenschaden mit Mindestreichweite; Trebuchet (Imperialzeit, auch Burg):
@@ -2166,8 +2176,12 @@ Plan (Werte sind begründete Annahmen, im Spiel nachjustieren):
 
 ### F17 · Burg mit eigener Einheit [X]
 
-Stand: Burg baubar (650 Stein), nur Sicht. Ohne Zivilisationen eine feste Burg-Einheit
-(`UnitType.Longbowman` gibt es schon), dazu Pfeile aus F1 und Trebuchet aus F15.
+Stand 2026-12-20: Die Burg schießt (F1) und hat eigene Aufgaben.
+
+- [x] Langbogenschütze `Q` (Ritterzeit), Tribok `W` nur noch in der Burg, Wehrpflicht `E` (Imperialzeit)
+- [x] Universität: Baukunst nach der Maurerkunst, Tretkran, Chemie, Belagerungsingenieure
+- [x] Der Computergegner baut und nutzt die Burg; Prüfung `tools/spielablauf burg universitaet`
+- [ ] Später: Wehrturm und Bergfried, Einheiten in Burg und Turm unterbringen
 
 ### F18 · Farm neu bestellen kostet Holz [R] - Entscheidung des Nutzers
 

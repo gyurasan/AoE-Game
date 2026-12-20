@@ -274,15 +274,15 @@ public partial class RTSGameplayScreen : GameScreen
          new Dictionary<Resource, int> { [Resource.Food] = 25, [Resource.Wood] = 35 }, 22f, Age.Feudal),
         (BuildingType.Stable, Keys.W, UnitType.Cavalry,
          new Dictionary<Resource, int> { [Resource.Food] = 60, [Resource.Gold] = 75 }, 30f, Age.Castle),
-        // Belagerung (F15): Rammbock und Katapult (Mangonel) ab der Ritterzeit, der Tribok
-        // (Trebuchet) ab der Imperialzeit - in der Werkstatt, der Tribok auch in der Burg
+        // Belagerung (F15): Rammbock und Katapult (Mangonel) ab der Ritterzeit in der Werkstatt.
         (BuildingType.SiegeWorkshop, Keys.Q, UnitType.Ram,
          new Dictionary<Resource, int> { [Resource.Wood] = 160, [Resource.Gold] = 75 }, 36f, Age.Castle),
         (BuildingType.SiegeWorkshop, Keys.W, UnitType.Catapult,
          new Dictionary<Resource, int> { [Resource.Wood] = 160, [Resource.Gold] = 135 }, 46f, Age.Castle),
-        (BuildingType.SiegeWorkshop, Keys.E, UnitType.Trebuchet,
-         new Dictionary<Resource, int> { [Resource.Wood] = 200, [Resource.Gold] = 200 }, 50f, Age.Imperial),
-        (BuildingType.Castle, Keys.Q, UnitType.Trebuchet,
+        // Burg (F17): Langbogenschütze ab der Ritterzeit, den Tribok gibt es nur hier
+        (BuildingType.Castle, Keys.Q, UnitType.Longbowman,
+         new Dictionary<Resource, int> { [Resource.Wood] = 35, [Resource.Gold] = 40 }, 18f, Age.Castle),
+        (BuildingType.Castle, Keys.W, UnitType.Trebuchet,
          new Dictionary<Resource, int> { [Resource.Wood] = 200, [Resource.Gold] = 200 }, 50f, Age.Imperial),
         // Hafen (Wiking-Karte, Nutzer 2026-11-07): Transportschiff schon in der Dunklen Zeit (AoE II:
         // 125 Holz, 46 s), das Kriegsschiff (Galeere: 90 Holz + 30 Gold, 60 s) ab der Feudalzeit
@@ -312,6 +312,12 @@ public partial class RTSGameplayScreen : GameScreen
         (Tech.Fletching, Keys.W),
         (Tech.ScaleMailArmor, Keys.E),
         (Tech.Masonry, Keys.Q),
+        // F17: Q zeigt nach der Maurerkunst die Baukunst; Burg: E = Wehrpflicht
+        (Tech.Architecture, Keys.Q),
+        (Tech.TreadmillCrane, Keys.W),
+        (Tech.Chemistry, Keys.E),
+        (Tech.SiegeEngineers, Keys.R),
+        (Tech.Conscription, Keys.E),
         // Miliz-Linie (F14) in der Kaserne: alle auf E, denn es gibt immer nur die nächste Stufe
         // (TechProgress.CanStart verlangt den Vorgänger); Q und W bilden dort aus
         (Tech.ManAtArms, Keys.E),
@@ -357,6 +363,8 @@ public partial class RTSGameplayScreen : GameScreen
         ("Schmiedekunst", "Icons/schmiedekunst"), ("Befiederte Pfeile", "Icons/befiederte_pfeile"),
         ("Schuppenpanzer", "Icons/schuppenpanzer"), ("Maurerkunst", "Icons/maurerkunst"),
         ("Glaube", "Icons/glaube"), ("Heilkunde", "Icons/heilkunde"), ("Heiligkeit", "Icons/heiligkeit"),   // F16
+        ("Langbogenschütze", "Icons/langbogenschuetze"), ("Baukunst", "Icons/baukunst"), ("Tretkran", "Icons/tretkran"),   // F17
+        ("Chemie", "Icons/chemie"), ("Belagerungsingenieure", "Icons/belagerungsingenieure"), ("Wehrpflicht", "Icons/wehrpflicht"),   // F17
         // Formationstasten (LayoutButtons): oben steht, wer vorn steht
         ("Angriff", "Icons/formation_angriff"), ("Verteidigung", "Icons/formation_verteidigung"),
     };
@@ -372,6 +380,7 @@ public partial class RTSGameplayScreen : GameScreen
         (UnitType.Monk, "Einheiten/moench", 1f),   // F16: Stand, Gang und Segen (_schlag1 bis _schlag8)
         (UnitType.SpearMan, "Einheiten/speerkaempfer", 1f),   // F2: Stand, Gang und Stoß
         (UnitType.Skirmisher, "Einheiten/plaenkler", 1f),     // F2: Stand, Gang und Wurf
+        (UnitType.Longbowman, "Einheiten/langbogenschuetze", 1f),     // F17: Langbogenschütze
         (UnitType.Cavalry, "Einheiten/ritter", 1.4f),         // F2: der Ritter zu Pferd, etwas größer als der Späher
     };
     // Schlüssel ist FigureOf(unit): Stage ist die Stufe der Aufstiegslinie (F14, UnitLines), sonst 0
@@ -4761,12 +4770,13 @@ public partial class RTSGameplayScreen : GameScreen
     ///     einzige Gebäude, das neue Dorfbewohner produziert, und ein zweites
     ///     lässt sich nicht bauen (PlaceBuildingFor sperrt das) — der Verlust
     ///     ist endgültig.
-    /// (2) Dead-End: weder ein LEBCENDER Dorfbewohner noch ein Soldat, und kein
-    ///     neuer Dorfbewohner herstellbar — weder direkt (Nahrung reicht nicht
-    ///     für die Dorfkosten) noch über den Markt (kein fertiger Markt, oder
-    ///     nach Verkauf von Holz/Stein reicht das Gold nicht für ein Los Nahrung).
-    ///     Dann ist wirklich nichts mehr zu tun: niemand sammelt, baut, repariert
-    ///     oder kämpft, und keine Produktion ist möglich.
+    /// (2) Dead-End: weder ein lebender Dorfbewohner noch ein Soldat, kein eigenes
+    ///     Gebäude bildet gerade aus, kein fertiges eigenes Gebäude kann eine Einheit
+    ///     aus Products bezahlen, die es im Zeitalter <paramref name="age"/> schon gibt,
+    ///     und auch der Markt hilft nicht (kein fertiger Markt, oder weder eine Reliquie
+    ///     in einem eigenen Kloster noch genug Gold für ein Los Nahrung nach Verkauf
+    ///     von Holz und Stein). Dann ist nichts mehr zu tun: niemand sammelt, baut,
+    ///     repariert oder kämpft, und keine Produktion ist möglich.
     /// Reine Logik, ohne MonoGame, damit die Regel in tools/spielablauf und
     /// tests/AoE.Tests ohne ScreenManager geprüft werden kann.
     /// <paramref name="resources"/> ist der ResourcePool des Spielers,
@@ -4775,14 +4785,16 @@ public partial class RTSGameplayScreen : GameScreen
     /// verloren hat.
     /// </summary>
     internal static int DefeatRule(IEnumerable<Unit> units, IEnumerable<Building> buildings, int playerId,
-                                   ResourcePool resources, MarketPrices market)
+                                   ResourcePool resources, MarketPrices market, Age age, IEnumerable<Relic> relics)
     {
-        bool hasTC = false, hasMarket = false;
+        bool hasTC = false, hasMarket = false, training = false, affordable = false;
         foreach (var b in buildings)
         {
             if (b.OwnerId != playerId) continue;
             if (b.Core.BuildingType == BuildingType.TownCenter) hasTC = true;
             if (b.Core.BuildingType == BuildingType.Market && b.IsComplete) hasMarket = true;
+            if (b.Training.Count > 0) training = true;
+            if (b.IsComplete && resources != null && Products.Any(p => p.Building == b.Core.BuildingType && p.From <= age && resources.HasEnough(p.Cost))) affordable = true;
         }
 
         // (1) Kein Dorfzentrum = verloren.
@@ -4799,11 +4811,13 @@ public partial class RTSGameplayScreen : GameScreen
         }
         if (dorf > 0 || soldaten > 0)
             return -1;   // Es lebt noch etwas → weiter.
+        if (training || affordable) return -1;   // Kosten der laufenden Ausbildung sind schon bezahlt.
 
         // Kein Dorf und keine Soldaten: geht ein neuer Dorfbewohner noch?
         if (resources != null && resources[Resource.Food] >= VillagerCost[Resource.Food])
             return -1;   // Ja, direkt ausbilden.
 
+        if (hasMarket && relics != null && relics.Any(r => r.Home != null && r.Home.OwnerId == playerId)) return -1;   // Gold für Nahrung kommt von selbst.
         // Oder über den Markt: Holz/Stein verkaufen → Gold → ein Los Nahrung.
         if (hasMarket && market != null && resources != null)
         {
@@ -4828,8 +4842,8 @@ public partial class RTSGameplayScreen : GameScreen
         if (_gameOverShown) return;
 
         // Der erste Treffer zählt.
-        int loser = DefeatRule(units, tileMap.Buildings, 0, player1.Resources, tileMap.Market);
-        if (loser < 0) loser = DefeatRule(units, tileMap.Buildings, 1, player2.Resources, tileMap.Market);
+        int loser = DefeatRule(units, tileMap.Buildings, 0, player1.Resources, tileMap.Market, player1.Ages.Current, tileMap.Relics);
+        if (loser < 0) loser = DefeatRule(units, tileMap.Buildings, 1, player2.Resources, tileMap.Market, player2.Ages.Current, tileMap.Relics);
         if (loser < 0) return;
 
         _gameOverShown = true;
@@ -5270,7 +5284,9 @@ public partial class RTSGameplayScreen : GameScreen
             // Die fertige Einheit aufheben: sie erscheint am Gebäude (P1).
             // F15: Belagerungsgeräte belegen mehrere Plätze — die Warteschlange
             // bildet nur aus, wenn der Bedarf der vordersten Einheit noch passt.
-            if (!building.Training.Update(dts, player.PopulationCount, player.PopulationLimit,
+            // Wehrpflicht (F17), Soldaten sind schneller ausgebildet.
+            if (!building.Training.Update(dts * TechEffects.TrainingFactor(
+                player.Techs, building.Core.BuildingType), player.PopulationCount, player.PopulationLimit,
                     t => CoreUnits.PopulationSlots(t), out var finished))
                 continue;
 
@@ -5660,7 +5676,9 @@ public partial class RTSGameplayScreen : GameScreen
         foreach (var site in tileMap.Buildings.Where(b => !b.IsComplete).ToList())
         {
             int builders = units.Count(u => u.BuildSite == site && u.State == UnitState.Building);
-            if (site.Construction.Update(dt * _productionSpeed, builders))
+            // Tretkran (F17). Reparaturen bleiben, wie sie sind.
+            if (site.Construction.Update(dt * _productionSpeed * TechEffects.BuildFactor(
+                site.OwnerId == 0 ? player1.Techs : player2.Techs), builders))
             {
                 site.Construction = null;
                 FinishConstruction(site);
@@ -10194,7 +10212,9 @@ public partial class RTSGameplayScreen : GameScreen
                 var b = building;
                 AddButton(ref x, size, gap, y, entry.Key.ToString(),
                           UnitName(entry.Unit, 0),
-                          Lang.F("{0}, {1} s   Rechtsklick bricht eine Ausbildung ab", CostText(entry.Cost), (int)entry.Seconds),
+                          Lang.F("{0}, {1} s   Rechtsklick bricht eine Ausbildung ab", CostText(entry.Cost),
+                              (int)MathF.Round(entry.Seconds / TechEffects.TrainingFactor(
+                                  player1.Techs, entry.Building))),
                           null, () => Train(b, entry.Unit),
                           n => CancelTraining(b, entry.Unit, n));
             }

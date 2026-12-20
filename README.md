@@ -82,6 +82,15 @@ Spielbar sind Wirtschaft, Aufstieg durch die Zeitalter und Kampf gegen einen Com
 - Forschungen: Webstuhl im Stadtzentrum, Pferdekummet in der Mühle, Doppelaxt im Holzfällerlager,
   Goldbergbau im Bergbaulager, Schmiedekunst, Befiederte Pfeile und Schuppenpanzer in der Schmiede,
   Maurerkunst in der Universität
+- Universität (Ritterzeit): `Q` Maurerkunst, ab der Imperialzeit darauf aufbauend die Baukunst (Gebäude
+  noch einmal +10 % Lebenspunkte und +1 Rüstung), `W` Tretkran (Dorfbewohner bauen 20 % schneller), ab
+  der Imperialzeit `E` Chemie (Schützen +1 Angriff, schießende Gebäude +2) und `R`
+  Belagerungsingenieure (Katapult und Tribok +1 Reichweite, Geräte gegen Gebäude +20 %)
+- Burg (Ritterzeit, 650 Stein): Nur sie bildet mit `Q` den Langbogenschützen aus (35 Holz, 40 Gold,
+  18 s, 35 HP, Angriff 6) - er schießt sechs Kacheln weit, weiter als jeder andere Schütze. Ab der
+  Imperialzeit baut sie mit `W` den Tribok und forscht mit `E` die Wehrpflicht: Kaserne, Schießstand,
+  Stall und Burg bilden ein Drittel schneller aus. Auch der Computergegner baut eine Burg, sobald er
+  650 Stein hat und seine Wachtürme stehen, und holt dort Langbogenschützen
 - Die Miliz entwickelt sich mit `E` in der Kaserne weiter: ab der Feudalzeit zum Krieger, ab der
   Ritterzeit zum Schwertkämpfer, ab der Imperialzeit zum Langschwertkämpfer. Jede Stufe setzt die
   vorige voraus und gilt sofort für alle eigenen Milizen - mehr Lebenspunkte und Angriff, neues
@@ -149,8 +158,9 @@ Spielbar sind Wirtschaft, Aufstieg durch die Zeitalter und Kampf gegen einen Com
   Phasen und greifen in acht an: der Wolf duckt sich, springt und beißt zu, der Bär richtet sich auf
   und schlägt mit der Pranke - der Biss trifft genau mit dem Schaden
   ([Zeitlupe](docs/bilder/raubtiere.gif))
-- Niederlage: wer weder Dorfbewohner noch Stadtzentrum hat, verliert; ein Endbildschirm nennt den
-  Sieger
+- Niederlage: wer sein Stadtzentrum verliert, hat verloren. Ebenso, wer keine Einheit mehr hat und auch
+  keine mehr bekommen kann - nichts in Ausbildung, nichts bezahlbar, auch nicht über den Markt oder das
+  Gold einer Reliquie; ein Endbildschirm nennt den Sieger
 - Geräusche: Axt, Spitzhacke, Hacke, Sichel und Hammer klingen im Takt der Arbeit, dazu Schwerter,
   Bogen, Treffer, Tod und einstürzende Gebäude. Zu hören ist nur, was man sieht - im Bild voll,
   daneben ausklingend, links und rechts nach der Lage auf dem Bildschirm. Die Einstellung
@@ -177,7 +187,7 @@ Spielbar sind Wirtschaft, Aufstieg durch die Zeitalter und Kampf gegen einen Com
 - Dorfbewohner, Soldaten, Schafe und Wild gehen natürlich: Schritte nach der gelaufenen Strecke,
   Anfahren und Abbremsen, gerade Wege über freies Land, Blick in Laufrichtung und zur Arbeit; die
   Miliz holt zum Schwertschlag aus, der Späher stößt mit dem Speer, der Armbrustschütze legt an und
-  schießt, der Plänkler holt aus und wirft
+  schießt, der Langbogenschütze spannt seinen Bogen, der Plänkler holt aus und wirft
 - Drei Kartengrößen, im Hauptmenü wählbar: Standard (90×90), Kontinent (128×128) und
   World (181×181, die doppelte Fläche einer Kontinent-Karte); die Karte nimmt das
   Seitenverhältnis des Fensters an. Direkt darunter wählt der Eintrag „Land" den Kartentyp:
@@ -201,8 +211,8 @@ Spielbar sind Wirtschaft, Aufstieg durch die Zeitalter und Kampf gegen einen Com
   Schwarm leer, sucht es den nächsten. Mit dem Linksklick auf einen Schwarm schickt man es gezielt
   dorthin. Die KI baut bis zu drei Fischerboote, wenn vor ihrem Hafen Fisch schwimmt
 - Belagerung: die Belagerungswerkstatt bildet ab der Ritterzeit Rammbock (160 Holz, 75 Gold,
-  36 s) und Katapult (160 Holz, 135 Gold, 46 s) aus, ab der Imperialzeit den Tribok (200 Holz,
-  200 Gold, 50 s), den auch die Burg baut. Die Geräte rollen über die Karte, der Tribok abgebaut
+  36 s) und Katapult (160 Holz, 135 Gold, 46 s) aus, die Burg ab der Imperialzeit den Tribok
+  (200 Holz, 200 Gold, 50 s). Die Geräte rollen über die Karte, der Tribok abgebaut
   auf seinem Karren; im Angriff stößt der Rammbalken genau beim Treffer zu, Katapult und Tribok
   schleudern Steine im hohen Bogen, die beim Treffer einschlagen und auch Gegner bis eine Kachel
   daneben mit halbem Schaden treffen. Das Katapult wirft erst ab drei Kacheln und weicht zurück,
@@ -234,7 +244,7 @@ Spielbar sind Wirtschaft, Aufstieg durch die Zeitalter und Kampf gegen einen Com
   (Entf, am Gamepad Y) — einmal Ja/Nein bestätigen, und der Platz ist weg,
   die Nummer wird beim nächsten Speichern wieder frei
 
-Noch nicht da sind Handelskarren, ein Sieg durch Reliquien und die Einzigartigen der Burg, siehe
+Noch nicht da sind Handelskarren, ein Sieg durch Reliquien und Einheiten, die sich in Gebäude zurückziehen, siehe
 [TODO](TODO.md).
 
 ## Steuerung
@@ -248,7 +258,7 @@ Noch nicht da sind Handelskarren, ein Sieg durch Reliquien und die Einzigartigen
 | Pfeiltasten, Bildrand | Kamera schwenken |
 | Klick in die Minimap | Kamera dorthin |
 | `Q` | Im ausgewählten Gebäude ausbilden oder forschen; ohne Auswahl Dorfbewohner im Stadtzentrum |
-| `W` `E` | Weitere Forschungen: Webstuhl im Stadtzentrum, Befiederte Pfeile und Schuppenpanzer in der Schmiede; `W` Speerkämpfer in der Kaserne, Plänkler im Schießstand, Ritter im Stall; `E` in der Kaserne die nächste Stufe der Miliz (Krieger, Schwertkämpfer, Langschwertkämpfer) und mit `R` die des Speerkämpfers (Pikenier, Hellebardier), im Schießstand `E` (Schwerer) Armbrustschütze und `R` Elite-Plänkler, im Stall `E` Leichte Kavallerie und `R` Kavalier, Paladin; im Kloster Glaube, Heilkunde (`E`) und Heiligkeit (`R`); in der Belagerungswerkstatt Katapult und Tribok (`Q` Rammbock, in der Burg `Q` Tribok) |
+| `W` `E` | Weitere Forschungen: Webstuhl im Stadtzentrum, Befiederte Pfeile und Schuppenpanzer in der Schmiede; `W` Speerkämpfer in der Kaserne, Plänkler im Schießstand, Ritter im Stall; `E` in der Kaserne die nächste Stufe der Miliz (Krieger, Schwertkämpfer, Langschwertkämpfer) und mit `R` die des Speerkämpfers (Pikenier, Hellebardier), im Schießstand `E` (Schwerer) Armbrustschütze und `R` Elite-Plänkler, im Stall `E` Leichte Kavallerie und `R` Kavalier, Paladin; im Kloster Glaube, Heilkunde (`E`) und Heiligkeit (`R`); in der Belagerungswerkstatt `W` Katapult (`Q` Rammbock); in der Burg `W` Tribok und `E` Wehrpflicht (`Q` Langbogenschütze); in der Universität Tretkran, Chemie (`E`) und Belagerungsingenieure (`R`) |
 | `A` | Aufstieg ins nächste Zeitalter |
 | `S` | Mit Triboks in der Auswahl: aufbauen bzw. abbauen (sonst Schießstand bauen) |
 | `Q` `W` `E` / `Y` `X` `C` | Am ausgewählten Markt: 100 Nahrung, Holz, Stein kaufen / verkaufen, mit `Shift` 500 |
@@ -377,10 +387,15 @@ Mönche: `attack` auf die Kachel einer feindlichen Einheit bekehrt sie, `move` a
 dotnet test tests/AoE.Tests/AoE.Tests.csproj
 ```
 
+Im echten Spiel testen: Claude spielt über die Schnittstelle eine sichtbare Partie gegen den
+Computergegner und schreibt eine Bugliste - wie man das startet, unter Windows und auf dem Mac, steht in
+[Claude gegen die Spiel-KI](docs/KI-Partie.md).
+
 Die Prüfprogramme lassen das Spiel ohne Grafik laufen:
 
 ```bash
 dotnet run --project tools/spielablauf -- angriff soldaten forschung   # Abläufe nach Gruppen
+dotnet run --project tools/spielablauf -- saat=100 burg universitaet  # dasselbe auf festen Karten, wiederholbar
 dotnet run --project tools/ai-pruefung                                # KI gegen KI: Wirtschaft, Erkunden, Angriff
 dotnet run --project tools/kartenpruefung -- wild rohstoffe start    # Kartengenerierung, 50 Karten
 ```
@@ -410,5 +425,6 @@ stehen dort, Einzelheiten in der [Projektstruktur](docs/PROJEKT_STRUKTUR.md#ger�
 
 - [Spielspezifikation](docs/AgeOfEmpires.md)
 - [Der Computergegner in Age of Empires](docs/AoE-Computergegner.md) — und wie unsere KI dazu steht
+- [Claude gegen die Spiel-KI](docs/KI-Partie.md) — das Spiel im Spiel testen
 - [Projektstruktur](docs/PROJEKT_STRUKTUR.md)
 - [TODO](TODO.md)

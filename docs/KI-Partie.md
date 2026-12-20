@@ -40,7 +40,31 @@ pwsh tools/partie/start.ps1 -Bauen -Spieler
 ```
 
 Weitere Schalter: `-Land wiking`, `-Karte kontinent`, `-Port 8092`, `-Maximiert`. Ohne `-Spieler` startet nur
-das Spiel. Voraussetzung: PowerShell 7 und Python (`py`).
+das Spiel. Voraussetzung: Windows, PowerShell 7 und Python (`py`).
+
+## Auf dem Mac
+
+`start.ps1`, `blick.ps1`, `bild.ps1` und der Skript-Spieler brauchen Windows. Auf dem Mac startet man das Spiel
+von Hand, Claude steuert es dann direkt über die Schnittstelle (Befehle: README, „Über die Schnittstelle
+spielen“):
+
+```bash
+dotnet build AgeOfEvolutions/AgeOfEvolutions.DesktopGL
+cd AgeOfEvolutions/AgeOfEvolutions.DesktopGL
+AOE_SPEICHER_ORDNER=/tmp/aoe-partie caffeinate -d dotnet run --no-build -- --rts --api 8091 --tempo 4
+```
+
+In einem zweiten Terminal prüfen, ob es antwortet, und den ersten Befehl geben:
+
+```bash
+curl 'http://127.0.0.1:8091/state?owner=0'
+curl 'http://127.0.0.1:8091/order?owner=0' -d '{"action":"train"}'
+```
+
+- **Der Bildschirm muss beim Start an sein.** Schläft er, lädt das Spiel, zeichnet aber nie ein Bild.
+  `caffeinate -u -t 3` weckt ihn vorher, `caffeinate -d` hält ihn wach.
+- `AOE_SPEICHER_ORDNER` hält deine Spielstände aus der Partie heraus.
+- Mit `--laden <Datei>` statt `--rts` beginnt die Partie mit einem Spielstand.
 
 ## Für Claude: Ablauf
 

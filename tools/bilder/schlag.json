@@ -377,6 +377,32 @@
    {"name": "zurueck", "oberarm": 0, "unterarm": -8, "rumpf": -1, "versatz": [-4, 0], "bild": "schuetzen/armbrustschuetze_leer_23151.png"}
   ]
  },
+  "langbogenschuetze": {
+  "modus": "bogen",
+  "bild": "schuetzen/langbogenschuetze_zielt_b_32043.png",
+  "rumpf_bild": "schuetzen/langbogenschuetze_rumpf_32051.png",
+  "figur": "langbogenschuetze",
+  "zuschnitt": [261, 196, 763, 976],
+  "arm": {"schulter": [366, 426], "ellbogen": [294, 440], "hand": [437, 430]},
+  "oberarm_breite": 36, "unterarm_breite": 36, "arm_differenz": 8,
+  "faust": [434, 427, 32, 20],
+  "nicht_arm": [[462, 380, 520, 520], [420, 448, 520, 520], [352, 470, 420, 520], [304, 380, 398, 402]],
+  "nocke": [446, 404],
+  "pfeil": [446, 404, 848, 356, 17],
+  "sehne": {"oben": [607, 58], "unten": [637, 722]},
+  "sehne_dicke": 6,
+  "bogenhand": [[762, 400, 30, 32]],
+  "phasen": [
+   {"name": "bereit", "zug": 0.0},
+   {"name": "ziehen1", "zug": 0.25},
+   {"name": "ziehen2", "zug": 0.5},
+   {"name": "ziehen3", "zug": 0.75},
+   {"name": "ziehen4", "zug": 0.92},
+   {"name": "voll", "zug": 1.0},
+   {"name": "los", "zug": 1.0, "pfeil": false, "sehne": "ruhe", "hand_versatz": [-14, -4]},
+   {"name": "zurueck", "zug": 0.45, "pfeil": false, "sehne": "ruhe"}
+  ]
+ },
   "plaenkler": {
     "bild": "schuetzen/plaenkler_wirft_b_23291.png",
     "rumpf_bild": "schuetzen/plaenkler_rumpf_23206.png",

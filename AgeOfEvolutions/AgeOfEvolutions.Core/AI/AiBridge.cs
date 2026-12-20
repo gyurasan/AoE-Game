@@ -366,6 +366,8 @@ public sealed class AiBridge : IWorldState, IWorldActions
         {
             UnitKind.Militia  => Data.UnitType.Militia,
             UnitKind.Spearman => Data.UnitType.SpearMan,
+            // F17: Langbogenschütze kommt aus der Burg
+            UnitKind.Archer when building == BuildingType.Castle => Data.UnitType.Longbowman,
             UnitKind.Archer   => Data.UnitType.Archer,
             UnitKind.Cavalry  => Data.UnitType.Scout,
             UnitKind.Catapult => Data.UnitType.Catapult,   // F15: Katapult aus der Belagerungswerkstatt
@@ -473,7 +475,7 @@ public sealed class AiBridge : IWorldState, IWorldActions
     internal static UnitKind KindOf(Unit u) => u.Core switch
     {
         Villager => UnitKind.Villager,
-        AoE.Core.Entities.Archer or Skirmisher => UnitKind.Archer,
+        AoE.Core.Entities.Archer or Skirmisher or AoE.Core.Entities.Longbowman => UnitKind.Archer,
         Scout or Knight or CamelRider => UnitKind.Cavalry,
         SpearMan => UnitKind.Spearman,
         Ram or Mangonel or Trebuchet => UnitKind.Catapult,

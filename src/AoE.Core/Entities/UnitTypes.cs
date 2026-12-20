@@ -185,6 +185,39 @@ public sealed class Archer : UnitEntity
 }
 
 /// <summary>
+/// Langbogenschütze (F17), nur aus der Burg: schießt weiter als jeder andere Schütze.
+/// VERTRAG: 35 Lebenspunkte, Angriff 6, Reichweite 6, Sicht 7, Speed UnitSpeeds.Foot; State nach dem
+/// Erzeugen UnitState.Guarding. Im Konter-System (DamageCalculator) zählt "Longbowman" als
+/// UnitClass.Archer. Er gehört nicht zur Aufstiegslinie der Bogenschützen (Crossbowman, HeavyCrossbowman).
+/// </summary>
+public sealed class Longbowman : UnitEntity
+{
+    public override string Type => "Longbowman";
+
+    public Longbowman(int ownerId, Position position)
+        : base(ownerId, position, CreateStats())
+    {
+        State = UnitState.Guarding;
+    }
+
+    private const int BASE_HP = 35;
+    private const int BASE_ATTACK = 6;
+    
+    private static UnitStats CreateStats()
+    {
+        var stats = new UnitStats
+        {
+            HitPoints = BASE_HP,
+            BaseAttack = BASE_ATTACK,
+            Range = 6,
+            Speed = UnitSpeeds.Foot,
+            VisionRange = 7
+        };
+        return stats;
+    }
+}
+
+/// <summary>
 /// Skirmisher
 /// </summary>
 public sealed class Skirmisher : UnitEntity

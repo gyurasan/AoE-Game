@@ -11880,6 +11880,62 @@
     "ziel": "Einheiten/schwerer_armbrustschuetze_schlag8.png",
     "figur": "schwerer_armbrustschuetze_schlag",
     "zielbreite": 154
+   },
+   {
+    "name": "langbogenschuetze_schlag1",
+    "seed": 1,
+    "ziel": "Einheiten/langbogenschuetze_schlag1.png",
+    "figur": "langbogenschuetze_schlag",
+    "zielbreite": 263
+   },
+   {
+    "name": "langbogenschuetze_schlag2",
+    "seed": 1,
+    "ziel": "Einheiten/langbogenschuetze_schlag2.png",
+    "figur": "langbogenschuetze_schlag",
+    "zielbreite": 263
+   },
+   {
+    "name": "langbogenschuetze_schlag3",
+    "seed": 1,
+    "ziel": "Einheiten/langbogenschuetze_schlag3.png",
+    "figur": "langbogenschuetze_schlag",
+    "zielbreite": 263
+   },
+   {
+    "name": "langbogenschuetze_schlag4",
+    "seed": 1,
+    "ziel": "Einheiten/langbogenschuetze_schlag4.png",
+    "figur": "langbogenschuetze_schlag",
+    "zielbreite": 263
+   },
+   {
+    "name": "langbogenschuetze_schlag5",
+    "seed": 1,
+    "ziel": "Einheiten/langbogenschuetze_schlag5.png",
+    "figur": "langbogenschuetze_schlag",
+    "zielbreite": 263
+   },
+   {
+    "name": "langbogenschuetze_schlag6",
+    "seed": 1,
+    "ziel": "Einheiten/langbogenschuetze_schlag6.png",
+    "figur": "langbogenschuetze_schlag",
+    "zielbreite": 263
+   },
+   {
+    "name": "langbogenschuetze_schlag7",
+    "seed": 1,
+    "ziel": "Einheiten/langbogenschuetze_schlag7.png",
+    "figur": "langbogenschuetze_schlag",
+    "zielbreite": 263
+   },
+   {
+    "name": "langbogenschuetze_schlag8",
+    "seed": 1,
+    "ziel": "Einheiten/langbogenschuetze_schlag8.png",
+    "figur": "langbogenschuetze_schlag",
+    "zielbreite": 263
    }
   ]
  },
@@ -12418,6 +12474,41 @@
     "seed": 11492,
     "prompt": "A golden processional cross with a soft golden glow and light rays around it.",
     "ziel": "Icons/glaube.png"
+   },
+   {
+    "name": "baukunst",
+    "seed": 31001,
+    "prompt": "A wooden drafting compass and a set square lying on a small stone model of a gothic arch with a keystone, built of pale cut stone blocks.",
+    "negativ": "trowel, hammer, people",
+    "ziel": "Icons/baukunst.png"
+   },
+   {
+    "name": "tretkran",
+    "seed": 31011,
+    "prompt": "A medieval wooden treadwheel crane: a tall wooden frame with a big wooden treadwheel at its side and a long beam, a rope hanging from the beam lifting one grey stone block.",
+    "negativ": "people, modern crane, steel, gallows, noose",
+    "ziel": "Icons/tretkran.png"
+   },
+   {
+    "name": "chemie",
+    "seed": 31021,
+    "prompt": "A round glass alchemist flask with a glowing orange liquid and rising smoke, standing on a small iron tripod above a bright flame.",
+    "negativ": "plastic, modern laboratory, test tube rack, skull",
+    "ziel": "Icons/chemie.png"
+   },
+   {
+    "name": "belagerungsingenieure",
+    "seed": 31061,
+    "prompt": "An unrolled parchment with a brown ink drawing of a catapult, held open by an iron cogwheel on one corner and a wooden mallet lying across the other corner.",
+    "negativ": "people, letters, writing, crane, crate, modern machine",
+    "ziel": "Icons/belagerungsingenieure.png"
+   },
+   {
+    "name": "wehrpflicht",
+    "seed": 31071,
+    "prompt": "A medieval soldier's steel helmet with a nose guard and a riveted rim, in front of two crossed spears, a red war banner hanging from one spear.",
+    "negativ": "kettle, teapot, handle, lid, spout, people, face, skull, modern flag, letters on banner",
+    "ziel": "Icons/wehrpflicht.png"
    }
   ]
  },
@@ -21191,6 +21282,284 @@
     },
     "prompt": "A heavy crossbow just after the shot: the smooth dark wooden stock is empty, there is no bolt, the taut dark grey bow string runs straight from the upper tip of the steel bow down to the stock, plain white background.",
     "negativ": "bolt, arrow, arrowhead, quarrel, feathers, loaded, shadow"
+   },
+   {
+    "name": "langbogenschuetze_zielt",
+    "seed": 32033,
+    "sommer": "Einheiten/langbogenschuetze_blau.png",
+    "maske_art": "figur",
+    "vorlage": "langbogenschuetze_zielt_vorlage.png",
+    "staerke": 0.95,
+    "maske": {
+     "rechtecke": [
+      [
+       180,
+       400,
+       830,
+       218
+      ],
+      [
+       241,
+       609,
+       114,
+       106
+      ],
+      [
+       510,
+       16,
+       500,
+       720
+      ],
+      [
+       586,
+       736,
+       424,
+       144
+      ]
+     ],
+     "ohne": {
+      "rechtecke": [
+       [
+        250,
+        303,
+        132,
+        109
+       ]
+      ],
+      "ellipsen": [
+       [
+        447,
+        334,
+        66,
+        87
+       ]
+      ]
+     },
+     "weich": 6
+    },
+    "prompt": "A medieval longbowman in a bright blue padded jack with a brown leather belt and crossed leather straps, brown trousers, leather boots and a round steel cap, a quiver of arrows on his back, seen from the side in profile facing right, shooting: his left arm stretched straight out to the right at shoulder height holding a very tall brown yew longbow upright, his right arm bent in front of his chest, the right fist at his right shoulder below his chin pulling the bow string, one long arrow on the string level with his shoulders pointing straight to the right, the elbow in a blue sleeve, a brown leather bracer on the forearm, the whole very tall bow visible from tip to tip, plain white background.",
+    "negativ": "arrow at eye level, arrow in front of the face, missing arm, second quiver, hip quiver, bag, green bow, second bow, extra arm, extra hand, three arms, crossbow, arrow pointing at the viewer, arm hanging down, shadow",
+    "hoehe": 780,
+    "ausschnitt": [
+     261,
+     196,
+     502,
+     780
+    ]
+   },
+   {
+    "name": "langbogenschuetze_zielt_b",
+    "seed": 32043,
+    "vorlage": "langbogenschuetze_zielt_32033_roh.png",
+    "staerke": 0.85,
+    "maske": {
+     "linien": [
+      [
+       446,
+       404,
+       572,
+       389,
+       24
+      ]
+     ],
+     "ellipsen": [
+      [
+       296,
+       418,
+       46,
+       20
+      ]
+     ],
+     "weich": 3
+    },
+    "prompt": "A medieval longbowman in a bright blue padded jack with a brown leather belt and crossed leather straps, brown trousers, leather boots and a round steel cap, a quiver of arrows on his back, seen from the side in profile facing right, shooting a very tall brown yew longbow: his right fist at his right shoulder holds the end of the arrow, the straight brown arrow shaft with white feathers at its end runs without a gap from the fist across his left shoulder to the bow, the round blue padded sleeve of his bent right elbow fully visible, plain white background.",
+    "negativ": "gap, broken arrow, second arrow, flat edge, cut off, extra hand, shadow"
+   },
+   {
+    "name": "langbogenschuetze_rumpf",
+    "seed": 32051,
+    "vorfuellen": "langbogenschuetze_zielt_b_32043_roh.png",
+    "vorlage": "langbogenschuetze_rumpf_vorlage.png",
+    "staerke": 0.65,
+    "vorfuellen_hintergrund": [
+     [
+      [
+       240,
+       392
+      ],
+      [
+       322,
+       418
+      ],
+      [
+       350,
+       436
+      ],
+      [
+       356,
+       492
+      ],
+      [
+       240,
+       492
+      ]
+     ],
+     [
+      [
+       572,
+       340
+      ],
+      [
+       870,
+       335
+      ],
+      [
+       870,
+       370
+      ],
+      [
+       735,
+       374
+      ],
+      [
+       640,
+       384
+      ],
+      [
+       572,
+       378
+      ]
+     ],
+     [
+      [
+       495,
+       60
+      ],
+      [
+       600,
+       60
+      ],
+      [
+       590,
+       110
+      ],
+      [
+       535,
+       260
+      ],
+      [
+       495,
+       260
+      ]
+     ],
+     [
+      [
+       527,
+       495
+      ],
+      [
+       640,
+       716
+      ],
+      [
+       628,
+       735
+      ],
+      [
+       600,
+       735
+      ],
+      [
+       522,
+       520
+      ]
+     ],
+     [
+      [
+       788,
+       335
+      ],
+      [
+       870,
+       335
+      ],
+      [
+       870,
+       390
+      ],
+      [
+       788,
+       390
+      ]
+     ]
+    ],
+    "maske": {
+     "linien": [
+      [
+       284,
+       440,
+       440,
+       432,
+       84
+      ],
+      [
+       446,
+       404,
+       852,
+       356,
+       22
+      ],
+      [
+       604,
+       66,
+       516,
+       250,
+       12
+      ],
+      [
+       510,
+       486,
+       636,
+       722,
+       12
+      ]
+     ],
+     "ellipsen": [
+      [
+       440,
+       428,
+       36,
+       32
+      ],
+      [
+       826,
+       361,
+       28,
+       20
+      ]
+     ],
+     "ohne": {
+      "ellipsen": [
+       [
+        762,
+        400,
+        30,
+        32
+       ]
+      ],
+      "rechtecke": [
+       [
+        250,
+        300,
+        120,
+        96
+       ]
+      ]
+     },
+     "weich": 3
+    },
+    "prompt": "A medieval longbowman in a bright blue padded jack with crossed brown leather straps, a brown leather belt, brown trousers, leather boots and a round steel cap, a short brown beard, a quiver of arrows on his back, seen from the side in profile facing right, his left arm stretched straight out to the right holding a very tall brown yew longbow upright. The bow has no string and there is no arrow. His right arm is hidden behind his body: the blue right shoulder, the chest and the side of the jack are fully visible, plain white background.",
+    "negativ": "arrow, bow string, string, feathers at the chin, hand in front of the chest, fist, raised right arm, right elbow, second bow, shadow"
    }
   ]
  }

@@ -470,6 +470,20 @@ public sealed class EconomyAi : IAi
                          workersFor: 1, allowPool: true, anchor: null);
         }
 
+        // 8b) Burg (F17), höchstens eine. VERTRAG: BuildingType.Castle ist im Zeitalter freigeschaltet,
+        //     Resources.Stone >= CastleStone, eine eigene Kaserne ist fertig, es stehen mindestens
+        //     Profile.TowerCount fertige Wachtürme (BuildingType.Tower), und es gibt noch keine eigene Burg
+        //     (auch keine Baustelle): TryBuildNear mit workersFor 3, allowPool true, anchor null.
+        if (AgeRules.IsUnlocked(BuildingType.Castle, state.Age)
+            && state.Resources.Stone >= CastleStone
+            && state.Buildings.Any(b => b.Type == BuildingType.Barracks && b.IsComplete)
+            && state.Buildings.Count(b => b.Type == BuildingType.Tower && b.IsComplete) >= Profile.TowerCount
+            && !state.Buildings.Any(b => b.Type == BuildingType.Castle))
+        {
+            TryBuildNear(state, actions, workers, BuildingType.Castle,
+                         workersFor: 3, allowPool: true, anchor: null);
+        }
+
         // 9) Kloster (F16): ab der Ritterzeit, wenn die Armee Kaserne und Schießstand hat.
         if (Profile.MonkTarget > 0
             && AgeRules.IsUnlocked(BuildingType.Monastery, state.Age)
@@ -972,6 +986,9 @@ public sealed class EconomyAi : IAi
     /// Rücklage — Soldaten nur, wenn Pop und Rohstoffe übrig sind. F2: zuerst wird das Lagebild
     /// (_seen) aus den sichtbaren Feinden aufgefrischt, und jeder Wunsch geht über CounterChoice.For -
     /// gegen gesehene Reiter Speerkämpfer, gegen Schützen Plänkler, ab der Ritterzeit Ritter.
+    /// F17: ohne gemischte Armee (Standard) bestellt er vor der Kaserne zusätzlich einen Schützen in der
+    /// fertigen eigenen Burg (ab Age.Castle), solange seine Schützen (Kind Archer, lebend und eingereiht)
+    /// weniger als Profile.SoldierTarget / 4 sind; danach geht es mit der Kaserne weiter wie bisher.
     /// </summary>
     private void TrainSoldiers(IWorldState state, IWorldActions actions, AiContext ctx)
     {
@@ -1000,6 +1017,15 @@ public sealed class EconomyAi : IAi
             return;
         }
 
+        // F17: ohne gemischte Armee bildet die fertige eigene Burg zusätzlich Schützen aus,
+        // solange deren Bestand (im Feld plus eingereiht) unter einem Viertel des Solls liegt.
+        int archers = state.Units.Count(u => u.Kind == UnitKind.Archer
+                                             && u.State != UnitStateKind.Dead)
+                      + state.QueuedSoldiers(UnitKind.Archer);
+        if (archers < Profile.SoldierTarget / 4
+            && TrainingPlace(state, BuildingType.ArcheryRange, UnitKind.Archer) == BuildingType.Castle)
+            actions.TrainSoldier(BuildingType.Castle, UnitKind.Archer);
+
         // Kaserne zuerst (Milizen), dann Schießstand (Bogenschützen).
         var barracks = state.Buildings.FirstOrDefault(b =>
             b.Type == BuildingType.Barracks && b.IsComplete);
@@ -1011,8 +1037,28 @@ public sealed class EconomyAi : IAi
         var range = state.Buildings.FirstOrDefault(b =>
             b.Type == BuildingType.ArcheryRange && b.IsComplete);
         if (range is not null)
-            actions.TrainSoldier(BuildingType.ArcheryRange, CounterChoice.For(UnitKind.Archer, state.Age, _seen, state.Resources));
+        {
+            var kind = CounterChoice.For(UnitKind.Archer, state.Age, _seen, state.Resources);
+            actions.TrainSoldier(TrainingPlace(state, BuildingType.ArcheryRange, kind), kind);
+        }
     }
+
+    /// <summary>Ab so viel Stein baut der Computergegner seine Burg (F17); sie kostet 650.</summary>
+    public const int CastleStone = 650;
+
+    /// <summary>
+    /// Wo Schützen ausgebildet werden (F17).
+    /// VERTRAG: BuildingType.Castle, wenn kind UnitKind.Archer ist, state.Age mindestens Age.Castle und eine eigene
+    /// fertige Burg steht - dort heißt der Schütze Langbogenschütze. Sonst building unverändert (Plänkler
+    /// kommen immer aus dem Schießstand). Jeder TrainSoldier-Aufruf für den Schießstand geht hierdurch,
+    /// mit der Art, die CounterChoice.For schon gewählt hat.
+    /// </summary>
+    public static BuildingType TrainingPlace(IWorldState state, BuildingType building, UnitKind kind)
+        => kind == UnitKind.Archer
+           && state.Age >= Age.Castle
+           && state.Buildings.Any(b => b.Type == BuildingType.Castle && b.IsComplete)
+            ? BuildingType.Castle
+            : building;
 
     /// <summary>So viel Gold muss für einen Mönch da sein: 100 kostet er, der Rest bleibt für den
     /// nächsten Soldaten.</summary>
@@ -1110,7 +1156,10 @@ public sealed class EconomyAi : IAi
         if (ordered.Count > 0)
         {
             foreach (var x in ordered)
-                actions.TrainSoldier(x.c.Building, CounterChoice.For(x.c.Kind, state.Age, _seen, state.Resources));
+            {
+                var kind = CounterChoice.For(x.c.Kind, state.Age, _seen, state.Resources);
+                actions.TrainSoldier(TrainingPlace(state, x.c.Building, kind), kind);
+            }
             return;
         }
 

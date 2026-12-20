@@ -24,6 +24,11 @@ public static class ResearchChoice
     /// <summary>Ab so vielen eigenen Mönchen lohnen die Forschungen des Klosters (F16).</summary>
     public const int MIN_MONKS = 2;
 
+    /// <summary>Erst nach den Forschungen der Armee (F17), in dieser Reihenfolge. VERTRAG: Next nimmt daraus die
+    /// erste, die geht (CanResearch) und bezahlbar ist (Affordable), wenn die Armee gerade keine Forschung
+    /// braucht - ohne Mindestzahl an Soldaten und vor dem Kloster. Im Armee-Schritt zählen sie nicht mit.</summary>
+    public static readonly Tech[] Late = [Tech.Conscription, Tech.TreadmillCrane, Tech.Architecture];
+
     private static readonly Tech[] Monastery = [Tech.HerbalMedicine, Tech.Sanctity, Tech.Faith];
 
     private static readonly Tech[] Economy =
@@ -44,7 +49,7 @@ public static class ResearchChoice
         }
 
         // 3) Dann was den meisten Soldaten hilft.
-        var other = Economy.Concat(Monastery).ToHashSet();
+        var other = Economy.Concat(Monastery).Concat(Late).ToHashSet();
         var army = Enum.GetValues<Tech>()
             .Where(t => !other.Contains(t))
             .Where(t => state.CanResearch(t) && Affordable(state, t))
@@ -53,9 +58,14 @@ public static class ResearchChoice
             .ThenBy(t => TotalCost(t))
             .Select(t => (Tech?)t)   // kein Kandidat: null statt des ersten Werts der Aufzählung
             .FirstOrDefault();
-        if (army is not null || state.Monks.Count < MIN_MONKS) return army;
+        if (army is not null) return army;
 
-        // 4) Zuletzt das Kloster (F16), in dieser Reihenfolge.
+        // 4) Dann die späten Forschungen, in dieser Reihenfolge.
+        var late = Late.Where(t => state.CanResearch(t) && Affordable(state, t))
+                       .Select(t => (Tech?)t).FirstOrDefault();
+        if (late is not null || state.Monks.Count < MIN_MONKS) return late;
+
+        // 5) Zuletzt das Kloster (F16), in dieser Reihenfolge.
         return Monastery.Where(t => state.CanResearch(t) && Affordable(state, t))
                         .Select(t => (Tech?)t).FirstOrDefault();
     }

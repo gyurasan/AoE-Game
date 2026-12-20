@@ -6,14 +6,17 @@
 // auswahl (Gebäude auswählen), angriff (Gebäude angreifen), soldaten
 // (Ausbildung in Kaserne, Schießstand und Stall), faellen (Bäume fallen beim Holzschlagen in
 // Stufen), werkstatt (Belagerungswerkstatt: Rammbock und
-// Katapult ab der Ritterzeit, Tribok ab der Imperialzeit, auch in der Burg), kloster (F16: Mönch im
+// Katapult ab der Ritterzeit; den Tribok ab der Imperialzeit baut nur die Burg), burg und universitaet (F17,
+// BurgUni.cs: Langbogenschütze, Wehrpflicht, Baukunst, Tretkran, Chemie, Belagerungsingenieure), kloster (F16: Mönch im
 // Kloster, heilt verwundete eigene Einheiten von selbst und auf Linksklick, folgt ihnen, nie Geräte,
 // Gegner oder sich selbst, Laufbefehl beendet es, Laden behält es, kämpft nicht), bekehren (F16: ein Mönch
 // bekehrt feindliche Einheiten von selbst und auf Befehl, Erholung, Besitzerwechsel, Forschungsstand), reliquien
 // (F16: holen, ins Kloster bringen, Gold, verlieren; Forschungen Glaube, Heilkunde, Heiligkeit), kloster_spielstand
 // (F16: Bekehrung, Erholung und Reliquien überstehen Speichern und Laden, auch an Bord; alte Stände), kloster_ki
 // (F16: der Computergegner holt Reliquien, seine Mönche begleiten die Armee, heilen und bekehren), kloster_bild
-// (F16: Reliquien im Nebel, Hervorhebung, Infozeile, Segensbilder), konter (F2: Taste W bildet
+// (F16: Reliquien im Nebel, Hervorhebung, Infozeile, Segensbilder), niederlage_nachschub, bekehren_weg,
+// traeger_weg, reliquie_fall und flucht_bekehrt (Fehler aus dem Code-Review zu F16, KlosterFehler.cs und
+// NiederlageNachschub.cs), konter (F2: Taste W bildet
 // in Kaserne, Schießstand und Stall Speerkämpfer, Plänkler und Ritter aus, vorher gesperrt, Bilder und
 // Symbole, Konter im Kampf, Laden), konterki (F2: die KI-Brücke bildet Ritter, Plänkler, Speere aus, die
 // eingebaute KI kontert gesehene Reiter mit Speerkämpfern), milizlinie (F14: Taste E in der Kaserne macht aus
@@ -81,7 +84,7 @@
 // Winter wächst nichts, keine neue Farm (Taste, Setzen, KI-Weg), Beeren tragen nicht; im Frühling
 // wächst das Feld wieder; Spielstand aus dem Winter ohne zweiten Frost; Ägypten ohne Winterregeln.
 //
-// Jede genannte Gruppe läuft auf drei frisch erzeugten Karten. Die Spielschleife
+// Jede genannte Gruppe läuft auf drei frisch erzeugten Karten; mit saat=N sind es immer dieselben. Die Spielschleife
 // läuft Bild für Bild (60 je Sekunde) mit denselben Methoden, die Update() im Spiel
 // aufruft. Private Felder und Methoden erreicht das Programm per Reflection;
 // heißt eine davon anders, bricht es mit klarer Meldung ab. Exit-Code 1, sobald
@@ -115,13 +118,17 @@ using Tech = AoE.Core.Economy.Tech;
 using TechRules = AoE.Core.Economy.TechRules;
 
 const int KARTEN = 3;
-var gruppen = new HashSet<string>(args.Where(a => !a.StartsWith("-")).Select(a => a.ToLowerInvariant()));
+var gruppen = new HashSet<string>(args.Where(a => !a.StartsWith("-") && !a.StartsWith("saat=")).Select(a => a.ToLowerInvariant()));
+// saat=N: feste Karten (Karte k aus der Saat N + k) - ein Lauf ist wiederholbar, und zwei Stände lassen sich auf
+// denselben Karten vergleichen. Ohne saat sind es jedes Mal neue Zufallskarten.
+int? saat = args.Where(a => a.StartsWith("saat=")).Select(a => (int?)int.Parse(a["saat=".Length..])).FirstOrDefault();
 if (gruppen.Count == 0)
     gruppen = new HashSet<string> { "bauen" };
 var verstoesse = new List<string>();
 
 for (int karte = 1; karte <= KARTEN; karte++)
 {
+    TileMap.TestSeed = saat + karte;
     if (gruppen.Contains("bauen"))
     {
         float eins = 0, vier = 0;
@@ -235,9 +242,14 @@ for (int karte = 1; karte <= KARTEN; karte++)
     // Fällstufen: Holzfäller schlagen eine Waldkachel ab, ein Baum nach dem anderen fällt
     if (gruppen.Contains("faellen"))
         Pruefe($"Karte {karte}, Fällen", () => Faellen(karte, verstoesse));
-    // Belagerungswerkstatt (F15): Rammbock, Katapult, Tribok - und der Tribok in der Burg
+    // Belagerungswerkstatt (F15): Rammbock und Katapult - der Tribok kommt aus der Burg (F17)
     if (gruppen.Contains("werkstatt"))
         Pruefe($"Karte {karte}, Werkstatt", () => Werkstatt(karte, verstoesse));
+    // Burg und Universität (F17): Langbogenschütze, Wehrpflicht, Baukunst, Tretkran, Chemie, Ingenieure
+    if (gruppen.Contains("burg"))
+        Pruefe($"Karte {karte}, Burg", () => BurgUni.Burg(karte, verstoesse));
+    if (gruppen.Contains("universitaet"))
+        Pruefe($"Karte {karte}, Universität", () => BurgUni.Universitaet(karte, verstoesse));
     // Kloster (F16, 2026-12-17): Mönch ausbilden, heilt von selbst und auf Klick, folgt, nichts Falsches, Laden
     if (gruppen.Contains("kloster"))
         Pruefe($"Karte {karte}, Kloster", () => Kloster.Pruefen(karte, verstoesse));
@@ -392,6 +404,17 @@ for (int karte = 1; karte <= KARTEN; karte++)
     // verloren — pro Karte, weil jeder Ablauf eine eigene Welt braucht.
     if (gruppen.Contains("niederlage"))
         Pruefe($"Karte {karte}, Niederlage", () => Niederlage(karte, verstoesse));
+    // Bugliste und Code-Review zu F16 (2026-12-20): Nachschub zählt, Mönche finden ihren Weg
+    if (gruppen.Contains("niederlage_nachschub"))
+        Pruefe($"Karte {karte}, Nachschub", () => NiederlageNachschub.Pruefen(karte, verstoesse));
+    if (gruppen.Contains("bekehren_weg"))
+        Pruefe($"Karte {karte}, Bekehrungsweg", () => KlosterFehler.BekehrenWeg(karte, verstoesse));
+    if (gruppen.Contains("traeger_weg"))
+        Pruefe($"Karte {karte}, Trägerweg", () => KlosterFehler.TraegerWeg(karte, verstoesse));
+    if (gruppen.Contains("reliquie_fall"))
+        Pruefe($"Karte {karte}, Reliquienfall", () => KlosterFehler.ReliquieFall(karte, verstoesse));
+    if (gruppen.Contains("flucht_bekehrt"))
+        Pruefe($"Karte {karte}, Flucht vor Bekehrten", () => KlosterFehler.FluchtBekehrt(karte, verstoesse));
     // Spielstand (SV3): speichern, laden, weiterspielen - pro Karte eine eigene Welt
     if (gruppen.Contains("speichern"))
         Pruefe($"Karte {karte}, Spielstand", () => Speichern(karte, verstoesse));
@@ -2244,10 +2267,7 @@ static void Niederlage(int karte, List<string> verstoesse)
     string wer = $"Karte {karte}, Niederlage";
     int vorher = verstoesse.Count;
 
-    MethodInfo regel = typeof(RTSGameplayScreen).GetMethod("DefeatRule",
-        BindingFlags.NonPublic | BindingFlags.Static)
-        ?? throw new InvalidOperationException("Methode DefeatRule nicht gefunden - umbenannt?");
-    int Regel() => (int)regel.Invoke(null, new object[] { w.Get("units"), w.Map.Buildings, 0, w.P1.Resources, w.Map.Market });
+    int Regel() => NiederlageNachschub.Verlierer(w, (IEnumerable<Unit>)w.Get("units"), w.P1.Ages.Current);
 
     // VOLL: Dorfbewohner + TC stehen → niemand verloren.
     if (Regel() != -1)
@@ -5853,8 +5873,8 @@ static void Faellen(int karte, List<string> verstoesse)
 // Belagerungswerkstatt (F15): in der Ritterzeit zeigt die ausgewählte Werkstatt Q Rammbock und
 // W Katapult, aber noch keinen Tribok - E bildet dann nichts aus und kostet nichts. Q und W
 // ziehen die Kosten ab (160 Holz + 75 Gold, 160 Holz + 135 Gold) und liefern nach 36 und 46 s
-// einen Ram und einen Mangonel am Gebäude. In der Imperialzeit kommt E Tribok dazu (200 Holz +
-// 200 Gold, 50 s, Trebuchet), ebenso Q Tribok in der Burg. Ohne Nebel: Werkstatt (3x3) und Burg
+// einen Ram und einen Mangonel am Gebäude. In der Imperialzeit bildet die Burg mit W den Tribok aus
+// (200 Holz + 200 Gold, 50 s, Trebuchet), die Werkstatt nicht (F17). Ohne Nebel: Werkstatt (3x3) und Burg
 // (4x4) brauchen Platz im Startgebiet.
 // Hafen und Schiffe (Nutzer 2026-11-07: „In der Wiking Version müssen wir dann noch Hafen
 // erstellen können. Die Inseln müssen da komplett von Wasser umgeben sein und man wird nur mit
@@ -6661,29 +6681,30 @@ static void Werkstatt(int karte, List<string> verstoesse)
         Ausbilden(werkstatt, "Werkstatt", Keys.W, UnitType.Catapult, "Katapult", typeof(AoE.Core.Entities.Mangonel),
                   new Dictionary<Resource, int> { [Resource.Wood] = 160, [Resource.Gold] = 135 }, 46f);
 
-        // Imperialzeit: der Tribok in der Werkstatt und in der Burg
+        // Imperialzeit: der Tribok kommt aus der Burg, nicht aus der Werkstatt (F17)
         Aufstieg();
         if (ages.Current != Age.Imperial)
             verstoesse.Add($"{wer}: Aufstieg - Zeitalter {ages.Current}, erwartet Imperial");
         w.Call("SelectBuilding", werkstatt);
         tasten = Tasten();
-        if (!tasten.Any(t => t.Label == "E" && t.Name == "Tribok"))
-            verstoesse.Add($"{wer}: Werkstatt in der Imperialzeit - Tasten [{Liste(tasten)}], erwartet E:Tribok");
-        Ausbilden(werkstatt, "Werkstatt", Keys.E, UnitType.Trebuchet, "Tribok", typeof(AoE.Core.Entities.Trebuchet),
-                  tribokKosten, 50f);
+        if (tasten.Any(t => t.Name == "Tribok"))
+            verstoesse.Add($"{wer}: Werkstatt in der Imperialzeit - Tasten [{Liste(tasten)}], den Tribok baut nur die Burg");
+        Taste(Keys.E);
+        if (werkstatt.Training.Count != 0)
+            verstoesse.Add($"{wer}: E in der Werkstatt bildet in der Imperialzeit noch etwas aus");
 
         var bp = w.Bauplatz(BuildingType.Castle, dorf[0], 8);
         var burg = w.Map.AddBuilding((int)bp.X, (int)bp.Y, "Burg", 0,
                                      AoE.Core.Economy.BuildingRules.SizeOf(BuildingType.Castle));
         w.Call("SelectBuilding", burg);
         tasten = Tasten();
-        if (!tasten.Any(t => t.Label == "Q" && t.Name == "Tribok"))
-            verstoesse.Add($"{wer}: Burg in der Imperialzeit - Tasten [{Liste(tasten)}], erwartet Q:Tribok");
-        Ausbilden(burg, "Burg", Keys.Q, UnitType.Trebuchet, "Tribok", typeof(AoE.Core.Entities.Trebuchet),
+        if (!tasten.Any(t => t.Label == "W" && t.Name == "Tribok"))
+            verstoesse.Add($"{wer}: Burg in der Imperialzeit - Tasten [{Liste(tasten)}], erwartet W:Tribok");
+        Ausbilden(burg, "Burg", Keys.W, UnitType.Trebuchet, "Tribok", typeof(AoE.Core.Entities.Trebuchet),
                   tribokKosten, 50f);
 
         if (verstoesse.Count == vorher)
-            Console.WriteLine($"  ok  {wer}: {string.Join(", ", notiz)}; Tribok erst ab der Imperialzeit, auch in der Burg");
+            Console.WriteLine($"  ok  {wer}: {string.Join(", ", notiz)}; Tribok erst ab der Imperialzeit und nur in der Burg");
     }
     finally
     {

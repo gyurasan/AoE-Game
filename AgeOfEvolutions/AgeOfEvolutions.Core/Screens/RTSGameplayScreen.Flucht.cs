@@ -339,7 +339,8 @@ public partial class RTSGameplayScreen
     /// Die Flucht pro Einheit, einmal je Bild vor der Zustandsmaschine
     /// (UpdateUnits). VERTRAG:
     /// - Der Angreifer ist tot, entfernt von der Karte oder nicht mehr sichtbar
-    ///   für den Besitzer: ResumeWork.
+    ///   für den Besitzer: ResumeWork. Auch wenn er bekehrt ist und jetzt demselben
+    ///   Besitzer gehört (F16): ResumeWork.
     /// - Flieht er vor einem Tier (state.Animal): ist es erlegt (Slaughtered),
     ///   ohne Lebenspunkte oder steht auf keiner Kachel mehr (tileMap.LocatePredator
     ///   null): ResumeWork. Seine Lage ist die Mitte seiner Kachel
@@ -380,7 +381,8 @@ public partial class RTSGameplayScreen
         else
         {
             var from = state.From;
-            if (from == null || from.State == UnitState.Dead || !units.Contains(from))
+            if (from == null || from.State == UnitState.Dead || !units.Contains(from)
+                || from.OwnerId == unit.OwnerId)
             {
                 ResumeWork(unit);
                 return;

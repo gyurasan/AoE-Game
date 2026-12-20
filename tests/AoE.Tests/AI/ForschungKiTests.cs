@@ -150,6 +150,21 @@ public class ForschungKiTests
         }
     }
 
+    [Fact]
+    public void Wehrpflicht_Tretkran_und_Baukunst_kommen_nach_der_Armee_und_vor_dem_Kloster()
+    {
+        var alle = new[] { Tech.Architecture, Tech.TreadmillCrane, Tech.Conscription, Tech.Chemistry, Tech.Faith };
+        var w = Soldaten(Welt(Age.Imperial, Reich, alle), (Tech.Chemistry, 12));
+        w.AllMonks.Add(new MonkSnapshot { Id = 901 });
+        w.AllMonks.Add(new MonkSnapshot { Id = 902 });
+        foreach (var soll in new[] { Tech.Chemistry, Tech.Conscription, Tech.TreadmillCrane, Tech.Architecture, Tech.Faith })
+        {
+            Assert.Equal(soll, ResearchChoice.Next(w));
+            w.Researchable.Remove(soll);
+        }
+        Assert.Null(ResearchChoice.Next(w));
+    }
+
     // ------------------- TechEffects.Affects: wem hilft es? -------------------
 
     private static UnitEntity[] AlleArten() => new UnitEntity[]
@@ -157,7 +172,8 @@ public class ForschungKiTests
         new Villager(1, new Position(0, 0)), new Militia(1, new Position(0, 0)), new SpearMan(1, new Position(0, 0)),
         new Archer(1, new Position(0, 0)), new Skirmisher(1, new Position(0, 0)), new Scout(1, new Position(0, 0)),
         new Knight(1, new Position(0, 0)), new CamelRider(1, new Position(0, 0)), new Monk(1, new Position(0, 0)),
-        new Mangonel(1, new Position(0, 0)),
+        new Mangonel(1, new Position(0, 0)), new Ram(1, new Position(0, 0)), new Trebuchet(1, new Position(0, 0)),
+        new Longbowman(1, new Position(0, 0)),
     };
 
     [Fact]
@@ -241,6 +257,72 @@ public class ForschungKiTests
         var ohne = Dorf(Age.Feudal, new ResourceVector(3000, 900, 300, 0));
         ohne.AllBuildings.RemoveAll(b => b.Type == BuildingType.Market);
         Assert.DoesNotContain(Tick(ohne), l => l.StartsWith("build(Blacksmith,"));
+    }
+
+    // ------------------- Burg (F17) -------------------
+
+    private static readonly ResourceVector VielStein = new(3000, 100, 300, 650);
+
+    [Fact]
+    public void Ab_der_Ritterzeit_baut_er_mit_genug_Stein_eine_Burg_und_nur_eine()
+    {
+        Assert.Single(Tick(Dorf(Age.Castle, VielStein)), l => l.StartsWith("build(Castle,"));
+        Assert.DoesNotContain(Tick(Dorf(Age.Castle, new ResourceVector(3000, 100, 300, 649))), l => l.StartsWith("build(Castle,"));
+        Assert.DoesNotContain(Tick(Dorf(Age.Feudal, VielStein)), l => l.StartsWith("build(Castle,"));
+        Assert.DoesNotContain(Tick(Dorf(Age.Castle, VielStein, BuildingType.Castle)), l => l.StartsWith("build(Castle,"));
+
+        var baut = Dorf(Age.Castle, VielStein);
+        baut.AddBuilding(BuildingType.Castle, 40, 40, complete: false);
+        Assert.DoesNotContain(Tick(baut), l => l.StartsWith("build(Castle,"));
+
+        var ohneKaserne = Dorf(Age.Castle, VielStein);
+        ohneKaserne.AllBuildings.RemoveAll(b => b.Type == BuildingType.Barracks);
+        Assert.DoesNotContain(Tick(ohneKaserne), l => l.StartsWith("build(Castle,"));
+    }
+
+    [Fact]
+    public void Wachtuerme_des_Profils_gehen_der_Burg_vor()
+    {
+        Assert.DoesNotContain(Tick(Dorf(Age.Castle, VielStein, BuildingType.Tower), AiProfile.Defense), l => l.StartsWith("build(Castle,"));
+        Assert.Contains(Tick(Dorf(Age.Castle, VielStein, BuildingType.Tower, BuildingType.Tower), AiProfile.Defense),
+                        l => l.StartsWith("build(Castle,"));
+    }
+
+    [Fact]
+    public void Mit_fertiger_Burg_kommen_die_Schuetzen_aus_der_Burg()
+    {
+        // Standard: ein Schütze aus der Burg zusätzlich zur Miliz, bis SoldierTarget / 4 erreicht ist
+        var w = Dorf(Age.Castle, Reich, BuildingType.Castle);
+        var log = Tick(w);
+        Assert.Contains("soldier(Castle,Archer)", log);
+        Assert.Contains("soldier(Barracks,Militia)", log);
+        var genug = Dorf(Age.Castle, Reich, BuildingType.Castle);
+        genug.AddSoldier(22, 24, UnitKind.Archer);
+        genug.Queued[UnitKind.Archer] = 1;
+        Assert.DoesNotContain("soldier(Castle,Archer)", Tick(genug));
+        Assert.DoesNotContain("soldier(Castle,Archer)", Tick(Dorf(Age.Castle, Reich)));
+
+        // gemischte Armee: der Anteil der Schützen kommt aus der Burg statt aus dem Schießstand
+        var gemischt = Dorf(Age.Castle, Reich, BuildingType.Castle, BuildingType.Tower, BuildingType.Tower);
+        for (int i = 0; i < 4; i++)
+            gemischt.AddSoldier(22 + i, 24);
+        var mlog = Tick(gemischt, AiProfile.Defense);
+        Assert.Contains("soldier(Castle,Archer)", mlog);
+        Assert.DoesNotContain("soldier(ArcheryRange,Archer)", mlog);
+    }
+
+    [Fact]
+    public void Plaenkler_bleiben_im_Schiessstand()
+    {
+        var w = Dorf(Age.Castle, Reich, BuildingType.Castle);
+        Assert.Equal(BuildingType.Castle, EconomyAi.TrainingPlace(w, BuildingType.ArcheryRange, UnitKind.Archer));
+        Assert.Equal(BuildingType.ArcheryRange, EconomyAi.TrainingPlace(w, BuildingType.ArcheryRange, UnitKind.Skirmisher));
+        Assert.Equal(BuildingType.Barracks, EconomyAi.TrainingPlace(w, BuildingType.Barracks, UnitKind.Militia));
+        w.Age = Age.Feudal;
+        Assert.Equal(BuildingType.ArcheryRange, EconomyAi.TrainingPlace(w, BuildingType.ArcheryRange, UnitKind.Archer));
+        var baustelle = Dorf(Age.Castle, Reich);
+        baustelle.AddBuilding(BuildingType.Castle, 40, 40, complete: false);
+        Assert.Equal(BuildingType.ArcheryRange, EconomyAi.TrainingPlace(baustelle, BuildingType.ArcheryRange, UnitKind.Archer));
     }
 
     [Fact]

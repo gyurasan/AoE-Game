@@ -236,6 +236,11 @@ public static partial class Lang
         ["Glaube"] = "Faith",
         ["Heilkunde"] = "Herbal Medicine",
         ["Heiligkeit"] = "Sanctity",
+        ["Baukunst"] = "Architecture",
+        ["Tretkran"] = "Treadmill Crane",
+        ["Chemie"] = "Chemistry",
+        ["Belagerungsingenieure"] = "Siege Engineers",
+        ["Wehrpflicht"] = "Conscription",
         ["Mönche bekehren keine Gebäude, Geräte, Schiffe und Mönche"] = "Monks cannot convert buildings, siege engines, ships or monks",
         ["{0} bekehrt"] = "{0} converted",
         ["{0} läuft zum Gegner über"] = "{0} defects to the enemy",
@@ -250,6 +255,10 @@ public static partial class Lang
         ["eigene Einheiten 50 % schwerer zu bekehren"] = "own units 50 % harder to convert",
         ["Mönche heilen doppelt so schnell"] = "monks heal twice as fast",
         ["Mönche +15 LP"] = "monks +15 HP",
+        ["Dorfbewohner bauen 20 % schneller"] = "villagers build 20 % faster",
+        ["Schützen Angriff +1, schießende Gebäude Angriff +2"] = "archers attack +1, shooting buildings attack +2",
+        ["Katapult und Tribok Reichweite +1, Belagerung gegen Gebäude +20 %"] = "mangonel and trebuchet range +1, siege vs. buildings +20 %",
+        ["Soldaten 33 % schneller ausgebildet"] = "soldiers trained 33 % faster",
 
         // --- Befehlstasten -----------------------------------------------------------------
         ["Zeitalter"] = "Age",

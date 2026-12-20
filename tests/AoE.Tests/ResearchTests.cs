@@ -53,6 +53,11 @@ public class ResearchTests
     [InlineData(Tech.Faith, BuildingType.Monastery, Age.Castle, 60f, "Glaube")]
     [InlineData(Tech.HerbalMedicine, BuildingType.Monastery, Age.Castle, 35f, "Heilkunde")]
     [InlineData(Tech.Sanctity, BuildingType.Monastery, Age.Castle, 60f, "Heiligkeit")]
+    [InlineData(Tech.Architecture, BuildingType.University, Age.Imperial, 70f, "Baukunst")]
+    [InlineData(Tech.TreadmillCrane, BuildingType.University, Age.Castle, 50f, "Tretkran")]
+    [InlineData(Tech.Chemistry, BuildingType.University, Age.Imperial, 100f, "Chemie")]
+    [InlineData(Tech.SiegeEngineers, BuildingType.University, Age.Imperial, 45f, "Belagerungsingenieure")]
+    [InlineData(Tech.Conscription, BuildingType.Castle, Age.Imperial, 60f, "Wehrpflicht")]
     public void Tabelle_Gebaeude_Zeitalter_Dauer_Name(Tech tech, BuildingType gebaeude, Age ab, float sekunden, string name)
     {
         Assert.Equal(gebaeude, TechRules.BuildingOf(tech));
@@ -84,6 +89,11 @@ public class ResearchTests
     [InlineData(Tech.Faith, 300, 0, 250, 0)]
     [InlineData(Tech.HerbalMedicine, 0, 0, 150, 0)]
     [InlineData(Tech.Sanctity, 0, 0, 120, 0)]
+    [InlineData(Tech.Architecture, 300, 200, 0, 0)]
+    [InlineData(Tech.TreadmillCrane, 300, 200, 0, 0)]
+    [InlineData(Tech.Chemistry, 300, 0, 200, 0)]
+    [InlineData(Tech.SiegeEngineers, 500, 600, 0, 0)]
+    [InlineData(Tech.Conscription, 150, 0, 150, 0)]
     public void Tabelle_Kosten_nur_die_genannten_Rohstoffe(Tech tech, int nahrung, int holz, int gold, int stein)
     {
         var soll = new Dictionary<Resource, int>();
@@ -129,6 +139,11 @@ public class ResearchTests
             [Tech.Faith] = "eigene Einheiten 50 % schwerer zu bekehren",
             [Tech.HerbalMedicine] = "Mönche heilen doppelt so schnell",
             [Tech.Sanctity] = "Mönche +15 LP",
+            [Tech.Architecture] = "Gebäude +10 % LP, Rüstung +1",
+            [Tech.TreadmillCrane] = "Dorfbewohner bauen 20 % schneller",
+            [Tech.Chemistry] = "Schützen Angriff +1, schießende Gebäude Angriff +2",
+            [Tech.SiegeEngineers] = "Katapult und Tribok Reichweite +1, Belagerung gegen Gebäude +20 %",
+            [Tech.Conscription] = "Soldaten 33 % schneller ausgebildet",
         };
         foreach (var tech in Enum.GetValues<Tech>())
         {
@@ -142,7 +157,9 @@ public class ResearchTests
     {
         Assert.Equal(new[] { Tech.Forging, Tech.Fletching, Tech.ScaleMailArmor }, TechRules.In(BuildingType.Blacksmith));
         Assert.Equal(new[] { Tech.Loom }, TechRules.In(BuildingType.TownCenter));
-        Assert.Equal(new[] { Tech.Masonry }, TechRules.In(BuildingType.University));
+        Assert.Equal(new[] { Tech.Masonry, Tech.Architecture, Tech.TreadmillCrane, Tech.Chemistry, Tech.SiegeEngineers },
+                     TechRules.In(BuildingType.University));
+        Assert.Equal(new[] { Tech.Conscription }, TechRules.In(BuildingType.Castle));
         Assert.Equal(new[] { Tech.Faith, Tech.HerbalMedicine, Tech.Sanctity }, TechRules.In(BuildingType.Monastery));
         Assert.Empty(TechRules.In(BuildingType.House));
         Assert.Equal(new[] { Tech.ManAtArms, Tech.Swordsman, Tech.LongSwordsman, Tech.Pikeman, Tech.Halberdier }, TechRules.In(BuildingType.Barracks));

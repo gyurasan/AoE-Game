@@ -72,7 +72,22 @@ public enum Tech
     HerbalMedicine,
 
     /// <summary>Heiligkeit im Kloster (F16): Mönche halten mehr aus.</summary>
-    Sanctity
+    Sanctity,
+
+    /// <summary>Baukunst in der Universität (F17): nach der Maurerkunst, Gebäude halten noch mehr aus.</summary>
+    Architecture,
+
+    /// <summary>Tretkran in der Universität (F17): Dorfbewohner bauen schneller.</summary>
+    TreadmillCrane,
+
+    /// <summary>Chemie in der Universität (F17): Schützen und schießende Gebäude treffen härter.</summary>
+    Chemistry,
+
+    /// <summary>Belagerungsingenieure in der Universität (F17): Belagerungsgeräte schießen weiter, härter gegen Gebäude.</summary>
+    SiegeEngineers,
+
+    /// <summary>Wehrpflicht in der Burg (F17): Soldaten sind schneller ausgebildet.</summary>
+    Conscription
 }
 
 /// <summary>
@@ -101,6 +116,11 @@ public enum Tech
 ///   Faith           Monastery    Castle        300 Nahrung, 250 Gold     60     Glaube
 ///   HerbalMedicine  Monastery    Castle        150 Gold                  35     Heilkunde
 ///   Sanctity        Monastery    Castle        120 Gold                  60     Heiligkeit
+///   Architecture    University   Imperial      300 Nahrung, 200 Holz     70     Baukunst
+///   TreadmillCrane  University   Castle        300 Nahrung, 200 Holz     50     Tretkran
+///   Chemistry       University   Imperial      300 Nahrung, 200 Gold    100     Chemie
+///   SiegeEngineers  University   Imperial      500 Nahrung, 600 Holz     45     Belagerungsingenieure
+///   Conscription    Castle       Imperial      150 Nahrung, 150 Gold     60     Wehrpflicht
 ///
 /// Nahrung ist Resource.Food, Holz Resource.Wood, Gold Resource.Gold, Stein Resource.Stone.
 /// Jede Methode wirft für einen Wert, der nicht in der Aufzählung steht,
@@ -136,6 +156,11 @@ public static class TechRules
         Tech.Faith => new Dictionary<Resource, int> { [Resource.Food] = 300, [Resource.Gold] = 250 },
         Tech.HerbalMedicine => new Dictionary<Resource, int> { [Resource.Gold] = 150 },
         Tech.Sanctity => new Dictionary<Resource, int> { [Resource.Gold] = 120 },
+        Tech.Architecture => new Dictionary<Resource, int> { [Resource.Food] = 300, [Resource.Wood] = 200 },
+        Tech.TreadmillCrane => new Dictionary<Resource, int> { [Resource.Food] = 300, [Resource.Wood] = 200 },
+        Tech.Chemistry => new Dictionary<Resource, int> { [Resource.Food] = 300, [Resource.Gold] = 200 },
+        Tech.SiegeEngineers => new Dictionary<Resource, int> { [Resource.Food] = 500, [Resource.Wood] = 600 },
+        Tech.Conscription => new Dictionary<Resource, int> { [Resource.Food] = 150, [Resource.Gold] = 150 },
         _ => throw new ArgumentOutOfRangeException(nameof(tech), tech, "Unbekannte Forschung.")
     };
 
@@ -164,6 +189,11 @@ public static class TechRules
         Tech.Faith => 60f,
         Tech.HerbalMedicine => 35f,
         Tech.Sanctity => 60f,
+        Tech.Architecture => 70f,
+        Tech.TreadmillCrane => 50f,
+        Tech.Chemistry => 100f,
+        Tech.SiegeEngineers => 45f,
+        Tech.Conscription => 60f,
         _ => throw new ArgumentOutOfRangeException(nameof(tech), tech, "Unbekannte Forschung.")
     };
 
@@ -176,6 +206,8 @@ public static class TechRules
         Tech.GoldMining => BuildingType.MiningCamp,
         Tech.Forging or Tech.Fletching or Tech.ScaleMailArmor => BuildingType.Blacksmith,
         Tech.Masonry => BuildingType.University,
+        Tech.Architecture or Tech.TreadmillCrane or Tech.Chemistry or Tech.SiegeEngineers => BuildingType.University,
+        Tech.Conscription => BuildingType.Castle,
         Tech.ManAtArms or Tech.Swordsman or Tech.LongSwordsman
             or Tech.Pikeman or Tech.Halberdier => BuildingType.Barracks,
         Tech.Crossbowman or Tech.EliteSkirmisher or Tech.HeavyCrossbowman => BuildingType.ArcheryRange,
@@ -191,6 +223,8 @@ public static class TechRules
         Tech.HorseCollar or Tech.DoubleBitAxe or Tech.GoldMining
             or Tech.Forging or Tech.Fletching or Tech.ScaleMailArmor => Age.Feudal,
         Tech.Masonry => Age.Castle,
+        Tech.TreadmillCrane => Age.Castle,
+        Tech.Architecture or Tech.Chemistry or Tech.SiegeEngineers or Tech.Conscription => Age.Imperial,
         Tech.ManAtArms => Age.Feudal,
         Tech.Swordsman => Age.Castle,
         Tech.LongSwordsman => Age.Imperial,
@@ -225,6 +259,11 @@ public static class TechRules
         Tech.Faith => "Glaube",
         Tech.HerbalMedicine => "Heilkunde",
         Tech.Sanctity => "Heiligkeit",
+        Tech.Architecture => "Baukunst",
+        Tech.TreadmillCrane => "Tretkran",
+        Tech.Chemistry => "Chemie",
+        Tech.SiegeEngineers => "Belagerungsingenieure",
+        Tech.Conscription => "Wehrpflicht",
         _ => throw new ArgumentOutOfRangeException(nameof(tech), tech, "Unbekannte Forschung.")
     };
 
@@ -253,6 +292,11 @@ public static class TechRules
     ///   Faith           "eigene Einheiten 50 % schwerer zu bekehren"
     ///   HerbalMedicine  "Mönche heilen doppelt so schnell"
     ///   Sanctity        "Mönche +15 LP"
+    ///   Architecture    "Gebäude +10 % LP, Rüstung +1"
+    ///   TreadmillCrane  "Dorfbewohner bauen 20 % schneller"
+    ///   Chemistry       "Schützen Angriff +1, schießende Gebäude Angriff +2"
+    ///   SiegeEngineers  "Katapult und Tribok Reichweite +1, Belagerung gegen Gebäude +20 %"
+    ///   Conscription    "Soldaten 33 % schneller ausgebildet"
     /// </summary>
     public static string EffectOf(Tech tech) => tech switch
     {
@@ -278,12 +322,18 @@ public static class TechRules
         Tech.Faith => "eigene Einheiten 50 % schwerer zu bekehren",
         Tech.HerbalMedicine => "Mönche heilen doppelt so schnell",
         Tech.Sanctity => "Mönche +15 LP",
+        Tech.Architecture => "Gebäude +10 % LP, Rüstung +1",
+        Tech.TreadmillCrane => "Dorfbewohner bauen 20 % schneller",
+        Tech.Chemistry => "Schützen Angriff +1, schießende Gebäude Angriff +2",
+        Tech.SiegeEngineers => "Katapult und Tribok Reichweite +1, Belagerung gegen Gebäude +20 %",
+        Tech.Conscription => "Soldaten 33 % schneller ausgebildet",
         _ => throw new ArgumentOutOfRangeException(nameof(tech), tech, "Unbekannte Forschung.")
     };
 
     /// <summary>
     /// Die Forschung, die vorher erforscht sein muss: Swordsman braucht ManAtArms, LongSwordsman
     /// braucht Swordsman, HeavyCrossbowman Crossbowman, Halberdier Pikeman und Paladin Cavalier (F14);
+    /// Architecture braucht Masonry (F17);
     /// alle anderen null.
     /// </summary>
     public static Tech? PrerequisiteOf(Tech tech) => tech switch
@@ -293,6 +343,7 @@ public static class TechRules
         Tech.HeavyCrossbowman => Tech.Crossbowman,
         Tech.Halberdier => Tech.Pikeman,
         Tech.Paladin => Tech.Cavalier,
+        Tech.Architecture => Tech.Masonry,
         _ when Enum.IsDefined(tech) => null,
         _ => throw new ArgumentOutOfRangeException(nameof(tech), tech, "Unbekannte Forschung.")
     };
@@ -558,7 +609,7 @@ public static class TechEffects
     ///   Stats.BaseArmor +1.
     /// - Forging, Infanterie und Reiter (Militia, SpearMan, Scout, Knight, CamelRider):
     ///   Stats.BaseAttack +1.
-    /// - Fletching, Bogenschützen (Archer, Skirmisher): Stats.BaseAttack +1, Stats.Range +1.
+    /// - Fletching, Bogenschützen (Archer, Skirmisher, seit F17 auch Longbowman): Stats.BaseAttack +1, Stats.Range +1.
     ///   Seit F1 auch schießende Gebäude (BuildingEntity mit Stats.Range größer 0 —
     ///   Wachturm, Stadtzentrum, Burg): dieselben je +1. Häuser, Mauern und Werkstätten
     ///   (Range 0) bleiben unberührt.
@@ -579,6 +630,16 @@ public static class TechEffects
     ///   Rüstung gegen Pfeile je +1.
     /// - Sanctity (F16), Mönche (Monk): Stats.HitPoints und CurrentHp je
     ///   +<see cref="AoE.Core.Combat.MonkRules.SANCTITY_HP"/>.
+    /// - Architecture (F17), Gebäude (BuildingEntity): genau dasselbe wie Masonry, gerechnet von den
+    ///   Lebenspunkten, die das Gebäude gerade hat (440 auf 484).
+    /// - Chemistry (F17), Schützen (Archer, Skirmisher, Longbowman): Stats.BaseAttack +1; schießende Gebäude
+    ///   (BuildingEntity mit Stats.Range größer 0): Stats.BaseAttack +2. Alles andere: false.
+    /// - SiegeEngineers (F17), Belagerungsgeräte: Mangonel und Trebuchet Stats.Range +1. Ram, Mangonel und
+    ///   Trebuchet treffen Gebäude um ein Fünftel härter, ganzzahlig: gesamt =
+    ///   Stats.GetTotalAttack(UnitClass.Building); der Bonus gegen UnitClass.Building (gesamt minus
+    ///   Stats.BaseAttack) wächst mit Stats.AddAttackBonus um gesamt / 5. Stats.BaseAttack bleibt.
+    /// - TreadmillCrane und Conscription (F17) wirken auf keine Einheit und kein Gebäude (siehe
+    ///   <see cref="BuildFactor"/> und <see cref="TrainingFactor"/>): false.
     /// - HorseCollar, DoubleBitAxe und GoldMining wirken auf keine Einheit und kein Gebäude
     ///   (siehe <see cref="FarmFood"/> und <see cref="GatherFactor"/>), Faith und HerbalMedicine
     ///   ebenso (siehe <see cref="AoE.Core.Combat.MonkRules"/> und <see cref="AoE.Core.Combat.HealRules.HpPerSecond"/>): false.
@@ -607,7 +668,7 @@ public static class TechEffects
                 // Befiederte Pfeile: Bogenschützen schießen härter und weiter -
                 // seit F1 auch die schießenden Gebäude (Wachturm, Stadtzentrum,
                 // Burg), Häuser und Mauern mit Range 0 bleiben unberührt.
-                if (entity is not (Archer or Skirmisher)
+                if (entity is not (Archer or Skirmisher or Longbowman)
                     && entity is not BuildingEntity { Stats.Range: > 0 })
                     return false;
                 entity.Stats.BaseAttack += 1;
@@ -621,8 +682,9 @@ public static class TechEffects
                 entity.Stats.BaseArmor += 1;
                 return true;
 
+            case Tech.Architecture:
             case Tech.Masonry:
-                // Maurerkunst: nur Gebäude werden stärker.
+                // Baukunst und Maurerkunst: nur Gebäude werden stärker.
                 if (entity is not BuildingEntity)
                     return false;
                 int hpBonus = entity.Stats.HitPoints / 10;
@@ -674,6 +736,30 @@ public static class TechEffects
                 entity.Stats.AddArmorBonus(UnitClass.Archer, 1);
                 return true;
 
+            case Tech.Chemistry:
+                // Chemie: Schützen und schießende Gebäude treffen härter.
+                if (entity is BuildingEntity { Stats.Range: > 0 })
+                {
+                    entity.Stats.BaseAttack += 2;
+                    return true;
+                }
+                if (entity is Archer or Skirmisher or Longbowman)
+                {
+                    entity.Stats.BaseAttack += 1;
+                    return true;
+                }
+                return false;
+
+            case Tech.SiegeEngineers:
+                // Belagerungsingenieure: Belagerungsgeräte schießen weiter, härter gegen Gebäude.
+                if (entity is not (Ram or Mangonel or Trebuchet))
+                    return false;
+                int gesamt = entity.Stats.GetTotalAttack(UnitClass.Building);
+                entity.Stats.AddAttackBonus(UnitClass.Building, gesamt - entity.Stats.BaseAttack + gesamt / 5);
+                if (entity is not Ram)
+                    entity.Stats.Range += 1;
+                return true;
+
             case Tech.Sanctity:
                 // Heiligkeit: nur Mönche halten mehr aus.
                 if (entity is not Monk)
@@ -691,16 +777,18 @@ public static class TechEffects
     /// <summary>
     /// Ob <see cref="Apply"/> die Einheit <paramref name="unit"/> mit <paramref name="tech"/> stärker machte - ohne etwas
     /// zu ändern. Der Computergegner zählt damit, wie vielen Soldaten eine Forschung hilft.
-    /// VERTRAG: Loom: Villager. Forging: Militia, SpearMan, Scout, Knight, CamelRider. Fletching: Archer, Skirmisher.
+    /// VERTRAG: Loom: Villager. Forging: Militia, SpearMan, Scout, Knight, CamelRider. Fletching: Archer, Skirmisher, Longbowman.
     /// ScaleMailArmor: Militia, SpearMan. ManAtArms, Swordsman, LongSwordsman: Militia. Crossbowman,
     /// HeavyCrossbowman: Archer. EliteSkirmisher: Skirmisher. Pikeman, Halberdier: SpearMan. LightCavalry: Scout.
-    /// Cavalier, Paladin: Knight. Sanctity (F16): Monk. Alles andere: false.
+    /// Cavalier, Paladin: Knight. Sanctity (F16): Monk. F17: Chemistry: Archer, Skirmisher, Longbowman.
+    /// SiegeEngineers: Ram, Mangonel, Trebuchet. Alles andere: false.
     /// </summary>
     public static bool Affects(Tech tech, UnitEntity unit) => tech switch
     {
         Tech.Loom => unit is Villager,
         Tech.Forging => unit is Militia or SpearMan or Scout or Knight or CamelRider,
-        Tech.Fletching => unit is Archer or Skirmisher,
+        Tech.Fletching or Tech.Chemistry => unit is Archer or Skirmisher or Longbowman,
+        Tech.SiegeEngineers => unit is Ram or Mangonel or Trebuchet,
         Tech.ScaleMailArmor => unit is Militia or SpearMan,
         Tech.ManAtArms or Tech.Swordsman or Tech.LongSwordsman => unit is Militia,
         Tech.Crossbowman or Tech.HeavyCrossbowman => unit is Archer,
@@ -741,6 +829,24 @@ public static class TechEffects
             return 1.15f;
         return 1f;
     }
+
+    /// <summary>
+    /// Faktor auf die Bauzeit (F17): so viel schneller wächst eine Baustelle des Spielers.
+    /// VERTRAG: 1.2f mit erforschtem TreadmillCrane, sonst 1f. Eine laufende Forschung zählt nicht.
+    /// </summary>
+    public static float BuildFactor(TechProgress techs)
+        => techs.IsResearched(Tech.TreadmillCrane) ? 1.2f : 1f;
+
+    /// <summary>
+    /// Faktor auf die Ausbildung im Gebäude <paramref name="building"/> (F17): so viel schneller läuft sie.
+    /// VERTRAG: 1.33f mit erforschter Conscription in Barracks, ArcheryRange, Stable und Castle; in jedem
+    /// anderen Gebäude und ohne die Forschung 1f. Eine laufende Forschung zählt nicht.
+    /// </summary>
+    public static float TrainingFactor(TechProgress techs, BuildingType building)
+        => techs.IsResearched(Tech.Conscription)
+           && building is BuildingType.Barracks or BuildingType.ArcheryRange or BuildingType.Stable or BuildingType.Castle
+            ? 1.33f
+            : 1f;
 
     /// <summary>
     /// Vorrat einer neu angelegten Feldkachel: <paramref name="baseFood"/>, mit erforschtem

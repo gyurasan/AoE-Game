@@ -110,29 +110,70 @@ public partial class TileMap
     /// <summary>
     /// Die Reliquie fällt zu Boden (Träger gestorben, Schiff gesunken, Kloster zerstört).
     /// VERTRAG:
-    /// - Gesucht wird die Kachel (x, y) der Karte mit FreeForRelic(x, y), deren Mitte
-    ///   (GridToWorld(new Vector2(x, y))) dem Weltpunkt <paramref name="at"/> am nächsten liegt; bei
-    ///   gleichem Abstand die zuerst gefundene (y außen, x innen).
-    /// - Gibt es keine, die Kachel unter at (WorldToGrid), auf die Karte begrenzt.
+    /// - Ist die Kachel unter <paramref name="at"/> auf der Karte frei, bleibt die Reliquie genau
+    ///   dort, auch auf einem kleinen Landstück.
+    /// - Sonst wählt Regel 2 die nächste freie Kachel, deren zu Fuß zusammenhängendes Landstück mit
+    ///   WalkReach(new Point(x, y), RELIC_MIN_LAND) mindestens RELIC_MIN_LAND Kacheln hat. Gibt es
+    ///   keine solche, wählt Regel 3 die nächste freie Kachel ohne Größenbedingung.
+    /// - Abstand ist der quadrierte Abstand der Kachelmitte zu <paramref name="at"/>; bei Gleichstand
+    ///   gewinnt die zuerst gefundene Kachel (y außen, x innen).
+    /// - Gibt es keine freie Kachel, die Kachel unter at (WorldToGrid), auf die Karte begrenzt.
     /// - relic.X und relic.Y sind diese Kachel; war relic.Carrier nicht null, dessen Relic = null; danach
     ///   relic.Carrier = null und relic.Home = null. Erst suchen, dann setzen.
     /// </summary>
     public void DropRelic(Relic relic, Vector2 at)
     {
         var cell = WorldToGrid(at);
-        int bestX = Math.Clamp((int)cell.X, 0, Width - 1), bestY = Math.Clamp((int)cell.Y, 0, Height - 1);
-        float best = float.MaxValue;
-        for (int y = 0; y < Height; y++)
-            for (int x = 0; x < Width; x++)
+        int cellX = (int)cell.X, cellY = (int)cell.Y;
+        int bestX = Math.Clamp(cellX, 0, Width - 1), bestY = Math.Clamp(cellY, 0, Height - 1);
+        bool atFree = cellX >= 0 && cellX < Width && cellY >= 0 && cellY < Height
+                      && FreeForRelic(cellX, cellY);
+        if (!atFree)
+        {
+            var smallLands = new HashSet<Point>();
+            float bestLarge = float.MaxValue, bestAny = float.MaxValue;
+            int largeX = bestX, largeY = bestY, anyX = bestX, anyY = bestY;
+            for (int y = 0; y < Height; y++)
+                for (int x = 0; x < Width; x++)
+                {
+                    float d = Vector2.DistanceSquared(GridToWorld(new Vector2(x, y)), at);
+                    if (d >= bestLarge && d >= bestAny)
+                        continue;
+                    if (!FreeForRelic(x, y))
+                        continue;
+                    if (d < bestAny)
+                    {
+                        bestAny = d;
+                        anyX = x;
+                        anyY = y;
+                    }
+                    if (d >= bestLarge)
+                        continue;
+                    var p = new Point(x, y);
+                    // Kleine Landstücke einmal merken, damit WalkReach nicht erneut läuft.
+                    if (smallLands.Contains(p))
+                        continue;
+                    var land = WalkReach(p, RELIC_MIN_LAND);
+                    if (land.Count >= RELIC_MIN_LAND)
+                    {
+                        bestLarge = d;
+                        largeX = x;
+                        largeY = y;
+                    }
+                    else
+                        smallLands.UnionWith(land);
+                }
+            if (bestLarge < float.MaxValue)
             {
-                // Erst der billige Abstand, dann die Kachel: sie fällt fast immer gleich nebenan
-                float d = Vector2.DistanceSquared(GridToWorld(new Vector2(x, y)), at);
-                if (d >= best || !FreeForRelic(x, y))
-                    continue;
-                best = d;
-                bestX = x;
-                bestY = y;
+                bestX = largeX;
+                bestY = largeY;
             }
+            else if (bestAny < float.MaxValue)
+            {
+                bestX = anyX;
+                bestY = anyY;
+            }
+        }
         relic.X = bestX;
         relic.Y = bestY;
         if (relic.Carrier != null)
