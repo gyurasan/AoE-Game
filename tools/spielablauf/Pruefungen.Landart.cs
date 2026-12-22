@@ -169,8 +169,7 @@ static partial class Pruefungen
                                 {
                                     var kt = probe.GetTile(x, y);
                                     if (kt.Type != TileType.Water) land++;
-                                    if (kt.Food is FoodSource.Sheep or FoodSource.Deer or FoodSource.Boar or FoodSource.Rabbit
-                                        or FoodSource.Bear or FoodSource.Wolf)
+                                    if (kt.Food.IsWild())   // WT: auch Krokodil und Schlange
                                     {
                                         tiere++;
                                         arten[kt.Food] = arten.GetValueOrDefault(kt.Food) + 1;

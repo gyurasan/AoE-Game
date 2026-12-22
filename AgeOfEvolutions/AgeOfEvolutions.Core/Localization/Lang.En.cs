@@ -263,6 +263,9 @@ public static partial class Lang
         // --- Befehlstasten -----------------------------------------------------------------
         ["Zeitalter"] = "Age",
         ["Untätig"] = "Idle",
+        ["Abriss"] = "Demolish",
+        ["reißt das Gebäude ab, ohne Erstattung"] = "demolishes the building, no refund",
+        ["reißt die Baustelle ab, der nicht verbaute Teil kommt zurück"] = "demolishes the site, the unused part is refunded",
         ["Angriff"] = "Attack",
         ["Verteidigung"] = "Defense",
         ["nächster untätiger Dorfbewohner"] = "next idle villager",

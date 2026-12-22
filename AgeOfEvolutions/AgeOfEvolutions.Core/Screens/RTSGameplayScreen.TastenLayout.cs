@@ -114,6 +114,14 @@ public partial class RTSGameplayScreen
         if (SelectedOwnTownCenter() != null && AgeRules.Next(age) is { } next)
             AddButton(ref x, size, gap, y, "A", "Zeitalter",
                       $"{Lang.T(AgeRules.NameOf(next))}, {CostText(AgeRules.CostOf(next))}", AdvanceAge);
+        // Abriss (Nutzer 2026-12-21: „wenn ein Dorfbewohner ein gebäude anfäng und nicht fertig stellt, muss es
+        // auch wieder abgerissen werden können“): eine Taste für das ausgewählte eigene Gebäude oder die
+        // Baustelle, dieselbe Wirkung wie Entf oder die Rücktaste - nie beim Stadtzentrum (DemolishBuilding)
+        if (selectedBuilding is { OwnerId: 0 } abriss && abriss.Core.BuildingType != BuildingType.TownCenter)
+            AddButton(ref x, size, gap, y, "Entf", "Abriss",
+                      abriss.IsComplete ? Lang.T("reißt das Gebäude ab, ohne Erstattung")
+                                        : Lang.T("reißt die Baustelle ab, der nicht verbaute Teil kommt zurück"),
+                      () => DemolishBuilding(0, abriss));
         if (builders)
         {
             // Erste Tastenreihe: nur die Einträge mit Row 0

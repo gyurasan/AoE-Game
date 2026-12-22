@@ -86,6 +86,55 @@ public partial class RTSGameplayScreen
         ["Gebaeude/feudal/hafen"] = new(327, 48, 49, 33),
         ["Gebaeude/ritter/hafen"] = new(310, 97, 51, 36),
         ["Gebaeude/imperial/hafen"] = new(334, 25, 48, 30),
+        // Ägypten (AG, 2026-12-21): am Bild gemessen - größter kräftig blauer Fleck, um die Kontur erweitert
+        ["Gebaeude/aegypten/dunkel/bergbaulager"] = new(212, 8, 44, 41),
+        ["Gebaeude/aegypten/dunkel/haus"] = new(203, 7, 51, 34),
+        ["Gebaeude/aegypten/dunkel/holzfaellerlager"] = new(220, 18, 36, 29),
+        ["Gebaeude/aegypten/dunkel/kaserne"] = new(325, 16, 59, 42),
+        ["Gebaeude/aegypten/dunkel/muehle"] = new(199, 13, 38, 33),
+        ["Gebaeude/aegypten/dunkel/stadtzentrum"] = new(317, 46, 39, 30),
+        ["Gebaeude/aegypten/feudal/bergbaulager"] = new(214, 15, 42, 28),
+        ["Gebaeude/aegypten/feudal/haus"] = new(220, 50, 36, 36),
+        ["Gebaeude/aegypten/feudal/holzfaellerlager"] = new(218, 26, 38, 36),
+        ["Gebaeude/aegypten/feudal/kaserne"] = new(307, 10, 43, 32),
+        ["Gebaeude/aegypten/feudal/markt"] = new(446, 19, 65, 73),
+        ["Gebaeude/aegypten/feudal/muehle"] = new(205, 45, 33, 24),
+        ["Gebaeude/aegypten/feudal/schiessstand"] = new(334, 15, 50, 61),
+        ["Gebaeude/aegypten/feudal/schmiede"] = new(315, 53, 69, 61),
+        ["Gebaeude/aegypten/feudal/stadtzentrum"] = new(337, 54, 42, 29),
+        ["Gebaeude/aegypten/feudal/stall"] = new(307, 14, 71, 40),
+        ["Gebaeude/aegypten/feudal/wachturm"] = new(220, 167, 36, 26),
+        ["Gebaeude/aegypten/ritter/belagerungswerkstatt"] = new(448, 16, 62, 41),
+        ["Gebaeude/aegypten/ritter/bergbaulager"] = new(216, 15, 35, 26),
+        ["Gebaeude/aegypten/ritter/burg"] = new(413, 48, 60, 47),
+        ["Gebaeude/aegypten/ritter/haus"] = new(231, 78, 25, 26),
+        ["Gebaeude/aegypten/ritter/holzfaellerlager"] = new(223, 76, 33, 32),
+        ["Gebaeude/aegypten/ritter/kaserne"] = new(344, 120, 40, 38),
+        ["Gebaeude/aegypten/ritter/kloster"] = new(315, 26, 61, 40),
+        ["Gebaeude/aegypten/ritter/markt"] = new(442, 42, 67, 71),
+        ["Gebaeude/aegypten/ritter/muehle"] = new(228, 27, 28, 28),
+        ["Gebaeude/aegypten/ritter/schiessstand"] = new(347, 164, 37, 47),
+        ["Gebaeude/aegypten/ritter/schmiede"] = new(337, 120, 46, 41),
+        ["Gebaeude/aegypten/ritter/stadtzentrum"] = new(330, 15, 54, 34),
+        ["Gebaeude/aegypten/ritter/stall"] = new(299, 19, 53, 36),
+        ["Gebaeude/aegypten/ritter/universitaet"] = new(455, 155, 57, 32),
+        ["Gebaeude/aegypten/ritter/wachturm"] = new(213, 94, 41, 26),
+        ["Gebaeude/aegypten/imperial/belagerungswerkstatt"] = new(420, 285, 65, 48),
+        ["Gebaeude/aegypten/imperial/bergbaulager"] = new(220, 51, 36, 35),
+        ["Gebaeude/aegypten/imperial/burg"] = new(397, 23, 107, 67),
+        ["Gebaeude/aegypten/imperial/haus"] = new(223, 11, 33, 29),
+        ["Gebaeude/aegypten/imperial/holzfaellerlager"] = new(229, 20, 27, 29),
+        ["Gebaeude/aegypten/imperial/kaserne"] = new(344, 113, 40, 42),
+        ["Gebaeude/aegypten/imperial/kloster"] = new(270, 46, 38, 30),
+        ["Gebaeude/aegypten/imperial/markt"] = new(455, 76, 57, 50),
+        ["Gebaeude/aegypten/imperial/muehle"] = new(216, 75, 40, 24),
+        ["Gebaeude/aegypten/imperial/schiessstand"] = new(333, 81, 51, 52),
+        ["Gebaeude/aegypten/imperial/schmiede"] = new(338, 130, 46, 67),
+        ["Gebaeude/aegypten/imperial/stadtzentrum"] = new(332, 34, 50, 51),
+        ["Gebaeude/aegypten/imperial/stall"] = new(346, 103, 38, 31),
+        ["Gebaeude/aegypten/imperial/universitaet"] = new(460, 194, 52, 67),
+        ["Gebaeude/aegypten/imperial/wachturm"] = new(224, 119, 32, 36),
+        ["Gebaeude/aegypten/imperial/wunder"] = new(275, 358, 59, 43),
     };
 
     private readonly Dictionary<Texture2D, Rectangle> _flagCloths = new();
@@ -215,6 +264,20 @@ public partial class RTSGameplayScreen
     /// <summary>Das Bild asset im Ordner des Zeitalters age: aus Gebaeude/haus wird Gebaeude/feudal/haus.</summary>
     private static string AgeAsset(string asset, int age)
         => asset.Replace("Gebaeude/", "Gebaeude/" + AgeFolders[age] + "/");
+
+    /// <summary>
+    /// Das Bild asset im ägyptischen Satz des Zeitalters age (AG, Nutzer 2026-12-21: „in Egypt als Wunder eine
+    /// Pyramide … und die Gebäude mehr nach egypten aussehen“): aus Gebaeude/haus wird Gebaeude/aegypten/feudal/haus.
+    /// </summary>
+    private static string EgyptAsset(string asset, int age)
+        => asset.Replace("Gebaeude/", "Gebaeude/aegypten/" + AgeFolders[age] + "/");
+
+    /// <summary>
+    /// Der Name, unter dem Tür, Fahne und Kamin des im Zeitalter age gezeichneten Gebäudebilds stehen: auf der
+    /// Ägypten-Karte EgyptAsset, sonst AgeAsset.
+    /// </summary>
+    private string StyleAgeAsset(string asset, int age)
+        => _mapStyle == Data.MapStyle.Egypten ? EgyptAsset(asset, age) : AgeAsset(asset, age);
 
     /// <summary>
     /// Lädt die Haufenbilder samt ihren Abbaustufen (R2): je vollem Bild, das es gibt, ein Feld

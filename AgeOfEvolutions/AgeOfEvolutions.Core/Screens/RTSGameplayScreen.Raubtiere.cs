@@ -313,8 +313,8 @@ public partial class RTSGameplayScreen
     {
         EmitSound("tod", PreyCenter(x, y));
         // Der Wolf sinkt zu Boden, statt einfach zu verschwinden (RT3).
-        if (kind == FoodSource.Wolf)
-            AddFallen(x, y, animal);
+        if (kind is FoodSource.Wolf or FoodSource.Snake)   // WT: die Schlange sinkt wie der Wolf
+            AddFallen(kind, x, y, animal);
     }
 
     // --- RT3 Bilder -------------------------------------------------------------------
@@ -326,17 +326,30 @@ public partial class RTSGameplayScreen
     private static readonly string[] WolfAssets = { "Tiere/wolf", "Tiere/wolf2" };
     private const float BEAR_WIDTH = 1.3f;
     private const float WOLF_WIDTH = 1.0f;
+    // Wüstentiere auf Ägypten (WT): das Krokodil ist lang und flach, die Schlange so breit wie ein Wolf
+    private static readonly string[] CrocodileAssets = { "Tiere/krokodil", "Tiere/krokodil2" };
+    private static readonly string[] SnakeAssets = { "Tiere/schlange", "Tiere/schlange2" };
+    private const float CROCODILE_WIDTH = 1.5f;
+    private const float SNAKE_WIDTH = 1.0f;
     // Schrittlänge in Welteinheiten (wie Gait.VILLAGER_STRIDE): so weit kommt das Tier, während eine
     // Pfote am Boden steht - aus der Ausgabe von tieranim.py ("Schritt ... Bildbreiten" mal Bildbreite:
     // Bär 0,165 * 1,3 * 32, Wolf 0,177 bis 0,197 * 32). So rutschen die Pfoten nicht über das Gras
     private const float BEAR_STRIDE = 6.85f;
     private const float WOLF_STRIDE = 6.0f;
+    // WT: Krokodil wie der Bär - tieranim.py meldet Schritt 90 px = 0,092 bis 0,094 Bildbreiten, mal
+    // CROCODILE_WIDTH 1,5 mal Kachel 32. Schlange: ein Kriechzyklus (8 Bilder, 2 * Stride) schiebt die Welle
+    // um eine Wellenlänge zurück - 0,7 Körperlängen (schlangenanim.json "welle") mal SNAKE_WIDTH 1,0 mal 32
+    private const float CROCODILE_STRIDE = 4.5f;
+    private const float SNAKE_STRIDE = 11.2f;
     // Wildschwein (F11): dasselbe Maß wie beim Bär - tieranim.py meldet Schritt 130 px bei
     // 900 px Figur (0,144 Bildbreiten) mal BOAR_WIDTH 0,85 mal Kachel 32
     private const float BOAR_STRIDE = 3.9f;
     private Texture2D[] _bearSprites = Array.Empty<Texture2D>();
     private Texture2D[] _wolfSprites = Array.Empty<Texture2D>();
     private Texture2D _bearMeat;
+    private Texture2D[] _crocodileSprites = Array.Empty<Texture2D>();
+    private Texture2D[] _snakeSprites = Array.Empty<Texture2D>();
+    private Texture2D _crocodileMeat;
     // Angriffsphasen je Standbild (Tiere/<name>_angriff1 bis _angriff8 aus tieranim.py), auf einer
     // größeren Leinwand im Maßstab des Standbilds - Sprung und Aufrichten ragen über es hinaus
     private readonly Dictionary<Texture2D, Texture2D[]> _animalAttack = new();
@@ -359,10 +372,13 @@ public partial class RTSGameplayScreen
         _bearSprites = BearAssets.Select(LoadOptional).Where(t => t != null).ToArray();
         _wolfSprites = WolfAssets.Select(LoadOptional).Where(t => t != null).ToArray();
         _bearMeat = LoadOptional("Tiere/fleisch_baer");
+        _crocodileSprites = CrocodileAssets.Select(LoadOptional).Where(t => t != null).ToArray();
+        _snakeSprites = SnakeAssets.Select(LoadOptional).Where(t => t != null).ToArray();
+        _crocodileMeat = LoadOptional("Tiere/fleisch_krokodil");
         // F11: Wildschweine gehen wie die Raubtiere in acht Phasen und greifen in acht an -
         // erst wenn alle acht Laufbilder da sind, verdrängen sie die alten zwei Laufbilder
         // (vierer-Eintrag aus LoadContent); fehlen sie, bleibt der alte Wechsel erhalten.
-        foreach (string asset in BearAssets.Concat(WolfAssets).Concat(BoarAssets))
+        foreach (string asset in BearAssets.Concat(WolfAssets).Concat(CrocodileAssets).Concat(SnakeAssets).Concat(BoarAssets))
         {
             if (LoadOptional(asset) is not { } stand)
                 continue;
@@ -395,6 +411,8 @@ public partial class RTSGameplayScreen
         float stride = tile.Food switch
         {
             FoodSource.Bear => BEAR_STRIDE,
+            FoodSource.Crocodile => CROCODILE_STRIDE,
+            FoodSource.Snake => SNAKE_STRIDE,
             FoodSource.Boar => BOAR_STRIDE,
             _ => WOLF_STRIDE,
         };
@@ -455,18 +473,20 @@ public partial class RTSGameplayScreen
     /// + new Vector2(0, tileMap.TileSize / 4f), X = x, Y = y, FacingLeft = animal.FacingLeft,
     /// Width = WOLF_WIDTH * tileMap.TileSize, Age = 0f }).
     /// </summary>
-    private void AddFallen(int x, int y, WildAnimal animal)
+    private void AddFallen(FoodSource kind, int x, int y, WildAnimal animal)
     {
-        if (animal is null || _wolfSprites.Length == 0)
+        // WT: die Schlange sinkt mit ihrem eigenen Bild und ihrer Breite, sonst wie der Wolf.
+        Texture2D[] sprites = kind == FoodSource.Snake ? _snakeSprites : _wolfSprites;
+        if (animal is null || sprites.Length == 0)
             return;
         _fallen.Add(new FallenAnimal
         {
-            Sprite = _wolfSprites[animal.Look % _wolfSprites.Length],
+            Sprite = sprites[animal.Look % sprites.Length],
             Foot = PreyCenter(x, y) + new Vector2(0, tileMap.TileSize / 4f),
             X = x,
             Y = y,
             FacingLeft = animal.FacingLeft,
-            Width = WOLF_WIDTH * tileMap.TileSize,
+            Width = (kind == FoodSource.Snake ? SNAKE_WIDTH : WOLF_WIDTH) * tileMap.TileSize,
             Age = 0f
         });
     }

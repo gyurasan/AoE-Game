@@ -288,6 +288,7 @@ public partial class RTSGameplayScreen
             (FoodSource.Deer, "Tiere/fleisch_reh"),
             (FoodSource.Boar, "Tiere/fleisch_wildschwein"),
             (FoodSource.Bear, "Tiere/fleisch_baer"),
+            (FoodSource.Crocodile, "Tiere/fleisch_krokodil"),
         })
         {
             var stages = new[] { LoadOptional(asset + "_75"), LoadOptional(asset + "_50"), LoadOptional(asset + "_25") };
@@ -315,18 +316,32 @@ public partial class RTSGameplayScreen
             foreach (var (type, asset) in BuildingSprites)
             {
                 var sprite = LoadBuildingSprite(asset, colour);
+                Texture2D egypt = null;
                 for (int age = 0; age < AgeFolders.Length; age++)
                 {
                     sprite = LoadBuildingSprite(AgeAsset(asset, age), colour) ?? sprite;
-                    if (sprite != null)
-                        _buildingSprites[(type, (Age)age, owner)] = sprite;
+                    // Ägypten (AG): der ägyptische Satz geht vor - fehlt dort ein Bild, gilt das ägyptische
+                    // des Zeitalters davor, zuletzt das europäische
+                    if (_mapStyle == MapStyle.Egypten)
+                        egypt = LoadBuildingSprite(EgyptAsset(asset, age), colour) ?? egypt;
+                    if ((egypt ?? sprite) != null)
+                        _buildingSprites[(type, (Age)age, owner)] = egypt ?? sprite;
                 }
             }
             var bare = LoadBuildingSprite("Gebaeude/muehle_ohne", colour);
+            Texture2D egyptBare = null;
             for (int age = 0; age < AgeFolders.Length; age++)
             {
                 bare = LoadBuildingSprite(AgeAsset("Gebaeude/muehle_ohne", age), colour) ?? bare;
-                if (bare != null)
+                // Ägypten (AG): kein europäisches Flügelkreuz vor dem ägyptischen Kornspeicher - nur ein
+                // ägyptisches Bild ohne Flügel bekommt eins
+                if (_mapStyle == MapStyle.Egypten)
+                {
+                    egyptBare = LoadBuildingSprite(EgyptAsset("Gebaeude/muehle_ohne", age), colour) ?? egyptBare;
+                    if (egyptBare != null)
+                        _millBare[((Age)age, owner)] = egyptBare;
+                }
+                else if (bare != null)
                     _millBare[((Age)age, owner)] = bare;
             }
         }

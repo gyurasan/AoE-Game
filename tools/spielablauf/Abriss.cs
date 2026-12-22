@@ -136,6 +136,31 @@ static class Abriss
         if (Weg(tc))
             verstoesse.Add($"{wer}: Entf hat das ausgewählte Stadtzentrum abgerissen");
 
+        // 6) Die Taste in der Leiste (Nutzer 2026-12-21: „wenn ein Dorfbewohner ein gebäude anfäng und nicht
+        //    fertig stellt, muss es auch wieder abgerissen werden können“): „Abriss“ bei der ausgewählten
+        //    Baustelle, ein Klick reißt ab wie Entf; beim Stadtzentrum gibt es die Taste nicht
+        object Knopf(string name) => ((System.Collections.IEnumerable)w.Get("_buttons")).Cast<object>()
+            .FirstOrDefault(b => (string)b.GetType().GetField("Name").GetValue(b) == name);
+        var r6 = Stand();
+        var baustelle = Setze(BuildingType.House, 6, new List<Unit>());
+        w.Set("selectedBuilding", baustelle);
+        w.Call("LayoutButtons");
+        var abriss = Knopf("Abriss");
+        if (abriss is null)
+            verstoesse.Add($"{wer}: mit ausgewählter Baustelle fehlt die Taste „Abriss“ in der Leiste");
+        else
+        {
+            ((Action)abriss.GetType().GetField("Action").GetValue(abriss))();
+            if (!Weg(baustelle) || !Stand().SequenceEqual(r6))
+                verstoesse.Add($"{wer}: Taste „Abriss“ bei der Baustelle - weg: {Weg(baustelle)}, Rohstoffe {Text(Stand())}, erwartet {Text(r6)}");
+            else
+                notiz.Add("Taste Abriss reißt die Baustelle ab");
+        }
+        w.Set("selectedBuilding", tc);
+        w.Call("LayoutButtons");
+        if (Knopf("Abriss") is not null)
+            verstoesse.Add($"{wer}: beim Stadtzentrum zeigt die Leiste die Taste „Abriss“");
+
         if (verstoesse.Count == vorher)
             Console.WriteLine($"  ok  {wer}: {string.Join(", ", notiz)}");
     }

@@ -197,5 +197,57 @@
     {"quelle": "stand", "koerper": [10, 0, 1], "beine": ["steht", "steht", "steht", "steht"]},
     {"quelle": "stand", "koerper": [3, 0, 0], "beine": ["steht", "steht", "steht", "steht"]}
   ]}
+ },
+ "krokodil": {
+  "bild": "tiere/krokodil_14103.png",
+  "angriff_bild": "tiere_lauf/krokodil_angriff_14161.png",
+  "zielbreite": 256,
+  "risse": 6,
+  "schritt": 90,
+  "breite": 55,
+  "wippen": 3,
+  "mitte_versatz": -25,
+  "gang": {"stand": 0.6, "ferse_ende": 0.08, "zehe_anfang": 0.35, "ferse_grad": 4.0, "zehe_grad": -20.0, "schwung_hub": 0.08, "mitte_ruhe": true},
+  "beine": [
+   {"huefte": [425, 455], "knie": [365, 515], "knoechel": [385, 560], "zehe": [415, 585], "saum": 460, "versatz": 0.5, "ferse_x": -15, "breite": 60},
+   {"huefte": [600, 590], "knie": [562, 628], "knoechel": [615, 662], "zehe": [652, 692], "saum": 595, "versatz": 0.75, "ferse_x": -15, "breite": 55}
+  ],
+  "angriff_beine": [null, null],
+  "angriff": {"um": [400, 585], "phasen": [
+    {"quelle": "stand", "koerper": [-6, 0, 2], "beine": ["steht", "steht"]},
+    {"quelle": "stand", "koerper": [-14, 0, 4], "beine": ["steht", "steht"]},
+    {"quelle": "angriff", "koerper": [-8, 0, 6], "beine": ["steht", "steht"]},
+    {"quelle": "angriff", "koerper": [26, 0, 3], "beine": ["steht", {"fuss": [24, 0, 0]}]},
+    {"quelle": "angriff", "koerper": [38, 0, -1], "beine": ["steht", {"fuss": [34, 0, 0]}]},
+    {"quelle": "angriff", "koerper": [24, 0, 0], "beine": ["steht", {"fuss": [24, 0, 0]}]},
+    {"quelle": "stand", "koerper": [10, 0, 0], "beine": ["steht", "steht"]},
+    {"quelle": "stand", "koerper": [3, 0, 0], "beine": ["steht", "steht"]}
+  ]}
+ },
+ "krokodil2": {
+  "bild": "tiere/krokodil2_14111.png",
+  "angriff_bild": "tiere_lauf/krokodil2_angriff_14172.png",
+  "zielbreite": 256,
+  "risse": 6,
+  "schritt": 90,
+  "breite": 55,
+  "wippen": 3,
+  "mitte_versatz": -25,
+  "gang": {"stand": 0.6, "ferse_ende": 0.08, "zehe_anfang": 0.35, "ferse_grad": 4.0, "zehe_grad": -20.0, "schwung_hub": 0.08, "mitte_ruhe": true},
+  "beine": [
+   {"huefte": [350, 475], "knie": [290, 522], "knoechel": [302, 575], "zehe": [335, 602], "saum": 480, "versatz": 0.5, "ferse_x": -15, "breite": 60},
+   {"huefte": [592, 592], "knie": [568, 650], "knoechel": [602, 700], "zehe": [636, 728], "saum": 595, "versatz": 0.75, "ferse_x": -15, "breite": 55}
+  ],
+  "angriff_beine": [null, null],
+  "angriff": {"um": [320, 605], "phasen": [
+    {"quelle": "stand", "koerper": [-6, 0, 2], "beine": ["steht", "steht"]},
+    {"quelle": "stand", "koerper": [-14, 0, 4], "beine": ["steht", "steht"]},
+    {"quelle": "angriff", "koerper": [-8, 0, 6], "beine": ["steht", "steht"]},
+    {"quelle": "angriff", "koerper": [26, 0, 3], "beine": ["steht", {"fuss": [24, 0, 0]}]},
+    {"quelle": "angriff", "koerper": [38, 0, -1], "beine": ["steht", {"fuss": [34, 0, 0]}]},
+    {"quelle": "angriff", "koerper": [24, 0, 0], "beine": ["steht", {"fuss": [24, 0, 0]}]},
+    {"quelle": "stand", "koerper": [10, 0, 0], "beine": ["steht", "steht"]},
+    {"quelle": "stand", "koerper": [3, 0, 0], "beine": ["steht", "steht"]}
+  ]}
  }
 }

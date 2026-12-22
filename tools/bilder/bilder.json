@@ -4046,6 +4046,48 @@
     "entgruenen": true,
     "prompt": "A lean wild dark grey wolf with thick charcoal and silver-grey fur, a pale grey chest and belly, pointed upright ears, amber eyes, long legs and a long bushy tail, facing right, prowling on all four legs with its head held low and its tail hanging down.",
     "negativ": "dog, husky, collar, leash, cartoon, cute, puppy, fox"
+   },
+   {
+    "name": "krokodil",
+    "seed": 14103,
+    "ziel": "Tiere/krokodil.png",
+    "figur": "krokodil",
+    "zielbreite": 256,
+    "entgruenen": true,
+    "prompt": "A large Nile crocodile with a long armored body, rough dark olive-green and brown scales with rows of bony ridges on its back, a pale yellowish belly, a long flat snout with visible teeth, four short sprawling legs with claws and a long thick tail, facing right, seen from the side, standing low on all four legs with its belly just above the ground, its body and its tail stretched out straight and horizontal behind it to the left, all four legs visible.",
+    "negativ": "alligator cartoon, cute, lizard, dinosaur, standing upright, two legs, open water, river, swimming, curled tail, curved tail, coiled, top view, seen from above, diagonal"
+   },
+   {
+    "name": "krokodil2",
+    "seed": 14111,
+    "ziel": "Tiere/krokodil2.png",
+    "figur": "krokodil2",
+    "zielbreite": 256,
+    "entgruenen": true,
+    "prompt": "A large Nile crocodile with a long armored body, rough grey-brown scales with dark bands and rows of bony ridges on its back, a pale belly, a long flat snout with its jaws slightly open showing teeth, four short sprawling legs with claws and a long thick tail, facing right, seen from the side, walking low on all four legs, its body and its tail stretched out straight and horizontal behind it to the left, all four legs visible.",
+    "negativ": "alligator cartoon, cute, lizard, dinosaur, standing upright, two legs, open water, river, swimming, curled tail, curved tail, coiled, top view, seen from above, diagonal"
+   },
+   {
+    "name": "schlange",
+    "seed": 14122,
+    "ziel": "Tiere/schlange.png",
+    "figur": "schlange",
+    "zielbreite": 256,
+    "entgruenen": true,
+    "stil": "Game sprite for a top-down 2D strategy game, seen from above at a three-quarter angle from the south, the body shown from the side, detailed 16-bit pixel art, crisp pixels, warm natural colors, soft light from the upper left. One single snake lying stretched out horizontally on the ground, centered and fully visible from the head to the tip of the tail, isolated on a plain flat solid green background like a green screen, no ground, no sand, no grass, no shadow, no text.",
+    "prompt": "A desert cobra with sandy yellow-brown scales and dark brown bands, a pale belly, its long body stretched out horizontally to the left in a gentle low wave, the head at the right end slightly raised with a small spread hood, a forked tongue, facing right.",
+    "negativ": "coiled, coil, knot, spiral, curled up, cartoon, cute, legs, multiple snakes, worm, dragon"
+   },
+   {
+    "name": "schlange2",
+    "seed": 14131,
+    "ziel": "Tiere/schlange2.png",
+    "figur": "schlange2",
+    "zielbreite": 256,
+    "entgruenen": true,
+    "stil": "Game sprite for a top-down 2D strategy game, seen from above at a three-quarter angle from the south, the body shown from the side, detailed 16-bit pixel art, crisp pixels, warm natural colors, soft light from the upper left. One single snake lying stretched out horizontally on the ground, centered and fully visible from the head to the tip of the tail, isolated on a plain flat solid green background like a green screen, no ground, no sand, no grass, no shadow, no text.",
+    "prompt": "A horned desert viper with pale sandy-grey scales and darker diamond markings, a broad flat head with two small horns above the eyes, its long thick body stretched out horizontally to the left in a gentle low wave, the head at the right end facing right.",
+    "negativ": "coiled, coil, knot, spiral, curled up, cartoon, cute, legs, multiple snakes, worm, dragon"
    }
   ]
  },
@@ -4850,6 +4892,98 @@
     "entgruenen": true,
     "ziel": "Tiere/reh_flucht2.png",
     "figur_basis": "reh"
+   },
+   {
+    "name": "krokodil_angriff",
+    "seed": 14161,
+    "figur": "krokodil",
+    "zielbreite": 256,
+    "entgruenen": true,
+    "vorlage": "../tiere/krokodil_14103_roh.png",
+    "maske": {
+     "rechtecke": [
+      [
+       640,
+       260,
+       384,
+       520
+      ]
+     ],
+     "weich": 16
+    },
+    "stil": "Game sprite for a top-down 2D strategy game, seen from above at a three-quarter angle from the south, the body shown from the side, detailed 16-bit pixel art, crisp pixels, warm natural colors, soft light from the upper left. One single wild animal attacking, centered and fully visible, isolated on a plain flat solid green background like a green screen, no ground, no grass, no shadow, no text.",
+    "negativ": "calm, closed mouth, standing upright, two legs, blood, gore, alligator cartoon, curled tail",
+    "prompt": "A large Nile crocodile with a long armored body, rough olive-brown scales with rows of bony ridges, facing right, attacking: it lunges forward with its long jaws snapped wide open, showing rows of sharp white teeth and a pale pink mouth, its head raised and thrust forward, front legs braced.",
+    "_hinweis": "Vorlage der acht Angriffsphasen (tieranim.py bzw. schlangenanim.py) - nicht selbst im Spiel."
+   },
+   {
+    "name": "krokodil2_angriff",
+    "seed": 14172,
+    "figur": "krokodil2",
+    "zielbreite": 256,
+    "entgruenen": true,
+    "vorlage": "../tiere/krokodil2_14111_roh.png",
+    "maske": {
+     "rechtecke": [
+      [
+       620,
+       300,
+       404,
+       500
+      ]
+     ],
+     "weich": 16
+    },
+    "stil": "Game sprite for a top-down 2D strategy game, seen from above at a three-quarter angle from the south, the body shown from the side, detailed 16-bit pixel art, crisp pixels, warm natural colors, soft light from the upper left. One single wild animal attacking, centered and fully visible, isolated on a plain flat solid green background like a green screen, no ground, no grass, no shadow, no text.",
+    "negativ": "calm, closed mouth, standing upright, two legs, blood, gore, alligator cartoon, curled tail",
+    "prompt": "A large Nile crocodile with a long armored body, rough grey-brown scales with dark bands, facing right, attacking: it lunges forward with its long jaws snapped wide open, showing rows of sharp white teeth and a pale pink mouth, its head raised and thrust forward, front legs braced.",
+    "_hinweis": "Vorlage der acht Angriffsphasen (tieranim.py bzw. schlangenanim.py) - nicht selbst im Spiel."
+   },
+   {
+    "name": "schlange_angriff",
+    "seed": 14181,
+    "figur": "schlange",
+    "zielbreite": 256,
+    "entgruenen": true,
+    "vorlage": "../tiere/schlange_14122_roh.png",
+    "maske": {
+     "rechtecke": [
+      [
+       600,
+       120,
+       424,
+       620
+      ]
+     ],
+     "weich": 16
+    },
+    "stil": "Game sprite for a top-down 2D strategy game, seen from above at a three-quarter angle from the south, the body shown from the side, detailed 16-bit pixel art, crisp pixels, warm natural colors, soft light from the upper left. One single wild animal attacking, centered and fully visible, isolated on a plain flat solid green background like a green screen, no ground, no grass, no shadow, no text.",
+    "negativ": "calm, closed mouth, coiled, knot, legs, blood, gore, multiple snakes, two heads",
+    "prompt": "A desert cobra with sandy yellow-brown scales and dark brown bands, facing right, striking: its head and neck reared up and thrust forward to the right with the hood fully spread, the mouth wide open showing two long white fangs, a forked tongue.",
+    "_hinweis": "Vorlage der acht Angriffsphasen (tieranim.py bzw. schlangenanim.py) - nicht selbst im Spiel."
+   },
+   {
+    "name": "schlange2_angriff",
+    "seed": 14191,
+    "figur": "schlange2",
+    "zielbreite": 256,
+    "entgruenen": true,
+    "vorlage": "../tiere/schlange2_14131_roh.png",
+    "maske": {
+     "rechtecke": [
+      [
+       600,
+       140,
+       424,
+       620
+      ]
+     ],
+     "weich": 16
+    },
+    "stil": "Game sprite for a top-down 2D strategy game, seen from above at a three-quarter angle from the south, the body shown from the side, detailed 16-bit pixel art, crisp pixels, warm natural colors, soft light from the upper left. One single wild animal attacking, centered and fully visible, isolated on a plain flat solid green background like a green screen, no ground, no grass, no shadow, no text.",
+    "negativ": "calm, closed mouth, coiled, knot, legs, blood, gore, multiple snakes, two heads",
+    "prompt": "A horned desert viper with pale sandy-grey scales and darker diamond markings, a broad flat head with two small horns, facing right, striking: its head and neck reared up in an S-curve and thrust forward to the right, the mouth wide open showing two long white fangs.",
+    "_hinweis": "Vorlage der acht Angriffsphasen (tieranim.py bzw. schlangenanim.py) - nicht selbst im Spiel."
    }
   ]
  },
@@ -5497,6 +5631,214 @@
     "ziel": "Tiere/wildschwein2_angriff8.png",
     "figur": "wildschwein2_angriff",
     "zielbreite": 353
+   },
+   {
+    "name": "krokodil_lauf1",
+    "seed": 1,
+    "ziel": "Tiere/krokodil_lauf1.png",
+    "figur": "krokodil"
+   },
+   {
+    "name": "krokodil_lauf2",
+    "seed": 1,
+    "ziel": "Tiere/krokodil_lauf2.png",
+    "figur": "krokodil"
+   },
+   {
+    "name": "krokodil_lauf3",
+    "seed": 1,
+    "ziel": "Tiere/krokodil_lauf3.png",
+    "figur": "krokodil"
+   },
+   {
+    "name": "krokodil_lauf4",
+    "seed": 1,
+    "ziel": "Tiere/krokodil_lauf4.png",
+    "figur": "krokodil"
+   },
+   {
+    "name": "krokodil_lauf5",
+    "seed": 1,
+    "ziel": "Tiere/krokodil_lauf5.png",
+    "figur": "krokodil"
+   },
+   {
+    "name": "krokodil_lauf6",
+    "seed": 1,
+    "ziel": "Tiere/krokodil_lauf6.png",
+    "figur": "krokodil"
+   },
+   {
+    "name": "krokodil_lauf7",
+    "seed": 1,
+    "ziel": "Tiere/krokodil_lauf7.png",
+    "figur": "krokodil"
+   },
+   {
+    "name": "krokodil_lauf8",
+    "seed": 1,
+    "ziel": "Tiere/krokodil_lauf8.png",
+    "figur": "krokodil"
+   },
+   {
+    "name": "krokodil_angriff1",
+    "seed": 1,
+    "ziel": "Tiere/krokodil_angriff1.png",
+    "figur": "krokodil_angriff",
+    "zielbreite": 270
+   },
+   {
+    "name": "krokodil_angriff2",
+    "seed": 1,
+    "ziel": "Tiere/krokodil_angriff2.png",
+    "figur": "krokodil_angriff",
+    "zielbreite": 270
+   },
+   {
+    "name": "krokodil_angriff3",
+    "seed": 1,
+    "ziel": "Tiere/krokodil_angriff3.png",
+    "figur": "krokodil_angriff",
+    "zielbreite": 270
+   },
+   {
+    "name": "krokodil_angriff4",
+    "seed": 1,
+    "ziel": "Tiere/krokodil_angriff4.png",
+    "figur": "krokodil_angriff",
+    "zielbreite": 270
+   },
+   {
+    "name": "krokodil_angriff5",
+    "seed": 1,
+    "ziel": "Tiere/krokodil_angriff5.png",
+    "figur": "krokodil_angriff",
+    "zielbreite": 270
+   },
+   {
+    "name": "krokodil_angriff6",
+    "seed": 1,
+    "ziel": "Tiere/krokodil_angriff6.png",
+    "figur": "krokodil_angriff",
+    "zielbreite": 270
+   },
+   {
+    "name": "krokodil_angriff7",
+    "seed": 1,
+    "ziel": "Tiere/krokodil_angriff7.png",
+    "figur": "krokodil_angriff",
+    "zielbreite": 270
+   },
+   {
+    "name": "krokodil_angriff8",
+    "seed": 1,
+    "ziel": "Tiere/krokodil_angriff8.png",
+    "figur": "krokodil_angriff",
+    "zielbreite": 270
+   },
+   {
+    "name": "krokodil2_lauf1",
+    "seed": 1,
+    "ziel": "Tiere/krokodil2_lauf1.png",
+    "figur": "krokodil2"
+   },
+   {
+    "name": "krokodil2_lauf2",
+    "seed": 1,
+    "ziel": "Tiere/krokodil2_lauf2.png",
+    "figur": "krokodil2"
+   },
+   {
+    "name": "krokodil2_lauf3",
+    "seed": 1,
+    "ziel": "Tiere/krokodil2_lauf3.png",
+    "figur": "krokodil2"
+   },
+   {
+    "name": "krokodil2_lauf4",
+    "seed": 1,
+    "ziel": "Tiere/krokodil2_lauf4.png",
+    "figur": "krokodil2"
+   },
+   {
+    "name": "krokodil2_lauf5",
+    "seed": 1,
+    "ziel": "Tiere/krokodil2_lauf5.png",
+    "figur": "krokodil2"
+   },
+   {
+    "name": "krokodil2_lauf6",
+    "seed": 1,
+    "ziel": "Tiere/krokodil2_lauf6.png",
+    "figur": "krokodil2"
+   },
+   {
+    "name": "krokodil2_lauf7",
+    "seed": 1,
+    "ziel": "Tiere/krokodil2_lauf7.png",
+    "figur": "krokodil2"
+   },
+   {
+    "name": "krokodil2_lauf8",
+    "seed": 1,
+    "ziel": "Tiere/krokodil2_lauf8.png",
+    "figur": "krokodil2"
+   },
+   {
+    "name": "krokodil2_angriff1",
+    "seed": 1,
+    "ziel": "Tiere/krokodil2_angriff1.png",
+    "figur": "krokodil2_angriff",
+    "zielbreite": 278
+   },
+   {
+    "name": "krokodil2_angriff2",
+    "seed": 1,
+    "ziel": "Tiere/krokodil2_angriff2.png",
+    "figur": "krokodil2_angriff",
+    "zielbreite": 278
+   },
+   {
+    "name": "krokodil2_angriff3",
+    "seed": 1,
+    "ziel": "Tiere/krokodil2_angriff3.png",
+    "figur": "krokodil2_angriff",
+    "zielbreite": 278
+   },
+   {
+    "name": "krokodil2_angriff4",
+    "seed": 1,
+    "ziel": "Tiere/krokodil2_angriff4.png",
+    "figur": "krokodil2_angriff",
+    "zielbreite": 278
+   },
+   {
+    "name": "krokodil2_angriff5",
+    "seed": 1,
+    "ziel": "Tiere/krokodil2_angriff5.png",
+    "figur": "krokodil2_angriff",
+    "zielbreite": 278
+   },
+   {
+    "name": "krokodil2_angriff6",
+    "seed": 1,
+    "ziel": "Tiere/krokodil2_angriff6.png",
+    "figur": "krokodil2_angriff",
+    "zielbreite": 278
+   },
+   {
+    "name": "krokodil2_angriff7",
+    "seed": 1,
+    "ziel": "Tiere/krokodil2_angriff7.png",
+    "figur": "krokodil2_angriff",
+    "zielbreite": 278
+   },
+   {
+    "name": "krokodil2_angriff8",
+    "seed": 1,
+    "ziel": "Tiere/krokodil2_angriff8.png",
+    "figur": "krokodil2_angriff",
+    "zielbreite": 278
    }
   ]
  },
@@ -6085,6 +6427,123 @@
     "negativ": "whole animal, carcass, body, ears, head, eyes, paws, fur",
     "zielbreite": 320,
     "ziel": "Tiere/fleisch_kaninchen_25.png"
+   },
+   {
+    "name": "fleisch_krokodil",
+    "seed": 14141,
+    "ziel": "Tiere/fleisch_krokodil.png",
+    "figur": "fleisch_krokodil",
+    "zielbreite": 448,
+    "entgruenen": true,
+    "prompt": "Butchered crocodile meat: a neat pile of pale pink raw meat - a thick tail section with a strip of scaly olive-green hide still on one side, a rack of ribs and two pale steaks - lying directly on the ground, nothing underneath."
+   },
+   {
+    "name": "fleisch_krokodil_75",
+    "seed": 14201,
+    "figur": "fleisch_krokodil",
+    "abbau": {
+     "von": "fleisch_krokodil_14141_roh.png",
+     "ellipse": [
+      518,
+      837,
+      375,
+      592
+     ],
+     "grund": [
+      46,
+      176,
+      36
+     ]
+    },
+    "vorlage": "fleisch_krokodil_75_vorlage.png",
+    "maske": {
+     "boegen": [
+      [
+       518,
+       837,
+       375,
+       592,
+       100
+      ]
+     ],
+     "weich": 12
+    },
+    "prompt": "Butchered crocodile meat: a low flat pile of pale pink raw meat - a thick tail section with a strip of scaly olive-green hide still on one side, a rack of ribs and two pale steaks - lying directly on the ground, nothing underneath.",
+    "zielbreite": 448,
+    "entgruenen": true,
+    "ziel": "Tiere/fleisch_krokodil_75.png"
+   },
+   {
+    "name": "fleisch_krokodil_50",
+    "seed": 14211,
+    "figur": "fleisch_krokodil",
+    "abbau": {
+     "von": "fleisch_krokodil_14141_roh.png",
+     "ellipse": [
+      518,
+      837,
+      307,
+      485
+     ],
+     "grund": [
+      46,
+      176,
+      36
+     ]
+    },
+    "vorlage": "fleisch_krokodil_50_vorlage.png",
+    "maske": {
+     "boegen": [
+      [
+       518,
+       837,
+       307,
+       485,
+       100
+      ]
+     ],
+     "weich": 12
+    },
+    "prompt": "Butchered crocodile meat: a low flat pile of pale pink raw meat - a thick tail section with a strip of scaly olive-green hide still on one side, a rack of ribs and two pale steaks - lying directly on the ground, nothing underneath.",
+    "zielbreite": 448,
+    "entgruenen": true,
+    "ziel": "Tiere/fleisch_krokodil_50.png"
+   },
+   {
+    "name": "fleisch_krokodil_25",
+    "seed": 14221,
+    "figur": "fleisch_krokodil",
+    "abbau": {
+     "von": "fleisch_krokodil_14141_roh.png",
+     "ellipse": [
+      518,
+      837,
+      219,
+      347
+     ],
+     "grund": [
+      46,
+      176,
+      36
+     ]
+    },
+    "vorlage": "fleisch_krokodil_25_vorlage.png",
+    "maske": {
+     "boegen": [
+      [
+       518,
+       837,
+       219,
+       347,
+       100
+      ]
+     ],
+     "weich": 12
+    },
+    "prompt": "Butchered crocodile meat: a low flat pile of pale pink raw meat - a thick tail section with a strip of scaly olive-green hide still on one side, a rack of ribs and two pale steaks - lying directly on the ground, nothing underneath.",
+    "zielbreite": 448,
+    "entgruenen": true,
+    "ziel": "Tiere/fleisch_krokodil_25.png"
    }
   ]
  },
@@ -12626,6 +13085,12 @@
     "seed": 11722,
     "prompt": "A wooden trebuchet folded down and packed onto a low wooden cart with wheels for transport.",
     "ziel": "Icons/trebuchet_abbauen.png"
+   },
+   {
+    "name": "abriss",
+    "seed": 14151,
+    "ziel": "Icons/abriss.png",
+    "prompt": "A small half-built wooden house frame with scaffolding collapsing, a big iron sledgehammer swinging against it and wooden planks and bricks falling."
    }
   ]
  },
@@ -21560,6 +22025,630 @@
     },
     "prompt": "A medieval longbowman in a bright blue padded jack with crossed brown leather straps, a brown leather belt, brown trousers, leather boots and a round steel cap, a short brown beard, a quiver of arrows on his back, seen from the side in profile facing right, his left arm stretched straight out to the right holding a very tall brown yew longbow upright. The bow has no string and there is no arrow. His right arm is hidden behind his body: the blue right shoulder, the chest and the side of the jack are fully visible, plain white background.",
     "negativ": "arrow, bow string, string, feathers at the chin, hand in front of the chest, fist, raised right arm, right elbow, second bow, shadow"
+   }
+  ]
+ },
+ "aegypten_dunkel": {
+  "_hinweis": "Ägyptischer Gebäudesatz, Zeitalter dunkel (AG, Nutzer 2026-12-21: „in Egypt als Wunder eine Pyramide … und die Gebäude mehr nach egypten aussehen“). Erzeugt von aegypten_rezepte.py.",
+  "groesse": [
+   1024,
+   1024
+  ],
+  "schritte": 30,
+  "cfg": 3.0,
+  "freistellen": true,
+  "stil": "Game sprite for a top-down 2D strategy game, three-quarter top-down view from the south: the front facade faces the viewer and the roof is seen from above. Detailed 16-bit pixel art, crisp pixels, soft light from the upper left. Ancient Egyptian architecture, realistic proportions, believable building materials and warm sandy desert colors, finely detailed pixel shading. One single building centered, fully visible, isolated on a plain white background, no ground plate, no shadow on the background, no text. Clearly visible square pixels, hard pixel edges, like a classic late 1990s strategy game sprite.",
+  "negativ": "text, letters, logo, watermark, frame, border, isometric diamond grid, multiple buildings, people, trees, palm trees, landscape, scenery, sand dunes, cut off, cropped, blurry, photo, 3d render, realistic, painterly, digital painting, brush strokes, smooth gradients, smoke, ground, grass, black background, dark background, horses, camels, animals, blue roof, blue walls, medieval, european, gothic, timber framing, half-timbered, slate roof, tiled roof, pitched roof, pointed roof, spire, church, snow, sand ground, sand floor, patch of sand, ground plate, base plate, platform, plinth, desert floor, tile, diamond base",
+  "zuschneiden": true,
+  "zielbreite": 256,
+  "spielerfarben": true,
+  "blau_saettigung": 0.6,
+  "bilder": [
+   {
+    "name": "stadtzentrum",
+    "seed": 15001,
+    "prompt": "The village chief's large mudbrick house: a compound with a flat roof terrace, a low courtyard wall and a wide wooden gate. A simple early ancient Egyptian building of sun-dried mudbrick, plastered and whitewashed in places, a flat roof with palm-trunk beams sticking out, reed mats and palm-frond awnings, and a small blue flag on a tall pole beside the building, the flag flying to the right on a wooden pole.",
+    "ziel": "Gebaeude/aegypten/dunkel/stadtzentrum.png",
+    "zielbreite": 384
+   },
+   {
+    "name": "haus",
+    "seed": 15012,
+    "prompt": "A small square mudbrick house with one dark doorway, two tiny windows and a flat roof with a reed shade. A simple early ancient Egyptian building of sun-dried mudbrick, plastered and whitewashed in places, a flat roof with palm-trunk beams sticking out, reed mats and palm-frond awnings, and a small blue flag on a tall pole beside the building, the flag flying to the right on a wooden pole.",
+    "ziel": "Gebaeude/aegypten/dunkel/haus.png",
+    "zielbreite": 256
+   },
+   {
+    "name": "muehle",
+    "seed": 15021,
+    "prompt": "A granary: three tall round beehive-shaped mudbrick grain silos side by side with small hatches near the top, sacks of grain at their feet. A simple early ancient Egyptian building of sun-dried mudbrick, plastered and whitewashed in places, a flat roof with palm-trunk beams sticking out, reed mats and palm-frond awnings, and a small blue flag on a tall pole beside the building, the flag flying to the right on a wooden pole.",
+    "ziel": "Gebaeude/aegypten/dunkel/muehle.png",
+    "zielbreite": 256
+   },
+   {
+    "name": "holzfaellerlager",
+    "seed": 15032,
+    "prompt": "A lumber camp: an open mudbrick shed with a palm-frond roof on posts, stacked palm and acacia logs and a copper axe. A simple early ancient Egyptian building of sun-dried mudbrick, plastered and whitewashed in places, a flat roof with palm-trunk beams sticking out, reed mats and palm-frond awnings, and a small blue flag on a tall pole beside the building, the flag flying to the right on a wooden pole.",
+    "ziel": "Gebaeude/aegypten/dunkel/holzfaellerlager.png",
+    "zielbreite": 256
+   },
+   {
+    "name": "bergbaulager",
+    "seed": 15041,
+    "prompt": "A quarry camp: a small mudbrick storehouse with a flat roof, stacked rough limestone blocks and baskets of gold ore. A simple early ancient Egyptian building of sun-dried mudbrick, plastered and whitewashed in places, a flat roof with palm-trunk beams sticking out, reed mats and palm-frond awnings, and a small blue flag on a tall pole beside the building, the flag flying to the right on a wooden pole.",
+    "ziel": "Gebaeude/aegypten/dunkel/bergbaulager.png",
+    "zielbreite": 256
+   },
+   {
+    "name": "kaserne",
+    "seed": 15051,
+    "prompt": "A barracks: a long mudbrick building with a flat roof, racks of spears and cowhide shields in front. A simple early ancient Egyptian building of sun-dried mudbrick, plastered and whitewashed in places, a flat roof with palm-trunk beams sticking out, reed mats and palm-frond awnings, and a small blue flag on a tall pole beside the building, the flag flying to the right on a wooden pole.",
+    "ziel": "Gebaeude/aegypten/dunkel/kaserne.png",
+    "zielbreite": 384
+   }
+  ]
+ },
+ "aegypten_feudal": {
+  "_hinweis": "Ägyptischer Gebäudesatz, Zeitalter feudal (AG, Nutzer 2026-12-21: „in Egypt als Wunder eine Pyramide … und die Gebäude mehr nach egypten aussehen“). Erzeugt von aegypten_rezepte.py.",
+  "groesse": [
+   1024,
+   1024
+  ],
+  "schritte": 30,
+  "cfg": 3.0,
+  "freistellen": true,
+  "stil": "Game sprite for a top-down 2D strategy game, three-quarter top-down view from the south: the front facade faces the viewer and the roof is seen from above. Detailed 16-bit pixel art, crisp pixels, soft light from the upper left. Ancient Egyptian architecture, realistic proportions, believable building materials and warm sandy desert colors, finely detailed pixel shading. One single building centered, fully visible, isolated on a plain white background, no ground plate, no shadow on the background, no text. Clearly visible square pixels, hard pixel edges, like a classic late 1990s strategy game sprite.",
+  "negativ": "text, letters, logo, watermark, frame, border, isometric diamond grid, multiple buildings, people, trees, palm trees, landscape, scenery, sand dunes, cut off, cropped, blurry, photo, 3d render, realistic, painterly, digital painting, brush strokes, smooth gradients, smoke, ground, grass, black background, dark background, horses, camels, animals, blue roof, blue walls, medieval, european, gothic, timber framing, half-timbered, slate roof, tiled roof, pitched roof, pointed roof, spire, church, snow, sand ground, sand floor, patch of sand, ground plate, base plate, platform, plinth, desert floor, tile, diamond base",
+  "zuschneiden": true,
+  "zielbreite": 256,
+  "spielerfarben": true,
+  "blau_saettigung": 0.6,
+  "bilder": [
+   {
+    "name": "stadtzentrum",
+    "seed": 15101,
+    "prompt": "A governor's residence: a large two-storey house with a columned porch, a walled courtyard and a wide gate. An ancient Egyptian building of mudbrick and pale limestone with a flat roof, a cavetto cornice, painted red and ochre bands and small square windows, and a small blue flag on a tall pole beside the building, the flag flying to the right on a wooden pole.",
+    "ziel": "Gebaeude/aegypten/feudal/stadtzentrum.png",
+    "zielbreite": 384
+   },
+   {
+    "name": "haus",
+    "seed": 15111,
+    "prompt": "A two-storey town house of mudbrick with small windows, a flat roof terrace with a low wall and a reed awning. An ancient Egyptian building of mudbrick and pale limestone with a flat roof, a cavetto cornice, painted red and ochre bands and small square windows, and a small blue flag on a tall pole beside the building, the flag flying to the right on a wooden pole.",
+    "ziel": "Gebaeude/aegypten/feudal/haus.png",
+    "zielbreite": 256
+   },
+   {
+    "name": "muehle",
+    "seed": 15121,
+    "prompt": "A granary: a walled mudbrick yard with four tall beehive-shaped grain silos, a ramp to their hatches and sacks of grain. An ancient Egyptian building of mudbrick and pale limestone with a flat roof, a cavetto cornice, painted red and ochre bands and small square windows, and a small blue flag on a tall pole beside the building, the flag flying to the right on a wooden pole.",
+    "ziel": "Gebaeude/aegypten/feudal/muehle.png",
+    "zielbreite": 256
+   },
+   {
+    "name": "holzfaellerlager",
+    "seed": 15131,
+    "prompt": "A lumber camp: a mudbrick shed with a flat roof on wooden posts, neat stacks of acacia logs and planks, a saw. An ancient Egyptian building of mudbrick and pale limestone with a flat roof, a cavetto cornice, painted red and ochre bands and small square windows, and a small blue flag on a tall pole beside the building, the flag flying to the right on a wooden pole.",
+    "ziel": "Gebaeude/aegypten/feudal/holzfaellerlager.png",
+    "zielbreite": 256
+   },
+   {
+    "name": "bergbaulager",
+    "seed": 15141,
+    "prompt": "A quarry camp: a mudbrick storehouse, cut limestone blocks on a wooden sledge, copper chisels and baskets of gold ore. An ancient Egyptian building of mudbrick and pale limestone with a flat roof, a cavetto cornice, painted red and ochre bands and small square windows, and a small blue flag on a tall pole beside the building, the flag flying to the right on a wooden pole.",
+    "ziel": "Gebaeude/aegypten/feudal/bergbaulager.png",
+    "zielbreite": 256
+   },
+   {
+    "name": "kaserne",
+    "seed": 15151,
+    "prompt": "A barracks: a walled mudbrick compound with a gate, racks of spears, khopesh swords and cowhide shields. An ancient Egyptian building of mudbrick and pale limestone with a flat roof, a cavetto cornice, painted red and ochre bands and small square windows, and a small blue flag on a tall pole beside the building, the flag flying to the right on a wooden pole.",
+    "ziel": "Gebaeude/aegypten/feudal/kaserne.png",
+    "zielbreite": 384
+   },
+   {
+    "name": "wachturm",
+    "seed": 15162,
+    "prompt": "A tall slender watchtower of mudbrick with gently sloping walls, a lookout platform with a crenellated parapet on top. An ancient Egyptian building of mudbrick and pale limestone with a flat roof, a cavetto cornice, painted red and ochre bands and small square windows, and a small blue flag on a tall pole beside the building, the flag flying to the right on a wooden pole.",
+    "ziel": "Gebaeude/aegypten/feudal/wachturm.png",
+    "zielbreite": 256
+   },
+   {
+    "name": "schiessstand",
+    "seed": 15172,
+    "prompt": "An archery range: a mudbrick colonnade with racks of composite bows and quivers, three round straw targets with red rings beside it. An ancient Egyptian building of mudbrick and pale limestone with a flat roof, a cavetto cornice, painted red and ochre bands and small square windows, and a small blue flag on a tall pole beside the building, the flag flying to the right on a wooden pole.",
+    "ziel": "Gebaeude/aegypten/feudal/schiessstand.png",
+    "zielbreite": 384
+   },
+   {
+    "name": "stall",
+    "seed": 15182,
+    "prompt": "A chariot stable: a mudbrick building with wide open doorways, a light two-wheeled war chariot parked in front, hay and a water trough. An ancient Egyptian building of mudbrick and pale limestone with a flat roof, a cavetto cornice, painted red and ochre bands and small square windows, and a small blue flag on a tall pole beside the building, the flag flying to the right on a wooden pole.",
+    "ziel": "Gebaeude/aegypten/feudal/stall.png",
+    "zielbreite": 384
+   },
+   {
+    "name": "schmiede",
+    "seed": 15192,
+    "prompt": "A copper smithy: a mudbrick workshop with an open front, a glowing clay furnace with foot bellows, copper ingots and tools on a bench. An ancient Egyptian building of mudbrick and pale limestone with a flat roof, a cavetto cornice, painted red and ochre bands and small square windows, and a small blue flag on a tall pole beside the building, the flag flying to the right on a wooden pole.",
+    "ziel": "Gebaeude/aegypten/feudal/schmiede.png",
+    "zielbreite": 384
+   },
+   {
+    "name": "markt",
+    "seed": 15201,
+    "prompt": "A marketplace: several stalls with striped linen awnings on poles, baskets of dates and grain, clay jars and rolls of linen. An ancient Egyptian building of mudbrick and pale limestone with a flat roof, a cavetto cornice, painted red and ochre bands and small square windows, and a small blue flag on a tall pole beside the building, the flag flying to the right on a wooden pole.",
+    "ziel": "Gebaeude/aegypten/feudal/markt.png",
+    "zielbreite": 512
+   }
+  ]
+ },
+ "aegypten_ritter": {
+  "_hinweis": "Ägyptischer Gebäudesatz, Zeitalter ritter (AG, Nutzer 2026-12-21: „in Egypt als Wunder eine Pyramide … und die Gebäude mehr nach egypten aussehen“). Erzeugt von aegypten_rezepte.py.",
+  "groesse": [
+   1024,
+   1024
+  ],
+  "schritte": 30,
+  "cfg": 3.0,
+  "freistellen": true,
+  "stil": "Game sprite for a top-down 2D strategy game, three-quarter top-down view from the south: the front facade faces the viewer and the roof is seen from above. Detailed 16-bit pixel art, crisp pixels, soft light from the upper left. Ancient Egyptian architecture, realistic proportions, believable building materials and warm sandy desert colors, finely detailed pixel shading. One single building centered, fully visible, isolated on a plain white background, no ground plate, no shadow on the background, no text. Clearly visible square pixels, hard pixel edges, like a classic late 1990s strategy game sprite.",
+  "negativ": "text, letters, logo, watermark, frame, border, isometric diamond grid, multiple buildings, people, trees, palm trees, landscape, scenery, sand dunes, cut off, cropped, blurry, photo, 3d render, realistic, painterly, digital painting, brush strokes, smooth gradients, smoke, ground, grass, black background, dark background, horses, camels, animals, blue roof, blue walls, medieval, european, gothic, timber framing, half-timbered, slate roof, tiled roof, pitched roof, pointed roof, spire, church, snow, sand ground, sand floor, patch of sand, ground plate, base plate, platform, plinth, desert floor, tile, diamond base",
+  "zuschneiden": true,
+  "zielbreite": 256,
+  "spielerfarben": true,
+  "blau_saettigung": 0.6,
+  "bilder": [
+   {
+    "name": "stadtzentrum",
+    "seed": 15201,
+    "prompt": "A palace with two sloping pylon towers flanking a tall gate, a columned hall behind. An ancient Egyptian building in temple style of warm yellow sandstone: battered sloping walls, a cavetto cornice, columns with papyrus capitals and painted hieroglyph friezes in red, ochre and green, and a small blue flag on a tall pole beside the building, the flag flying to the right on a golden pole.",
+    "ziel": "Gebaeude/aegypten/ritter/stadtzentrum.png",
+    "zielbreite": 384
+   },
+   {
+    "name": "haus",
+    "seed": 15212,
+    "prompt": "A town house of sandstone with a doorway framed by painted columns, small windows and a flat roof terrace. An ancient Egyptian building in temple style of warm yellow sandstone: battered sloping walls, a cavetto cornice, columns with papyrus capitals and painted hieroglyph friezes in red, ochre and green, and a small blue flag on a tall pole beside the building, the flag flying to the right on a golden pole.",
+    "ziel": "Gebaeude/aegypten/ritter/haus.png",
+    "zielbreite": 256
+   },
+   {
+    "name": "muehle",
+    "seed": 15221,
+    "prompt": "A large granary: a row of domed sandstone grain silos behind a low wall with a painted gate, baskets of grain. An ancient Egyptian building in temple style of warm yellow sandstone: battered sloping walls, a cavetto cornice, columns with papyrus capitals and painted hieroglyph friezes in red, ochre and green, and a small blue flag on a tall pole beside the building, the flag flying to the right on a golden pole.",
+    "ziel": "Gebaeude/aegypten/ritter/muehle.png",
+    "zielbreite": 256
+   },
+   {
+    "name": "holzfaellerlager",
+    "seed": 15232,
+    "prompt": "A lumber yard: a sandstone storehouse with an open colonnade, stacks of cedar logs and planks. An ancient Egyptian building in temple style of warm yellow sandstone: battered sloping walls, a cavetto cornice, columns with papyrus capitals and painted hieroglyph friezes in red, ochre and green, and a small blue flag on a tall pole beside the building, the flag flying to the right on a golden pole.",
+    "ziel": "Gebaeude/aegypten/ritter/holzfaellerlager.png",
+    "zielbreite": 256
+   },
+   {
+    "name": "bergbaulager",
+    "seed": 15242,
+    "prompt": "A quarry depot: a sandstone storehouse with a wide doorway, neat stacks of cut stone blocks, a sledge and baskets of gold nuggets. An ancient Egyptian building in temple style of warm yellow sandstone: battered sloping walls, a cavetto cornice, columns with papyrus capitals and painted hieroglyph friezes in red, ochre and green, and a small blue flag on a tall pole beside the building, the flag flying to the right on a golden pole.",
+    "ziel": "Gebaeude/aegypten/ritter/bergbaulager.png",
+    "zielbreite": 256
+   },
+   {
+    "name": "kaserne",
+    "seed": 15251,
+    "prompt": "A barracks: a sandstone building with a small pylon gate, racks of spears, khopesh swords and painted shields. An ancient Egyptian building in temple style of warm yellow sandstone: battered sloping walls, a cavetto cornice, columns with papyrus capitals and painted hieroglyph friezes in red, ochre and green, and a small blue flag on a tall pole beside the building, the flag flying to the right on a golden pole.",
+    "ziel": "Gebaeude/aegypten/ritter/kaserne.png",
+    "zielbreite": 384
+   },
+   {
+    "name": "wachturm",
+    "seed": 15262,
+    "prompt": "A tall watchtower of sandstone with sloping walls, a crenellated parapet and a painted cornice. An ancient Egyptian building in temple style of warm yellow sandstone: battered sloping walls, a cavetto cornice, columns with papyrus capitals and painted hieroglyph friezes in red, ochre and green, and a small blue flag on a tall pole beside the building, the flag flying to the right on a golden pole.",
+    "ziel": "Gebaeude/aegypten/ritter/wachturm.png",
+    "zielbreite": 256
+   },
+   {
+    "name": "schiessstand",
+    "seed": 15271,
+    "prompt": "An archery range: a sandstone colonnade with papyrus columns, racks of composite bows, three round straw targets with red rings beside it. An ancient Egyptian building in temple style of warm yellow sandstone: battered sloping walls, a cavetto cornice, columns with papyrus capitals and painted hieroglyph friezes in red, ochre and green, and a small blue flag on a tall pole beside the building, the flag flying to the right on a golden pole.",
+    "ziel": "Gebaeude/aegypten/ritter/schiessstand.png",
+    "zielbreite": 384
+   },
+   {
+    "name": "stall",
+    "seed": 15281,
+    "prompt": "A chariot stable: a sandstone building with wide doorways, a painted war chariot parked in front, hay and a stone water trough. An ancient Egyptian building in temple style of warm yellow sandstone: battered sloping walls, a cavetto cornice, columns with papyrus capitals and painted hieroglyph friezes in red, ochre and green, and a small blue flag on a tall pole beside the building, the flag flying to the right on a golden pole.",
+    "ziel": "Gebaeude/aegypten/ritter/stall.png",
+    "zielbreite": 384
+   },
+   {
+    "name": "schmiede",
+    "seed": 15292,
+    "prompt": "A bronze smithy: a sandstone workshop with an open front, a glowing furnace, bellows, bronze ingots, an anvil stone and tools. An ancient Egyptian building in temple style of warm yellow sandstone: battered sloping walls, a cavetto cornice, columns with papyrus capitals and painted hieroglyph friezes in red, ochre and green, and a small blue flag on a tall pole beside the building, the flag flying to the right on a golden pole.",
+    "ziel": "Gebaeude/aegypten/ritter/schmiede.png",
+    "zielbreite": 384
+   },
+   {
+    "name": "markt",
+    "seed": 15301,
+    "prompt": "A market hall: a sandstone colonnade with striped awnings, stalls with baskets of dates, amphorae, pottery and rolls of linen. An ancient Egyptian building in temple style of warm yellow sandstone: battered sloping walls, a cavetto cornice, columns with papyrus capitals and painted hieroglyph friezes in red, ochre and green, and a small blue flag on a tall pole beside the building, the flag flying to the right on a golden pole.",
+    "ziel": "Gebaeude/aegypten/ritter/markt.png",
+    "zielbreite": 512
+   },
+   {
+    "name": "belagerungswerkstatt",
+    "seed": 15312,
+    "prompt": "A siege workshop: a large open sandstone workshop with a wooden roof, a battering ram under construction, logs, ropes and tools. An ancient Egyptian building in temple style of warm yellow sandstone: battered sloping walls, a cavetto cornice, columns with papyrus capitals and painted hieroglyph friezes in red, ochre and green, and a small blue flag on a tall pole beside the building, the flag flying to the right on a golden pole.",
+    "ziel": "Gebaeude/aegypten/ritter/belagerungswerkstatt.png",
+    "zielbreite": 512
+   },
+   {
+    "name": "universitaet",
+    "seed": 15321,
+    "prompt": "A house of life, a temple school and library: a sandstone building with a columned portico, shelves of papyrus scrolls and a small pylon gate. An ancient Egyptian building in temple style of warm yellow sandstone: battered sloping walls, a cavetto cornice, columns with papyrus capitals and painted hieroglyph friezes in red, ochre and green, and a small blue flag on a tall pole beside the building, the flag flying to the right on a golden pole.",
+    "ziel": "Gebaeude/aegypten/ritter/universitaet.png",
+    "zielbreite": 512
+   },
+   {
+    "name": "kloster",
+    "seed": 15331,
+    "prompt": "A temple: a sandstone temple with a pylon gate, two small obelisks in front and a columned court behind. An ancient Egyptian building in temple style of warm yellow sandstone: battered sloping walls, a cavetto cornice, columns with papyrus capitals and painted hieroglyph friezes in red, ochre and green, and a small blue flag on a tall pole beside the building, the flag flying to the right on a golden pole.",
+    "ziel": "Gebaeude/aegypten/ritter/kloster.png",
+    "zielbreite": 384
+   },
+   {
+    "name": "burg",
+    "seed": 15341,
+    "prompt": "A fortress: massive sloping mudbrick and sandstone walls with square towers, crenellations and a heavy gate. An ancient Egyptian building in temple style of warm yellow sandstone: battered sloping walls, a cavetto cornice, columns with papyrus capitals and painted hieroglyph friezes in red, ochre and green, and a small blue flag on a tall pole beside the building, the flag flying to the right on a golden pole.",
+    "ziel": "Gebaeude/aegypten/ritter/burg.png",
+    "zielbreite": 512
+   }
+  ]
+ },
+ "aegypten_imperial": {
+  "_hinweis": "Ägyptischer Gebäudesatz, Zeitalter imperial (AG, Nutzer 2026-12-21: „in Egypt als Wunder eine Pyramide … und die Gebäude mehr nach egypten aussehen“). Erzeugt von aegypten_rezepte.py.",
+  "groesse": [
+   1024,
+   1024
+  ],
+  "schritte": 30,
+  "cfg": 3.0,
+  "freistellen": true,
+  "stil": "Game sprite for a top-down 2D strategy game, three-quarter top-down view from the south: the front facade faces the viewer and the roof is seen from above. Detailed 16-bit pixel art, crisp pixels, soft light from the upper left. Ancient Egyptian architecture, realistic proportions, believable building materials and warm sandy desert colors, finely detailed pixel shading. One single building centered, fully visible, isolated on a plain white background, no ground plate, no shadow on the background, no text. Clearly visible square pixels, hard pixel edges, like a classic late 1990s strategy game sprite.",
+  "negativ": "text, letters, logo, watermark, frame, border, isometric diamond grid, multiple buildings, people, trees, palm trees, landscape, scenery, sand dunes, cut off, cropped, blurry, photo, 3d render, realistic, painterly, digital painting, brush strokes, smooth gradients, smoke, ground, grass, black background, dark background, horses, camels, animals, blue roof, blue walls, medieval, european, gothic, timber framing, half-timbered, slate roof, tiled roof, pitched roof, pointed roof, spire, church, snow, sand ground, sand floor, patch of sand, ground plate, base plate, platform, plinth, desert floor, tile, diamond base",
+  "zuschneiden": true,
+  "zielbreite": 256,
+  "spielerfarben": true,
+  "blau_saettigung": 0.6,
+  "bilder": [
+   {
+    "name": "stadtzentrum",
+    "seed": 15301,
+    "prompt": "A grand pharaoh's palace with tall pylon towers flanking a gilded gate, two colossal seated statues and two small obelisks in front. A magnificent ancient Egyptian royal building of polished white limestone and red granite: battered sloping walls, a gilded cavetto cornice, lotus columns, colorful painted reliefs and gold ornaments, and a small blue flag on a tall pole beside the building, the flag flying to the right on a golden pole.",
+    "ziel": "Gebaeude/aegypten/imperial/stadtzentrum.png",
+    "zielbreite": 384
+   },
+   {
+    "name": "haus",
+    "seed": 15311,
+    "prompt": "An elegant noble's villa of white limestone with a small columned porch, painted window frames and a flat roof terrace. A magnificent ancient Egyptian royal building of polished white limestone and red granite: battered sloping walls, a gilded cavetto cornice, lotus columns, colorful painted reliefs and gold ornaments, and a small blue flag on a tall pole beside the building, the flag flying to the right on a golden pole.",
+    "ziel": "Gebaeude/aegypten/imperial/haus.png",
+    "zielbreite": 256
+   },
+   {
+    "name": "muehle",
+    "seed": 15321,
+    "prompt": "A royal granary: domed white limestone grain silos with gilded tops behind a columned wall, heaps of golden grain. A magnificent ancient Egyptian royal building of polished white limestone and red granite: battered sloping walls, a gilded cavetto cornice, lotus columns, colorful painted reliefs and gold ornaments, and a small blue flag on a tall pole beside the building, the flag flying to the right on a golden pole.",
+    "ziel": "Gebaeude/aegypten/imperial/muehle.png",
+    "zielbreite": 256
+   },
+   {
+    "name": "holzfaellerlager",
+    "seed": 15331,
+    "prompt": "A royal lumber yard: a limestone storehouse with painted columns, stacks of cedar logs, planks and a gilded cornice. A magnificent ancient Egyptian royal building of polished white limestone and red granite: battered sloping walls, a gilded cavetto cornice, lotus columns, colorful painted reliefs and gold ornaments, and a small blue flag on a tall pole beside the building, the flag flying to the right on a golden pole.",
+    "ziel": "Gebaeude/aegypten/imperial/holzfaellerlager.png",
+    "zielbreite": 256
+   },
+   {
+    "name": "bergbaulager",
+    "seed": 15341,
+    "prompt": "A royal quarry depot: a limestone storehouse with painted columns, polished granite blocks and chests of gold. A magnificent ancient Egyptian royal building of polished white limestone and red granite: battered sloping walls, a gilded cavetto cornice, lotus columns, colorful painted reliefs and gold ornaments, and a small blue flag on a tall pole beside the building, the flag flying to the right on a golden pole.",
+    "ziel": "Gebaeude/aegypten/imperial/bergbaulager.png",
+    "zielbreite": 256
+   },
+   {
+    "name": "kaserne",
+    "seed": 15351,
+    "prompt": "A grand barracks of white limestone with a pylon gate, gilded racks of spears, khopesh swords and painted shields. A magnificent ancient Egyptian royal building of polished white limestone and red granite: battered sloping walls, a gilded cavetto cornice, lotus columns, colorful painted reliefs and gold ornaments, and a small blue flag on a tall pole beside the building, the flag flying to the right on a golden pole.",
+    "ziel": "Gebaeude/aegypten/imperial/kaserne.png",
+    "zielbreite": 384
+   },
+   {
+    "name": "wachturm",
+    "seed": 15361,
+    "prompt": "A tall watchtower of white limestone with sloping walls, a gilded crenellated parapet and painted reliefs. A magnificent ancient Egyptian royal building of polished white limestone and red granite: battered sloping walls, a gilded cavetto cornice, lotus columns, colorful painted reliefs and gold ornaments, and a small blue flag on a tall pole beside the building, the flag flying to the right on a golden pole.",
+    "ziel": "Gebaeude/aegypten/imperial/wachturm.png",
+    "zielbreite": 256
+   },
+   {
+    "name": "schiessstand",
+    "seed": 15371,
+    "prompt": "A royal archery range: a limestone colonnade with lotus columns and gold, racks of bows, three round straw targets with red rings beside it. A magnificent ancient Egyptian royal building of polished white limestone and red granite: battered sloping walls, a gilded cavetto cornice, lotus columns, colorful painted reliefs and gold ornaments, and a small blue flag on a tall pole beside the building, the flag flying to the right on a golden pole.",
+    "ziel": "Gebaeude/aegypten/imperial/schiessstand.png",
+    "zielbreite": 384
+   },
+   {
+    "name": "stall",
+    "seed": 15381,
+    "prompt": "A royal chariot stable of white limestone with wide doorways, a gilded war chariot parked in front, hay and a stone water trough. A magnificent ancient Egyptian royal building of polished white limestone and red granite: battered sloping walls, a gilded cavetto cornice, lotus columns, colorful painted reliefs and gold ornaments, and a small blue flag on a tall pole beside the building, the flag flying to the right on a golden pole.",
+    "ziel": "Gebaeude/aegypten/imperial/stall.png",
+    "zielbreite": 384
+   },
+   {
+    "name": "schmiede",
+    "seed": 15391,
+    "prompt": "A royal smithy of limestone with an open front, a glowing furnace, bellows, bronze and gold ingots and fine tools. A magnificent ancient Egyptian royal building of polished white limestone and red granite: battered sloping walls, a gilded cavetto cornice, lotus columns, colorful painted reliefs and gold ornaments, and a small blue flag on a tall pole beside the building, the flag flying to the right on a golden pole.",
+    "ziel": "Gebaeude/aegypten/imperial/schmiede.png",
+    "zielbreite": 384
+   },
+   {
+    "name": "markt",
+    "seed": 15401,
+    "prompt": "A grand bazaar: a white limestone colonnade with gilded capitals and striped awnings, stalls with spices, jars, linen and gold. A magnificent ancient Egyptian royal building of polished white limestone and red granite: battered sloping walls, a gilded cavetto cornice, lotus columns, colorful painted reliefs and gold ornaments, and a small blue flag on a tall pole beside the building, the flag flying to the right on a golden pole.",
+    "ziel": "Gebaeude/aegypten/imperial/markt.png",
+    "zielbreite": 512
+   },
+   {
+    "name": "belagerungswerkstatt",
+    "seed": 15412,
+    "prompt": "A large siege workshop of limestone with a wooden roof, a battering ram, beams, ropes and tools. A magnificent ancient Egyptian royal building of polished white limestone and red granite: battered sloping walls, a gilded cavetto cornice, lotus columns, colorful painted reliefs and gold ornaments, and a small blue flag on a tall pole beside the building, the flag flying to the right on a golden pole.",
+    "ziel": "Gebaeude/aegypten/imperial/belagerungswerkstatt.png",
+    "zielbreite": 512
+   },
+   {
+    "name": "universitaet",
+    "seed": 15422,
+    "prompt": "A great library of white limestone with a columned portico, gilded capitals, painted reliefs and shelves of papyrus scrolls. A magnificent ancient Egyptian royal building of polished white limestone and red granite: battered sloping walls, a gilded cavetto cornice, lotus columns, colorful painted reliefs and gold ornaments, and a small blue flag on a tall pole beside the building, the flag flying to the right on a golden pole.",
+    "ziel": "Gebaeude/aegypten/imperial/universitaet.png",
+    "zielbreite": 512
+   },
+   {
+    "name": "kloster",
+    "seed": 15431,
+    "prompt": "A great temple of white limestone and granite with a tall pylon gate, two gilded obelisks and a row of ram-headed sphinxes. A magnificent ancient Egyptian royal building of polished white limestone and red granite: battered sloping walls, a gilded cavetto cornice, lotus columns, colorful painted reliefs and gold ornaments, and a small blue flag on a tall pole beside the building, the flag flying to the right on a golden pole.",
+    "ziel": "Gebaeude/aegypten/imperial/kloster.png",
+    "zielbreite": 384
+   },
+   {
+    "name": "burg",
+    "seed": 15441,
+    "prompt": "A mighty fortress of sandstone and limestone with sloping walls, tall square towers, crenellations, a gilded gate and painted reliefs. A magnificent ancient Egyptian royal building of polished white limestone and red granite: battered sloping walls, a gilded cavetto cornice, lotus columns, colorful painted reliefs and gold ornaments, and a small blue flag on a tall pole beside the building, the flag flying to the right on a golden pole.",
+    "ziel": "Gebaeude/aegypten/imperial/burg.png",
+    "zielbreite": 512
+   },
+   {
+    "name": "wunder",
+    "seed": 15473,
+    "prompt": "A huge ancient Egyptian great pyramid, centered and about three quarters of the image wide with empty white space on all sides, fully visible: a square base and four smooth sloping triangular faces of polished white limestone meeting in a single sharp point at the top, crowned by a gleaming gilded capstone. At its foot in front a small mortuary temple with columns, two slender obelisks and a sphinx. A small blue flag on a tall golden pole beside it, the flag flying to the right.",
+    "ziel": "Gebaeude/aegypten/imperial/wunder.png",
+    "zielbreite": 640,
+    "negativ": "box, cube, flat roof, house, building with a pyramid roof, stepped pyramid, ziggurat, mastaba"
+   }
+  ]
+ },
+ "schlangenanim": {
+  "_hinweis": "Acht Kriech- und acht Angriffsphasen je Schlange aus tools/bilder/schlangenanim.py (Bild spaltenweise gebogen, Werte in schlangenanim.json), nicht aus qwen_image.py. Angriffsbilder auf größerer Leinwand im Maßstab des Standbilds - zielbreite aus der Ausgabe des Skripts. Seed 1 ist nur das Namensschema.",
+  "zielbreite": 256,
+  "entgruenen": true,
+  "bilder": [
+   {
+    "name": "schlange_lauf1",
+    "seed": 1,
+    "ziel": "Tiere/schlange_lauf1.png",
+    "figur": "schlange"
+   },
+   {
+    "name": "schlange_lauf2",
+    "seed": 1,
+    "ziel": "Tiere/schlange_lauf2.png",
+    "figur": "schlange"
+   },
+   {
+    "name": "schlange_lauf3",
+    "seed": 1,
+    "ziel": "Tiere/schlange_lauf3.png",
+    "figur": "schlange"
+   },
+   {
+    "name": "schlange_lauf4",
+    "seed": 1,
+    "ziel": "Tiere/schlange_lauf4.png",
+    "figur": "schlange"
+   },
+   {
+    "name": "schlange_lauf5",
+    "seed": 1,
+    "ziel": "Tiere/schlange_lauf5.png",
+    "figur": "schlange"
+   },
+   {
+    "name": "schlange_lauf6",
+    "seed": 1,
+    "ziel": "Tiere/schlange_lauf6.png",
+    "figur": "schlange"
+   },
+   {
+    "name": "schlange_lauf7",
+    "seed": 1,
+    "ziel": "Tiere/schlange_lauf7.png",
+    "figur": "schlange"
+   },
+   {
+    "name": "schlange_lauf8",
+    "seed": 1,
+    "ziel": "Tiere/schlange_lauf8.png",
+    "figur": "schlange"
+   },
+   {
+    "name": "schlange_angriff1",
+    "seed": 1,
+    "ziel": "Tiere/schlange_angriff1.png",
+    "figur": "schlange_angriff",
+    "zielbreite": 286
+   },
+   {
+    "name": "schlange_angriff2",
+    "seed": 1,
+    "ziel": "Tiere/schlange_angriff2.png",
+    "figur": "schlange_angriff",
+    "zielbreite": 286
+   },
+   {
+    "name": "schlange_angriff3",
+    "seed": 1,
+    "ziel": "Tiere/schlange_angriff3.png",
+    "figur": "schlange_angriff",
+    "zielbreite": 286
+   },
+   {
+    "name": "schlange_angriff4",
+    "seed": 1,
+    "ziel": "Tiere/schlange_angriff4.png",
+    "figur": "schlange_angriff",
+    "zielbreite": 286
+   },
+   {
+    "name": "schlange_angriff5",
+    "seed": 1,
+    "ziel": "Tiere/schlange_angriff5.png",
+    "figur": "schlange_angriff",
+    "zielbreite": 286
+   },
+   {
+    "name": "schlange_angriff6",
+    "seed": 1,
+    "ziel": "Tiere/schlange_angriff6.png",
+    "figur": "schlange_angriff",
+    "zielbreite": 286
+   },
+   {
+    "name": "schlange_angriff7",
+    "seed": 1,
+    "ziel": "Tiere/schlange_angriff7.png",
+    "figur": "schlange_angriff",
+    "zielbreite": 286
+   },
+   {
+    "name": "schlange_angriff8",
+    "seed": 1,
+    "ziel": "Tiere/schlange_angriff8.png",
+    "figur": "schlange_angriff",
+    "zielbreite": 286
+   },
+   {
+    "name": "schlange2_lauf1",
+    "seed": 1,
+    "ziel": "Tiere/schlange2_lauf1.png",
+    "figur": "schlange2"
+   },
+   {
+    "name": "schlange2_lauf2",
+    "seed": 1,
+    "ziel": "Tiere/schlange2_lauf2.png",
+    "figur": "schlange2"
+   },
+   {
+    "name": "schlange2_lauf3",
+    "seed": 1,
+    "ziel": "Tiere/schlange2_lauf3.png",
+    "figur": "schlange2"
+   },
+   {
+    "name": "schlange2_lauf4",
+    "seed": 1,
+    "ziel": "Tiere/schlange2_lauf4.png",
+    "figur": "schlange2"
+   },
+   {
+    "name": "schlange2_lauf5",
+    "seed": 1,
+    "ziel": "Tiere/schlange2_lauf5.png",
+    "figur": "schlange2"
+   },
+   {
+    "name": "schlange2_lauf6",
+    "seed": 1,
+    "ziel": "Tiere/schlange2_lauf6.png",
+    "figur": "schlange2"
+   },
+   {
+    "name": "schlange2_lauf7",
+    "seed": 1,
+    "ziel": "Tiere/schlange2_lauf7.png",
+    "figur": "schlange2"
+   },
+   {
+    "name": "schlange2_lauf8",
+    "seed": 1,
+    "ziel": "Tiere/schlange2_lauf8.png",
+    "figur": "schlange2"
+   },
+   {
+    "name": "schlange2_angriff1",
+    "seed": 1,
+    "ziel": "Tiere/schlange2_angriff1.png",
+    "figur": "schlange2_angriff",
+    "zielbreite": 287
+   },
+   {
+    "name": "schlange2_angriff2",
+    "seed": 1,
+    "ziel": "Tiere/schlange2_angriff2.png",
+    "figur": "schlange2_angriff",
+    "zielbreite": 287
+   },
+   {
+    "name": "schlange2_angriff3",
+    "seed": 1,
+    "ziel": "Tiere/schlange2_angriff3.png",
+    "figur": "schlange2_angriff",
+    "zielbreite": 287
+   },
+   {
+    "name": "schlange2_angriff4",
+    "seed": 1,
+    "ziel": "Tiere/schlange2_angriff4.png",
+    "figur": "schlange2_angriff",
+    "zielbreite": 287
+   },
+   {
+    "name": "schlange2_angriff5",
+    "seed": 1,
+    "ziel": "Tiere/schlange2_angriff5.png",
+    "figur": "schlange2_angriff",
+    "zielbreite": 287
+   },
+   {
+    "name": "schlange2_angriff6",
+    "seed": 1,
+    "ziel": "Tiere/schlange2_angriff6.png",
+    "figur": "schlange2_angriff",
+    "zielbreite": 287
+   },
+   {
+    "name": "schlange2_angriff7",
+    "seed": 1,
+    "ziel": "Tiere/schlange2_angriff7.png",
+    "figur": "schlange2_angriff",
+    "zielbreite": 287
+   },
+   {
+    "name": "schlange2_angriff8",
+    "seed": 1,
+    "ziel": "Tiere/schlange2_angriff8.png",
+    "figur": "schlange2_angriff",
+    "zielbreite": 287
    }
   ]
  }

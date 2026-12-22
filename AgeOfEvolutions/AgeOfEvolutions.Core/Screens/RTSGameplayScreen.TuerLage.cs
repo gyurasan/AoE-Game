@@ -45,6 +45,23 @@ public partial class RTSGameplayScreen
         ["Gebaeude/feudal/bergbaulager"] = 0.40f,
         ["Gebaeude/ritter/bergbaulager"] = 0.29f,
         ["Gebaeude/imperial/bergbaulager"] = 0.30f,
+        // Ägypten (AG, 2026-12-21): Abgabestellen, am Raster abgelesen; die Mühle ist der Kornspeicher
+        ["Gebaeude/aegypten/dunkel/stadtzentrum"] = 0.27f,
+        ["Gebaeude/aegypten/dunkel/muehle_ohne"] = 0.34f,
+        ["Gebaeude/aegypten/dunkel/holzfaellerlager"] = 0.31f,
+        ["Gebaeude/aegypten/dunkel/bergbaulager"] = 0.27f,
+        ["Gebaeude/aegypten/feudal/stadtzentrum"] = 0.26f,
+        ["Gebaeude/aegypten/feudal/muehle_ohne"] = 0.28f,
+        ["Gebaeude/aegypten/feudal/holzfaellerlager"] = 0.40f,
+        ["Gebaeude/aegypten/feudal/bergbaulager"] = 0.30f,
+        ["Gebaeude/aegypten/ritter/stadtzentrum"] = 0.36f,
+        ["Gebaeude/aegypten/ritter/muehle_ohne"] = 0.31f,
+        ["Gebaeude/aegypten/ritter/holzfaellerlager"] = 0.35f,
+        ["Gebaeude/aegypten/ritter/bergbaulager"] = 0.40f,
+        ["Gebaeude/aegypten/imperial/stadtzentrum"] = 0.40f,
+        ["Gebaeude/aegypten/imperial/muehle_ohne"] = 0.60f,
+        ["Gebaeude/aegypten/imperial/holzfaellerlager"] = 0.31f,
+        ["Gebaeude/aegypten/imperial/bergbaulager"] = 0.33f,
     };
 
     // Türweg (T16): die Straße läuft unter dem Gebäude bis zur Tür — die Bilder sind
@@ -74,6 +91,39 @@ public partial class RTSGameplayScreen
         ["Gebaeude/imperial/wunder"] = 0.33f,
         ["Gebaeude/feudal/wachturm"] = 0.45f, ["Gebaeude/ritter/wachturm"] = 0.48f,
         ["Gebaeude/imperial/wachturm"] = 0.48f,
+        // Ägypten (AG, 2026-12-21): am Raster abgelesen
+        ["Gebaeude/aegypten/dunkel/haus"] = 0.26f,
+        ["Gebaeude/aegypten/dunkel/kaserne"] = 0.36f,
+        ["Gebaeude/aegypten/feudal/haus"] = 0.26f,
+        ["Gebaeude/aegypten/feudal/kaserne"] = 0.33f,
+        ["Gebaeude/aegypten/feudal/markt"] = 0.36f,
+        ["Gebaeude/aegypten/feudal/schiessstand"] = 0.28f,
+        ["Gebaeude/aegypten/feudal/schmiede"] = 0.27f,
+        ["Gebaeude/aegypten/feudal/stall"] = 0.31f,
+        ["Gebaeude/aegypten/feudal/wachturm"] = 0.19f,
+        ["Gebaeude/aegypten/ritter/haus"] = 0.31f,
+        ["Gebaeude/aegypten/ritter/kaserne"] = 0.28f,
+        ["Gebaeude/aegypten/ritter/markt"] = 0.33f,
+        ["Gebaeude/aegypten/ritter/schiessstand"] = 0.40f,
+        ["Gebaeude/aegypten/ritter/schmiede"] = 0.25f,
+        ["Gebaeude/aegypten/ritter/stall"] = 0.41f,
+        ["Gebaeude/aegypten/ritter/universitaet"] = 0.36f,
+        ["Gebaeude/aegypten/ritter/kloster"] = 0.31f,
+        ["Gebaeude/aegypten/ritter/burg"] = 0.28f,
+        ["Gebaeude/aegypten/ritter/belagerungswerkstatt"] = 0.34f,
+        ["Gebaeude/aegypten/ritter/wachturm"] = 0.25f,
+        ["Gebaeude/aegypten/imperial/haus"] = 0.37f,
+        ["Gebaeude/aegypten/imperial/kaserne"] = 0.43f,
+        ["Gebaeude/aegypten/imperial/markt"] = 0.33f,
+        ["Gebaeude/aegypten/imperial/schiessstand"] = 0.40f,
+        ["Gebaeude/aegypten/imperial/schmiede"] = 0.29f,
+        ["Gebaeude/aegypten/imperial/stall"] = 0.38f,
+        ["Gebaeude/aegypten/imperial/universitaet"] = 0.36f,
+        ["Gebaeude/aegypten/imperial/kloster"] = 0.37f,
+        ["Gebaeude/aegypten/imperial/burg"] = 0.32f,
+        ["Gebaeude/aegypten/imperial/belagerungswerkstatt"] = 0.28f,
+        ["Gebaeude/aegypten/imperial/wachturm"] = 0.27f,
+        ["Gebaeude/aegypten/imperial/wunder"] = 0.40f,
     };
 
     // Türweg (T16): Tiefe der Türschwelle über der Unterkante der Grundfläche, als
@@ -144,10 +194,10 @@ public partial class RTSGameplayScreen
         // nächstältere mit Eintrag - wie bei den Bildern selbst
         int age = (int)AgeOf(b.OwnerId);
         for (int a = age; a >= 0; a--)
-            if (DoorCenters.TryGetValue(AgeAsset(asset, a), out float fraction))
+            if (DoorCenters.TryGetValue(StyleAgeAsset(asset, a), out float fraction))   // AG: auf Ägypten der ägyptische Satz
                 return fraction;
         for (int a = age; a >= 0; a--)
-            if (DoorFractions.TryGetValue(AgeAsset(asset, a), out float tuer))
+            if (DoorFractions.TryGetValue(StyleAgeAsset(asset, a), out float tuer))
                 return tuer;
         return 0.5f;
     }
@@ -178,7 +228,7 @@ public partial class RTSGameplayScreen
             asset = "Gebaeude/muehle_ohne";
         int age = (int)AgeOf(b.OwnerId);
         for (int a = age; a >= 0; a--)
-            if (DoorDepths.TryGetValue(AgeAsset(asset, a), out float tiefe))
+            if (DoorDepths.TryGetValue(StyleAgeAsset(asset, a), out float tiefe))   // AG: wie DoorFraction
                 return tiefe;
         return 0.12f;
     }

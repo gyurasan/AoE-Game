@@ -124,6 +124,8 @@ public partial class TileMap
         _boarCoords.Clear();
         _bearCoords.Clear();
         _wolfCoords.Clear();
+        _crocodileCoords.Clear();
+        _snakeCoords.Clear();
         _claimed.Clear();
 
         for (int x = 0; x < Width; x++)
@@ -156,6 +158,12 @@ public partial class TileMap
                         break;
                     case FoodSource.Wolf:
                         _wolfCoords.Add((x, y));
+                        break;
+                    case FoodSource.Crocodile:
+                        _crocodileCoords.Add((x, y));
+                        break;
+                    case FoodSource.Snake:
+                        _snakeCoords.Add((x, y));
                         break;
                 }
             }
@@ -2485,7 +2493,7 @@ public partial class TileMap
             return;
         _spoilCarry -= n;
 
-        foreach (var coords in new[] { _deerCoords, _boarCoords, _bearCoords })
+        foreach (var coords in new[] { _deerCoords, _boarCoords, _bearCoords, _crocodileCoords })
         {
             for (int i = coords.Count - 1; i >= 0; i--)
             {
@@ -2521,6 +2529,7 @@ public partial class TileMap
             FoodSource.Deer => Settings.DeerFood,
             FoodSource.Boar => Settings.BoarFood,
             FoodSource.Bear => Settings.BearFood,
+            FoodSource.Crocodile => Settings.CrocodileFood,
             _ => 0,
         };
         if (full <= 0 || t.ResourceAmount >= full)
@@ -2542,6 +2551,8 @@ public partial class TileMap
         _boarCoords.Remove((x, y));
         _bearCoords.Remove((x, y));
         _wolfCoords.Remove((x, y));
+        _crocodileCoords.Remove((x, y));
+        _snakeCoords.Remove((x, y));
     }
 
     /// <summary>Zufallszahl in [min, max) mit gegebenem Generator.</summary>

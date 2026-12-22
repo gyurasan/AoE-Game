@@ -41,6 +41,8 @@ public partial class RTSGameplayScreen
         ("Chemie", "Icons/chemie"), ("Belagerungsingenieure", "Icons/belagerungsingenieure"), ("Wehrpflicht", "Icons/wehrpflicht"),   // F17
         // Formationstasten (LayoutButtons): oben steht, wer vorn steht
         ("Angriff", "Icons/formation_angriff"), ("Verteidigung", "Icons/formation_verteidigung"),
+        // Abriss (Nutzer 2026-12-21): Taste beim ausgewählten eigenen Gebäude und bei der Baustelle
+        ("Abriss", "Icons/abriss"),
     };
 
     private readonly Dictionary<string, Texture2D> _nameIcons = new();

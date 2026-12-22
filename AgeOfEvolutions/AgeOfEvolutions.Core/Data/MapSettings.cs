@@ -226,6 +226,39 @@ public class MapSettings
     public float BearWanderSecondsMax { get; set; } = 12.0f;
     public float WolfWanderSecondsMin { get; set; } = 4.0f;
     public float WolfWanderSecondsMax { get; set; } = 9.0f;
+
+    // --- Wüstentiere auf Ägypten: Krokodile und Schlangen (WT) -----------
+    // Nutzer 2026-12-21: „auf der Egypten Karte machen bären und wölfe keinen sinn. Hier müssten
+    // wir Tiere wie Krokodile verwenden und Schlangen verwenden". Das Krokodil lebt am Oasenufer
+    // und ist stark wie der Bär, die Schlange liegt im Sand und beißt schwach wie der Wolf. Ohne
+    // ForStyle(Egypten) gibt es keine (Gruppen 0).
+    /// <summary>Krokodile auf der Karte - Einzelgänger am Oasenufer - und Krokodile je Gruppe (Min/Max, inclusive).</summary>
+    public int CrocodileGroupsMin { get; set; } = 0;
+    public int CrocodileGroupsMax { get; set; } = 0;
+    public int CrocodilesPerGroupMin { get; set; } = 1;
+    public int CrocodilesPerGroupMax { get; set; } = 1;
+    /// <summary>Schlangengruppen auf der Karte und Schlangen je Gruppe: allein oder zu zweit (Min/Max, inclusive).</summary>
+    public int SnakeGroupsMin { get; set; } = 0;
+    public int SnakeGroupsMax { get; set; } = 0;
+    public int SnakesPerGroupMin { get; set; } = 1;
+    public int SnakesPerGroupMax { get; set; } = 2;
+    /// <summary>Nahrung eines erlegten Krokodils, wie beim Bären. Eine erlegte Schlange verschwindet.</summary>
+    public int CrocodileFood { get; set; } = 400;
+    /// <summary>Lebenspunkte, Schaden je Biss und Sekunden zwischen zwei Bissen des Krokodils (wie der Bär).</summary>
+    public int CrocodileHealth { get; set; } = 80;
+    public int CrocodileDamage { get; set; } = 6;
+    public float CrocodileReloadSeconds { get; set; } = 2.0f;
+    /// <summary>Lebenspunkte, Schaden je Biss und Sekunden zwischen zwei Bissen der Schlange (wie der Wolf).</summary>
+    public int SnakeHealth { get; set; } = 20;
+    public int SnakeDamage { get; set; } = 3;
+    public float SnakeReloadSeconds { get; set; } = 1.5f;
+    /// <summary>Sekunden bis Krokodil und Schlange weiterziehen (Min/Max) - wie Bär und Wolf.</summary>
+    public float CrocodileWanderSecondsMin { get; set; } = 6.0f;
+    public float CrocodileWanderSecondsMax { get; set; } = 12.0f;
+    public float SnakeWanderSecondsMin { get; set; } = 4.0f;
+    public float SnakeWanderSecondsMax { get; set; } = 9.0f;
+    /// <summary>So weit (Kacheln, Chebyshev) entfernt sich ein Krokodil höchstens vom Wasser - beim Aufstellen und beim Wandern.</summary>
+    public int CrocodileWaterTiles { get; set; } = 3;
     /// <summary>
     /// Kacheln, die ein Raubtier mindestens von jedem Gebäude entfernt bleibt: Chebyshev-Abstand
     /// seiner Kachel zur nächsten Kachel eines Gebäudes (auch Baustellen, beide Spieler).
@@ -328,8 +361,24 @@ public class MapSettings
                 s.FishChance = 0f;
                 s.SheepHerdsMin = Math.Max(1, (int)Math.Ceiling(s.SheepHerdsMin * 1.5f));
                 s.SheepHerdsMax = Math.Max(1, (int)Math.Ceiling(s.SheepHerdsMax * 1.5f));
+                // Wüstentiere (WT, Nutzer 2026-12-21: „auf der Egypten Karte machen bären und wölfe
+                // keinen sinn"): Krokodile statt Bären - so viele Gruppen wie sonst Bären, am Oasenufer -
+                // und Schlangen statt Wolfsrudeln: allein oder zu zweit, dafür anderthalbmal so viele
+                // Gruppen, damit etwa so viele Bisse drohen wie von den Wölfen.
+                s.CrocodileGroupsMin = s.BearGroupsMin;
+                s.CrocodileGroupsMax = s.BearGroupsMax;
+                s.SnakeGroupsMin = (int)MathF.Ceiling(s.WolfPacksMin * 1.5f);
+                s.SnakeGroupsMax = (int)MathF.Ceiling(s.WolfPacksMax * 1.5f);
+                s.BearGroupsMin = 0;
+                s.BearGroupsMax = 0;
+                s.WolfPacksMin = 0;
+                s.WolfPacksMax = 0;
                 break;
             case MapStyle.Wiking:
+                // Keine Bären auf den Inseln (Nutzer 2026-12-21: „auch auf der Wikinger Karte kann man
+                // Bären weglassen"); die Wolfsrudel bleiben.
+                s.BearGroupsMin = 0;
+                s.BearGroupsMax = 0;
                 s.LakesMin = 0;
                 s.LakesMax = 0;
                 s.FishChance = 0.35f;

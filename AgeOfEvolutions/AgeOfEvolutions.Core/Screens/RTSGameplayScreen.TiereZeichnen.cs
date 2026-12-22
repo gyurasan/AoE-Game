@@ -33,6 +33,8 @@ public partial class RTSGameplayScreen
         FoodSource.Boar => _boarSprites,
         FoodSource.Bear => _bearSprites,
         FoodSource.Wolf => _wolfSprites,
+        FoodSource.Crocodile => _crocodileSprites,
+        FoodSource.Snake => _snakeSprites,
         _ => Array.Empty<Texture2D>(),
     };
 
@@ -95,6 +97,7 @@ public partial class RTSGameplayScreen
             FoodSource.Rabbit => _rabbitMeat,
             FoodSource.Boar => _boarMeat,
             FoodSource.Bear => _bearMeat,
+            FoodSource.Crocodile => _crocodileMeat,
             _ => _sheepMeat,
         };
         bool butchered = tier.Slaughtered && meat != null;
@@ -124,6 +127,8 @@ public partial class RTSGameplayScreen
             FoodSource.Boar => BOAR_WIDTH,
             FoodSource.Bear => BEAR_WIDTH,
             FoodSource.Wolf => WOLF_WIDTH,
+            FoodSource.Crocodile => CROCODILE_WIDTH,
+            FoodSource.Snake => SNAKE_WIDTH,
             _ => SHEEP_WIDTH,
         });
         // Ein Angriffsbild liegt auf einer größeren Leinwand im Maßstab des Standbilds
