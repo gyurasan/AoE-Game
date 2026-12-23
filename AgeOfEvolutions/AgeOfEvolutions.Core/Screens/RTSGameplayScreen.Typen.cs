@@ -20,6 +20,7 @@ public partial class RTSGameplayScreen
         public string Hint;      // Kosten/Status-Zeile im Tooltip/Bereich
         public BuildingType? Type; // gesetzt, gold, solange dieses Gebäude platziert wird
             public Action Action;
+        public Action ShiftAction; // Umschalt+Linksklick statt Action, oder null
         public Action<int> RightAction; // Rechtsklick mit Anzahl (1, mit Shift CANCEL_BATCH), oder null
         public Texture2D Icon;     // Symbol aus Content/Icons, oder null
         public Action<int> BatchAction; // Linksklick mit Anzahl (1, mit Shift TRADE_BATCH) statt Action, oder null

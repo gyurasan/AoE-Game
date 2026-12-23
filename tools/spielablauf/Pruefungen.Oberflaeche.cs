@@ -142,8 +142,8 @@ static partial class Pruefungen
     // Dorfbewohner und Bogenschützen, kann ich keine Gruppe selectieren“): mischt die Auswahl
     // zwei oder mehr Einheitenarten, liegt unter den Befehlstasten in der Leiste eine eigene
     // Reihe mit einer Taste je Art. Ein Klick oder die Zifferntaste oben links auf der Taste
-    // wählt aus der aktuellen Auswahl nur diese Art; die übrigen Einheiten bleiben auf der
-    // Karte, nur ihre Auswahl hebt sich auf. Ist die Auswahl genau eine Art, gibt es die Reihe nicht.
+    // macht nur diese Art aktiv (gelb), der nächste Befehl gilt ihr; danach ist wieder die ganze
+    // Auswahl aktiv (Nutzer 2026-12-23). Ist die Auswahl genau eine Art, gibt es die Reihe nicht.
     internal static void TypAuswahl(int karte, List<string> verstoesse)
     {
         const int bw = 2406, bh = 1353;
@@ -176,7 +176,8 @@ static partial class Pruefungen
         // Ein Tastendruck wählt denselben Bogen aus wie der Klick auf die Filter-Taste.
         // Ein Held gedrückt, einer losgelassen: HandleRtsInput sieht denselben
         // Wechsel, den das echte Spiel beim Tastendruck bekommt.
-        void Taste(Keys k)
+        void Taste(Keys k) => Druecke(k);
+        void Druecke(params Keys[] k)
         {
             var gt = new GameTime(TimeSpan.Zero, TimeSpan.FromSeconds(1.0 / 60));
             var maus = new MouseState(bw / 2, bh / 2, 0, ButtonState.Released, ButtonState.Released,
@@ -192,18 +193,44 @@ static partial class Pruefungen
         w.Waehle(new List<Unit> { dorf[0], dorf[1], miliz, bogen });
         w.Call("LayoutButtons");
 
-        // Der Klick auf eine Art filtert die Auswahl auf genau diese Art - die
-        // anderen verlieren nur die Auswahl, der unbetroffene Bogen bleibt unmarkiert
+        // Nutzer 2026-12-23: der Klick auf eine Gruppe macht nur sie aktiv (gelb), alle bleiben ausgewählt
+        bool Gelb(Unit u) => (bool)w.Call("InActiveGroup", u);
         w.Klick(w.TastenDetails().First(t => t.Name == "Bogenschütze").Rect.Center);
         w.Call("LayoutButtons");
-        var ausschnitt = w.Auswahl();
-        if (ausschnitt.Count != 1 || !ReferenceEquals(ausschnitt[0], bogen))
-            verstoesse.Add($"{wer}: Klick auf Bogenschütze - Auswahl {ausschnitt.Count} Einheiten, erwartet genau der gewählte Bogen");
-        if (w.Auswahl()[0].IsSelected != true || miliz.IsSelected != false
-            || dorf[0].IsSelected != false || dorf[1].IsSelected != false || bogenZweit.IsSelected)
-            verstoesse.Add($"{wer}: nach dem Filtern IstSelected unsynchron (Bogen {w.Auswahl()[0].IsSelected}, Miliz {miliz.IsSelected}, Dorf {dorf[0].IsSelected}, fremder Bogen {bogenZweit.IsSelected})");
-        if (w.TastenDetails().Any(t => t.Name is "Bogenschütze" or "Miliz" or "Dorfbewohner"))
-            verstoesse.Add($"{wer}: nach dem Filtern noch Filter-Tasten - die Auswahl ist eine Art");
+        if (w.Auswahl().Count != 1 || !ReferenceEquals(w.Auswahl()[0], bogen))
+            verstoesse.Add($"{wer}: Klick auf Bogenschütze - aktiv sind {w.Auswahl().Count} Einheiten, erwartet genau der gewählte Bogen");
+        if (!bogen.IsSelected || !miliz.IsSelected || !dorf[0].IsSelected || !dorf[1].IsSelected || bogenZweit.IsSelected)
+            verstoesse.Add($"{wer}: mit gewählter Gruppe ist nicht mehr die ganze Auswahl markiert");
+        if (!Gelb(bogen) || Gelb(miliz) || Gelb(dorf[0]))
+            verstoesse.Add($"{wer}: gelb ist nicht genau die gewählte Gruppe");
+        if (w.TastenDetails().Count(t => t.Name is "Bogenschütze" or "Miliz" or "Dorfbewohner") != 3)
+            verstoesse.Add($"{wer}: mit gewählter Gruppe fehlen Gruppen-Tasten");
+
+        // Andere Gruppe: Wechsel; dieselbe noch einmal: alle
+        Taste(Keys.D2);
+        if (w.Auswahl().Count != 1 || !ReferenceEquals(w.Auswahl()[0], miliz) || Gelb(bogen))
+            verstoesse.Add($"{wer}: Taste 2 wechselt nicht zur Miliz");
+        Taste(Keys.D2);
+        if (w.Auswahl().Count != 4 || Gelb(miliz))
+            verstoesse.Add($"{wer}: dieselbe Gruppe noch einmal - {w.Auswahl().Count} Einheiten aktiv, erwartet alle 4");
+
+        // Der nächste Klick verschiebt nur die Gruppe, danach sind wieder alle grün
+        Taste(Keys.D3);
+        var ziel = w.FreieKachel(bogen, 4);
+        var zielWelt = new Vector2((ziel.X + 0.5f) * w.Map.TileSize, (ziel.Y + 0.5f) * w.Map.TileSize);
+        w.Call("LeftClick", (Vector2)w.Call("WorldToScreen", zielWelt));
+        if (bogen.State != AoE.Core.Entities.UnitState.Moving || miliz.State == AoE.Core.Entities.UnitState.Moving || dorf[0].State == AoE.Core.Entities.UnitState.Moving)
+            verstoesse.Add($"{wer}: Klick mit Gruppe Bogenschütze - Bogen {bogen.State}, Miliz {miliz.State}, Dorf {dorf[0].State}, erwartet läuft nur der Bogen");
+        if (w.Auswahl().Count != 4 || Gelb(bogen) || !miliz.IsSelected || !dorf[1].IsSelected)
+            verstoesse.Add($"{wer}: nach dem Befehl nicht wieder die ganze Auswahl ({w.Auswahl().Count} Einheiten)");
+
+        // Fällt die letzte Einheit der Gruppe, sind die übrigen wieder aktiv
+        Taste(Keys.D3);
+        w.Call("Deselect", bogen);
+        if (w.Auswahl().Count != 3 || bogen.IsSelected || w.Auswahl().Contains(bogen))
+            verstoesse.Add($"{wer}: Gruppe leer - {w.Auswahl().Count} Einheiten aktiv, erwartet die übrigen 3");
+
+        TypAuswahlErweitern(w, wer, verstoesse, dorf, miliz, bogen, bogenZweit, Taste, k => Druecke(Keys.LeftShift, k));
 
         // Eine Auswahl einer einzigen Art - auch mehrere davon - zeigt keine Reihe
         w.Waehle(new List<Unit> { dorf[0], dorf[1] });
@@ -212,6 +239,6 @@ static partial class Pruefungen
             verstoesse.Add($"{wer}: bei zwei Dorfbewohnern eine Filter-Taste - eine einzige Art zeigt keine Reihe");
 
         if (verstoesse.Count == vorher)
-            Console.WriteLine($"  ok  {wer}: Kürzel 1-3 sichtbar, Taste 3 und Klick filtern auf die Art, eine Art zeigt keine Reihe");
+            Console.WriteLine($"  ok  {wer}: Kürzel 1-3 sichtbar, Gruppe gelb, Befehl nur für sie, danach wieder alle; Umschalt nimmt Gruppen heraus und Einheiten dazu; eine Art zeigt keine Reihe");
     }
 }

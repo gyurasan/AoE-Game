@@ -145,6 +145,10 @@ public sealed class GameMusic
     /// </summary>
     public void Update(double gameSeconds, MapStyle style, Age age, float volume)
     {
+        // Angehalten (oder nie gestartet): beim Ausblenden nach dem Sieg ruft der Bildschirm noch einmal
+        // Update - das Stück des Zeitalters spielte dann kurz neu an (Bugliste 2026-12-22, 4)
+        if (_content == null)
+            return;
         if (_einspieler)
         {
             SetVolume(volume);
@@ -215,6 +219,7 @@ public sealed class GameMusic
     /// </summary>
     public void Stop()
     {
+        _content = null;   // ab jetzt wechselt Update kein Stück mehr
         if (!_playing)
             return;
         _playing = false;

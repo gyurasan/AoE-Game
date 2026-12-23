@@ -76,7 +76,9 @@ public partial class RTSGameplayScreen
         spriteBatch.Begin();
 
         // Beim Setzen eines Gebäudes: Grundfläche unter dem Mauszeiger, grün wenn frei
-        if (placing != null)
+        if (IsWallType(placing))
+            DrawWallGhost(spriteBatch, placing.Value);
+        else if (placing != null)
         {
             int size = BuildingRules.SizeOf(placing.Value);
             var ghost = TileScreenRect((int)mouseGridCell.X, (int)mouseGridCell.Y, size, size);

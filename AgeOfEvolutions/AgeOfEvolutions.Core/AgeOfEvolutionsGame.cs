@@ -358,6 +358,8 @@ namespace AgeOfEvolutions.Core
                         {
                             _aiApi.Start();
                             screenManager.RunWithoutFocus = true;
+                            // MonoGame schläft ohne Fokus sonst 20 ms je Durchlauf - das drückte auf 20 Bilder/s
+                            InactiveSleepTime = TimeSpan.Zero;
                             System.Diagnostics.Debug.WriteLine($"[AI-API] Aktiv: {_aiApi.Prefix}");
                         }
                         catch (Exception ex)

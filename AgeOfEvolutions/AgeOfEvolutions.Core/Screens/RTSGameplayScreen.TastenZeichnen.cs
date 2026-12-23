@@ -60,7 +60,9 @@ public partial class RTSGameplayScreen
     {
         var r = b.Rect;
         bool active = b.Type.HasValue && placing == b.Type.Value
-            || b.Formation.HasValue && b.Formation.Value == _selectedFormation;
+            || b.Formation.HasValue && b.Formation.Value == _selectedFormation
+            || _fullSelection != null && b.Hotkey != null && selectedUnits.Count > 0
+               && b.Name == UnitName(selectedUnits[0].Type, 0);
         bool hover = r.Contains(cursor);
         bool pressed = hover && Mouse.GetState().LeftButton == ButtonState.Pressed;
         sb.Draw(px, new Rectangle(r.Left - 1, r.Top - 1, r.Width + 2, r.Height + 2),

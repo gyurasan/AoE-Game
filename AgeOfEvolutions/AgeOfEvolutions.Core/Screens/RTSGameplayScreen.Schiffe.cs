@@ -416,8 +416,7 @@ public partial class RTSGameplayScreen
         walker.Path.Clear();
         walker.State = UnitState.Idle;
         walker.Position = ship.Position;
-        walker.IsSelected = false;
-        selectedUnits.Remove(walker);
+        Deselect(walker);
         units.Remove(walker);
         _unitMotion.Remove(walker);
         ship.Passengers.Add(walker);

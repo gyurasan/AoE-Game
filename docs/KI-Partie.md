@@ -44,27 +44,25 @@ das Spiel. Voraussetzung: Windows, PowerShell 7 und Python (`py`).
 
 ## Auf dem Mac
 
-`start.ps1`, `blick.ps1`, `bild.ps1` und der Skript-Spieler brauchen Windows. Auf dem Mac startet man das Spiel
-von Hand, Claude steuert es dann direkt über die Schnittstelle (Befehle: README, „Über die Schnittstelle
-spielen“):
+Für den Mac gibt es eigene Helfer in `tools/partie/mac/`. Der Skript-Spieler ist derselbe, `spieler_mac.py` ersetzt
+nur die Windows-Abfrage, ob das Fenster vorn liegt. Claude nutzt dafür den Skill `play-aoe`
+(`.claude/skills/play-aoe/SKILL.md`). Von Hand:
 
 ```bash
-dotnet build AgeOfEvolutions/AgeOfEvolutions.DesktopGL
-cd AgeOfEvolutions/AgeOfEvolutions.DesktopGL
-AOE_SPEICHER_ORDNER=/tmp/aoe-partie caffeinate -d dotnet run --no-build -- --rts --api 8091 --tempo 4
+tools/partie/mac/start_mac.sh --bauen --land aegypten --tempo 4 --spieler   # läuft, bis das Spiel endet
+tools/partie/mac/blick.sh 60 p1        # in einem zweiten Terminal: warten, Foto, neue Protokollzeilen
+python3 tools/partie/plane.py '{"tempo": 3}'
 ```
 
-In einem zweiten Terminal prüfen, ob es antwortet, und den ersten Befehl geben:
+`start_mac.sh` kennt `--land`, `--karte`, `--tempo`, `--port`, `--bauen`, `--spieler` und `--nur-vorbereiten`.
+Es legt die vorige Partie nach `lauf/alt-…`, kopiert den Debug-Build nach `lauf/spiel/`, startet mit eigenem
+Spielstand-Ordner, wartet auf die Schnittstelle und hält den Bildschirm wach. `foto.sh <name>` fotografiert nur
+das Spielfenster nach `lauf/fotos/` (Fensternummer über `fenster.swift`, beim ersten Mal übersetzt).
 
-```bash
-curl 'http://127.0.0.1:8091/state?owner=0'
-curl 'http://127.0.0.1:8091/order?owner=0' -d '{"action":"train"}'
-```
-
-- **Der Bildschirm muss beim Start an sein.** Schläft er, lädt das Spiel, zeichnet aber nie ein Bild.
-  `caffeinate -u -t 3` weckt ihn vorher, `caffeinate -d` hält ihn wach.
-- `AOE_SPEICHER_ORDNER` hält deine Spielstände aus der Partie heraus.
-- Mit `--laden <Datei>` statt `--rts` beginnt die Partie mit einem Spielstand.
+- **Der Bildschirm muss an und entsperrt sein.** Schläft er beim Start, lädt das Spiel, zeichnet aber nie ein
+  Bild. Ist er gesperrt, gibt es keine Fotos („could not create image from window“).
+- Mit `--laden <Datei>` statt `--rts` beginnt die Partie mit einem Spielstand (dann das Spiel von Hand starten:
+  `cd tools/partie/lauf/spiel && AOE_SPEICHER_ORDNER=../spielstaende ./AgeOfEvolutions --laden <Datei> --api 8091`).
 
 ## Für Claude: Ablauf
 
@@ -86,9 +84,12 @@ curl 'http://127.0.0.1:8091/order?owner=0' -d '{"action":"train"}'
 |---|---|
 | `start.ps1` | Spiel starten, auf Wunsch mit Spieler |
 | `spieler.py`, `lauf.py` | Der Spieler und seine Schleife; `spieler.py` wird bei Änderung im laufenden Spiel neu geladen |
+| `flotte.py` | Hafen, Schiffe, Siedlungen auf Nachbarinseln und Landung beim Gegner (nur Wikinger-Karte); Änderungen erst in der nächsten Partie |
+| `flotte_pruefen.py` | Prüft `flotte.py` ohne Spiel: `python3 tools/partie/flotte_pruefen.py` |
 | `plan-vorlage.json` | Die Strategie, beim Start nach `lauf/plan.json` kopiert |
 | `plane.py` | Ändert den Plan der laufenden Partie |
 | `gegner.py`, `blick.ps1`, `bild.ps1` | Gegner ansehen, Protokolle lesen, Fenster fotografieren |
+| `mac/` | Dasselbe auf dem Mac: `start_mac.sh`, `spieler_mac.py`, `blick.sh`, `foto.sh`, `fenster.swift` |
 | `lauf/` | Alles zur laufenden Partie, nicht in Git; die vorige liegt in `lauf/alt-…` |
 
 In `lauf/` entstehen `verlauf.log` (Stand alle 30 Spielsekunden, Bauten, Verluste), `auffaellig.log` (untätige
@@ -108,6 +109,8 @@ Fenster vorn ja/nein) und `spieler-fehler.log`.
 | `truppen`, `forschung`, `aufstieg` | Sollstärke, Reihenfolge der Forschungen, erlaubte Zeitalter |
 | `sammeln`, `angriffsziel`, `erkunden` | Kacheln, oder `null` = selbst wählen |
 | `angriff`, `mindest` | `true`, `false` oder `"auto"`: los ab `mindest` Soldaten, zurück unter einem Drittel |
+| `flotte` | `an`: `"auto"` (nur auf der Wikinger-Karte, die Startskripte schreiben die Landart nach `lauf/land.txt`), `true` oder `false`; Zahl der `transporter`, `kriegsschiffe`, `fischerboote`; `inseln` = wie viele Nachbarinseln er mit je `siedler` Leuten besiedelt (Bergbau- und Holzlager, Haus, Turm); `landung` = ab so vielen Soldaten setzt er zum Gegner über |
+| `tausch` | Von selbst tauschen: `{"unter": 200, "ab": 1500}` - fehlt Nahrung, Holz oder Gold und liegt von einem anderen Gut mehr als `ab`, verkauft er das und kauft das Fehlende |
 | `verkaufen`, `handel` | Überschuss verkaufen (`{"wood": 900}`), Fehlendes kaufen (`{"kaufe": "food", "bis": 800, "gold": 250}`) |
 | `phasen` | Änderungen, die beim Erreichen eines Zeitalters in den Plan wandern |
 
@@ -119,6 +122,10 @@ Fenster vorn ja/nein) und `spieler-fehler.log`.
   Kachel gerade Vorrat hat. Beeren (`f`) tragen im Winter nicht.
 - **„Nach 3 s wieder untätig“ und „abgelehnt“** in `auffaellig.log` ist meist der Spieler selbst: leere Kachel,
   Schaf weggelaufen, Rohstoffe schon ausgegeben. Erst prüfen, dann auf die Liste.
+- **`/place` kennt nur die Insel des eigenen Stadtzentrums.** Für andere Inseln sucht `flotte.py` den Bauplatz selbst
+  in `/map`. Ohne Lager drüben können die Siedler nichts abliefern.
+- **Vor einer neuen Partie den alten Spieler beenden**, sonst steuern zwei dieselbe Seite (jede Zeile doppelt im
+  Verlauf).
 - **`plane.py` aus Bash aufrufen.** PowerShell nimmt dem JSON die Anführungszeichen.
 - **Schwarze Fotos** heißen: Der Monitor schläft. `start.ps1 -Spieler` verhindert das.
 - **Bilder/s nur vergleichen, wenn das Fenster vorn lag** (Spalte `vorn`) und die Jahreszeit gleich ist - der

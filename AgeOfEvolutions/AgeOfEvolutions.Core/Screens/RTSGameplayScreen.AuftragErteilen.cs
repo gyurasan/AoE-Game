@@ -43,6 +43,17 @@ public partial class RTSGameplayScreen
             return;
         }
 
+        // Transportschiffe greifen nie an: sie fahren auch bei einem Klick auf Gegner hin und setzen an der nächsten
+        // Küste ab (Bugliste 2026-12-23: das beladene Schiff blieb stehen)
+        var transports = selectedUnits.Where(u => u.Type == UnitType.TransportShip).ToList();
+        if (transports.Count > 0)
+        {
+            CommandShips(transports, gridPos);
+            selectedUnits = selectedUnits.Where(u => u.Type != UnitType.TransportShip).ToList();
+            if (selectedUnits.Count == 0)
+                return;
+        }
+
         // Linksklick auf ein erkundetes fremdes Gebäude: die Auswahl greift es an
         var attackTarget = BuildingAt(gridPos);
         if (attackTarget != null && attackTarget.OwnerId != ownerId

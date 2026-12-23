@@ -9,10 +9,10 @@ public partial class RTSGameplayScreen
     // Lage der drei Kronen je Waldkachel in Welteinheiten (Kachel = 32)
     private static readonly (int X, int Y)[] CrownSpots = { (9, 9), (23, 12), (14, 24) };
 
-    // Stammfüße der Bäume je Waldkachel in Welteinheiten, wenn die Baumbilder geladen sind:
-    // weniger und größere Bäume als Kronen, damit zwischen den offenen Kronen Boden und
-    // Figuren zu sehen bleiben
-    private static readonly (int X, int Y)[] TreeSpots = { (10, 13), (24, 28) };
+    // Stammfuß des Baums einer Waldkachel in Welteinheiten, wenn die Kachel keinen Platz im Baumraster
+    // des Waldes hat (Einzelbaum, alter Spielstand). Ein Baum je Kachel, damit zwischen den Kronen
+    // Boden und Figuren zu sehen bleiben
+    private static readonly (int X, int Y)[] TreeSpots = { (16, 22) };
 
     private const float FELL_TEX_SCALE = 0.5f;
 
@@ -62,6 +62,8 @@ public partial class RTSGameplayScreen
         int look = unchecked(hash ^ (k + 1) * 7919 * 31337) & 0x7FFFFFFF;
         var foot = new Vector2(x * tileMap.TileSize + TreeSpots[k].X + look % 11 - 5,
                                y * tileMap.TileSize + TreeSpots[k].Y + (look >> 4) % 9 - 4);
+        if (Data.TileMap.TreePoint(x, y) is { } point)
+            foot = new Vector2((x + point.X) * tileMap.TileSize, (y + point.Y) * tileMap.TileSize);
         // Haine von etwa 6 x 5 Kacheln, je Band von 5 Zeilen um 3 Kacheln versetzt.
         int grove = unchecked((x + y / 5 * 3) / 6 * 83492791 ^ y / 5 * 19349663) & 0x7FFFFFFF;
         bool conifer = grove % 5 < 2;
@@ -126,14 +128,16 @@ public partial class RTSGameplayScreen
         // Jahreszeiten (JZ7): kahl, Herbstlaub und Schnee als gleich große Schichten übereinander
         var layers = TreeLayers(sprite);
         var shown = TreeShadowTex(sprite);
-        foreach (var strip in Wind.SwayStrips(target, tex.Width, tex.Height, sway))
-        {
-            foreach (var (layer, alpha) in layers)
+        // Schicht für Schicht, nicht Streifen für Streifen: jeder Wechsel des Bilds kostet einen
+        // Zeichenaufruf - im Winter (Baum und Schnee) wären es sonst 24 je Baum. Die Streifen
+        // überdecken sich nicht, das Bild bleibt dasselbe
+        foreach (var (layer, alpha) in layers)
+            foreach (var strip in Wind.SwayStrips(target, tex.Width, tex.Height, sway))
                 spriteBatch.Draw(layer, strip.Position, strip.Source, Color.White * alpha, 0f, Vector2.Zero, strip.Scale, SpriteEffects.None, 0f);
-            // C17: hover - derselbe Streifen noch einmal additiv (Alpha 0) dar
-            if (hover)
+        // C17: hover - dieselben Streifen noch einmal additiv (Alpha 0)
+        if (hover)
+            foreach (var strip in Wind.SwayStrips(target, tex.Width, tex.Height, sway))
                 spriteBatch.Draw(shown, strip.Position, strip.Source, HoverLift, 0f, Vector2.Zero, strip.Scale, SpriteEffects.None, 0f);
-        }
     }
 
     /// <summary>

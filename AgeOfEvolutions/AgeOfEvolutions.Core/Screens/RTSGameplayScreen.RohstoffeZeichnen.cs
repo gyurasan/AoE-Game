@@ -176,6 +176,8 @@ public partial class RTSGameplayScreen
             // Jahreszeiten (JZ7): Schnee auf den Brocken
             if (PileSnow(tex, target) is { } schnee)
                 spriteBatch.Draw(schnee, target, Color.White * _look.Snow);
+            // Schimmer, Lichtblitze und Splitter (HaufenGlanz)
+            DrawPileShine(spriteBatch, x, y, tex, target, hash);
             // C17: hover - derselbe Haufen additiv darüber (Alpha 0)
             if (hover)
                 spriteBatch.Draw(tex, target, HoverLift);

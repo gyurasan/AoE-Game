@@ -60,6 +60,9 @@ public partial class RTSGameplayScreen : GameScreen
 
     // Selection
     private List<Unit> selectedUnits = new List<Unit>();
+    // Die ganze Auswahl, solange nur eine Gruppe daraus (selectedUnits) den nächsten Befehl bekommt,
+    // sonst null (SelectOnlyType, RestoreSelection)
+    private List<Unit> _fullSelection;
     // Das ausgewählte Gebäude, oder null. Gebäude und Einheiten sind nie zugleich
     // ausgewählt (SelectBuilding, SelectSingleUnit, SelectUnitsInRectangle)
     internal Data.Building selectedBuilding;

@@ -98,6 +98,8 @@ float Seg(float2 p, float2 a, float2 b)
 // - Geradeaus: pW-pE mit an = s * e * w; pN-pS mit an = s * n * so.
 // - Kurven, schräg von Kantenmitte zu Kantenmitte: pE-pN (s * e * n), pE-pS (s * e * so),
 //   pW-pN (s * w * n), pW-pS (s * w * so).
+// - Mindestens drei Nachbarn: im Viertel zwischen zwei Wegnachbarn ist d = 0, soweit
+//   abs(p.x - m.x) + abs(p.y - m.y) <= 0.5 (die von den Strecken eingeschlossene Fläche).
 // - Rückgabe d (10, wenn nichts gilt).
 float CellNet(float2 p, float2 cell, float s, float e, float w, float n, float so)
 {
@@ -118,6 +120,11 @@ float CellNet(float2 p, float2 cell, float s, float e, float w, float n, float s
 	d = min(d, lerp(10.0, Seg(p, pE, pS), s * e * so));
 	d = min(d, lerp(10.0, Seg(p, pW, pN), s * w * n));
 	d = min(d, lerp(10.0, Seg(p, pW, pS), s * w * so));
+	// Was Gerade und Schraegen einschliessen, ist Platz - sonst erscheinen dort Randstein oder
+	// Fahrspur als Dreieck. Am Rand der Flaeche ist d ohnehin 0, es springt also nichts
+	float2 q = p - m;
+	float both = lerp(w, e, step(0.0, q.x)) * lerp(n, so, step(0.0, q.y));
+	d *= 1.0 - s * step(2.5, k) * both * step(abs(q.x) + abs(q.y), 0.5);
 	return d;
 }
 
@@ -133,6 +140,7 @@ float CellNet(float2 p, float2 cell, float s, float e, float w, float n, float s
 //    CellNet(tile, b + (1, 1), m11.r, e11, m01.r, max(m10.r, m10.g), s11); und vier Wegkacheln
 //    im Quadrat füllen die Fläche dazwischen:
 //    d = min(d, lerp(10.0, length(tile - corner) - 0.3, m00.r * m10.r * m01.r * m11.r)).
+//    in der Raute darum ist d = 0, soweit der Betragsabstand zur Ecke <= 0.5 ist (Raute).
 // 4. nm = tex2D(NoiseSampler, tile * 0.042 + 0.31), nf = tex2D(NoiseSampler, tile * 0.6 + 0.57);
 //    hw = HalfWidth; de = d + ((nf.r - 0.5) * 0.10 + (nm.b - 0.5) * 0.06) * Fray;
 //    aa = max(fwidth(de), 0.004); road = 1 - smoothstep(hw - aa, hw + aa, de);
@@ -172,6 +180,11 @@ float4 MainPS(VertexShaderOutput input) : COLOR
 	d = min(d, CellNet(tile, b + float2(0, 1), m01.r, m11.r, w01, max(m00.r, m00.g), s01));
 	d = min(d, CellNet(tile, b + float2(1, 1), m11.r, e11, m01.r, max(m10.r, m10.g), s11));
 	d = min(d, lerp(10.0, length(tile - corner) - 0.3, m00.r * m10.r * m01.r * m11.r));
+	// Die Raute zwischen den vier Schraegen ist Platz, ohne Randstein und Fahrspur
+	d *= 1.0 - m00.r * m10.r * m01.r * m11.r * step(abs(tile.x - corner.x) + abs(tile.y - corner.y), 0.5);
+	// Linien ausserhalb des Blocks sind mindestens 0,5 weit weg: dort endet d, sonst springt es an der
+	// Blockgrenze (etwa von 1 auf 10), fwidth(de) wird riesig und malt eine 1 Pixel breite graue Linie
+	d = min(d, 0.5);
 	// 4. Ausgefranschte Kante, Deckung und Saum
 	float4 nm = tex2D(NoiseSampler, tile * 0.042 + 0.31);
 	float4 nf = tex2D(NoiseSampler, tile * 0.6 + 0.57);

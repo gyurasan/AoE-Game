@@ -168,7 +168,7 @@ public class WuestentiereTests
                     var t = karte.GetTile(x, y);
                     if (!t.Food.IsPredator()) continue;
                     gefunden++;
-                    Assert.True(t.Food is FoodSource.Crocodile or FoodSource.Snake, $"{t.Food} auf Ägypten ({x}, {y})");
+                    Assert.True(t.Food is FoodSource.Crocodile or FoodSource.Snake or FoodSource.Leopard, $"{t.Food} auf Ägypten ({x}, {y})");
                     Assert.Null(t.ResourceType);
                     Assert.True(karte.IsLivePredator(x, y));
                     Assert.Equal(karte.PredatorMaxHealth(t.Food), t.Animal.Health);
@@ -177,6 +177,10 @@ public class WuestentiereTests
                         Assert.True(t.Type is TileType.Grassland or TileType.Sand, $"Krokodil auf {t.Type}");
                         Assert.True(Wasserabstand(karte, x, y) <= karte.Settings.CrocodileWaterTiles,
                                     $"Krokodil ({x}, {y}) {Wasserabstand(karte, x, y)} Kacheln vom Wasser");
+                    }
+                    else if (t.Food == FoodSource.Leopard)   // LE: Wiese oder Sand
+                    {
+                        Assert.True(t.Type is TileType.Grassland or TileType.Sand, $"Leopard auf {t.Type}");
                     }
                     else
                     {
@@ -191,7 +195,7 @@ public class WuestentiereTests
                                     $"Raubtier ({x}, {y}) zu nah am Startplatz ({sx}, {sy})");
                     }
                 }
-            Assert.Equal(karte.CrocodileCount + karte.SnakeCount, gefunden);
+            Assert.Equal(karte.CrocodileCount + karte.SnakeCount + karte.LeopardCount, gefunden);
         }
         Assert.True(krokodile >= 8, $"auf 8 Karten nur {krokodile} Krokodile");
     }

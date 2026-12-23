@@ -99,6 +99,17 @@ public interface IWorldState
     /// Wüste. Beim Winterbeginn erfriert alles Getreide (JZ3).</summary>
     double SecondsUntilWinter => double.PositiveInfinity;
 
+    /// <summary>Feldkacheln rund ums eigene Stadtzentrum, auch abgeerntete. Eine fertige Farm steht nicht mehr
+    /// in <see cref="Buildings"/>, sie ist Boden; je Kachel arbeitet ein Bauer.</summary>
+    int FarmTiles => 0;
+
+    /// <summary>Das Eis der Seen taut und bricht gleich; wer dann darauf steht, ertrinkt.</summary>
+    bool IceThaws => false;
+
+    /// <summary>Die eigenen Einheiten auf tauendem Eis, je mit der nächsten Kachel am Ufer (Bugliste 2026-12-23).
+    /// Leer, solange <see cref="IceThaws"/> falsch ist.</summary>
+    IReadOnlyList<(int UnitId, int X, int Y)> OnThawingIce => Array.Empty<(int UnitId, int X, int Y)>();
+
     /// <summary>Die nächste Kachel mit einer offenen Menge von <paramref name="resource"/>,
     /// an der ein Arbeiter arbeiten kann, maximal <paramref name="maxDistance"/>
     /// Kacheln von (<paramref name="fromX"/>, <paramref name="fromY"/>) entfernt —

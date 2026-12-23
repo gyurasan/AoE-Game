@@ -42,6 +42,11 @@ static partial class Pruefungen
                     verstoesse.Add($"{wer}: {bild} hat keine Feuerstelle in ForgeFires");
             }
 
+        // Die ägyptischen Schmieden haben keinen Kamin, aber ein gemaltes Feuer (Nutzer 2026-12-23)
+        foreach (var alter in new[] { "feudal", "ritter", "imperial" })
+            if (!feuerstellen.Contains($"Gebaeude/aegypten/{alter}/schmiede"))
+                verstoesse.Add($"{wer}: Gebaeude/aegypten/{alter}/schmiede hat keine Feuerstelle in ForgeFires");
+
         // 2. Rauchwolken genau nach Vertrag
         var wolke = M("SmokePuff");
         foreach (var (t, k, g) in new[] { (0f, 0, 0f), (3.7f, 4, 0.5f), (123.45f, 9, 1f), (17.2f, 2, 0.2f), (4.99f, 0, 0f), (9.3f, 7, 0.8f) })

@@ -122,7 +122,7 @@ public partial class RTSGameplayScreen
                         for (int k = 0; k < TUFTS_PER_TILE; k++)
                         {
                             var spot = TuftSpot(x, y, k);
-                            if (spot.Chance < hoch)
+                            if (spot.Chance < hoch && !PileCovers(spot.Foot, x, y))
                             {
                                 list.Add(new DepthEntry
                                 {
@@ -341,7 +341,8 @@ public partial class RTSGameplayScreen
             {
                 var ringRect = new Rectangle((int)(screenPos.X - size / 2), (int)(screenPos.Y - sizeY), size, sizeY);
                 int line = Math.Max(1, (int)cameraZoom);
-                var ringColor = new Color(80, 255, 80);
+                // Gelb: die gewählte Gruppe, der nächste Befehl gilt nur ihr
+                var ringColor = InActiveGroup(unit) ? new Color(255, 220, 40) : new Color(80, 255, 80);
                 spriteBatch.Draw(px, new Rectangle(ringRect.X, ringRect.Y, size, line), null, ringColor);
                 spriteBatch.Draw(px, new Rectangle(ringRect.X, ringRect.Bottom - line, size, line), null, ringColor);
                 spriteBatch.Draw(px, new Rectangle(ringRect.X, ringRect.Y, line, sizeY), null, ringColor);

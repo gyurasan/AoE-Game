@@ -193,12 +193,16 @@ public partial class RTSGameplayScreen
         _flowerGrassTex = LoadOptional("Boden/gras_blumen");
         _tallGrassTex = LoadOptional("Boden/gras_hoch");
         _bareEarthTex = LoadOptional("Boden/erde_trocken");
-        _soilTex = LoadOptional("Felder/acker");
+        // Jede Landart hat ihr eigenes Feld (Nutzer 2026-12-23): Flechtzaun mit Mohn und Kornblumen in Europa,
+        // Lehmmauer und Wassergräben in Ägypten, Trockenmauer auf der Wikinger-Karte (tools/bilder, Gruppe felder_karten)
+        string field = _mapStyle switch { MapStyle.Egypten => "_aegypten", MapStyle.Wiking => "_wiking", _ => "" };
+        _soilTex = LoadOptional("Felder/acker" + field);
+        _soilSnowTex = _mapStyle == MapStyle.Egypten ? null : LoadOptional("Felder/acker_schnee" + field);
         _snowTex = LoadOptional("Boden/schnee");
         _iceTex = LoadOptional("Boden/eis");
         _leafTex = LoadOptional("Boden/laub");
         _slushTex = LoadOptional("Boden/schneematsch");
-        _wheatTex = LoadOptional("Felder/weizen");
+        _wheatTex = LoadOptional("Felder/weizen" + field);
         _waterGroundTex = LoadOptional("Boden/wasser");
         try
         {
@@ -267,6 +271,7 @@ public partial class RTSGameplayScreen
         // Leistenbilder je Zeitalter laden; fehlt eines, bleibt die Leiste in diesem Zeitalter braun
         for (var i = 0; i < PanelAssets.Length; i++)
             _panelTex[i] = LoadOptional(PanelAssets[i]);
+        LoadTopBarTrim();
         for (int i = 0; i < ResourceIcons.Length; i++)
             _resourceIconTex[i] = LoadOptional(ResourceIcons[i].Asset);
 
@@ -278,10 +283,12 @@ public partial class RTSGameplayScreen
         _deerSprites = DeerAssets.Select(LoadOptional).Where(t => t != null).ToArray();
         _rabbitSprites = RabbitAssets.Select(LoadOptional).Where(t => t != null).ToArray();
         _boarSprites = BoarAssets.Select(LoadOptional).Where(t => t != null).ToArray();
+        _cattleSprites = CattleAssets.Select(LoadOptional).Where(t => t != null).ToArray();
         _sheepMeat = LoadOptional("Tiere/fleisch_schaf");
         _deerMeat = LoadOptional("Tiere/fleisch_reh");
         _rabbitMeat = LoadOptional("Tiere/fleisch_kaninchen");
         _boarMeat = LoadOptional("Tiere/fleisch_wildschwein");
+        _cattleMeat = LoadOptional("Tiere/fleisch_rind");
         // F11: Aasstufen (nur die verderbenden Arten) und die Sprünge des fliehenden Rehs
         foreach (var (food, asset) in new (FoodSource Food, string Asset)[]
         {
@@ -289,6 +296,7 @@ public partial class RTSGameplayScreen
             (FoodSource.Boar, "Tiere/fleisch_wildschwein"),
             (FoodSource.Bear, "Tiere/fleisch_baer"),
             (FoodSource.Crocodile, "Tiere/fleisch_krokodil"),
+            (FoodSource.Cattle, "Tiere/fleisch_rind"),
         })
         {
             var stages = new[] { LoadOptional(asset + "_75"), LoadOptional(asset + "_50"), LoadOptional(asset + "_25") };
@@ -319,11 +327,11 @@ public partial class RTSGameplayScreen
                 Texture2D egypt = null;
                 for (int age = 0; age < AgeFolders.Length; age++)
                 {
-                    sprite = LoadBuildingSprite(AgeAsset(asset, age), colour) ?? sprite;
+                    sprite = LoadBuildingSprite(AgeAsset(asset, age), colour, quiet: true) ?? sprite;
                     // Ägypten (AG): der ägyptische Satz geht vor - fehlt dort ein Bild, gilt das ägyptische
                     // des Zeitalters davor, zuletzt das europäische
                     if (_mapStyle == MapStyle.Egypten)
-                        egypt = LoadBuildingSprite(EgyptAsset(asset, age), colour) ?? egypt;
+                        egypt = LoadBuildingSprite(EgyptAsset(asset, age), colour, quiet: true) ?? egypt;
                     if ((egypt ?? sprite) != null)
                         _buildingSprites[(type, (Age)age, owner)] = egypt ?? sprite;
                 }
@@ -332,12 +340,12 @@ public partial class RTSGameplayScreen
             Texture2D egyptBare = null;
             for (int age = 0; age < AgeFolders.Length; age++)
             {
-                bare = LoadBuildingSprite(AgeAsset("Gebaeude/muehle_ohne", age), colour) ?? bare;
+                bare = LoadBuildingSprite(AgeAsset("Gebaeude/muehle_ohne", age), colour, quiet: true) ?? bare;
                 // Ägypten (AG): kein europäisches Flügelkreuz vor dem ägyptischen Kornspeicher - nur ein
                 // ägyptisches Bild ohne Flügel bekommt eins
                 if (_mapStyle == MapStyle.Egypten)
                 {
-                    egyptBare = LoadBuildingSprite(EgyptAsset("Gebaeude/muehle_ohne", age), colour) ?? egyptBare;
+                    egyptBare = LoadBuildingSprite(EgyptAsset("Gebaeude/muehle_ohne", age), colour, quiet: true) ?? egyptBare;
                     if (egyptBare != null)
                         _millBare[((Age)age, owner)] = egyptBare;
                 }
@@ -370,6 +378,8 @@ public partial class RTSGameplayScreen
         }
         // Mönch mit Reliquie, Reliquie am Boden (RTSGameplayScreen.KlosterBilder)
         LoadMonasterySprites();
+        // Ägyptische Kleidung der Menschen auf der Ägypten-Karte, nach allen ihren Bildern
+        LoadEgyptClothes();
         // Winterkleidung der Dorfbewohner und Soldaten (JZ7), nach allen ihren Bildern
         LoadWinterClothes();
         // Transport- und Kriegsschiff (RTSGameplayScreen.Schiffe)

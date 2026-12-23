@@ -81,6 +81,9 @@ public sealed class FakeWorld : IWorldState, IWorldActions
     public AoE.Core.World.Season Season { get; set; } = AoE.Core.World.Season.Summer;
     public bool CanSow { get; set; } = true;
     public double SecondsUntilWinter { get; set; } = double.PositiveInfinity;
+    public int FarmTiles { get; set; }
+    public bool IceThaws { get; set; }
+    public IReadOnlyList<(int UnitId, int X, int Y)> OnThawingIce { get; set; } = Array.Empty<(int UnitId, int X, int Y)>();
 
     private Dictionary<Resource, (int X, int Y)> _sources = new();
     public void AddSource(Resource t, int x, int y) => _sources[t] = (x, y);
@@ -430,6 +433,26 @@ public class EconomyAiTests
         ai.Tick(w, w, 0.1f, new AiContext(1));
 
         Assert.True(!w.Log.Any(s => s.StartsWith("build(Farm,")), string.Join(" | ", w.Log));
+    }
+
+    /// <summary>Nutzer 2026-12-23: nur so viele Felder wie nötig, bis zu neun Bauern arbeiten auf einem.
+    /// Dunkle Zeit: die Hälfte der Dorfbewohner holt Nahrung - 18 brauchen ein Feld, 20 brauchen zwei.</summary>
+    [Theory]
+    [InlineData(18, 0, true)]
+    [InlineData(18, 9, false)]
+    [InlineData(20, 9, true)]
+    [InlineData(20, 18, false)]
+    public void BuildsOnlyAsManyFarmsAsTheFarmersFill(int dorfbewohner, int feldkacheln, bool baut)
+    {
+        var w = new FakeWorld { Resources = new ResourceVector(50, 300, 50, 200), FarmTiles = feldkacheln,
+                                 PopulationCapacity = 60, PopulationCount = dorfbewohner };
+        w.AddBuilding(BuildingType.TownCenter, 20, 20, complete: true);
+        for (int i = 0; i < dorfbewohner; i++)
+            w.AddVillager(18, 22);
+
+        ai.Tick(w, w, 0.1f, new AiContext(1));
+
+        Assert.Equal(baut, w.Log.Any(s => s.StartsWith("build(Farm,")));
     }
 
     [Fact]
@@ -1046,6 +1069,127 @@ public class EconomyAiTests
         ai.Tick(w, w, 0.1f, new AiContext(1));
         // Alles erkundet: nichts mehr zu erkunden, und die Ecke des Gegners kennt er nicht
         Assert.Equal(0, ScoutMoves(w, scout));
+    }
+
+    // Bugliste 2026-12-22-2, Fehler 1: war nichts mehr zu erkunden, stand der Scout bis zum Ende
+    // untätig in der Kartenecke - er war von jeder Arbeit ausgenommen.
+
+    [Fact]
+    public void ScoutWorksAgainWhenMapExplored()
+    {
+        var w = new FakeWorld { Resources = new ResourceVector(0, 0, 0, 0) };
+        w.AddBuilding(BuildingType.TownCenter, 3, 3, complete: true);
+        int scout = w.AddVillager(5, 8);
+        w.AddVillager(6, 8);
+        w.AddSource(Resource.Food, 7, 9);
+        ai.Tick(w, w, 0.1f, new AiContext(1));
+        Assert.Contains($"gather({scout},7,9)", w.Log);
+    }
+
+    [Fact]
+    public void ScoutWorksAgainAfterTooManyUnreachableTargets()
+    {
+        // Wie auf der Wiking-Karte: jenseits des Wassers liegt alles im Nebel, er kommt nirgends hin
+        var (w, scout) = ScoutWorld(12);
+        w.AddSource(Resource.Food, 7, 9);
+        var ctx = new AiContext(1);
+        for (int i = 0; i < EconomyAi.ScoutMaxFails; i++)
+            ai.Tick(w, w, 0.5f, ctx);
+        Assert.Equal(EconomyAi.ScoutMaxFails, ScoutMoves(w, scout));
+        Assert.DoesNotContain($"gather({scout},7,9)", w.Log);
+        for (int i = 0; i < 5; i++)
+            ai.Tick(w, w, 0.5f, ctx);
+        Assert.Equal(EconomyAi.ScoutMaxFails, ScoutMoves(w, scout));
+        Assert.Contains($"gather({scout},7,9)", w.Log);
+        Assert.DoesNotContain(w.Log, l => l.StartsWith("move(") && !l.StartsWith($"move({scout},"));   // kein neuer Scout
+    }
+
+    [Fact]
+    public void ScoutKeepsExploringWhenATargetSucceedsInBetween()
+    {
+        var (w, scout) = ScoutWorld(12);
+        w.AddSource(Resource.Food, 7, 9);
+        var ctx = new AiContext(1);
+        for (int i = 0; i < EconomyAi.ScoutMaxFails - 5; i++)
+            ai.Tick(w, w, 0.5f, ctx);
+        // Das letzte Ziel ist erkundet: die Zählung der Fehlschläge beginnt von vorn
+        var ziel = w.Log.Last(l => l.StartsWith($"move({scout},")).Split('(', ',', ')');
+        w.MarkExplored(int.Parse(ziel[2]), int.Parse(ziel[3]));
+        for (int i = 0; i < 20; i++)
+            ai.Tick(w, w, 0.5f, ctx);
+        Assert.DoesNotContain($"gather({scout},7,9)", w.Log);
+        Assert.Equal(EconomyAi.ScoutMaxFails - 5 + 20, ScoutMoves(w, scout));
+    }
+
+    // --- Erst das eigene Dorf erkunden (Bugliste 2026-12-22, Fehler 1): auf Ägypten liegt der
+    // Start-Palmenhain 11 bis 14 Kacheln vor dem Stadtzentrum, knapp außerhalb der Startsicht.
+    // Der Scout lief zur nächsten Nebelkachel bei sich, am Kartenrand entlang, und kam nie zurück;
+    // die KI fand kein Holz und baute weder Haus noch Holzlager.
+
+    /// <summary>Eine erkundete Welt mit Stadtzentrum bei (3, 3) (Mitte (5, 5)); nur die
+    /// angegebenen Kacheln liegen im Nebel. Der Scout steht bei (sx, sy), ein zweiter Dorfbewohner
+    /// bei (6, 8).</summary>
+    static (FakeWorld W, int Scout) FogWorld(int sx, int sy, params (int X, int Y)[] nebel)
+    {
+        var w = new FakeWorld { Resources = new ResourceVector(0, 0, 0, 0) };
+        w.AddBuilding(BuildingType.TownCenter, 3, 3, complete: true);
+        foreach (var (x, y) in nebel)
+            w.MarkNotExplored(x, y);
+        int scout = w.AddVillager(sx, sy);
+        w.AddVillager(6, 8);
+        return (w, scout);
+    }
+
+    [Fact]
+    public void ScoutExploresAroundHomeFirst()
+    {
+        // (40, 8) liegt dem Scout am nächsten, (5, 20) aber 15 Kacheln von der Dorfmitte
+        var (w, scout) = FogWorld(30, 8, (40, 8), (5, 20));
+        ai.Tick(w, w, 0.1f, new AiContext(1));
+        Assert.Contains($"move({scout},5,20)", w.Log);
+        Assert.Equal(1, ScoutMoves(w, scout));
+    }
+
+    [Fact]
+    public void ScoutRoamsOnceHomeIsExplored()
+    {
+        // (5, 22) liegt 17 Kacheln von der Dorfmitte: außerhalb des Heimquadrats, also gilt
+        // wieder die nächste Nebelkachel beim Scout
+        var (w, scout) = FogWorld(30, 8, (40, 8), (5, 22));
+        ai.Tick(w, w, 0.1f, new AiContext(1));
+        Assert.Contains($"move({scout},40,8)", w.Log);
+    }
+
+    [Fact]
+    public void ScoutHomeSearchStaysOnMap()
+    {
+        // Jenseits des Kartenrands meldet das Spiel „unerkundet" - dorthin darf er nie laufen
+        var (w, scout) = FogWorld(5, 8, (-3, 5), (5, -2), (5, 20));
+        ai.Tick(w, w, 0.1f, new AiContext(1));
+        Assert.Contains($"move({scout},5,20)", w.Log);
+        Assert.DoesNotContain(w.Log, l => l.StartsWith($"move({scout},-") || l.Contains(",-"));
+    }
+
+    // Nur solange beim Dorf kein Holz bekannt ist: sonst fände er das feindliche Dorf später, und
+    // Spartas erste Welle (sie braucht ein gesichtetes Gebäude) käme zwei Minuten später
+    // (Messung 2026-12-22, tools/ai-pruefung stufen, Saat 100 und 200).
+
+    [Fact]
+    public void ScoutRoamsWhenWoodKnownNearHome()
+    {
+        var (w, scout) = FogWorld(30, 8, (40, 8), (5, 20));
+        w.AddSource(Resource.Wood, 8, 8);     // erkundet, 3 Kacheln von der Dorfmitte
+        ai.Tick(w, w, 0.1f, new AiContext(1));
+        Assert.Contains($"move({scout},40,8)", w.Log);
+    }
+
+    [Fact]
+    public void ScoutExploresHomeWhileNearbyWoodUnexplored()
+    {
+        var (w, scout) = FogWorld(30, 8, (40, 8), (5, 20), (12, 12));
+        w.AddSource(Resource.Wood, 12, 12);   // im Nebel: noch unbekannt
+        ai.Tick(w, w, 0.1f, new AiContext(1));
+        Assert.Contains($"move({scout},12,12)", w.Log);
     }
 
     // --- Ziel der Angriffswelle (K9, Nutzer 2026-10-11: "eventuell sollte der Gegner nicht

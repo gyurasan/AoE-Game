@@ -170,9 +170,9 @@ class Welt
 
     public void Waehle(List<Unit> auswahl)
     {
+        // Eine gewählte Gruppe zuerst aufheben, sonst bliebe die alte ganze Auswahl liegen
+        Call("ClearSelection");
         var sel = Auswahl();
-        foreach (var u in sel)
-            u.IsSelected = false;
         sel.Clear();
         foreach (var u in auswahl)
         {

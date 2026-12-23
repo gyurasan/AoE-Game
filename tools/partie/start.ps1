@@ -51,6 +51,7 @@ if ($Karte) { $argumente += '--karte', $Karte }
 $p = Start-Process "$lauf\spiel\AgeOfEvolutions.exe" -ArgumentList $argumente -WorkingDirectory "$lauf\spiel" -PassThru
 Set-Content "$lauf\pid.txt" $p.Id
 Set-Content "$lauf\port.txt" $Port
+Set-Content "$lauf\land.txt" $(if ($Land) { $Land } else { 'europa' })   # auf wiking baut der Spieler eine Flotte (flotte.py)
 $bereit = $false
 for ($i = 0; $i -lt 90 -and -not $bereit; $i++) {
     Start-Sleep 1

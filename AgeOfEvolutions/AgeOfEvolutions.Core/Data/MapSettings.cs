@@ -62,7 +62,7 @@ public class MapSettings
     /// <summary>Seen auf der Karte (Min/Max, inclusive).</summary>
     public int LakesMin { get; set; } = 2;
     public int LakesMax { get; set; } = 4;
-    /// <summary>Faktor auf den Seeradius (gewürfelt 3 bis 5 Kacheln); Europa 1,4.</summary>
+    /// <summary>Faktor auf den Seeradius (gewürfelt 3 bis 5 Kacheln); Europa 1,4, Ägypten 2.</summary>
     public float LakeScale { get; set; } = 1f;
 
     /// <summary>
@@ -194,6 +194,27 @@ public class MapSettings
     /// </summary>
     public int DeerFleeRadiusTiles { get; set; } = 6;
     public float DeerFleeStepSeconds { get; set; } = 1.1f;
+
+    // --- Leoparden (LE, nur Ägypten) --------------------------------------
+    // Nutzer 2026-12-22: „und stadt wölfe gibt es da leoparden“. Einzelgänger auf Wiese und Sand, so viele
+    // wie sonst Wolfsrudel; Lebenspunkte, Biss und Wandertakt wie der Wolf (WolfHealth, WolfDamage, ...).
+    /// <summary>Leoparden auf der Karte (Min/Max, inclusive).</summary>
+    public int LeopardsMin { get; set; } = 0;
+    public int LeopardsMax { get; set; } = 0;
+
+    // --- Rinder (RI, nur Ägypten) -----------------------------------------
+    // Nutzer 2026-12-22: „Zudem gibt es keine Wildschweine in Egypten“, „nein machen wir lieber Rinder
+    // und ja die laufen weg wie rehe dann“. So viele Gruppen und so viel Nahrung wie die Wildschweine,
+    // Lebenspunkte, Flucht und Wandertakt wie das Reh. Ohne ForStyle(Egypten) gibt es keine.
+    /// <summary>Rindergruppen auf der Karte und Rinder je Gruppe (Min/Max, inclusive).</summary>
+    public int CattleGroupsMin { get; set; } = 0;
+    public int CattleGroupsMax { get; set; } = 0;
+    public int CattlePerGroupMin { get; set; } = 1;
+    public int CattlePerGroupMax { get; set; } = 3;
+    /// <summary>Nahrung und Lebenspunkte je Rind.</summary>
+    public int CattleFood { get; set; } = 300;
+    public int CattleHealth { get; set; } = 40;
+
     /// <summary>
     /// Nahrung, die ein erlegtes Stück Wild (Reh, Wildschwein, Bär) je Sekunde verliert
     /// (F11: Fleisch verdirbt) - die Sammelmannschaft muss groß genug sein.
@@ -339,6 +360,9 @@ public class MapSettings
     /// <summary>Höchstens so viele Inseln insgesamt auf der größten Karte (World).</summary>
     public const int WIKING_ISLANDS_MAX_WORLD = 12;
 
+    /// <summary>Seeradius auf der Ägypten-Karte (Nutzer 2026-12-23: „die Oasen bitte doppelt so gross machen“).</summary>
+    public const float EGYPT_LAKE_SCALE = 2f;
+
     public static MapSettings ForStyle(MapStyle style, MapSize size)
     {
         var s = ForSize(size);
@@ -358,6 +382,7 @@ public class MapSettings
                 // seltsam).
                 s.LakesMin = Math.Max(1, s.LakesMin / 2);
                 s.LakesMax = Math.Max(2, s.LakesMax / 2);
+                s.LakeScale = EGYPT_LAKE_SCALE;
                 s.FishChance = 0f;
                 s.SheepHerdsMin = Math.Max(1, (int)Math.Ceiling(s.SheepHerdsMin * 1.5f));
                 s.SheepHerdsMax = Math.Max(1, (int)Math.Ceiling(s.SheepHerdsMax * 1.5f));
@@ -371,8 +396,16 @@ public class MapSettings
                 s.SnakeGroupsMax = (int)MathF.Ceiling(s.WolfPacksMax * 1.5f);
                 s.BearGroupsMin = 0;
                 s.BearGroupsMax = 0;
+                // Leoparden statt Wölfe (LE, Nutzer 2026-12-22): je Rudel ein Einzelgänger
+                s.LeopardsMin = s.WolfPacksMin;
+                s.LeopardsMax = s.WolfPacksMax;
                 s.WolfPacksMin = 0;
                 s.WolfPacksMax = 0;
+                // Rinder statt Wildschweine (RI, Nutzer 2026-12-22)
+                s.CattleGroupsMin = s.BoarGroupsMin;
+                s.CattleGroupsMax = s.BoarGroupsMax;
+                s.BoarGroupsMin = 0;
+                s.BoarGroupsMax = 0;
                 break;
             case MapStyle.Wiking:
                 // Keine Bären auf den Inseln (Nutzer 2026-12-21: „auch auf der Wikinger Karte kann man

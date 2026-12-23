@@ -47,12 +47,16 @@ public partial class TileMap
     public int CrocodileCount => _crocodileCoords.Count;
     public int SnakeCount => _snakeCoords.Count;
 
+    /// <summary>Kacheln und Anzahl der Leoparden (LE, Ägypten).</summary>
+    private readonly List<(int x, int y)> _leopardCoords = new List<(int, int)>();
+    public int LeopardCount => _leopardCoords.Count;
+
     /// <summary>
     /// Die Raubtierarten in der Reihenfolge, in der UpdatePredators sie taktet: Bär, Wolf und seit WT
     /// die Wüstentiere Krokodil und Schlange (Nutzer 2026-12-21).
     /// </summary>
     private static readonly FoodSource[] PredatorKinds =
-        { FoodSource.Bear, FoodSource.Wolf, FoodSource.Crocodile, FoodSource.Snake };
+        { FoodSource.Bear, FoodSource.Wolf, FoodSource.Crocodile, FoodSource.Snake, FoodSource.Leopard };
 
     /// <summary>
     /// Mindestabstand (Kacheln, Chebyshev) zwischen den Mitten zweier Krokodil- oder Schlangengruppen
@@ -102,6 +106,7 @@ public partial class TileMap
             FoodSource.Crocodile => (n.Type == TileType.Grassland || n.Type == TileType.Sand)
                                     && NearWater(n.X, n.Y, Settings.CrocodileWaterTiles),
             FoodSource.Snake => n.Type == TileType.Sand,
+            FoodSource.Leopard => n.Type == TileType.Grassland || n.Type == TileType.Sand,
             _ => n.Type == TileType.Grassland,
         };
     }
@@ -116,6 +121,7 @@ public partial class TileMap
         FoodSource.Wolf => _wolfCoords,
         FoodSource.Crocodile => _crocodileCoords,
         FoodSource.Snake => _snakeCoords,
+        FoodSource.Leopard => _leopardCoords,
         FoodSource.Boar => _boarCoords,
         _ => null,
     };
@@ -131,11 +137,12 @@ public partial class TileMap
         return kind switch
         {
             FoodSource.Bear => Settings.BearHealth,
-            FoodSource.Wolf => Settings.WolfHealth,
+            FoodSource.Wolf or FoodSource.Leopard => Settings.WolfHealth,
             FoodSource.Crocodile => Settings.CrocodileHealth,
             FoodSource.Snake => Settings.SnakeHealth,
             FoodSource.Boar => Settings.BoarHealth,
             FoodSource.Deer => Settings.DeerHealth,
+            FoodSource.Cattle => Settings.CattleHealth,
             _ => 0,
         };
     }
@@ -312,6 +319,9 @@ public partial class TileMap
             PlaceGroundGroups(FoodSource.Snake,
                 _random.Next(Settings.SnakeGroupsMin, Settings.SnakeGroupsMax + 1),
                 () => _random.Next(Settings.SnakesPerGroupMin, Settings.SnakesPerGroupMax + 1));
+        // LE: Leoparden streifen allein umher
+        if (Settings.LeopardsMax > 0)
+            PlaceGroundGroups(FoodSource.Leopard, _random.Next(Settings.LeopardsMin, Settings.LeopardsMax + 1), () => 1);
 
         // Eine Gruppe: bis zu 40 Zentren suchen, dann das Rudel drumherum aufstellen.
         void PlacePredatorGroup(FoodSource kind, int groups, Func<int> count)
@@ -915,7 +925,7 @@ public partial class TileMap
         // Das Tier zieht mit seiner Kachel um; die Kachel finden wir über die Kachellisten.
         if (animal is null)
             return null;
-        foreach (List<(int x, int y)> coords in new[] { _bearCoords, _wolfCoords, _crocodileCoords, _snakeCoords, _deerCoords, _boarCoords })
+        foreach (List<(int x, int y)> coords in new[] { _bearCoords, _wolfCoords, _crocodileCoords, _snakeCoords, _leopardCoords, _deerCoords, _boarCoords, _cattleCoords })
         {
             foreach ((int x, int y) in coords)
             {

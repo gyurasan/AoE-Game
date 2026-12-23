@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using AgeOfEvolutions.Core.Data;
 using AgeOfEvolutions.Core.Localization;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -9,6 +10,62 @@ namespace AgeOfEvolutions.Core.Screens;
 public partial class RTSGameplayScreen
 {
     private const int PANEL_TILE = 256;   // so viele Bildschirmpunkte misst eine Kachel des Leistenbilds
+
+    // Zierde der oberen Leiste je Karte (Nutzer 2026-12-23, tools/bilder/leiste_zuschnitt.py): Borte an der
+    // Unterkante, Wappen in der Mitte. Die Borte ragt TRIM_BELOW Punkte ins Spielfeld
+    private const int TRIM_HEIGHT = 18, TRIM_BELOW = 9, CREST_HEIGHT = 95, CREST_TOP = 2;
+
+    private Texture2D _trimTex, _crestTex;
+
+    private void LoadTopBarTrim()
+    {
+        string land = _mapStyle switch
+        {
+            MapStyle.Egypten => "aegypten",
+            MapStyle.Wiking => "wiking",
+            _ => "europa",
+        };
+        _trimTex = LoadOptional("Leiste/borte_" + land);
+        _crestTex = LoadOptional("Leiste/wappen_" + land);
+    }
+
+    /// <summary>Die Zierborte an der Unterkante der oberen Leiste, von links gekachelt; ohne Bild nichts.</summary>
+    private void DrawTopTrim(SpriteBatch spriteBatch)
+    {
+        if (_trimTex == null)
+            return;
+        int width = Math.Max(1, _trimTex.Width * TRIM_HEIGHT / _trimTex.Height);
+        for (int x = 0; x < screenBounds.Width; x += width)
+            spriteBatch.Draw(_trimTex, new Rectangle(x, HUD_TOP_HEIGHT + TRIM_BELOW - TRIM_HEIGHT, width, TRIM_HEIGHT), Color.White);
+    }
+
+    /// <summary>
+    /// Wo das Wappen in der Mitte der oberen Leiste steht. VERTRAG: Höhe CREST_HEIGHT, Breite im Seitenverhältnis des
+    /// Bilds, waagrecht mittig, oben CREST_TOP; Rectangle.Empty, wenn links davon bis <paramref name="left"/> (Ende
+    /// der Rohstoffe) oder rechts bis <paramref name="right"/> (Beginn der Jahreszeit) kein Platz bleibt.
+    /// </summary>
+    internal static Rectangle CrestRect(int texWidth, int texHeight, int screenWidth, float left, float right)
+    {
+        int width = texWidth * CREST_HEIGHT / texHeight;
+        var rect = new Rectangle((screenWidth - width) / 2, CREST_TOP, width, CREST_HEIGHT);
+        return rect.Left < left || rect.Right > right ? Rectangle.Empty : rect;
+    }
+
+    /// <summary>
+    /// Wo der Hinweis der oberen Leiste steht. VERTRAG: ohne Wappen (Rectangle.Empty) mittig auf Höhe
+    /// <paramref name="barY"/>; sonst rechts neben dem Wappen, wenn er dort mit 12 Punkten Luft bis
+    /// <paramref name="right"/> passt; sonst mittig unter dem Wappen (Below = true, mit dunkler Plakette).
+    /// </summary>
+    internal static (Vector2 Position, bool Below) TopTextSpot(Vector2 size, Rectangle crest, int screenWidth, float right, float barY)
+    {
+        var middle = new Vector2((screenWidth - size.X) / 2f, barY);
+        if (crest.IsEmpty)
+            return (middle, false);
+        if (crest.Right + 12 + size.X + 12 <= right)
+            return (new Vector2(crest.Right + 12, barY), false);
+        return (new Vector2(middle.X, crest.Bottom + 6), true);
+    }
+
 
     /// <summary>
     /// Zeichnet eine Leistenflaeche im Stoff des Zeitalters von Spieler 0. Fehlt das Bild,

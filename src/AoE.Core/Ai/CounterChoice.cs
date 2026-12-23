@@ -75,6 +75,15 @@ public static class CounterChoice
     public static readonly ResourceVector KnightCost = new(60, 0, 75, 0);
 
     /// <summary>
+    /// So viel Gold kostet eine Miliz; darunter nimmt die KI Speerkämpfer (35 Nahrung, 25 Holz), wenn dafür
+    /// <see cref="SpearmanWood"/> Holz da ist (Bugliste 2026-12-23: ohne Gold stand Sparta ohne Armee da).
+    /// </summary>
+    public const int MilitiaGold = 20;
+
+    /// <summary>So viel Holz muss für Speerkämpfer als Goldersatz da sein.</summary>
+    public const int SpearmanWood = 100;
+
+    /// <summary>
     /// Prüft, ob ein Anteil als dominant gilt: mindestens <see cref="MIN_SEEN"/> Einheiten und mindestens ein Drittel der Soldaten.
     /// </summary>
     /// <param name="part">Anzahl der gesehenen Einheiten dieser Art.</param>
@@ -98,6 +107,7 @@ public static class CounterChoice
         return role switch
         {
             UnitKind.Militia when age >= Age.Feudal && Dominant(seen.Cavalry, seen.Soldiers) => UnitKind.Spearman,
+            UnitKind.Militia when age >= Age.Feudal && resources.Gold < MilitiaGold && resources.Wood >= SpearmanWood => UnitKind.Spearman,
             UnitKind.Archer when age >= Age.Feudal && Dominant(seen.Archers, seen.Soldiers) => UnitKind.Skirmisher,
             UnitKind.Cavalry when age >= Age.Castle && resources.CanAfford(KnightCost) => UnitKind.Knight,
             _ => role,

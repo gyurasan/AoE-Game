@@ -3,6 +3,7 @@ using Microsoft.Xna.Framework;
 using AgeProgress = AoE.Core.Economy.AgeProgress;
 using BuildingType = AoE.Core.Entities.BuildingType;
 using Resource = AoE.Core.Entities.Resource;
+using UnitState = AoE.Core.Entities.UnitState;
 
 static partial class Pruefungen
 {
@@ -138,6 +139,16 @@ static partial class Pruefungen
                 verstoesse.Add($"{wer}: nach dem Linksklick ist der Dorfbewohner in 120 s nicht an Bord ({d.State})");
             else
                 Console.WriteLine($"  ok  {wer}: Linksklick aufs Schiff mit Dorfbewohner-Auswahl = an Bord gehen, die Auswahl bleibt beim Dorfbewohner");
+
+            // 1b) Bugliste 2026-12-23: Klick mit dem beladenen Schiff auf ein feindliches Gebäude - es fährt hin
+            //     und merkt sich eine Anlegestelle, statt stehen zu bleiben
+            var feind = map.Buildings.First(b => b.OwnerId == 1 && b.Core.BuildingType == BuildingType.TownCenter);
+            w.Call("IssueCommand", 0, new List<Unit> { schiff }, new Vector2(feind.X + 1, feind.Y + 1));
+            if (schiff.UnloadAt == null || schiff.State != UnitState.Moving || schiff.AttackTarget != null)
+                verstoesse.Add($"{wer}: das beladene Schiff fährt beim Klick auf ein feindliches Gebäude nicht hin ({schiff.State}, Anlegestelle {schiff.UnloadAt})");
+            else
+                Console.WriteLine($"  ok  {wer}: beladenes Schiff fährt beim Klick auf ein feindliches Gebäude an die Küste");
+            w.Call("IssueCommand", 0, new List<Unit> { schiff }, map.WorldToGrid(schiff.Position));
 
             // 2) Ohne Auswahl: Linksklick aufs Schiff wählt es aus
             w.Waehle(new List<Unit>());

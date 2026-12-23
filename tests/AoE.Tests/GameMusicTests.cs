@@ -99,6 +99,21 @@ public class GameMusicTests
         Assert.False(music.Playing);
     }
 
+    // Bugliste 2026-12-22, 4: beim Ausblenden nach dem Sieg lief Update noch einmal nach Stop
+    // und startete das Stück des Zeitalters neu
+    [Fact]
+    public void Update_Nach_Stop_Waehlt_Kein_Stueck()
+    {
+        var music = new GameMusic();
+        music.Start(OhneContent(), 0.5f, MapStyle.Egypten, Age.Feudal);
+        music.Stop();
+
+        music.Update(10, MapStyle.Egypten, Age.Imperial, 0.5f);
+
+        Assert.NotEqual(GameMusic.StandardAsset(MapStyle.Egypten, Age.Imperial), music.Asset);
+        Assert.False(music.Playing);
+    }
+
     [Fact]
     public void Stop_Nach_Gescheitertem_Start_Wirft_Nicht()
     {

@@ -249,5 +249,75 @@
     {"quelle": "stand", "koerper": [10, 0, 0], "beine": ["steht", "steht"]},
     {"quelle": "stand", "koerper": [3, 0, 0], "beine": ["steht", "steht"]}
   ]}
+ },
+ "rind": {
+  "bild": "tiere/rind_14302.png",
+  "zielbreite": 320,
+  "risse": 5,
+  "schritt": 100,
+  "breite": 60,
+  "wippen": 2,
+  "mitte_versatz": -30,
+  "gang": {"stand": 0.65, "ferse_ende": 0.08, "zehe_anfang": 0.4, "ferse_grad": 4.0, "zehe_grad": -24.0, "schwung_hub": 0.09, "mitte_ruhe": true},
+  "rumpf": {"stand": [[[60, 480], [150, 480], [150, 720], [60, 720]]]},
+  "beine": [
+   {"huefte": [281, 551], "knie": [302, 636], "knoechel": [318, 694], "zehe": [355, 722], "saum": 560, "versatz": 0.0, "ferse_x": -15, "hinten": true, "traegt": false, "breite": 55},
+   {"huefte": [676, 700], "knie": [675, 784], "knoechel": [660, 838], "zehe": [700, 865], "saum": 705, "versatz": 0.25, "ferse_x": -15, "hinten": true, "breite": 55},
+   {"huefte": [190, 498], "knie": [180, 598], "knoechel": [189, 747], "zehe": [217, 780], "saum": 540, "versatz": 0.5, "ferse_x": -15, "breite": 65},
+   {"huefte": [588, 657], "knie": [608, 790], "knoechel": [599, 880], "zehe": [625, 917], "saum": 665, "versatz": 0.75, "ferse_x": -15, "breite": 70}
+  ]
+ },
+ "rind2": {
+  "bild": "tiere/rind2_14311.png",
+  "zielbreite": 320,
+  "risse": 5,
+  "schritt": 90,
+  "breite": 60,
+  "wippen": 2,
+  "mitte_versatz": -30,
+  "gang": {"stand": 0.65, "ferse_ende": 0.08, "zehe_anfang": 0.4, "ferse_grad": 4.0, "zehe_grad": -24.0, "schwung_hub": 0.09, "mitte_ruhe": true},
+  "rumpf": {"stand": [[[90, 420], [162, 420], [162, 640], [90, 640]]]},
+  "beine": [
+   {"huefte": [317, 530], "knie": [338, 594], "knoechel": [343, 625], "zehe": [373, 643], "saum": 540, "versatz": 0.0, "ferse_x": -15, "hinten": true, "traegt": false, "breite": 55},
+   {"huefte": [646, 700], "knie": [645, 753], "knoechel": [632, 797], "zehe": [664, 822], "saum": 700, "versatz": 0.25, "ferse_x": -15, "hinten": true, "breite": 55},
+   {"huefte": [190, 498], "knie": [182, 594], "knoechel": [184, 678], "zehe": [214, 692], "saum": 510, "versatz": 0.5, "ferse_x": -15, "breite": 65},
+   {"huefte": [540, 647], "knie": [554, 753], "knoechel": [547, 837], "zehe": [571, 869], "saum": 640, "versatz": 0.75, "ferse_x": -15, "breite": 70}
+  ]
+ },
+ "leopard": {
+  "bild": "tiere/leopard_14322.png",
+  "zielbreite": 256,
+  "risse": 5,
+  "schritt": 130,
+  "breite": 60,
+  "wippen": 2,
+  "mitte_versatz": -30,
+  "gang": {"stand": 0.65, "ferse_ende": 0.08, "zehe_anfang": 0.4, "ferse_grad": 4.0, "zehe_grad": -24.0, "schwung_hub": 0.09, "mitte_ruhe": true},
+  "angriff_bild": "tiere_lauf/leopard_angriff_14382.png",
+  "angriff": {"um": [230, 660], "phasen": [{"quelle": "stand", "koerper": [-10, 10, -2], "beine": ["steht", "steht", "steht", "steht"]}, {"quelle": "stand", "koerper": [-22, 18, -3], "beine": ["steht", "steht", "steht", "steht"]}, {"quelle": "angriff", "koerper": [-8, -6, 4], "beine": ["steht", {"fuss": [10, -40, -10]}, "steht", {"fuss": [10, -35, -10]}]}, {"quelle": "angriff", "koerper": [32, 4, -2], "beine": ["steht", {"fuss": [34, 0, 0]}, "steht", {"fuss": [34, 0, 0]}]}, {"quelle": "angriff", "koerper": [30, 8, -4], "beine": ["steht", {"fuss": [34, 0, 0]}, "steht", {"fuss": [34, 0, 0]}]}, {"quelle": "angriff", "koerper": [18, 4, 0], "beine": ["steht", {"fuss": [26, 0, 0]}, "steht", {"fuss": [26, 0, 0]}]}, {"quelle": "stand", "koerper": [8, 2, 0], "beine": ["steht", "steht", "steht", "steht"]}, {"quelle": "stand", "koerper": [3, 0, 0], "beine": ["steht", "steht", "steht", "steht"]}]},
+  "beine": [
+   {"huefte": [366, 428], "knie": [345, 513], "knoechel": [366, 587], "zehe": [408, 619], "saum": 440, "versatz": 0.0, "ferse_x": -15, "hinten": true, "traegt": false, "breite": 65},
+   {"huefte": [763, 598], "knie": [758, 725], "knoechel": [747, 810], "zehe": [800, 836], "saum": 600, "versatz": 0.25, "ferse_x": -15, "hinten": true, "breite": 70},
+   {"huefte": [207, 460], "knie": [186, 513], "knoechel": [182, 598], "zehe": [223, 640], "saum": 460, "versatz": 0.5, "ferse_x": -15, "breite": 80},
+   {"huefte": [631, 577], "knie": [657, 757], "knoechel": [663, 863], "zehe": [710, 889], "saum": 600, "versatz": 0.75, "ferse_x": -15, "breite": 90}
+  ]
+ },
+ "leopard2": {
+  "bild": "tiere/leopard2_14332.png",
+  "zielbreite": 256,
+  "risse": 5,
+  "schritt": 125,
+  "breite": 60,
+  "wippen": 2,
+  "mitte_versatz": -30,
+  "gang": {"stand": 0.65, "ferse_ende": 0.08, "zehe_anfang": 0.4, "ferse_grad": 4.0, "zehe_grad": -24.0, "schwung_hub": 0.09, "mitte_ruhe": true},
+  "angriff_bild": "tiere_lauf/leopard2_angriff_14391.png",
+  "angriff": {"um": [220, 650], "phasen": [{"quelle": "stand", "koerper": [-10, 10, -2], "beine": ["steht", "steht", "steht", "steht"]}, {"quelle": "stand", "koerper": [-22, 18, -3], "beine": ["steht", "steht", "steht", "steht"]}, {"quelle": "angriff", "koerper": [-8, -6, 4], "beine": ["steht", {"fuss": [10, -40, -10]}, "steht", {"fuss": [10, -35, -10]}]}, {"quelle": "angriff", "koerper": [32, 4, -2], "beine": ["steht", {"fuss": [34, 0, 0]}, "steht", {"fuss": [34, 0, 0]}]}, {"quelle": "angriff", "koerper": [30, 8, -4], "beine": ["steht", {"fuss": [34, 0, 0]}, "steht", {"fuss": [34, 0, 0]}]}, {"quelle": "angriff", "koerper": [18, 4, 0], "beine": ["steht", {"fuss": [26, 0, 0]}, "steht", {"fuss": [26, 0, 0]}]}, {"quelle": "stand", "koerper": [8, 2, 0], "beine": ["steht", "steht", "steht", "steht"]}, {"quelle": "stand", "koerper": [3, 0, 0], "beine": ["steht", "steht", "steht", "steht"]}]},
+  "beine": [
+   {"huefte": [354, 449], "knie": [343, 524], "knoechel": [365, 598], "zehe": [407, 619], "saum": 460, "versatz": 0.0, "ferse_x": -15, "hinten": true, "traegt": false, "breite": 65},
+   {"huefte": [672, 608], "knie": [725, 746], "knoechel": [730, 799], "zehe": [778, 820], "saum": 600, "versatz": 0.25, "ferse_x": -15, "hinten": true, "breite": 70},
+   {"huefte": [206, 460], "knie": [171, 518], "knoechel": [174, 598], "zehe": [211, 624], "saum": 470, "versatz": 0.5, "ferse_x": -15, "breite": 80},
+   {"huefte": [550, 598], "knie": [587, 746], "knoechel": [592, 820], "zehe": [630, 836], "saum": 600, "versatz": 0.75, "ferse_x": -15, "breite": 85}
+  ]
  }
 }

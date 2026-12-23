@@ -30,6 +30,7 @@ public partial class RTSGameplayScreen
 
     private List<UnitType> _buttonsLayoutSelectionTypes = new();   // und welche Einheitenarten in der Auswahl waren
 
+
     private int _buttonsLayoutArmy = -1;            // und wie viele Soldaten in der Auswahl waren (Formationstasten)
 
     // Befehlstasten in der unteren Leiste: ein mal anlegen (LayoutButtons),
@@ -46,7 +47,7 @@ public partial class RTSGameplayScreen
         var age = player1.Ages.Current;
         // Die Auswahl-Filter-Tasten (eigene Reihe unten) hängen an den in der
         // Auswahl vertretenen Einheitenarten — die gehören zum Layout-Zustand
-        var selectedTypes = selectedUnits.Select(u => u.Type).Distinct().ToList();
+        var selectedTypes = (_fullSelection ?? selectedUnits).Select(u => u.Type).Distinct().ToList();
         // Die Formationstasten (Angriff/Verteidigung) hängen an der Zahl der
         // Soldaten in der Auswahl (wie der Aufstellungs-Marsch in IssueCommand:
         // alles außer Dorfbewohnern und Schiffen) — zwei zeigen die Tasten, einer nicht
@@ -146,8 +147,8 @@ public partial class RTSGameplayScreen
         // Auswahl-Filter-Tasten: die Auswahl mischt zwei oder mehr Einheitenarten,
         // dann liegt unter den Befehlstasten eine eigene Reihe mit einer Taste je
         // Art (Dorfbewohner, Miliz, Bogenschütze, ...). Der Klick wählt aus der
-        // aktuellen Auswahl nur diese Art (SelectOnlyType); die übrigen Einheiten
-        // bleiben auf der Karte, nur ihre Auswahl hebt sich auf.
+        // aktuellen Auswahl nur diese Art für den nächsten Befehl (SelectOnlyType);
+        // danach ist wieder die ganze Auswahl aktiv. Die Reihe bleibt solange stehen.
         //
         // Formationstasten: sind zwei oder mehr Soldaten ausgewählt, stehen in
         // derselben untersten Reihe — rechts neben den Filtertasten, mit etwas
@@ -167,8 +168,8 @@ public partial class RTSGameplayScreen
                 string name = UnitName(t, 0);
                 string key = FilterKeys[i].ToString().Replace("D", "");
                 AddButton(ref xBottom, size, gap, yBottom, key, name,
-                          Lang.F("wählt in der Auswahl nur: {0}", Lang.T(name)),
-                          null, () => SelectOnlyType(t), hotkey: key);
+                          Lang.F("nächster Befehl nur für: {0}   Umschalt+Klick: aus der Auswahl nehmen", Lang.T(name)),
+                          null, () => SelectOnlyType(t), hotkey: key, shiftAction: () => RemoveGroup(t));
             }
             xBottom += 2 * gap;   // sichtbare Lücke zwischen Filter- und Formationstasten
         }
@@ -193,7 +194,8 @@ public partial class RTSGameplayScreen
 
     private void AddButton(ref int x, int size, int gap, int y, string label, string name,
                            string hint, BuildingType? type, Action action, Action<int> rightAction = null,
-                           AoE.Core.Ai.FormationLayout? formation = null, string? hotkey = null)
+                           AoE.Core.Ai.FormationLayout? formation = null, string? hotkey = null,
+                           Action shiftAction = null)
     {
         // Mit Symbol quadratisch - Name und Kosten nennt die Leiste beim Zeigen.
         // Ohne Symbol (Datei fehlt, tools/spielablauf) so breit wie der Name:
@@ -211,7 +213,7 @@ public partial class RTSGameplayScreen
             Rect = new Rectangle(x, y, width, size),
             Label = label, Name = name, Hint = hint, Hotkey = hotkey,
             Type = type, Action = action, RightAction = rightAction, Icon = icon,
-            Formation = formation,
+            Formation = formation, ShiftAction = shiftAction,
         });
         x += width + gap;
     }

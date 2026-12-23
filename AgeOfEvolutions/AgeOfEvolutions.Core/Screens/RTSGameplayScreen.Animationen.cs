@@ -704,6 +704,9 @@ public partial class RTSGameplayScreen
         ["Gebaeude/feudal/schmiede"] = (new Vector2(121, 256), 24f, 32f),
         ["Gebaeude/ritter/schmiede"] = (new Vector2(131, 292), 36f, 46f),
         ["Gebaeude/imperial/schmiede"] = (new Vector2(127, 266), 30f, 40f),
+        ["Gebaeude/aegypten/feudal/schmiede"] = (new Vector2(118, 229), 34f, 40f),
+        ["Gebaeude/aegypten/ritter/schmiede"] = (new Vector2(117, 262), 28f, 34f),
+        ["Gebaeude/aegypten/imperial/schmiede"] = (new Vector2(129, 288), 30f, 38f),
     };
     private readonly Dictionary<Texture2D, Vector2> _chimneys = new();
     private readonly Dictionary<Texture2D, (Vector2 Base, float Width, float Height)> _forgeFires = new();

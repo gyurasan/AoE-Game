@@ -109,9 +109,7 @@ public partial class RTSGameplayScreen
         idleCycleIndex %= idle.Count;
         var villager = idle[idleCycleIndex];
         idleCycleIndex++;
-        foreach (var selected in selectedUnits)
-            selected.IsSelected = false;
-        selectedUnits.Clear();
+        ClearSelection();
         selectedBuilding = null;
         villager.IsSelected = true;
         selectedUnits.Add(villager);

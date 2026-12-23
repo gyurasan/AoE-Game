@@ -243,7 +243,8 @@ public static class SaveGameMapper
     ///    (Meldung deutsch), wenn save.Version nicht SaveGame.CURRENT_VERSION ist, Width oder
     ///    Height nicht größer als 0, save.Players nicht genau zwei Einträge hat oder
     ///    save.Tiles nicht genau Width · Height.
-    /// 2. map = TileMap.CreateBlank(Width, Height, TileSize, MapSettings.ForSize(save.MapSize)).
+    /// 2. map = TileMap.CreateBlank(Width, Height, TileSize, MapSettings.ForStyle(save.MapStyle, save.MapSize),
+    ///    save.MapStyle) - ohne die Landart läge nach dem Laden Schnee auf Ägypten (Nutzer 2026-12-23).
     /// 3. Kacheln: jede Kachel map.GetTile(x, y) bekommt alle Werte ihres TileSave (Index
     ///    y · Width + x); Animal null bleibt null, sonst ein neues WildAnimal mit den neun
     ///    Werten (Strike bleibt 0; Health höchstens map.PredatorMaxHealth(ts.Food), wenn das größer 0 ist -
@@ -298,7 +299,8 @@ public static class SaveGameMapper
             throw new InvalidDataException(Lang.T("Die Anzahl der Kacheln im Spielstand passt nicht zur Kartenbreite und -höhe."));
 
         // 2. Leere Karte.
-        TileMap map = TileMap.CreateBlank(save.Width, save.Height, save.TileSize, MapSettings.ForSize(save.MapSize));
+        TileMap map = TileMap.CreateBlank(save.Width, save.Height, save.TileSize,
+                                          MapSettings.ForStyle(save.MapStyle, save.MapSize), save.MapStyle);
 
         // 3. Kacheln auffüllen; das Gebäude bleibt null (Schritt 5).
         for (int y = 0; y < save.Height; y++)

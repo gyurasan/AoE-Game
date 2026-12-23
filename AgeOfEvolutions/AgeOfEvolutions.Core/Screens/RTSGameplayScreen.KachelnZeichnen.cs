@@ -86,6 +86,7 @@ public partial class RTSGameplayScreen
         // nehmen sie nicht an der Tiefenordnung teil und verdecken nichts,
         // was hinter ihnen steht. Zeilenweise wie der Boden gezeichnet; die
         // Felder haben ihre eigene Zeile im Nahrungsdurchlauf.
+        CollectMinedTiles();
         for (int y = 0; y < tileMap.Height; y++)
         {
             for (int x = 0; x < tileMap.Width; x++)

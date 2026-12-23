@@ -16,6 +16,8 @@ using UnitType = AgeOfEvolutions.Core.Data.UnitType;
 ///    Lager, und der Rohstoff kommt an. Auf der Insel des Gegners entsteht nie ein Außenposten.
 /// 2. Gegenprobe: dieselbe Karte mit allen Rohstoffen daheim - keine Fahrt.
 /// 3. Gegenprobe: Europa ohne jedes Gold - keine Fahrt (keine Inselkarte).
+/// 4. Gestrandet (Partie 2026-12-23): ein Transportschiff der KI liegt mit drei Dorfbewohnern, aber ohne Fahrt vor
+///    der Heiminsel. Es setzt sie von selbst wieder an Land, statt für den Rest der Partie auszufallen.
 /// </summary>
 static class Aussenposten
 {
@@ -27,6 +29,7 @@ static class Aussenposten
             Hauptfall(karte, verstoesse);
             HeimHatGenug(karte, verstoesse);
             Europa(karte, verstoesse);
+            Gestrandet(karte, verstoesse);
         }
         finally
         {
@@ -228,5 +231,38 @@ static class Aussenposten
             verstoesse.Add($"{wer}: auf der Europa-Karte (keine Inseln) plant die KI einen Außenposten; {Lage(w, ki, log)}");
         else
             Console.WriteLine($"  ok  {wer}: ohne Gold 60 s keine Expedition");
+    }
+
+    private static void Gestrandet(int karte, List<string> verstoesse)
+    {
+        string wer = $"Karte {karte}, Außenposten-Gestrandet";
+        var w = new Welt(MapSize.Standard, 1f, MapStyle.Wiking);
+        var map = w.Map;
+        var tc2 = Mitte(map, 1);
+        var ki = KiAufstellen(w, map.LandRegion(tc2.X, tc2.Y), tc2, 3000);
+        var log = new List<string>();
+        ki.Bridge.Ferry.Log = s => log.Add(s);
+        var wasser = Enumerable.Range(0, map.Width).SelectMany(x => Enumerable.Range(0, map.Height).Select(y => new Point(x, y)))
+            .Where(p => map.IsNavigable(p.X, p.Y))
+            .OrderBy(p => (p.X - tc2.X) * (p.X - tc2.X) + (p.Y - tc2.Y) * (p.Y - tc2.Y)).First();
+        var schiff = map.AddUnit(UnitType.TransportShip, wasser.X, wasser.Y, 1);
+        w.P2.AddUnit(schiff);
+        var leute = map.Units.Where(u => u.OwnerId == 1 && u.Type == UnitType.Villager).Take(3).ToList();
+        foreach (var u in leute)
+        {
+            map.Units.Remove(u);
+            u.Position = schiff.Position;
+            schiff.Passengers.Add(u);
+        }
+        float zeit = w.LaufeBis(() =>
+        {
+            ki.Tick(Dt);
+            return leute.All(u => map.Units.Contains(u));
+        }, 90f);
+        int fest = leute.Count(u => schiff.Passengers.Contains(u));
+        if (fest > 0)
+            verstoesse.Add($"{wer}: nach {zeit:0} s sind noch {fest} von {leute.Count} an Bord eines Schiffs ohne Fahrt bei ({wasser.X},{wasser.Y}); {Lage(w, ki, log)}");
+        else
+            Console.WriteLine($"  ok  {wer}: Schiff ohne Fahrt setzt alle {leute.Count} nach {zeit:0} s an Land");
     }
 }

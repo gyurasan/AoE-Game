@@ -86,8 +86,7 @@ public partial class RTSGameplayScreen
             if (unit.UnitTarget == victim)
                 NextTarget(unit);
 
-        if (selectedUnits.Contains(victim))
-            selectedUnits.Remove(victim);
+        Deselect(victim);
 
         ShowHudMessage(Lang.F("{0} besiegt", Lang.T(UnitName(victim.Type, victim.OwnerId))));
     }

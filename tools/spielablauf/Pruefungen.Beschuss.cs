@@ -107,6 +107,11 @@ static partial class Pruefungen
                 w.P2.AddUnit(u);
                 return u;
             }
+            // Wehrhafte Tiere weg: ein Wildschwein neben der Baustelle griff die Miliz an und sah wie Beschuss aus
+            for (int x = 0; x < w.Map.Width; x++)
+                for (int y = 0; y < w.Map.Height; y++)
+                    if (w.Map.GetTile(x, y) is { } t && (w.Map.IsLivePredator(x, y) || t.Food == FoodSource.Boar))
+                        w.Map.ClearResource(t);
             var opfer = Legen(UnitType.Militia, auf.ox, auf.oy);
             var zuschauer = Legen(UnitType.Archer, auf.zx, auf.zy);
             var hausopfer = Legen(UnitType.Militia, auf.hx2, auf.hy2);

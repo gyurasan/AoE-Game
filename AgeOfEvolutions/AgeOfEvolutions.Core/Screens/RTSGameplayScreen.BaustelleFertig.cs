@@ -21,6 +21,7 @@ public partial class RTSGameplayScreen
     /// </summary>
     private void UpdateConstruction(float dt)
     {
+        UpdateWaitingWalls(dt);
         foreach (var site in tileMap.Buildings.Where(b => !b.IsComplete).ToList())
         {
             int builders = units.Count(u => u.BuildSite == site && u.State == UnitState.Building);

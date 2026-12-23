@@ -199,6 +199,17 @@ public sealed class ArmyCommander
     /// <summary>Ein Geplänkel gibt es erst ab dieser Wellengröße - eine kleine Welle kämpft geschlossen.</summary>
     public const int SkirmishMinWave = 6;
 
+    /// <summary>Belagerung durchhalten (<see cref="AiProfile.SiegeFocus"/>): bis zu einem Feind je so vielen
+    /// Wellensoldaten (mindestens <see cref="SkirmishMax"/>) unterbricht die Belagerung nicht (gemessen 2026-12-23:
+    /// ein einzelner Verteidiger holte alle paar Sekunden 25 Soldaten vom Gebäude).</summary>
+    public const int SiegeSkirmishShare = 6;
+
+    /// <summary>So viele Soldaten kümmern sich dann je Feind um ihn, der Rest schlägt weiter auf das Ziel ein.</summary>
+    public const int SiegeDefenders = 3;
+
+    /// <summary>Ab so vielen Wellensoldaten ist das bekannte Dorfzentrum das Ziel (<see cref="AiProfile.SiegeFocus"/>).</summary>
+    public const int TownCenterWave = 22;
+
     /// <summary>Leine der Welle: ein Wellensoldat, der weiter als so viele Kacheln von seinem Platz kämpft,
     /// wird zurückgerufen.</summary>
     public const int WaveLeash = 10;
@@ -567,7 +578,11 @@ public sealed class ArmyCommander
             ctx.Log?.Invoke($"AUSWEICHEN: Abwehr {Strength(defense):0} gegen Welle {Strength(wave):0}, zurück");
             return;
         }
-        if (near.Count > 0 && !skirmish)
+        // Belagerung durchhalten: wenige Verteidiger übernehmen einzelne Soldaten
+        bool siegeSkirmish = _profile.SiegeFocus && Phase == ArmyPhase.Siege && near.Count > 0
+                             && wave.Count >= SkirmishMinWave
+                             && near.Count <= Math.Max(SkirmishMax, wave.Count / SiegeSkirmishShare);
+        if (near.Count > 0 && !skirmish && !siegeSkirmish)
         {
             if (Phase != ArmyPhase.Engage)
                 ctx.Log?.Invoke($"KAMPF: {near.Count} Feinde bei der Welle");
@@ -614,7 +629,8 @@ public sealed class ArmyCommander
 
         if (Phase == ArmyPhase.Siege)
         {
-            Siege(actions, wave, visible, target);
+            var busy = siegeSkirmish ? DefendSiege(actions, wave, near) : new HashSet<int>();
+            Siege(actions, wave.Where(u => !busy.Contains(u.Id)).ToList(), visible, target);
             return;
         }
 
@@ -678,6 +694,23 @@ public sealed class ArmyCommander
             Facing = Direction(Anchor, target, Facing);
             _stepAt = now;
         }
+    }
+
+    /// <summary>Wenige Verteidiger bei der Belagerung: je Feind die SiegeDefenders nächsten Soldaten (kein
+    /// Katapult, keiner doppelt). Den Befehl bekommt, wer nichts angreift oder sich wehren muss
+    /// (<see cref="DefendsItself"/>); die anderen behalten ihren Schlagtakt. Liefert ihre Ids.</summary>
+    private static HashSet<int> DefendSiege(IWorldActions actions, List<UnitSnapshot> wave, List<EnemyInfo> enemies)
+    {
+        var busy = new HashSet<int>();
+        foreach (var e in enemies)
+            foreach (var u in wave.Where(u => u.Kind != UnitKind.Catapult && !busy.Contains(u.Id))
+                                  .OrderBy(u => Cheb(u.X, u.Y, e.X, e.Y)).ThenBy(u => u.Id)
+                                  .Take(SiegeDefenders).ToList())
+            {
+                busy.Add(u.Id);
+                if (!u.HasAttack || DefendsItself(u, enemies)) actions.Attack(u.Id, e.X, e.Y);
+            }
+        return busy;
     }
 
     /// <summary>Geplänkel beim Marsch: ohne Reiter im Angriff greifen die zwei nächsten Nahkämpfer je Feind
@@ -1277,7 +1310,14 @@ public sealed class ArmyCommander
     /// außerhalb der Schussweite bewehrter Gebäude (<see cref="ArmedCover"/>), sonst das nächste
     /// unbewehrte, sonst das nächste bewehrte (Wachturm, Stadtzentrum) - wie die Wellen seit F1.</summary>
     private (int X, int Y)? Objective((int X, int Y) from)
-        => _profile.EconomyTargets ? EconomicBuilding(from) : NearestBuilding(from);
+    {
+        // eine große Welle zieht direkt zum Dorfzentrum (This is Sparta)
+        if (_profile.SiegeFocus && _wave.Count >= TownCenterWave)
+            foreach (var e in _knownBuildings.Values)
+                if (e.IsTownCenter && !Avoided(e))
+                    return (e.X, e.Y);
+        return _profile.EconomyTargets ? EconomicBuilding(from) : NearestBuilding(from);
+    }
 
     private (int X, int Y)? NearestBuilding((int X, int Y) from)
     {

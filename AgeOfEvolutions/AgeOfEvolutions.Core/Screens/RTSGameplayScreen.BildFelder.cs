@@ -150,6 +150,9 @@ public partial class RTSGameplayScreen
 
     private static readonly string[] BoarAssets = { "Tiere/wildschwein", "Tiere/wildschwein2" };
 
+    private static readonly string[] CattleAssets = { "Tiere/rind", "Tiere/rind2" };
+
+
     // Sandsorten (2026-12-16): Dünenrippeln und Kies mischen sich im Bodenshader in den Sand
     private Texture2D _sandDuneTex;
 
@@ -166,6 +169,8 @@ public partial class RTSGameplayScreen
     private Texture2D _soilTex;           // abgeerntetes Feld (Felder/acker), ein Bild je Feld
 
     private Texture2D _wheatTex;          // dasselbe Feld mit reifem Weizen (Felder/weizen)
+
+    private Texture2D _soilSnowTex;       // das abgeerntete Feld unter Schnee (Felder/acker_schnee), null in der Wüste
 
     // Jahreszeiten auf dem Boden (JZ6): Effects/Jahreszeit über dem Bodenshader, die Bilder dazu
     // und die Seenkarte (ein Texel je Kachel, weiß: friert ganz zu). Fehlen Effekt oder Schneebild,
@@ -209,6 +214,9 @@ public partial class RTSGameplayScreen
 
     private Texture2D[] _boarSprites = Array.Empty<Texture2D>();
 
+    private Texture2D[] _cattleSprites = Array.Empty<Texture2D>();
+
+
     // Laufbilder je Standbild (Tiere/<name>_lauf1, _lauf2), deckungsgleich mit ihm
     // zugeschnitten: Schritt, Stand, Gegenschritt, Stand
     private readonly Dictionary<Texture2D, Texture2D[]> _animalWalk = new();
@@ -221,6 +229,9 @@ public partial class RTSGameplayScreen
     private Texture2D _rabbitMeat;
 
     private Texture2D _boarMeat;
+
+    private Texture2D _cattleMeat;
+
 
     // F11: Aasstufen - das geschrumpfte Fleisch je verderbender Art (Reh, Wildschwein,
     // Bär) bei drei Vierteln, der Hälfte und dem letzten Viertel der vollen Nahrung

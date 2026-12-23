@@ -73,10 +73,17 @@ public sealed class AiFerry
         public float Loading;
         public bool Sailing;
         public int Landings;
+        public bool Home;     // zurück zur eigenen Insel: die Wünsche der Fahrgäste zählen nicht
     }
 
     private float _shipyardTimer;
     private bool _islandMap;
+
+    // Schiffe mit Fahrgästen, aber ohne Fahrt: wie lange sie schon liegen und der wievielte Versuch es ist
+    private readonly Dictionary<Unit, (float Wait, int Tries)> _stranded = new();
+
+    /// <summary>So viele Sekunden liegt ein Schiff mit Fahrgästen ohne Fahrt, bevor es neu ablegt.</summary>
+    public const float STRANDED_WAIT = 5f;
 
     // Seeerkundung: das erkundende Schiff, sein Ziel, Ziele, die es nicht aufdecken konnte, und ob
     // schon ein feindliches Gebäude gesichtet wurde (dann endet die Erkundung)
@@ -90,6 +97,13 @@ public sealed class AiFerry
 
     /// <summary>Wie viele Einheiten gerade auf ein Schiff warten oder an Bord unterwegs sind.</summary>
     public int Waiting => _wanted.Count;
+
+    /// <summary>Der Fährdienst hat einen Wunsch für diese Einheit: sie wartet, läuft zum Schiff oder fährt
+    /// (Plan Inselerweiterung).</summary>
+    public bool IsWaiting(Unit unit) => _wanted.ContainsKey(unit);
+
+    /// <summary>Ob die Karte eine Inselkarte ist, zuletzt im Takt berechnet (alle 5 s).</summary>
+    public bool IslandMap => _islandMap;
 
     /// <summary>
     /// Ob (<paramref name="x"/>, <paramref name="y"/>) von <paramref name="unit"/> aus nur über
@@ -132,6 +146,7 @@ public sealed class AiFerry
     ///    nächste. Ohne Fahrgäste endet die Fahrt, wenn keiner mehr zuläuft oder 2 × LOAD_PATIENCE
     ///    vergangen sind (dann lassen die Zulaufenden ebenso los). Nach dem Absetzen (UnloadAt
     ///    null) endet sie, sind noch Fahrgäste an Bord, legt es bis zu dreimal neu an.
+    ///    Liegt danach ein Schiff mit Fahrgästen ohne Fahrt da, legt es neu ab (SailStranded).
     /// 3. Wartende, die zu keiner Fahrt gehören, verteilen sich auf freie Transportschiffe: je
     ///    Schiff bis zu TransportShip.CAPACITY von derselben Landmasse, die nächsten zuerst
     ///    (RTSGameplayScreen.BoardUnits).
@@ -147,7 +162,8 @@ public sealed class AiFerry
         // 1. Aufräumen
         foreach (var (unit, target) in _wanted.ToList())
         {
-            bool aboard = _trips.Keys.Any(s => s.Passengers.Contains(unit));
+            // an Bord zählt jedes eigene Schiff, auch eins, dessen Fahrt schon zu Ende ist
+            bool aboard = units.Any(s => s.IsShip && s.Passengers.Contains(unit));
             string why = unit.State == UnitState.Dead ? "tot"
                 : unit.OwnerId != Owner ? "bekehrt"   // F16: gehört jetzt dem Gegner
                 : !aboard && !units.Contains(unit) ? "nicht mehr auf der Karte"
@@ -155,6 +171,7 @@ public sealed class AiFerry
                 : null;
             if (why == null) continue;
             _wanted.Remove(unit);
+            unit.BoardShip = null;   // sonst steigt sie noch ein, und das Schiff liegt mit ihr fest
             Log?.Invoke($"Fähre: Einheit {unit.Id} fällt weg ({why})");
         }
 
@@ -193,6 +210,9 @@ public sealed class AiFerry
                 _trips.Remove(ship);
             }
         }
+
+        // 2b. Gestrandete Schiffe
+        SailStranded(dt);
 
         // 3. Wartende auf freie Schiffe
         var riding = new HashSet<Unit>(_trips.Values.SelectMany(t => t.Riders));
@@ -326,6 +346,49 @@ public sealed class AiFerry
         return false;
     }
 
+    /// <summary>
+    /// Beim Absetzen findet nicht immer jeder Platz; nach drei Versuchen endet die Fahrt mit Leuten an
+    /// Bord. Ein solches Schiff nähme nie wieder jemanden auf (Partie 2026-12-23).
+    /// VERTRAG: jedes eigene Transportschiff mit Fahrgästen, das untätig, ohne UnloadAt und ohne Fahrt
+    /// STRANDED_WAIT Sekunden liegt, legt neu ab (Sail): beim 1., 3., 5. Versuch zum Wunsch eines
+    /// Fahrgasts, sonst - auch ohne Wunsch - zum eigenen Stadtzentrum (Trip.Home, die Wünsche der
+    /// Fahrgäste fallen weg). Ist das Schiff leer, beginnt die Zählung von vorn.
+    /// </summary>
+    private void SailStranded(float dt)
+    {
+        var map = _screen.tileMap;
+        foreach (var ship in _screen.units.Where(s => s.OwnerId == Owner && s.Type == UnitType.TransportShip).ToList())
+        {
+            if (ship.Passengers.Count == 0 || ship.State == UnitState.Dead)
+            {
+                _stranded.Remove(ship);
+                continue;
+            }
+            if (ship.UnloadAt != null || ship.State != UnitState.Idle || _trips.ContainsKey(ship))
+                continue;
+            var (wait, tries) = _stranded.GetValueOrDefault(ship);
+            wait += dt;
+            if (wait < STRANDED_WAIT)
+            {
+                _stranded[ship] = (wait, tries);
+                continue;
+            }
+            _stranded[ship] = (0f, tries + 1);
+            var trip = new Trip { Riders = ship.Passengers.ToList() };
+            if (tries % 2 == 1 || !ship.Passengers.Any(_wanted.ContainsKey))
+            {
+                var tc = map.Buildings.FirstOrDefault(b => b.OwnerId == Owner && b.Core.BuildingType == BuildingType.TownCenter);
+                if (tc == null) continue;
+                trip.Home = true;
+                trip.Target = new Point(tc.X + tc.Width / 2, tc.Y + tc.Height / 2);
+                foreach (var p in ship.Passengers)
+                    _wanted.Remove(p);
+            }
+            _trips[ship] = trip;
+            Sail(ship, trip);
+        }
+    }
+
     /// <summary>Wer noch zum Schiff läuft, lässt es los und wartet wieder auf ein freies (Schritt 3).</summary>
     private static void Release(Unit ship, Trip trip)
     {
@@ -345,7 +408,7 @@ public sealed class AiFerry
     {
         foreach (var p in ship.Passengers)
         {
-            if (_wanted.TryGetValue(p, out var t))
+            if (!trip.Home && _wanted.TryGetValue(p, out var t))
             {
                 trip.Target = t;
                 break;

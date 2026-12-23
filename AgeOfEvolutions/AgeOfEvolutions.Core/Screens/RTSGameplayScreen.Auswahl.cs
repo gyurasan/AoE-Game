@@ -42,8 +42,11 @@ public partial class RTSGameplayScreen
         return new Rectangle((int)(unit.Position.X - size / 2f), (int)(unit.Position.Y - size), size, size);
     }
 
-    private void SelectUnitsInRectangle(Rectangle selectionRect)
+    /// <summary>Wählt die eigenen Einheiten im Rahmen. Mit <paramref name="add"/> (Umschalt, Nutzer 2026-12-23)
+    /// kommen sie zur bisherigen Auswahl dazu, sonst ersetzen sie sie.</summary>
+    private void SelectUnitsInRectangle(Rectangle selectionRect, bool add)
     {
+        RestoreSelection();
         foreach (var u in units.Where(u => u.OwnerId == 0))
         {
             var unitRect = UnitWorldRect(u);
@@ -56,7 +59,7 @@ public partial class RTSGameplayScreen
                     u.IsSelected = true;
                 }
             }
-            else
+            else if (!add)
             {
                 u.IsSelected = false;
             }
@@ -70,14 +73,20 @@ public partial class RTSGameplayScreen
             selectedBuilding = null;
     }
 
-    private void SelectSingleUnit(Vector2 worldPos)
+    /// <summary>Wählt die eigene Einheit unter dem Punkt, sonst das Gebäude dort. Mit <paramref name="add"/>
+    /// (Umschalt) kommt die Einheit zur Auswahl dazu; liegt dort keine, bleibt alles, wie es ist.</summary>
+    private void SelectSingleUnit(Vector2 worldPos, bool add = false)
     {
-        // Clear previous selection
-        foreach (var unit in selectedUnits)
-            unit.IsSelected = false;
-        selectedUnits.Clear();
-
         var u = OwnUnitAt(worldPos);
+        if (add)
+        {
+            RestoreSelection();
+            if (u == null || selectedUnits.Contains(u))
+                return;
+        }
+        else
+            ClearSelection();
+
         if (u != null)
         {
             selectedBuilding = null;
@@ -150,30 +159,72 @@ public partial class RTSGameplayScreen
     internal void SelectBuilding(Data.Building b)
     {
         // Gebäude und Einheiten sind nie zugleich ausgewählt
-        foreach (var u in selectedUnits)
-            u.IsSelected = false;
-        selectedUnits.Clear();
+        ClearSelection();
         selectedBuilding = b;
         placing = null;
     }
 
     /// <summary>
-    /// In einer gemischten Auswahl auf eine Einheitenart filtern: alle übrigen
-    /// ausgewählten Einheiten werden abgewählt, die Einheiten dieser Art bleiben
-    /// ausgewählt (SelectOnlyType hinter den Auswahl-Filter-Tasten in der Leiste).
-    /// VERTRAG: selectedUnits enthält danach nur noch Einheiten der Art und
-    /// IsSelected ist für alle synchron (true für die Art, false für den Rest);
-    /// die Gebäudeauswahl ist bei einer Einheitenwahl ohnehin null und bleibt
-    /// es; Einheiten außerhalb der Auswahl — auch derselben Art — bleiben
-    /// unberührt.
+    /// Aus einer gemischten Auswahl eine Gruppe (Einheitenart) für den nächsten Befehl wählen
+    /// (Nutzer 2026-12-23): die Gruppe wird gelb, der nächste Klick auf die Karte gilt nur ihr,
+    /// danach ist wieder die ganze Auswahl aktiv (LeftClick ruft RestoreSelection).
+    /// VERTRAG: selectedUnits enthält danach nur die Einheiten der Art, _fullSelection die ganze
+    /// Auswahl; IsSelected bleibt für alle true. Eine andere Art wechselt die Gruppe, dieselbe noch
+    /// einmal hebt sie auf. Einheiten außerhalb der Auswahl bleiben unberührt.
     /// </summary>
     internal void SelectOnlyType(UnitType type)
     {
-        foreach (var u in selectedUnits)
-            if (u.Type != type)
-                u.IsSelected = false;
-        selectedUnits.RemoveAll(u => u.Type != type);
+        bool same = _fullSelection != null && selectedUnits.Any(u => u.Type == type);
+        RestoreSelection();
+        if (same || !selectedUnits.Any(u => u.Type == type))
+            return;
+        _fullSelection = selectedUnits;
+        selectedUnits = _fullSelection.Where(u => u.Type == type).ToList();
     }
+
+    /// <summary>
+    /// Nimmt eine Gruppe (Einheitenart) aus der Auswahl (Umschalt und Gruppentaste, Nutzer 2026-12-23). Eine andere
+    /// gewählte (gelbe) Gruppe bleibt gewählt, solange noch mindestens zwei Arten übrig sind.
+    /// </summary>
+    private void RemoveGroup(UnitType type)
+    {
+        foreach (var u in (_fullSelection ?? selectedUnits).Where(u => u.Type == type).ToList())
+            Deselect(u);
+        if (_fullSelection?.Select(u => u.Type).Distinct().Count() == 1)
+            RestoreSelection();
+    }
+
+    /// <summary>Hebt die Gruppe auf: die ganze Auswahl ist wieder aktiv. Ohne Gruppe geschieht nichts.</summary>
+    private void RestoreSelection()
+    {
+        if (_fullSelection == null)
+            return;
+        selectedUnits = _fullSelection;
+        _fullSelection = null;
+    }
+
+    /// <summary>Wählt alle Einheiten ab, auch die außerhalb der gewählten Gruppe.</summary>
+    private void ClearSelection()
+    {
+        RestoreSelection();
+        foreach (var u in selectedUnits)
+            u.IsSelected = false;
+        selectedUnits.Clear();
+    }
+
+    /// <summary>Nimmt eine Einheit aus der Auswahl (gefallen, bekehrt, an Bord). War sie die letzte der
+    /// Gruppe, ist wieder die ganze Auswahl aktiv.</summary>
+    private void Deselect(Unit unit)
+    {
+        unit.IsSelected = false;
+        selectedUnits.Remove(unit);
+        _fullSelection?.Remove(unit);
+        if (selectedUnits.Count == 0)
+            RestoreSelection();
+    }
+
+    /// <summary>Gehört die Einheit zur Gruppe, die den nächsten Befehl bekommt? Sie wird gelb umrandet.</summary>
+    private bool InActiveGroup(Unit unit) => _fullSelection != null && selectedUnits.Contains(unit);
 
     /// <summary>Das ausgewählte Gebäude, wenn es ein fertiges eigenes Stadtzentrum ist,
     /// sonst null - nur dann gibt es Q (Dorfbewohner) und A (Zeitalter).</summary>

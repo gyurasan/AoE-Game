@@ -302,8 +302,7 @@ public partial class RTSGameplayScreen
         unit.State = UnitState.Idle;
         to.AddUnit(unit);
 
-        unit.IsSelected = false;
-        selectedUnits.Remove(unit);
+        Deselect(unit);
 
         foreach (var u in units)
         {

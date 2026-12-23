@@ -384,6 +384,17 @@ static class Jahreszeiten
         for (int x = sx; x < sx + LAENGE; x++)
             maske[sy * w.Map.Width + x] = '1';
         w.Map.RestoreExplored(0, new string(maske));
+        // Kein Wild auf der Karte: läuft ein Wildschwein ans Ziel, wird aus dem Klick eine Jagd
+        for (int x = 0; x < w.Map.Width; x++)
+            for (int y = 0; y < w.Map.Height; y++)
+                if (w.Map.GetTile(x, y) is { Animal: not null } wild)
+                {
+                    wild.Animal = null;
+                    wild.Food = FoodSource.None;
+                    wild.ResourceType = null;
+                    wild.ResourceAmount = 0;
+                }
+        w.Map.RebuildWildAnimals();
         var laeufer = Untaetige(w, 1)[0];
         var ziel = w.Map.GridToWorld(new Vector2(sx + LAENGE - 1, sy));
         float Lauf()
@@ -536,6 +547,12 @@ static class Jahreszeiten
             verstoesse.Add($"{wer}: bei Frühlingsbeginn warnt die Leiste nicht vor dem tauenden Eis („{Meldung(w)}“)");
         if (eigen.State == UnitState.Dead || !m.IsWalkable(sx, sy))
             verstoesse.Add($"{wer}: das Eis bricht schon bei Frühlingsbeginn statt {bricht - fruehling:0} s danach");
+        // Bugliste 2026-12-23: die KI kennt das tauende Eis - ihre Brücke nennt den Fremden und eine Kachel am Ufer
+        var bruecke = new AgeOfEvolutions.Core.AI.AiBridge(w.Screen) { Owner = 1 };
+        var gefahr = bruecke.OnThawingIce;
+        if (!bruecke.IceThaws || gefahr.Count != 1 || m.IsFreezingLake(gefahr[0].X, gefahr[0].Y) || !m.IsWalkable(gefahr[0].X, gefahr[0].Y)
+            || Math.Abs(gefahr[0].X - sx) > 4 || Math.Abs(gefahr[0].Y - sy) > 4)
+            verstoesse.Add($"{wer}: die Brücke der KI meldet das tauende Eis falsch ({bruecke.IceThaws}, {string.Join(" ", gefahr)})");
         Zeit(w, bricht - 0.5);
         if (eigen.State == UnitState.Dead)
             verstoesse.Add($"{wer}: der Dorfbewohner ertrinkt vor dem Bruch des Eises");

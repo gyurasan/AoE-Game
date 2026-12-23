@@ -98,9 +98,12 @@ public partial class RTSGameplayScreen
                 {
                     unit.State = UnitState.Moving;
                 }
-                else if (WorldToGrid(unit.Position) == cellVector)
+                else if (WorldToGrid(unit.Position) == cellVector
+                         || WorldToGrid(unit.Position) == WorldToGrid(standPoint))
                 {
-                    // Schon auf der richtigen Kachel: die letzten Pixel direkt,
+                    // Schon auf der richtigen Kachel oder in der des Arbeitspunkts (schräg
+                    // zur Quelle liegt er auf der Ecke zur Nachbarkachel - der leere Weg
+                    // heißt dann nicht „unerreichbar"): die letzten Pixel direkt,
                     // sonst beginnt die Arbeit sofort.
                     if (Vector2.Distance(unit.Position, standPoint) >= 2f)
                         unit.Path = new List<Vector2> { standPoint };

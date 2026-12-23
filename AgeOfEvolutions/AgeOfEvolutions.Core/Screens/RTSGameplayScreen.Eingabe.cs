@@ -162,6 +162,11 @@ public partial class RTSGameplayScreen
             AttackBuilding(selectedUnits, foreign);
         else
             IssueCommand(gridPos);
+
+        // Der Befehl galt nur der gewählten Gruppe: jetzt ist wieder die ganze Auswahl aktiv.
+        // Bleibt der Setzmodus an (Platz abgelehnt), bleibt auch die Gruppe.
+        if (placing == null)
+            RestoreSelection();
     }
 
     private static readonly Keys[] FilterKeys =

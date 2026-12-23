@@ -59,9 +59,12 @@ public sealed class AiAgent
                 _ctx.Log = log;
                 _bridge.DebugLog = log;
                 _bridge.Ferry.Log = log;
+                _bridge.Outpost.Log = log;
             }
             // Hafen, Schiffe und Übersetzen auf Inselkarten (AiFerry)
             _bridge.Ferry.Tick(_tickInterval);
+            // Außenposten auf anderen Inseln (AiOutpost, Plan Inselerweiterung)
+            _bridge.Outpost.Tick(_tickInterval);
             _ai.Tick(_bridge, _bridge, _tickInterval, _ctx);
         }
     }

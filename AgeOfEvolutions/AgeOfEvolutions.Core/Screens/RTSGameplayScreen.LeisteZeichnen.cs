@@ -32,6 +32,7 @@ public partial class RTSGameplayScreen
         var topBarRect = new Rectangle(0, 0, screenBounds.Width, HUD_TOP_HEIGHT);
         DrawPanel(spriteBatch, topBarRect);
         spriteBatch.Draw(px, new Rectangle(0, HUD_TOP_HEIGHT - 2, screenBounds.Width, 2), new Color(52, 40, 24));
+        DrawTopTrim(spriteBatch);
 
         // Angriffswarnung: die Leiste glüht rot, während _underAttackTimer
         // läuft — zuletzt getroffen zählt, kurz vor dem Ausklingen wird sie
@@ -42,9 +43,9 @@ public partial class RTSGameplayScreen
             float fade = _underAttackTimer < 0.6f ? _underAttackTimer / 0.6f : 1f;
             float alpha = 0.30f * t * fade;
             float pulse = 0.5f + 0.5f * Math.Abs(MathF.Sin((float)_gameSeconds * 6f));
-            float alphaByte = alpha * (0.45f + 0.55f * pulse) * 255f;
+            // vormultipliziert, sonst addiert sich das Rot voll und die Leiste wird grell rosa
             spriteBatch.Draw(px, topBarRect,
-                new Color(220, 40, 30, (int)Math.Clamp(alphaByte, 0f, 255f)));
+                new Color(220, 40, 30) * Math.Clamp(alpha * (0.45f + 0.55f * pulse), 0f, 1f));
         }
 
         // Ressourcen: je Rohstoff sein Symbol, senkrecht mittig in der Leiste, daneben der Vorrat;
@@ -91,7 +92,12 @@ public partial class RTSGameplayScreen
         spriteBatch.DrawString(ScreenManager.Font, popText, new Vector2(textX, topTextY), popColor);
         spriteBatch.DrawString(ScreenManager.Font, ageText, new Vector2(textX + popSize.X + 10, topTextY), Color.White);
         // Jahreszeit (JZ9) links neben Bevölkerung und Zeitalter
-        DrawSeasonHud(spriteBatch, textX - 24, topTextY);
+        float seasonLeft = DrawSeasonHud(spriteBatch, textX - 24, topTextY);
+        // Wappen der Karte in der Mitte; der Hinweis weicht ihm aus (TopTextSpot)
+        var crest = _crestTex == null ? Rectangle.Empty
+            : CrestRect(_crestTex.Width, _crestTex.Height, screenBounds.Width, startX + resourceWidth * ResourceIcons.Length, seasonLeft - 12);
+        if (!crest.IsEmpty)
+            spriteBatch.Draw(_crestTex, crest, Color.White);
 
         // Mitte der oberen Leiste: Hinweis oder Ausbildung im Stadtzentrum
         string centerText = null;
@@ -126,8 +132,11 @@ public partial class RTSGameplayScreen
         if (centerText != null)
         {
             var centerSize = ScreenManager.Font.MeasureString(centerText);
-            spriteBatch.DrawString(ScreenManager.Font, centerText,
-                new Vector2((screenBounds.Width - centerSize.X) / 2f, topTextY), centerColor);
+            var (spot, below) = TopTextSpot(centerSize, crest, screenBounds.Width, seasonLeft, topTextY);
+            if (below)
+                spriteBatch.Draw(px, new Rectangle((int)spot.X - 10, (int)spot.Y - 3, (int)centerSize.X + 20, (int)centerSize.Y + 6),
+                    Color.Black * 0.6f);
+            spriteBatch.DrawString(ScreenManager.Font, centerText, spot, centerColor);
         }
 
         // Untere Leiste wie in der Spezifikation (Kommandoleiste) und im
@@ -170,10 +179,14 @@ public partial class RTSGameplayScreen
         else if (hovered.Name != null)
             infoLine = (hovered.Label == hovered.Name ? Lang.T(hovered.Name) : $"{Lang.T(hovered.Name)} ({hovered.Label})")
                      + $": {hovered.LiveHint?.Invoke() ?? hovered.Hint}";
+        else if (IsWallType(placing))
+            infoLine = WallInfo(placing.Value);
         else if (selectedBuilding != null && selectedUnits.Count == 0)
             infoLine = BuildingStatus(selectedBuilding);
         else if (selectedUnits.Count > 1)
-            infoLine = Lang.F("{0} Einheiten ausgewählt", selectedUnits.Count);
+            infoLine = Lang.F("{0} Einheiten ausgewählt", selectedUnits.Count) + "   "
+                       + Lang.T("Umschalt + Rechts: weitere dazunehmen")
+                       + (_buttons.Any(b => b.ShiftAction != null) ? "   " + Lang.T("Umschalt + Gruppe: herausnehmen") : "");
         else if (selectedUnits.Count == 1)
         {
             var u = selectedUnits[0];

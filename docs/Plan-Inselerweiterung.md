@@ -1,6 +1,10 @@
 # Plan: Die Spiel-KI erschließt auf der Wiking-Karte neue Inseln
 
-Stand 2026-12-20, nur geplant, nichts umgesetzt.
+Geplant 2026-12-20, **umgesetzt 2026-12-23** (IE1 bis IE6). „Ausgangslage“ beschreibt den Stand davor.
+
+Gemessen auf der Wiking-Karte (Sparta gegen Normal, Minute 30, Tempo-Einstellungen 200 %, Jahreszeiten; alt 8, neu 16
+Partien), alt → neu: Sparta 22,0 → 26,1 Soldaten, 54,8 → 6,5 Untätige, im Mittel 2,1 Lager auf anderen Inseln; Normal
+6,9 → 7,1 Soldaten. Nach Minute 40 sind es wieder rund 36 Untätige, meist weil die bekannten Inseln leer sind.
 
 Nutzer, 2026-12-20: „bei den Vikinger ist ein hafen sehr wichtig um zu neuen resourcen zu kommen und den gegner
 zu finden“, „Nächstes die Inselerweiterung für die KI planen“.

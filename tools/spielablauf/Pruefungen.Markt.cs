@@ -206,10 +206,21 @@ static partial class Pruefungen
         if (bruecke.MarketSellGain(Resource.Stone) != kurs.SellGain(Resource.Stone)
             || bruecke.MarketBuyCost(Resource.Wood) != kurs.BuyCost(Resource.Wood))
             verstoesse.Add($"{wer}: die Brücke nennt andere Kurse als der Markt");
+        // (Nahrung und Holz sind da, sonst tauschte sie dagegen)
+        Setze(w.P2, Resource.Food, 500);
+        Setze(w.P2, Resource.Wood, 500);
         int erloes = kurs.SellGain(Resource.Stone);
         var ki = new AoE.Core.Ai.EconomyAi();
         ki.Tick(bruecke, bruecke, 0.1f, new AoE.Core.Ai.AiContext(1));
         if (w.P2.Resources[Resource.Stone] != 900 || w.P2.Resources[Resource.Gold] != erloes)
             verstoesse.Add($"{wer}: KI ohne Gold mit Markt - Stein 1000 -> {w.P2.Resources[Resource.Stone]}, Gold 0 -> {w.P2.Resources[Resource.Gold]}, erwartet 900 / {erloes}");
+
+        // Nutzer 2026-12-23: fehlt Holz bei großem Überschuss, tauscht sie am Markt dagegen
+        Setze(w.P2, Resource.Stone, 5000);
+        Setze(w.P2, Resource.Gold, 0);
+        Setze(w.P2, Resource.Wood, 0);
+        new AoE.Core.Ai.EconomyAi().Tick(bruecke, bruecke, 0.1f, new AoE.Core.Ai.AiContext(1));
+        if (w.P2.Resources[Resource.Wood] != 100 || w.P2.Resources[Resource.Stone] >= 5000)
+            verstoesse.Add($"{wer}: KI ohne Holz mit viel Stein tauscht nicht (Stein {w.P2.Resources[Resource.Stone]}, Holz {w.P2.Resources[Resource.Wood]}, Gold {w.P2.Resources[Resource.Gold]})");
     }
 }

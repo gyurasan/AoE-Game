@@ -782,13 +782,13 @@ public class ArmyCommanderTests
 
     /// <summary>Eine Welle (6 Nahkämpfer, 4 Schützen, ein Katapult) belagert das Gebäude bei (50, 50);
     /// danach schlägt jeder der Welle laut Spiel auf das Gebäude ein.</summary>
-    private static (ArmyCommander Army, FakeWorld W, AiContext Ctx) Belagernd()
+    private static (ArmyCommander Army, FakeWorld W, AiContext Ctx) Belagernd(AiProfile? profil = null)
     {
         var w = Dorf();
         Armee(w, 6, 4, 0);
         int kat = w.AddSoldier(10, 10, UnitKind.Catapult);
         w.AddSoldier(11, 10, UnitKind.Militia);
-        var army = new ArmyCommander(AiProfile.Sparta);
+        var army = new ArmyCommander(profil ?? AiProfile.Sparta);
         var ctx = new AiContext(1);
         Run(army, w, ctx, 400, () => army.Phase == ArmyPhase.Siege);
         Assert.Equal(ArmyPhase.Siege, army.Phase);
@@ -839,10 +839,12 @@ public class ArmyCommanderTests
         Assert.False(ArmyCommander.DefendsItself(S(UnitKind.Catapult), new[] { miliz2, dorf1, reiter1 }));
     }
 
-    [Fact]
-    public void Belagerung_Nahkaempfer_wehrt_sich_gegen_Soldaten_neben_ihm_die_anderen_schlagen_weiter()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]   // Belagerung durchhalten: die Welle bleibt in der Belagerung
+    public void Belagerung_Nahkaempfer_wehrt_sich_gegen_Soldaten_neben_ihm_die_anderen_schlagen_weiter(bool fokus)
     {
-        var (army, w, ctx) = Belagernd();
+        var (army, w, ctx) = Belagernd(fokus ? AiProfile.Sparta : AiProfile.Sparta with { SiegeFocus = false });
         var wave = army.Wave.Select(id => U(w, id)).ToList();
         var front = wave.Where(u => u.Kind == UnitKind.Militia).ToList();
         var archers = wave.Where(u => u.Kind == UnitKind.Archer).ToList();
@@ -870,11 +872,18 @@ public class ArmyCommanderTests
         ctx.Time += 0.5;
         army.Tick(w, w, ctx);
         var log = w.Log.Skip(from).ToList();
-        Assert.Equal(ArmyPhase.Engage, army.Phase);
+        Assert.Equal(fokus ? ArmyPhase.Siege : ArmyPhase.Engage, army.Phase);
         Assert.Contains($"attack({victim!.Id},{spot.X},{spot.Y})", log);
         // die anderen Nahkämpfer schlagen weiter aufs Gebäude ein: kein neuer Befehl
         foreach (var o in front.Where(o => o.Id != victim.Id))
             Assert.DoesNotContain(log, l => l.StartsWith($"attack({o.Id},") || l.StartsWith($"move({o.Id},"));
+        if (fokus)
+        {
+            // höchstens SiegeDefenders kümmern sich um ihn, alle anderen bleiben am Gebäude
+            Assert.InRange(log.Count(l => l.StartsWith("attack(")), 1, ArmyCommander.SiegeDefenders);
+            Assert.DoesNotContain(log, l => l.StartsWith($"attack({kat},") || l.StartsWith($"move({kat},"));
+            return;
+        }
         // Schützen in Bogenweite schießen auf den Soldaten, die übrigen bleiben am Gebäude
         foreach (var a in archers)
         {
@@ -1290,5 +1299,48 @@ public class ArmyCommanderTests
             w.AddEnemy(new EnemyInfo(fx + i % 3, fy + i / 3, IsBuilding: false, Health: 100, Kind: UnitKind.Militia));
         Run(army, w, ctx, 1);
         Assert.Equal(ArmyPhase.Engage, army.Phase);
+    }
+
+    // ------------------------------------------------------------------ Belagerung durchhalten (2026-12-23)
+
+    /// <summary>Feinde neben die belagernde Welle stellen, einen Takt laufen lassen.</summary>
+    private static (ArmyCommander Army, FakeWorld W, List<string> Log) Gestoert(int feinde, bool fokus = true)
+    {
+        var (army, w, ctx) = Belagernd(fokus ? AiProfile.Sparta : AiProfile.Sparta with { SiegeFocus = false });
+        for (int i = 0; i < feinde; i++)
+            w.AddEnemy(new EnemyInfo(47 + i, 45, IsBuilding: false, Health: 40, Kind: UnitKind.Militia));
+        int from = w.Log.Count;
+        ctx.Time += 0.5;
+        army.Tick(w, w, ctx);
+        return (army, w, w.Log.Skip(from).ToList());
+    }
+
+    [Fact]
+    public void Belagerung_wenige_Verteidiger_unterbrechen_sie_nicht()
+    {
+        Assert.Equal(ArmyPhase.Siege, Gestoert(ArmyCommander.SkirmishMax).Army.Phase);
+        Assert.Equal(ArmyPhase.Engage, Gestoert(ArmyCommander.SkirmishMax + 1).Army.Phase);
+        Assert.Equal(ArmyPhase.Engage, Gestoert(1, fokus: false).Army.Phase);
+    }
+
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(-1, false)]
+    public void Eine_grosse_Welle_zieht_zum_Dorfzentrum(int unterschied, bool zentrum)
+    {
+        var w = Dorf();
+        w.AddEnemy(new EnemyInfo(56, 56, IsBuilding: true, Health: 2400, IsTownCenter: true, IsArmed: true));
+        int welle = ArmyCommander.TownCenterWave + unterschied;
+        Armee(w, welle + AiProfile.Sparta.HomeGuard, 0, 0);
+        var army = new ArmyCommander(AiProfile.Sparta);
+        var ctx = new AiContext(1);
+        Run(army, w, ctx, 400, () => army.Phase == ArmyPhase.March);
+        Assert.Equal(welle, army.Wave.Count);
+        // das erste Ziel fällt: jetzt wählt die Welle neu
+        w.ClearEnemies();
+        w.AddEnemy(new EnemyInfo(56, 56, IsBuilding: true, Health: 2400, IsTownCenter: true, IsArmed: true));
+        w.AddEnemy(new EnemyInfo(40, 40, IsBuilding: true, Health: 500));
+        Run(army, w, ctx, 400, () => army.Target != (50, 50));
+        Assert.Equal(zentrum ? (56, 56) : (40, 40), army.Target);
     }
 }

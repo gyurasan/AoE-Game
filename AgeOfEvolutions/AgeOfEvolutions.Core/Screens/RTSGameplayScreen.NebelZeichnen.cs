@@ -28,20 +28,28 @@ public partial class RTSGameplayScreen
             _fogMask?.Dispose();
             _fogMask = new Texture2D(graphicsDevice, mw, mh);
             _fogMaskBuf = new Color[mw * mh];
+            _fogMaskState = null;
         }
 
         // Masken: nie entdeckt (r) und gerade nicht sichtbar (g), je 0 oder 1 je Kachel.
         // Der Gauß-Weichzug rundet alle Kanten/Ecken, dadurch
         // ist kein hartes Rechteck mehr sichtbar (Nutzer 2026-10-11:
         // „Übergang fließender ins Schwarze, Ecken runder").
-        BuildFogMaskBlur();
+        // Nur bei neuem Stand der Sicht (FOG_INTERVAL): auf einer großen Karte kostete die Maske
+        // sonst in jedem Bild rund ein Drittel der Zeichenzeit
         bool drifting = _fogEffect != null;
-        for (int i = 0; i < mw * mh; i++)
-            _fogMaskBuf[i] = drifting
-                ? new Color((int)(_fogBlur[i] * 255f + 0.5f), (int)(_fogDarkBlur[i] * 255f + 0.5f), 0, 255)
-                // ohne Shader wie früher: 0 sichtbar, FOG_DARKEN bekannt, 1 nie entdeckt
-                : new Color(0, 0, 0, (int)((FOG_DARKEN * _fogDarkBlur[i] + (1f - FOG_DARKEN) * _fogBlur[i]) * 255f));
-        _fogMask.SetData(_fogMaskBuf);
+        var state = (tileMap, tileMap.FogVersion, Data.TileMap.TestNoFog, drifting);
+        if (_fogMaskState != state)
+        {
+            _fogMaskState = state;
+            BuildFogMaskBlur();
+            for (int i = 0; i < mw * mh; i++)
+                _fogMaskBuf[i] = drifting
+                    ? new Color((int)(_fogBlur[i] * 255f + 0.5f), (int)(_fogDarkBlur[i] * 255f + 0.5f), 0, 255)
+                    // ohne Shader wie früher: 0 sichtbar, FOG_DARKEN bekannt, 1 nie entdeckt
+                    : new Color(0, 0, 0, (int)((FOG_DARKEN * _fogDarkBlur[i] + (1f - FOG_DARKEN) * _fogBlur[i]) * 255f));
+            _fogMask.SetData(_fogMaskBuf);
+        }
 
         var mapRect = TileScreenRect(0, 0, tw, th);
         if (!mapRect.Intersects(screenBounds)) return;
@@ -144,6 +152,9 @@ public partial class RTSGameplayScreen
             }
         }
     }
+
+    // Der Stand, aus dem _fogMask gebaut ist; null: noch keiner
+    private (Data.TileMap Map, int Version, bool NoFog, bool Drifting)? _fogMaskState;
 
     private float[]   _fogBlur;
 

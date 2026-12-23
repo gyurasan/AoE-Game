@@ -198,11 +198,13 @@ public partial class RTSGameplayScreen
     /// (ChimneyTops) und bei der Schmiede die Feuerstelle (ForgeFires). All das
     /// gehört zum Bild, nicht zum Gebäudetyp - jedes Zeitalter malt es woanders.
     /// </summary>
-    private Texture2D LoadBuildingSprite(string asset, string colour)
+    /// quiet: ohne „Asset fehlt“ im Log - für Zeitalter- und Landbilder, die ein Ausweichbild haben.
+    private Texture2D LoadBuildingSprite(string asset, string colour, bool quiet = false)
     {
-        var sprite = LoadOptional(asset + colour);
+        var sprite = quiet ? LoadQuiet(asset + colour) : LoadOptional(asset + colour);
         if (sprite == null)
             return null;
+        _assetOf[sprite] = asset + colour;
         if (FlagCloth.TryGetValue(asset, out var cloth))
             _flagCloths[sprite] = cloth;
         if (MillHubs.TryGetValue(asset, out var mill))

@@ -141,6 +141,65 @@ public sealed class AiBridge : IWorldState, IWorldActions
             ? _screen.tileMap.Seasons.SecondsUntil(AoE.Core.World.Season.Winter, _screen.GameSeconds)
             : double.PositiveInfinity;
 
+    public int FarmTiles
+    {
+        get
+        {
+            if (TownCenter is not { } tc)
+                return 0;
+            int cx = tc.X + tc.Width / 2, cy = tc.Y + tc.Height / 2;
+            int reach = EconomyAi.BuildSpotRadius + AoE.Core.Economy.BuildingRules.SizeOf(BuildingType.Farm);
+            int tiles = 0;
+            for (int x = cx - reach; x <= cx + reach; x++)
+                for (int y = cy - reach; y <= cy + reach; y++)
+                    if (_screen.tileMap.GetTile(x, y) is { Farm: true })
+                        tiles++;
+            return tiles;
+        }
+    }
+
+    public bool IceThaws => _screen.tileMap.LakeIceHolds && _screen.tileMap.Season == AoE.Core.World.Season.Spring;
+
+    public IReadOnlyList<(int UnitId, int X, int Y)> OnThawingIce
+    {
+        get
+        {
+            var result = new List<(int UnitId, int X, int Y)>();
+            if (!IceThaws)
+                return result;
+            var map = _screen.tileMap;
+            foreach (var u in OwnUnits)
+            {
+                var at = map.WorldToGrid(u.Position);
+                if (u.State != AoE.Core.Entities.UnitState.Dead && map.IsFreezingLake((int)at.X, (int)at.Y)
+                    && ShoreNear((int)at.X, (int)at.Y) is { } shore)
+                    result.Add((u.Id.GetHashCode(), shore.X, shore.Y));
+            }
+            return result;
+        }
+    }
+
+    /// <summary>Die zu Fuß nächste begehbare Kachel, die nicht zum See gehört.</summary>
+    private Point? ShoreNear(int x, int y)
+    {
+        var map = _screen.tileMap;
+        var seen = new HashSet<Point> { new(x, y) };
+        var queue = new Queue<Point>(seen);
+        while (queue.Count > 0)
+        {
+            var p = queue.Dequeue();
+            if (!map.IsFreezingLake(p.X, p.Y))
+                return p;
+            foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
+            {
+                var n = new Point(p.X + dx, p.Y + dy);
+                if (map.IsWalkable(n.X, n.Y) && seen.Add(n))
+                    queue.Enqueue(n);
+            }
+        }
+        return null;
+    }
+
     public bool CanPlace(BuildingType type, int x, int y, int size)
     {
         if (!_screen.CanPlace(Owner, type, new Vector2(x, y)))
@@ -162,6 +221,14 @@ public sealed class AiBridge : IWorldState, IWorldActions
 
     /// <summary>Der Fährdienst dieses Spielers (Hafen, Transportschiffe, Übersetzen).</summary>
     public AiFerry Ferry => _ferry ??= new AiFerry(_screen, Owner);
+
+    private AiOutpost? _outpost;
+
+    /// <summary>Die Außenposten dieses Spielers auf Inselkarten (AiOutpost, Plan Inselerweiterung).</summary>
+    public AiOutpost Outpost => _outpost ??= new AiOutpost(_screen, Ferry, Owner);
+
+    // Wartet auf die Fähre oder ist für einen Außenposten eingeteilt: für die KI unterwegs, ohne Sammelauftrag
+    private bool InTransit(Unit u) => (_ferry?.IsWaiting(u) ?? false) || (_outpost?.IsReserved(u) ?? false);
 
     // Liegt das Ziel auf einer anderen Insel, übernimmt der Fährdienst den Befehl; sonst fährt die
     // Einheit nicht (mehr) mit
@@ -276,8 +343,18 @@ public sealed class AiBridge : IWorldState, IWorldActions
 
     public void Gather(int unitId, int x, int y)
     {
+        if (RiderOf(unitId) is { } rider)
+        {
+            // an Bord: nur das Ziel der Fahrt ändert sich (gilt beim nächsten Anlegen)
+            if (UseFerry) Ferry.Request(rider, x, y);
+            return;
+        }
         var u = UnitOf(unitId);
         if (u is null) return;
+        // Plan Inselerweiterung: liegt die Quelle auf einer anderen Insel, bringt der Fährdienst den Sammler
+        // hin; beim Absetzen wird daraus ein Sammelauftrag
+        if (Ferried(u, x, y)) return;
+
         // IssueCommand ist owner-generic: es prüft Nebel und Quelle aus Sicht
         // des Owners. Für ein Dorf (Quelle bekannt, sichtbar) wird es zu einem
         // Sammelauftrag; für einen Lauf ist es ein Bewegungsbefehl.
@@ -435,8 +512,10 @@ public sealed class AiBridge : IWorldState, IWorldActions
             Kind = KindOf(u),
             X = (int)grid.X,
             Y = (int)grid.Y,
-            State = FromState(u.State),
-            Gathering = gathering,
+            // Plan Inselerweiterung: wer auf die Fähre wartet, ist unterwegs - sonst schickt EconomyAi ihn
+            // jede halbe Sekunde woanders hin, und er fällt aus der Fahrt
+            State = InTransit(u) ? UnitStateKind.Moving : FromState(u.State),
+            Gathering = InTransit(u) ? null : gathering,
             BuildingId = u.BuildSite is { } s ? s.Id.GetHashCode() : null,
             Health = u.Health,
             MaxHealth = u.MaxHealth,

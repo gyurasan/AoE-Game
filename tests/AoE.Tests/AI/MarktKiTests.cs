@@ -91,15 +91,67 @@ public class MarktKiTests
     public void KauftNichtWennDasGoldFuerDenAufstiegFehlte()
     {
         // 520 - 130 = 390 < 400: das Gold fürs nächste Zeitalter geht vor
-        var w = Dorf(new ResourceVector(2000, 40, 520, 0));
+        // (Nahrung 1200: kein großer Überschuss, den sie dagegen tauschen könnte)
+        var w = Dorf(new ResourceVector(1200, 40, 520, 0));
         ai.Tick(w, w, 0.1f, new AiContext(1));
         Assert.Empty(Handel(w));
 
         // Teurer Kurs: auch mit 600 Gold nicht, wenn das Los 250 kostet
-        var teuer = Dorf(new ResourceVector(2000, 40, 600, 0));
+        var teuer = Dorf(new ResourceVector(1200, 40, 600, 0));
         teuer.BuyCosts[Resource.Wood] = 250;
         new EconomyAi().Tick(teuer, teuer, 0.1f, new AiContext(1));
         Assert.Empty(Handel(teuer));
+    }
+
+    /// <summary>Nutzer 2026-12-23: 17.000 Nahrung und kein Holz - dann soll der Marktplatz tauschen, auch bei der
+    /// höchsten Stufe. Kauf 130, Erlös 70 je Los: zwei Lose decken ihn, ein drittes als Reserve.</summary>
+    [Fact]
+    public void GrossenUeberschussTauschtSieGegenFehlendesHolz()
+    {
+        foreach (var profil in new[] { AiProfile.Standard, AiProfile.Defense, AiProfile.Sparta })
+        {
+            var w = Dorf(new ResourceVector(17000, 40, 0, 0));
+            new EconomyAi(profil).Tick(w, w, 0.1f, new AiContext(1));
+            Assert.Equal(new[] { "sell(Food)", "sell(Food)", "sell(Food)", "buy(Wood)" }, Handel(w));
+        }
+    }
+
+    [Fact]
+    public void TauschtNichtWennDerKursZuSchlechtIst()
+    {
+        // 130 Gold bei 14 je Los wären elf Lose - dafür verkauft sie nur ein Los gegen Gold
+        var w = Dorf(new ResourceVector(5000, 40, 0, 0));
+        w.SellGains[Resource.Food] = 14;
+        ai.Tick(w, w, 0.1f, new AiContext(1));
+        Assert.Equal(new[] { "sell(Food)" }, Handel(w));
+    }
+
+    [Fact]
+    public void GrossenUeberschussVerkauftSieBisZumGoldpolster()
+    {
+        // Gold 400 reicht für die Ritterzeit (200); Holz ist genug da, Nahrung im Überfluss
+        var viel = Dorf(new ResourceVector(5000, 250, 400, 0));
+        ai.Tick(viel, viel, 0.1f, new AiContext(1));
+        Assert.Equal(new[] { "sell(Food)" }, Handel(viel));
+
+        var genug = Dorf(new ResourceVector(5000, 250, EconomyAi.TradeGoldComfort, 0));
+        new EconomyAi().Tick(genug, genug, 0.1f, new AiContext(1));
+        Assert.Empty(Handel(genug));
+    }
+
+    [Fact]
+    public void AufDerInselSpartSieZuerstFuerDenMarkt()
+    {
+        // Mit Hafen und 120 Holz: kein Feld, das Holz bleibt für den Markt; ab 175 baut sie ihn
+        var w = Dorf(new ResourceVector(0, 120, 0, 0), markt: false);
+        w.AddBuilding(BuildingType.Dock, 5, 5, complete: true);
+        ai.Tick(w, w, 0.1f, new AiContext(1));
+        Assert.DoesNotContain(w.Log, l => l.StartsWith("build(Farm,"));
+
+        var reich = Dorf(new ResourceVector(0, 200, 0, 0), markt: false);
+        reich.AddBuilding(BuildingType.Dock, 5, 5, complete: true);
+        new EconomyAi().Tick(reich, reich, 0.1f, new AiContext(1));
+        Assert.Contains(reich.Log, l => l.StartsWith("build(Market,"));
     }
 
     [Fact]

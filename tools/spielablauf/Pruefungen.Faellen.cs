@@ -10,8 +10,8 @@ static partial class Pruefungen
     // Baumes“): drei Dorfbewohner schlagen eine Waldkachel ab (Vorrat auf 36 gesetzt, damit es schnell
     // geht). Beobachtet je Bild Tile.TreeStage beider Bäume, solange die Kachel Wald ist: erst fällt der
     // eine Baum (gefällt, zwei Stücke, ein Stück, Stumpf), dann der andere, nie zurück; danach wird die
-    // Kachel Wiese. Dazu die Rechnungen des Bildschirms: FellOrder gibt je Kachel jedem Baum eine andere
-    // Reihenfolge, FelledTreeRect legt den Anker des Bilds auf den Stammfuß - auch gespiegelt.
+    // Kachel Wiese. Dazu die Rechnungen des Bildschirms: FellOrder gibt dem einen Baum
+    // je Kachel die 0, FelledTreeRect legt den Anker des Bilds auf den Stammfuß - auch gespiegelt.
     internal static void Faellen(int karte, List<string> verstoesse)
     {
         const int bw = 2406, bh = 1353;
@@ -95,20 +95,13 @@ static partial class Pruefungen
             else if (wald.Type != TileType.Grassland)
                 verstoesse.Add($"{wer}: abgeholzt ist die Kachel {wald.Type}, erwartet Wiese");
 
-            // Reihenfolge: auf jeder Kachel fällt genau ein Baum zuerst
+            // Ein Baum je Waldkachel (Nutzer 2026-12-23: „80% weiter ausseinander“): er fällt als erster
             var order = typeof(RTSGameplayScreen).GetMethod("FellOrder", BindingFlags.NonPublic | BindingFlags.Static)
                 ?? throw new InvalidOperationException("RTSGameplayScreen.FellOrder nicht gefunden");
-            int zuerstLinks = 0;
             for (int x = 0; x < 60; x++)
                 for (int y = 0; y < 60; y++)
-                {
-                    int a = (int)order.Invoke(null, new object[] { x, y, 0 }), b = (int)order.Invoke(null, new object[] { x, y, 1 });
-                    if (a + b != 1 || a * b != 0)
-                        verstoesse.Add($"{wer}: FellOrder({x}, {y}) gibt {a} und {b}, erwartet 0 und 1");
-                    if (a == 0) zuerstLinks++;
-                }
-            if (zuerstLinks < 3600 / 4 || zuerstLinks > 3600 * 3 / 4)
-                verstoesse.Add($"{wer}: FellOrder - der linke Baum fällt auf {zuerstLinks} von 3600 Kacheln zuerst (erwartet etwa die Hälfte)");
+                    if ((int)order.Invoke(null, new object[] { x, y, 0 }) is var a && a != 0)
+                        verstoesse.Add($"{wer}: FellOrder({x}, {y}) gibt {a}, erwartet 0");
 
             // Anker: der Stammfuß im Bild (72, 176) liegt auf dem Stammfuß am Bildschirm
             var rect = typeof(RTSGameplayScreen).GetMethod("FelledTreeRect", BindingFlags.NonPublic | BindingFlags.Static)

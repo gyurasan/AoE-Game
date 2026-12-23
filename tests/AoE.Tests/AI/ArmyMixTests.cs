@@ -166,8 +166,10 @@ public class ArmyMixTests
             w.AddBuilding(BuildingType.TownCenter, 10, 10, complete: true);
             w.AddBuilding(BuildingType.Barracks, 20, 10, complete: true);
             for (int i = 0; i < n; i++) w.AddSoldier(30, 30, UnitKind.Militia);
-            // Spielzeit nach allen Mindestzeiten der Stufen: hier zählt nur die Armee
-            new EconomyAi(p).Tick(w, w, 0.5f, new AiContext(1) { Time = 3600 });
+            // Spielzeit nach allen Mindestzeiten der Stufen: hier zählt nur die Armee. Das Kampfvolk steigt
+            // ab WarriorAgeUpSeconds mit viel Nahrung auch ohne Armee auf - darum hier davor
+            double zeit = p.WarriorPeople ? EconomyAi.WarriorAgeUpSeconds - 10 : 3600;
+            new EconomyAi(p).Tick(w, w, 0.5f, new AiContext(1) { Time = zeit });
             Assert.Equal(n >= armee, w.Log.Contains("ageup()"));
         }
     }

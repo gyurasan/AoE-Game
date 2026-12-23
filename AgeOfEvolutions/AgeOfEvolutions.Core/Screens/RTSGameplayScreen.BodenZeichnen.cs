@@ -60,7 +60,10 @@ public partial class RTSGameplayScreen
                 {
                     DrawField(spriteBatch, tile, rect);
                     // Jahreszeiten (JZ6): Schnee auf dem Acker, die Furchen scheinen durch
-                    if (fieldSnow > 0f)
+                    if (fieldSnow > 0f && _soilSnowTex != null)
+                        spriteBatch.Draw(_soilSnowTex, rect, FieldPart(tile, _soilSnowTex.Width, _soilSnowTex.Height),
+                                         Color.White * fieldSnow);
+                    else if (fieldSnow > 0f)
                         DrawGroundImage(spriteBatch, _snowTex, x, y, rect, alpha: fieldSnow * 0.85f);
                 }
                 else if (tile.RoadLevel >= 1)

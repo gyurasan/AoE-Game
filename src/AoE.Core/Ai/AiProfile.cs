@@ -88,6 +88,11 @@ public sealed record AiProfile
     /// Nahrung, kaum auf Gold.</summary>
     public bool WarriorPeople { get; init; }
 
+    /// <summary>Belagerung durchhalten (This is Sparta, Nutzer 2026-12-23: „mach Sparta stärker“): einzelne Verteidiger
+    /// halten nicht mehr die ganze Welle vom Gebäude ab (<see cref="ArmyCommander.SiegeDefenders"/>), und ab
+    /// <see cref="ArmyCommander.TownCenterWave"/> Soldaten zieht sie direkt zum Dorfzentrum.</summary>
+    public bool SiegeFocus { get; init; }
+
     /// <summary>Anteil der Bogenschützen an der Armee in Prozent (Schießstand,
     /// ab der Feudalzeit). 0: wie bisher nur Milizen, solange eine Kaserne steht.</summary>
     public int ArcherPercent { get; init; }
@@ -214,6 +219,7 @@ public sealed record AiProfile
         AimedScouting     = true,
         ForceCheck        = true,
         WarriorPeople     = true,
+        SiegeFocus        = true,
         MonkTarget        = 3,
         MaxVillagers      = 100,
     };

@@ -60,8 +60,9 @@ static partial class Pruefungen
                 // das Wasser.
                 if (wasser <= 0)
                     verstoesse.Add($"{wer}: Ägypten hat kein Wasser (erwartet: Oasen in der Nähe der Palmen)");
-                if (sand < total * 0.4)
-                    verstoesse.Add($"{wer}: Ägypten hat nur {sand} Sandkacheln ({sand / total:P0}, erwartet mindestens 40 %)");
+                // Auf der kleinen Prüfkarte nehmen die doppelt so großen Oasen (Nutzer 2026-12-23) mehr Platz ein
+                if (sand < total * 0.28)
+                    verstoesse.Add($"{wer}: Ägypten hat nur {sand} Sandkacheln ({sand / total:P0}, erwartet mindestens 28 %)");
                 if (wald == 0)
                     verstoesse.Add($"{wer}: Ägypten hat keinen Wald (Palmen)");
                 if (schafe == 0)

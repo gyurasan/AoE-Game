@@ -2,6 +2,7 @@
 # lauf/plan.json und wird bei jedem Durchgang neu gelesen - so lässt sich während der Partie
 # umsteuern. Alles Auffällige landet in lauf/auffaellig.log, der Verlauf in lauf/verlauf.log.
 import json, time, math, urllib.request, urllib.error, os, collections, ctypes
+from flotte import Flotte, SCHIFFE
 
 HIER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "lauf")
 
@@ -35,7 +36,12 @@ def log(datei, text):
         f.write(text + "\n")
 
 
-class Spieler:
+class Spieler(Flotte):
+    # für flotte.py, das spieler.py nicht einbinden kann
+    LAUF = HIER
+    frage = staticmethod(frage)
+    log = staticmethod(log)
+
     def __init__(self):
         self.s = None
         self.karte = None
@@ -98,10 +104,11 @@ class Spieler:
         return [b for b in self.s["buildings"] if b["type"] == typ.lower() and (fertig is None or b["complete"] == fertig)]
 
     def leute(self):
-        return [u for u in self.s["units"] if u["kind"] == "villager"]
+        return [u for u in self.s["units"] if u["kind"] == "villager" and u["type"] not in SCHIFFE and not self.flotte_fuehrt(u)]
 
     def soldaten(self):
-        return [u for u in self.s["units"] if u["kind"] not in ("villager", "monk")]
+        return [u for u in self.s["units"] if u["kind"] not in ("villager", "monk") and u["type"] not in SCHIFFE
+                and not u["aboard"] and not self.flotte_fuehrt(u)]
 
     def kann(self, kosten, rest=None):
         r = self.s["resources"]
@@ -158,7 +165,9 @@ class Spieler:
     def angriff_jetzt(self, sold):
         """angriff: true/false, oder "auto" = los ab "mindest" Soldaten, zurück unter einem Drittel davon."""
         a = self.plan["angriff"]
-        if a != "auto":
+        if self.flotte_aktiv():   # über Wasser greift der Landungstrupp der Flotte an
+            self.greift_an = False
+        elif a != "auto":
             self.greift_an = bool(a)
         elif not self.greift_an and len(sold) >= self.plan.get("mindest", 25):
             self.greift_an = True
@@ -182,7 +191,7 @@ class Spieler:
         best, bw = None, 1e9
         winter = self.s["season"] == "winter"
         for x, y in self.felder(self.ZEICHEN[res] + ("a" if res == "food" and not winter else "")):
-            if self.gesperrt.get((x, y), 0) > t:
+            if self.gesperrt.get((x, y), 0) > t or not self.zu_fuss(x, y):
                 continue
             # Ein Feld hat neun Kacheln, jede trägt einen eigenen Bauern
             if self.karte[y][x] == "a" and belegt.get((x, y)):
@@ -348,7 +357,7 @@ class Spieler:
 
     def bester_lagerort(self, res):
         lager = self.lager(res)
-        kand = list(self.felder(self.ZEICHEN[res]))
+        kand = [q for q in self.felder(self.ZEICHEN[res]) if self.zu_fuss(*q)]
         offen = [(b["x"] + 1, b["y"] + 1) for b in self.s["buildings"] if not b["complete"]]
         mx, my = self.mitte()
         best, bw = None, -1e9
@@ -387,6 +396,21 @@ class Spieler:
                 a = self.befehl({"action": "trade", "resource": h["kaufe"], "buy": True, "lots": 1})
                 self.bau_t["handel"] = self.zeit()
                 log("verlauf.log", f"[{self.zeit()/60:5.1f}] kaufe 100 {h['kaufe']} für {m[h['kaufe']]['buy']} Gold: {a and a[0]['ok']}")
+        # Von selbst tauschen: {"unter": 200, "ab": 1500} = fehlt Nahrung, Holz oder Gold (weniger als "unter") und
+        # liegt von einem anderen Gut mehr als "ab" herum, wird das größte Lager verkauft und dafür gekauft
+        t = p.get("tausch")
+        if t and self.meine("market", True) and self.zeit() - self.bau_t.get("tausch", -99) > 4:
+            r, m = s["resources"], s["market"]
+            fehlt = min(("food", "wood", "gold"), key=lambda k: r[k])
+            reich = max(("food", "wood", "stone"), key=lambda k: r[k])
+            if r[fehlt] < t["unter"] and r[reich] > t["ab"]:
+                preis = 0 if fehlt == "gold" else m[fehlt]["buy"]
+                if fehlt == "gold" or r["gold"] < preis + 200:
+                    self.befehl({"action": "trade", "resource": reich, "buy": False, "lots": 3})
+                if fehlt != "gold" and r["gold"] >= preis:
+                    self.befehl({"action": "trade", "resource": fehlt, "buy": True, "lots": 1})
+                self.bau_t["tausch"] = self.zeit()
+                log("verlauf.log", f"[{self.zeit()/60:5.1f}] Markt: tausche {reich} gegen {fehlt}")
         # Überschuss verkaufen: {"wood": 900} = je ein Los, solange mehr als 900 Holz da sind
         for res, ab in (p.get("verkaufen") or {}).items():
             if s["resources"][res] > ab and self.meine("market", True) and self.zeit() - self.bau_t.get("verkauf", -99) > 4:
@@ -573,6 +597,8 @@ class Spieler:
     def kamera(self):
         if not self.plan.get("kamera", True):
             return
+        if self.kamera_flotte():
+            return
         t = time.time()
         s = self.s
         kampf = [e for e in s["enemies"] if not e["building"] and (e["attacking"] or e["armed"])]
@@ -627,6 +653,7 @@ class Spieler:
         self.leistung()
         self.beobachte()
         self.erkunde()
+        self.flotte()
         self.ausbildung()
         self.bauten()
         self.verteile()

@@ -27,7 +27,9 @@
  "reliquien": true,
  "handel": null,
  "verkaufen": {},
+ "tausch": {"unter": 200, "ab": 1500},
  "kamera": true,
+ "flotte": {"an": "auto", "transporter": 4, "kriegsschiffe": 3, "fischerboote": 2, "inseln": 2, "siedler": 4, "landung": 28},
  "phasen": {
    "feudal": {
      "dorf": 32,

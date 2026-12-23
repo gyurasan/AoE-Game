@@ -44,6 +44,8 @@
 // festerboden (Gras ändert sich nie, nur Pfade, Wege und Gebäude legen sich darüber; ein Pfad bleibt),
 // bauphasen, einsturz und pfeile (Animationen A1-A3: Bauphasen, Einsturz-Liste, Pfeile landen beim Treffer),
 // schuss (Bogenschuss: das Schussbild „los“ kommt genau beim Abschuss, der Pfeil startet am Bogen),
+// leistenzierde (Borte und Wappen der oberen Leiste je Landart, der Hinweis weicht dem Wappen aus),
+// haufenglanz (Blitze und Splitter der Stein- und Goldhaufen),
 // feuer (A5: Schmiedefeuer, Funken und Kaminrauch nach Vertrag, je Haus und Schmiede genau ein Kamin),
 // wegkarte (was der Wege-Shader als Weg zeichnet, schräge Lücken aufgefüllt),
 // feldbauern (je Feldkachel arbeitet ein Bauer, Überzählige warten mit Meldung),
@@ -52,8 +54,9 @@
 // Sichtweite an, auch im Anmarsch und im Vorbeigehen) und kampfbild (Schlagbilder und Blick
 // gegen Einheiten). Eine gemischte
 // Auswahl filtert typauswahl: in der Leiste steht in einer eigenen Reihe eine Taste je
-// Einheitenart mit Kürzel 1-9, 0; Klick oder entsprechende Zifferntaste wählt in der
-// Auswahl nur diese Art. Update: updatehilfen prüft
+// Einheitenart mit Kürzel 1-9, 0; Klick oder entsprechende Zifferntaste macht nur
+// diese Art für den nächsten Befehl aktiv (gelb), danach ist wieder die ganze Auswahl aktiv; mit Umschalt
+// kommt die Art aus der Auswahl heraus. mauerzug zieht Mauern mit gedrückter Maustaste. Update: updatehilfen prüft
 // die Bausteine (Zip der laufenden Variante, Entpacken, Ersetzen an Ort und Stelle samt
 // Rücksicherung, Aufräumen), updatedienst den UpdateService (Prüfung gegen das
 // GitHub-Release, Download, Ersetzen der laufenden Installation, Neustart), update dazu
@@ -67,7 +70,9 @@
 // Stadtzentrum zugebautes Eck nimmt keine neuen Einheiten mehr auf, SpawnCell wählt eine Kachel mit
 // Weg hinaus. abriss (Abriss.cs): Baustellen und eigene Gebäude lassen sich mit Entf oder der
 // Rücktaste abreißen - Erstattung des nicht verbauten Teils und der Ausbildung, nie das
-// Stadtzentrum, nie ein fremdes Gebäude. Bären und
+// Stadtzentrum, nie ein fremdes Gebäude. aussenposten (Plan Inselerweiterung, Aussenposten.cs): ohne
+// Gold, Stein oder Holz auf der Heiminsel baut die KI auf der Wiking-Karte ein Lager auf einer anderen
+// Insel und holt den Rohstoff von dort; Gegenproben mit allem daheim und auf Europa. Bären und
 // Wölfe prüft raubtiere (Raubtiere.cs: zuschlagen, nicht verfolgen, Gegenwehr, Jagd, Abstand),
 // ihre Lauf- und Angriffsphasen raubtieranim (RaubtierAnimation.cs). F1 prüft beschuss:
 // Wachturm und Stadtzentrum schießen auf nächste sichtbare Feinde im Takt, außerhalb der
@@ -172,6 +177,9 @@ for (int karte = 1; karte <= KARTEN; karte++)
     // Auswahl-Filter: eine gemischte Auswahl zeigt in der Leiste eine Taste je Einheitenart
     if (gruppen.Contains("typauswahl"))
         Pruefe($"Karte {karte}, Auswahl-Filter", () => TypAuswahl(karte, verstoesse));
+    // Mauern ziehen: drücken, ziehen, loslassen baut eine Mauer ohne Lücke
+    if (gruppen.Contains("mauerzug"))
+        Pruefe($"Karte {karte}, Mauer ziehen", () => Mauerzug(karte, verstoesse));
     // Der Aufstieg dauert über acht Spielminuten - eine Karte genügt
     if (gruppen.Contains("zeitalter") && karte == 1)
         Pruefe("Zeitalter", () => Zeitalter(verstoesse));
@@ -194,6 +202,11 @@ for (int karte = 1; karte <= KARTEN; karte++)
     // Feuer und Rauch (A5) hängen nur an der Zeit, nicht an der Karte
     if (gruppen.Contains("feuer") && karte == 1)
         Pruefe("Feuer und Rauch", () => FeuerUndRauch(verstoesse));
+    // Zierde der oberen Leiste, Glanz der Stein- und Goldhaufen: reine Rechnung, keine Karte nötig
+    if (gruppen.Contains("leistenzierde") && karte == 1)
+        Pruefe("Leistenzierde", () => Leistenzierde(verstoesse));
+    if (gruppen.Contains("haufenglanz") && karte == 1)
+        Pruefe("Haufenglanz", () => HaufenGlanz(verstoesse));
     // Schlagschatten (C7): reine Rechnung, keine Karte nötig
     if (gruppen.Contains("schatten") && karte == 1)
         Pruefe("Schlagschatten", () => Schatten(verstoesse));
@@ -432,6 +445,11 @@ for (int karte = 1; karte <= KARTEN; karte++)
     // Bugliste 2026-12-20: neue Einheiten nicht in eine zugebaute Tasche; Gebäude und Baustellen abreißen
     if (gruppen.Contains("tasche"))
         Pruefe($"Karte {karte}, Tasche", () => Tasche.Pruefen(karte, verstoesse));
+    // Plan Inselerweiterung: die KI holt auf der Wiking-Karte Rohstoffe von anderen Inseln
+    if (gruppen.Contains("aussenposten"))
+        Pruefe($"Karte {karte}, Außenposten", () => Aussenposten.Pruefen(karte, verstoesse));
+    if (gruppen.Contains("holzwechsel"))   // Nutzer 2026-12-22: Holzfäller hören einfach auf
+        Pruefe($"Karte {karte}, Holzwechsel", () => Holzwechsel.Pruefen(karte, verstoesse));
     if (gruppen.Contains("abriss"))
         Pruefe($"Karte {karte}, Abriss", () => Abriss.Pruefen(karte, verstoesse));
 }

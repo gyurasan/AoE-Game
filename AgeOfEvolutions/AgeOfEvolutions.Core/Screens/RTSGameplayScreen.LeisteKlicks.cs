@@ -29,6 +29,8 @@ public partial class RTSGameplayScreen
                 // Markttasten (F8) handeln mit Shift TRADE_BATCH Lose
                 if (b.BatchAction != null)
                     b.BatchAction(shift ? TRADE_BATCH : 1);
+                else if (shift && b.ShiftAction != null)
+                    b.ShiftAction();
                 else
                     b.Action();
                 return;

@@ -94,13 +94,18 @@ public partial class RTSGameplayScreen
         // Auswahl-Filter: D1-D9 und D0 wählen in einer gemischten Auswahl die
         // entsprechende Einheitenart. Dieselbe Reihenfolge und derselbe Tastenkürzel
         // steht auf den Filter-Tasten in der unteren Leiste.
-        var selectedTypes = selectedUnits.Select(u => u.Type).Distinct()
+        var selectedTypes = (_fullSelection ?? selectedUnits).Select(u => u.Type).Distinct()
             .OrderBy(t => (int)t).Take(FilterKeys.Length).ToList();
         if (selectedTypes.Count >= 2)
             for (int i = 0; i < selectedTypes.Count; i++)
             {
                 var key = FilterKeys[i];
-                if (keyboard.IsKeyDown(key) && previousKeyboard.IsKeyUp(key))
+                if (!keyboard.IsKeyDown(key) || !previousKeyboard.IsKeyUp(key))
+                    continue;
+                // Mit Umschalt kommt die Gruppe aus der Auswahl heraus
+                if (keyboard.IsKeyDown(Keys.LeftShift) || keyboard.IsKeyDown(Keys.RightShift))
+                    RemoveGroup(selectedTypes[i]);
+                else
                     SelectOnlyType(selectedTypes[i]);
             }
 
@@ -158,6 +163,7 @@ public partial class RTSGameplayScreen
             && previousMouse.RightButton == ButtonState.Released)
         {
             placing = null;
+            _wallStart = null;
             previousMouse = mouse;
             previousKeyboard = keyboard;
             return;
@@ -209,12 +215,12 @@ public partial class RTSGameplayScreen
                     (int)(selectionRectangle.Y / cameraZoom - cameraPosition.Y),
                     (int)(selectionRectangle.Width / cameraZoom),
                     (int)(selectionRectangle.Height / cameraZoom));
-                SelectUnitsInRectangle(worldSelection);
+                SelectUnitsInRectangle(worldSelection, shift);
             }
             else
             {
-                // Einzelklick: die Einheit darunter – oder niemand
-                SelectSingleUnit(ScreenToWorld(mousePos));
+                // Einzelklick: die Einheit darunter – oder niemand; mit Umschalt kommt sie dazu
+                SelectSingleUnit(ScreenToWorld(mousePos), shift);
             }
 
             selectionStart = null;
@@ -231,6 +237,11 @@ public partial class RTSGameplayScreen
                 if (IsOverHud(mouse.Position))
                 {
                     hudPressed = true;
+                }
+                else if (IsWallType(placing))
+                {
+                    // Mauer: hier beginnt sie, das Loslassen legt das Ende fest - die Karte bleibt stehen
+                    _wallStart = mouseGridPos;
                 }
                 else
                 {
@@ -254,6 +265,13 @@ public partial class RTSGameplayScreen
                 }
             }
         }
+        else if (_wallStart is { } wallFrom)
+        {
+            // Über der Leiste losgelassen: doch keine Mauer
+            if (IsWallType(placing) && !IsOverHud(mouse.Position))
+                PlaceWall(placing.Value, wallFrom, mouseGridPos);
+            _wallStart = null;
+        }
         else if (hudPressed)
         {
             // Über der Leiste gedrückt und losgelassen: Taste oder Minimap. Bis
@@ -266,8 +284,14 @@ public partial class RTSGameplayScreen
         else if (dragStart.HasValue)
         {
             // Losgelassen ohne zu ziehen: ein Klick auf die Karte
+            // Umschalt und Klick auf eine eigene Einheit nimmt sie zur Auswahl dazu
             if (!isDragging && !IsOverHud(mouse.Position))
-                LeftClick(mousePos);
+            {
+                if (shift && placing == null && OwnUnitAt(ScreenToWorld(mousePos)) != null)
+                    SelectSingleUnit(ScreenToWorld(mousePos), true);
+                else
+                    LeftClick(mousePos);
+            }
 
             dragStart = null;
             isDragging = false;
