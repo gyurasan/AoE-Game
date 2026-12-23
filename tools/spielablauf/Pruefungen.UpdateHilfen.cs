@@ -64,6 +64,8 @@ static partial class Pruefungen
                 // Unix: der Apphost muss ausführbar bleiben (hier: Rechte aus der Zip, 0755)
                 using (var za2 = ZipFile.Open(zipPfad, ZipArchiveMode.Update))
                     za2.GetEntry("rid/" + exeName).ExternalAttributes = (0b111_101_101 | 0x8000) << 16;
+                // Wie RunUpdate in einen leeren Ordner: über eine vorhandene Datei entpackt, behielte sie ihre alten Rechte
+                Directory.Delete(ziel, true);
                 UpdateService.ExtractZip(zipPfad, ziel);
                 if ((File.GetUnixFileMode(Path.Combine(ziel, "rid", exeName)) & UnixFileMode.UserExecute) == 0)
                     verstoesse.Add($"{wer}: nach ExtractZip ist der Apphost nicht ausführbar");
