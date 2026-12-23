@@ -110,7 +110,7 @@ public partial class RTSGameplayScreen
             if (s.Damage > 0)
             {
                 EmitSound("treffer", s.Victim.Position);
-                RegisterDamageTaken(s.Victim.OwnerId, s.Victim.Position);
+                RegisterDamageTaken(s.Victim.OwnerId, s.Victim.Position, byAnimal: true);
             }
             // Gegenwehr nur für Soldaten: Dorfbewohner wehren sich nicht von selbst.
             if (!s.Killed

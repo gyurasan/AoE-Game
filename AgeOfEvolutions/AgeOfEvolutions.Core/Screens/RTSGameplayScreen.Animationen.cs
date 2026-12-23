@@ -31,7 +31,7 @@ public partial class RTSGameplayScreen
     /// Das Bild, das ein fertiges Gebäude b zeigt (die Mühle ohne Flügel), oder null.
     /// VERTRAG: age = AgeOf(b.OwnerId); fehlt _buildingSprites[(b.Type, age, b.OwnerId)]: null.
     /// Ist b.Type "Mühle" und gibt es _millBare[(age, b.OwnerId)]: dieses Bild; sonst das aus
-    /// _buildingSprites.
+    /// _buildingSprites, bei Mauern das zu den Nachbarn (TryGetBuildingSprite).
     /// </summary>
     private Texture2D BuildingSpriteOf(Data.Building b)
     {
@@ -40,7 +40,7 @@ public partial class RTSGameplayScreen
         if (b.Type == "Mühle" && _millBare.TryGetValue((age, b.OwnerId), out Texture2D mill))
             return mill;
         // sonst das normale Gebäudebild, fehlt es: null
-        return _buildingSprites.TryGetValue((b.Type, age, b.OwnerId), out Texture2D sprite) ? sprite : null;
+        return TryGetBuildingSprite(b, out Texture2D sprite) ? sprite : null;
     }
 
     /// <summary>

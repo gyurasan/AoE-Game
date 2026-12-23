@@ -71,7 +71,7 @@ Spielbar sind Wirtschaft, Aufstieg durch die Zeitalter und Kampf gegen einen Com
 - Bauen: Haus, Mühle, Holzfällerlager, Bergbaulager, Farm, Kaserne und Palisadenmauer; ab der
   Feudalzeit Wachturm, Schießstand, Stall, Schmiede, Markt und Steinmauer; ab der Ritterzeit ein
   weiteres Stadtzentrum, Belagerungswerkstatt, Universität, Kloster und Burg; in der Imperialzeit
-  das Wunder. Mauern setzt man Stück für Stück in einer Reihe. Fehlen Rohstoffe, nennt das Spiel,
+  das Wunder. Mauern zieht man mit gedrückter Maustaste; die Stücke verbinden sich zu einer Mauer. Fehlen Rohstoffe, nennt das Spiel,
   welche und wie viele
 - Ausbildung im ausgewählten Gebäude: Dorfbewohner im Stadtzentrum, Miliz in der Kaserne, ab der
   Feudalzeit Bogenschützen im Schießstand und Späher im Stall. Mit `W` dazu die Konter-Einheiten:

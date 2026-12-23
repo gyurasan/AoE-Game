@@ -4,11 +4,19 @@
 
 ## Wiederaufnahme — hier weitermachen
 
+**Verbundene Mauern, Rest der Bugliste (REST1–REST3, MB1, MB2, HU1–HU3, lokale KI)** (2026-12-24) — Nutzer: „ja“ zu den Fehlern 2 bis 6 und den Mauerbildern. Kam nach der Veröffentlichung von 0.5.0, steckt also erst in der nächsten Version.
+**Mauerbilder:** 112 Bilder (Palisade 4, Steinmauer 3 Zeitalter, je 16 Nachbarmasken) aus `tools/bilder/mauern_blender.py` (Blender, 3D) und `mauern_fertig.py`, im Content unter `Gebaeude/<zeitalter>/mauer/`. `RTSGameplayScreen.Mauerbild.cs` wählt das Bild nach den eigenen Nachbarmauern (N=1, O=2, S=4, W=8); beide Mauerarten und Baustellen verbinden sich, fremde nicht. Ägypten nutzt weiter die europäischen Mauern.
+**Fehler:** Endtext nennt bei der Sackgasse den wahren Grund; das Zeitalter gilt beim Bauen auch für KI und Schnittstelle; Mönche gehen zum Heilen um Hindernisse (`PathToMonkStand`); ein Tierbiss zeigt nur noch den Kreis auf der Minikarte, kein roter Alarm und keine Angriffsmusik; weitere Lager der KI bis 60 statt 40 Kacheln vom Stadtzentrum.
+**Dabei gefunden:** Ohne den verbotenen frühen Schießstand blieb Sparta auf einzelnen Karten bei 7 Dorfbewohnern stehen (Nahrung 0, Holz bis 1960), weil niemand die Arbeit wechselt. Jetzt wechselt bei Hunger und über 300 von einem anderen Rohstoff alle 10 s ein Sammler zur Nahrung (`RelieveHunger`), nur bei Sparta: für alle wurde Standard zu stark.
+**Messung** (`stufen 40 sparta`, 96 feste Karten, alt → neu): Dorfzentren von Standard gefallen 16 → 11, von Sparta 0 → 0, Sparta ohne Feudalzeit 1 → 0, größte Armee Standard 8,1 → 8,1, Sparta 26,7 → 27,9. Untätige KI-Dorfbewohner (12 Partien, 45 min) Ägypten 0,8 → 0,8 %, Wiking 1,6 → 1,0 %.
+**Prüfung:** `dotnet test` 1349/1349, `spielablauf` 110 Gruppen; rot nur Wackler, die auf dem alten Stand genauso ausfallen (`anlegen`, `blick`, `forschung`, `sichtkontakt`, `speichern`). Fotos im Spiel.
+**Offen:** Einzelne Partien enden mit untätigen KI-Leuten (Ägypten einmal 23 ab Minute 44, Wiking bis 12). Vom Nutzer zu entscheiden: zweites Stadtzentrum, Ernte im Frühling, Verfolgung durch den Nebel, Spielstand 9.
+
 **Mauern ziehen, Gruppen mit Umschalt entfernen (MZ1, MZ2, GR7, lokale KI)** (2026-12-23) — Nutzer: „mit den ersten klick und dann halten den Start definieren und dort wo ich die maus los lasse das ende“, „statt dessen mit shift und die Gruppe wählen wird sie aus der liste der Gruppe entfernt“.
 **Mauern** (`RTSGameplayScreen.Mauerzug.cs`): Palisade und Steinmauer mit gedrückter linker Taste ziehen, Loslassen baut. Die Stücke teilen immer eine ganze Seite, auch schräg. Vorschau grün/gelb (Rohstoffe fehlen)/rot (kein Platz), Stückzahl und Kosten in der Leiste. Wald, Wasser und Gebäude auf der Linie werden ausgelassen; reichen die Rohstoffe nicht, entstehen die ersten Stücke. Wo eigene Einheiten oder Tiere stehen, wird bis zu 60 s lang nachgesetzt, Untätige gehen beiseite. Ein Klick setzt weiter ein Stück, Rechtsklick bricht ab, über der Leiste loslassen baut nichts.
 **Gruppen:** Umschalt + Zifferntaste oder Umschalt + Klick auf die Gruppentaste (`RemoveGroup`, `CommandButton.ShiftAction`). Taste D und der Knopf „Entfernen“ sind weg, D ist wieder nur der Hafen.
 **Prüfung:** `dotnet test` 1342/1342, `spielablauf` 110 Gruppen, neu `mauerzug` (24 Karten); rot nur `update`, `updatehilfen` (schon vorher) und der Wackler `kampfklang`. Foto in einer Partie, die Maus dabei im Code nachgestellt.
-**Offen:** Die Mauerbilder sind einzelne Würfel und sehen darum nebeneinander nicht wie eine durchgehende Mauer aus.
+**Mauerbilder:** seit 2026-12-24 verbunden, siehe oben.
 
 **This is Sparta stärker (SPS1 bis SPS3)** (2026-12-23) — Nutzer: „ja, mach Sparta stärker und lass Standard bei 8“. Nur Sparta geändert, Schalter `WarriorPeople` und neu `SiegeFocus`.
 **Befund:** ab der Feudalzeit über 1000 Nahrung, aber unter 60 Gold; Holzlager erst nach 25-35 min; das Dorf blieb bei 10 Dorfbewohnern stehen, solange die Armee zu klein war; ohne Soldaten kein Aufstieg trotz 1750 Nahrung; ein einzelner Verteidiger holte die ganze Welle (25) alle paar Sekunden vom Gebäude.

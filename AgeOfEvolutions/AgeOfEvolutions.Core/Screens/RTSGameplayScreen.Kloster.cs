@@ -76,8 +76,7 @@ public partial class RTSGameplayScreen
             }
             else
             {
-                m.TargetPosition = HealStandPoint(m, patient);
-                m.Path = PathToStand(m, m.TargetPosition);
+                m.Path = PathToMonkStand(m, patient, HEAL_STAND_TILES);
                 if (m.Path.Count == 0)
                 {
                     // Kein Weg zum Patienten: kein Auftrag
@@ -85,6 +84,7 @@ public partial class RTSGameplayScreen
                     m.State = UnitState.Idle;
                     continue;
                 }
+                m.TargetPosition = m.Path[^1];
                 m.State = UnitState.Moving;
             }
             sent++;
@@ -93,14 +93,11 @@ public partial class RTSGameplayScreen
     }
 
     /// <summary>
-    /// Der Standplatz eines Mönchs beim Patienten: auf der Linie Patient → Mönch, höchstens
-    /// HEAL_STAND_TILES vom Patienten (näher, wenn der Mönch schon näher steht), mindestens den
-    /// Kampfabstand, damit niemand auf dem anderen steht; immer in der Karte.
+    /// Der Standplatz eines Mönchs bei <paramref name="other"/>: auf der Linie zu ihm, höchstens
+    /// <paramref name="tiles"/> Kacheln entfernt (näher, wenn der Mönch schon näher steht), mindestens den
+    /// Kampfabstand, damit niemand auf dem anderen steht; immer in der Karte. Zum Bekehren steht er weiter
+    /// weg als zum Heilen.
     /// </summary>
-    private Vector2 HealStandPoint(Unit monk, Unit patient) => MonkStandPoint(monk, patient, HEAL_STAND_TILES);
-
-    /// <summary>Wie <see cref="HealStandPoint"/>, aber höchstens <paramref name="tiles"/> Kacheln von
-    /// <paramref name="other"/> - zum Bekehren steht er weiter weg als zum Heilen.</summary>
     private Vector2 MonkStandPoint(Unit monk, Unit other, float tiles)
     {
         var dir = monk.Position - other.Position;
@@ -137,9 +134,9 @@ public partial class RTSGameplayScreen
     ///   StopHealing(monk) und Ende.
     /// - Steht er außer Reichweite
     ///   (!HealRules.InRange(Vector2.Distance(monk.Position, patient.Position), tileMap.TileSize)),
-    ///   läuft der Mönch ihm nach: monk.TargetPosition = HealStandPoint(monk, patient);
-    ///   monk.Path = PathToStand(monk, monk.TargetPosition); ist der Weg leer, StopHealing(monk);
-    ///   sonst monk.State = UnitState.Moving. Ende - geheilt wird in diesem Bild nicht.
+    ///   läuft der Mönch ihm nach: monk.Path = PathToMonkStand(monk, patient, HEAL_STAND_TILES) - ist der
+    ///   Standplatz versperrt, näher heran; ist der Weg leer, StopHealing(monk); sonst monk.TargetPosition =
+    ///   monk.Path[^1] und monk.State = UnitState.Moving. Ende - geheilt wird in diesem Bild nicht.
     /// - Sonst heilen: float carry = monk.HealCarry; int hp = HealRules.Tick(ref carry, dt,
     ///   HealRules.HpPerSecond(Techs des Besitzers)) - mit Heilkunde doppelt so schnell;
     ///   monk.HealCarry = carry; ist hp größer 0:
@@ -157,12 +154,14 @@ public partial class RTSGameplayScreen
         // Außer Reichweite: dem Patienten nachlaufen, in diesem Bild nicht heilen
         if (!HealRules.InRange(Vector2.Distance(monk.Position, patient.Position), tileMap.TileSize))
         {
-            monk.TargetPosition = HealStandPoint(monk, patient);
-            monk.Path = PathToStand(monk, monk.TargetPosition);
+            monk.Path = PathToMonkStand(monk, patient, HEAL_STAND_TILES);
             if (monk.Path.Count == 0)
+            {
                 StopHealing(monk);
-            else
-                monk.State = UnitState.Moving;
+                return;
+            }
+            monk.TargetPosition = monk.Path[^1];
+            monk.State = UnitState.Moving;
             return;
         }
         // Heilen: einen Punkt nach dem anderen, Rest als Bruchteil mitnehmen

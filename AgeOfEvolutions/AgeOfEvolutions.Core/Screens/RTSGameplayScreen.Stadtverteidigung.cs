@@ -117,16 +117,20 @@ public partial class RTSGameplayScreen
     /// kassiert — Uhr aktualisieren und (nur bei Spieler 0) die Alarm-Warnung
     /// setzen, weil die Ansicht dem Menschen gehört, und den Ort
     /// <paramref name="worldPos"/> (Weltpixel: der Getroffene bzw. die Gebäudemitte)
-    /// für den Kreis auf der Minikarte melden (AM1).
+    /// für den Kreis auf der Minikarte melden (AM1). Ein Tierbiss (<paramref name="byAnimal"/>) ist kein
+    /// Angriff des Gegners: nur der Kreis, keine rote Leiste, kein Signal und keine Angriffsmusik.
     /// </summary>
-    private void RegisterDamageTaken(int playerId, Vector2 worldPos)
+    private void RegisterDamageTaken(int playerId, Vector2 worldPos, bool byAnimal = false)
     {
         if (playerId == 0)
         {
             _lastDamageP0 = _gameSeconds;
-            RaiseUnderAttack();
-            // Die Angriffsmusik läuft, solange Treffer kommen (GameMusic.NotifyHit)
-            _music.NotifyHit(_gameSeconds);
+            if (!byAnimal)
+            {
+                RaiseUnderAttack();
+                // Die Angriffsmusik läuft, solange Treffer kommen (GameMusic.NotifyHit)
+                _music.NotifyHit(_gameSeconds);
+            }
             // AM1: der Ort in Kacheln für die Minikarte
             _attackAlerts.Report(worldPos.X / tileMap.TileSize, worldPos.Y / tileMap.TileSize, _gameSeconds);
         }

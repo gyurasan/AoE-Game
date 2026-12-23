@@ -78,9 +78,13 @@ public partial class RTSGameplayScreen
     /// - Sonst PathToStand(monk, target.Position) - auf die Kachel des Ziels selbst. Der Mönch hält
     ///   ohnehin an, sobald er in Reichweite ist (UpdateUnits). Leer bleibt der Weg nur, wenn gar
     ///   keiner zum Ziel führt.</summary>
-    private List<Vector2> PathToConvert(Unit monk, Unit target)
+    private List<Vector2> PathToConvert(Unit monk, Unit target) => PathToMonkStand(monk, target, CONVERT_STAND_TILES);
+
+    /// <summary>Wie <see cref="PathToConvert"/>, höchstens <paramref name="tiles"/> Kacheln vom Ziel entfernt -
+    /// zum Heilen steht der Mönch näher.</summary>
+    private List<Vector2> PathToMonkStand(Unit monk, Unit target, float tiles)
     {
-        Vector2 stand = MonkStandPoint(monk, target, CONVERT_STAND_TILES);
+        Vector2 stand = MonkStandPoint(monk, target, tiles);
         List<Vector2> path = PathToStand(monk, stand);
         if (path.Count > 0)
             return path;

@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using AgeOfEvolutions.Core.Data;
 using Microsoft.Xna.Framework;
+using AgeRules = AoE.Core.Economy.AgeRules;
 using BuildingRules = AoE.Core.Economy.BuildingRules;
 using BuildingType = AoE.Core.Entities.BuildingType;
 using Construction = AoE.Core.Economy.Construction;
@@ -28,12 +29,15 @@ public partial class RTSGameplayScreen
         if (type == BuildingType.TownCenter)
             return false;
 
+        // Das Zeitalter gilt für alle: Mensch, Computergegner und Schnittstelle
+        var owner = ownerId == 0 ? player1 : player2;
+        if (!AgeRules.IsUnlocked(type, owner.Ages.Current))
+            return false;
         if (!CanPlace(ownerId, type, cell))
             return false;
         // JZ3: im Winter keine neue Farm - für Spieler und KI gleich
         if (type == BuildingType.Farm && !tileMap.CanSow)
             return false;
-        var owner = ownerId == 0 ? player1 : player2;
         var cost = BuildingRules.CostOf(type);
         if (!owner.Resources.PayCost(cost))
             return false;

@@ -17,7 +17,7 @@ public partial class RTSGameplayScreen
     private float BuildingSpriteHeight(Data.Building b)
     {
         float width = b.Width * tileMap.TileSize;
-        if (b.IsComplete && _buildingSprites.TryGetValue((b.Type, AgeOf(b.OwnerId), b.OwnerId), out var sprite))
+        if (b.IsComplete && TryGetBuildingSprite(b, out var sprite))
             return Math.Max(b.Height * tileMap.TileSize, width * sprite.Height / sprite.Width);
         return b.Height * tileMap.TileSize;
     }

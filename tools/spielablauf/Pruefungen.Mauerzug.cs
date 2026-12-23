@@ -18,13 +18,61 @@ static partial class Pruefungen
         try
         {
             MauerzugPruefen(wer, verstoesse);
+            MauerbildPruefen(wer, verstoesse);
         }
         finally
         {
             TileMap.TestNoFog = false;
         }
         if (verstoesse.Count == vorher)
-            Console.WriteLine($"  ok  {wer}: gerade und schräg ohne Lücke, über eigene Leute, so weit die Rohstoffe reichen, Abbruch rechts");
+            Console.WriteLine($"  ok  {wer}: gerade und schräg ohne Lücke, über eigene Leute, so weit die Rohstoffe reichen, Abbruch rechts, Bilder nach den Nachbarn");
+    }
+
+    // Verbundene Mauern (Nutzer 2026-12-24): das Bild richtet sich nach den eigenen Nachbarmauern - beide Mauerarten
+    // zusammen, Baustellen auch, fremde Mauern nicht. N=1, O=2, S=4, W=8 wie in tools/bilder/mauern_blender.py
+    private static void MauerbildPruefen(string wer, List<string> verstoesse)
+    {
+        var w = new Welt();
+        int mx = w.Map.Width / 2, my = w.Map.Height / 2;
+        foreach (var alt in w.Map.Buildings.Where(b => Math.Abs(b.X - mx) < 8 && Math.Abs(b.Y - my) < 8).ToList())
+            w.Map.RemoveBuilding(alt);
+        Building Neu(int dx, int dy, string art, int besitzer) => w.Map.AddBuilding(mx + dx, my + dy, art, besitzer, 1);
+        int Maske(Building b) => (int)w.Call("WallMask", b);
+        void Soll(string was, Building b, int maske)
+        {
+            if (Maske(b) != maske)
+                verstoesse.Add($"{wer}: {was} - Nachbarmaske {Maske(b)}, erwartet {maske}");
+        }
+        var mitte = Neu(0, 0, "Steinmauer", 0);
+        Soll("Einzelstück", mitte, 0);
+        var ost = Neu(1, 0, "Steinmauer", 0);
+        Soll("Mauer im Osten", mitte, 2);
+        Soll("ihr Gegenstück", ost, 8);
+        Neu(0, 1, "Palisadenmauer", 0);
+        Soll("dazu eine Palisade im Süden", mitte, 6);
+        Neu(-1, 0, "Steinmauer", 1);
+        Soll("fremde Mauer im Westen", mitte, 6);
+        var nord = Neu(0, -1, "Haus", 0);
+        Soll("Haus im Norden", mitte, 6);
+        w.Map.RemoveBuilding(nord);
+        Neu(0, -1, "Steinmauer", 0);
+        w.LaufeBis(() => false, 0.1f);   // Haus weg, Mauer da: gleiche Zahl - das nächste Bild stimmt
+        Soll("Mauer im Norden", mitte, 7);
+        // ein Stück fällt, ein anderes kommt im selben Bild dazu, danach läuft das Spiel weiter
+        w.Map.RemoveBuilding(ost);
+        w.LaufeBis(() => false, 0.1f);
+        Soll("Osten wieder frei", mitte, 5);
+
+        // Alle Bilder liegen im Content und in der mgcb
+        string ordner = Endbild.Ordner, mgcb = File.ReadAllText(ordner + "AgeOfEvolutions.mgcb");
+        foreach (var (art, zeiten) in new[] { ("palisade", new[] { "dunkel", "feudal", "ritter", "imperial" }), ("steinmauer", new[] { "feudal", "ritter", "imperial" }) })
+            foreach (string zeit in zeiten)
+                for (int m = 0; m < 16; m++)
+                {
+                    string bild = $"Gebaeude/{zeit}/mauer/{art}_{m:00}.png";
+                    if (!File.Exists(ordner + bild) || !mgcb.Contains($"/build:{bild}"))
+                        verstoesse.Add($"{wer}: {bild} fehlt im Content oder in der mgcb");
+                }
     }
 
     private static void MauerzugPruefen(string wer, List<string> verstoesse)
@@ -47,6 +95,14 @@ static partial class Pruefungen
         w.Set("cameraZoom", 1.5f);
         foreach (var r in new[] { Resource.Wood, Resource.Stone })
             w.P1.Resources.Add(r, 20000);
+        // Steinmauern gibt es erst ab der Feudalzeit
+        while (w.P1.Ages.Current < AoE.Core.Economy.Age.Feudal)
+        {
+            w.P1.Resources.Add(Resource.Food, 2000);
+            w.P1.Resources.Add(Resource.Gold, 2000);
+            w.P1.Ages.TryStart(w.P1.Resources);
+            w.P1.Ages.Update(1000f);
+        }
         var leute = w.Dorfbewohner().Take(3).ToList();
         var (ecke, breite, hoehe) = FreieFlaeche(w, leute[0]);
         if (breite == 0)

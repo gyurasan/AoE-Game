@@ -27,6 +27,19 @@ static partial class Pruefungen
         foreach (var r in new[] { Resource.Wood, Resource.Stone, Resource.Gold, Resource.Food })
             w.P1.Resources.Add(r, 20000);
 
+        // Das Zeitalter gilt auch am Setzmodus vorbei, für beide Seiten (Bugliste 2026-12-19, Punkt 9)
+        foreach (int seite in new[] { 0, 1 })
+        {
+            var bauer = w.Map.Units.First(u => u.OwnerId == seite && u.Type == UnitType.Villager);
+            (seite == 0 ? w.P1 : w.P2).Resources.Add(Resource.Wood, 1000);
+            int zahl = w.Map.Buildings.Count;
+            var start = (Vector2)w.Call("WorldToGrid", bauer.Position);
+            for (int i = 0; i < 40 * 40 && w.Map.Buildings.Count == zahl; i++)
+                w.Call("PlaceBuildingFor", seite, BuildingType.ArcheryRange, start + new Vector2(i % 40 - 20, i / 40 - 20), new List<Unit>());
+            if (w.Map.Buildings.Count != zahl)
+                verstoesse.Add($"{wer}: Spieler {seite} setzt in der Dunklen Zeit einen Schießstand");
+        }
+
         var neu = new (Keys Taste, BuildingType Typ, string Name, Age Ab)[]
         {
             (Keys.K, BuildingType.Barracks, "Kaserne", Age.Dark),

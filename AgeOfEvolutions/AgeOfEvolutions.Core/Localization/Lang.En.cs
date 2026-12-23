@@ -104,6 +104,7 @@ public static partial class Lang
         ["Enter oder Klick - zurück zum Menü"] = "Enter or click - back to the menu",
         ["{0} hat verloren - {1} gewonnen!"] = "{0} lost - {1} wins!",
         ["{0} gewonnen!"] = "{0} wins!",
+        ["{0} hat keine Leute mehr und kann keine neuen ausbilden."] = "{0} has no people left and cannot train new ones.",
         ["{0}s Dorfzentrum ist zerstört - ein zweites ließ sich nicht bauen."] = "{0}'s town center is destroyed - a second one could not be built.",
 
         // --- Spielstände: Fehler beim Lesen -----------------------------------------------

@@ -354,6 +354,8 @@ public partial class RTSGameplayScreen
             }
         }
         _millSails = LoadOptional("Gebaeude/muehle_fluegel");
+        // Mauern: 16 Bilder je Art und Zeitalter, nach den Nachbarn
+        LoadWallSprites();
 
         // Soldaten (P1): Standbild je Einheit und Spielerfarbe (wie bei den
         // Gebäuden _blau für Spieler 0, _rot für Spieler 1); Laufbilder nur,

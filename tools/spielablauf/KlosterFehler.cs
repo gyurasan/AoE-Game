@@ -7,7 +7,8 @@ using UnitType = AgeOfEvolutions.Core.Data.UnitType;
 
 /// <summary>
 /// Die Fehler aus dem Code-Review der F16-Commits (2026-12-20), je Fehler eine Gruppe:
-/// bekehren_weg (der Platz 8 Kacheln vor dem Ziel ist versperrt - der Mönch geht trotzdem hin), traeger_weg
+/// bekehren_weg (der Platz 8 Kacheln vor dem Ziel ist versperrt - der Mönch geht trotzdem hin; ebenso der Platz
+/// zwei Kacheln vor einem Verwundeten beim Heilen), traeger_weg
 /// (der nächste Platz am Kloster ist eingeschlossen - der Träger nimmt einen anderen, sonst ein anderes
 /// Kloster), reliquie_fall (eine Reliquie fällt nie auf ein Landstück, das niemand erreicht),
 /// flucht_bekehrt (vor einem Bekehrten, der jetzt dazugehört, flieht niemand mehr).
@@ -33,8 +34,8 @@ static class KlosterFehler
     }
 
     public static void BekehrenWeg(int karte, List<string> verstoesse)
-        => Lauf($"Karte {karte}, Bekehrungsweg", verstoesse, "versperrter Platz, breites Hindernis, Verfolgung, kein Weg",
-                VersperrterPlatz, Verfolgung, KeinWeg);
+        => Lauf($"Karte {karte}, Bekehrungsweg", verstoesse, "versperrter Platz, breites Hindernis, Verfolgung, kein Weg, auch beim Heilen",
+                VersperrterPlatz, Verfolgung, KeinWeg, HeilenVersperrt);
 
     public static void TraegerWeg(int karte, List<string> verstoesse)
         => Lauf($"Karte {karte}, Trägerweg", verstoesse, "anderer Platz, anderes Kloster, wartet und geht dann",
@@ -115,6 +116,37 @@ static class KlosterFehler
             f.W.LaufeBis(() => ziel.OwnerId == 0, 60f);
             if (ziel.OwnerId != 0)
                 verstoesse.Add($"{wer}: {name} vor dem Ziel - nach 60 s nicht bekehrt ({Lage(moench)}, Abstand {f.Kacheln(moench, ziel):0.0})");
+        }
+    }
+
+    static void HeilenVersperrt(string wer, List<string> verstoesse)
+    {
+        // Der Standplatz zwei Kacheln vor dem Verwundeten ist versperrt: einmal beim Befehl, einmal beim Nachlaufen
+        foreach (bool nachlaufen in new[] { false, true })
+        {
+            string wann = nachlaufen ? "beim Nachlaufen" : "beim Befehl";
+            var f = new KlosterFeld();
+            var moench = f.Neu(UnitType.Monk, 0, 0, 0);
+            var patient = f.Neu(UnitType.Militia, 0, nachlaufen ? 2 : 12, 0);
+            patient.Health = 5;
+            Sperren(f, Feld(10, -1, 10, 1));
+            int geschickt = (int)f.W.Call("HealUnit", new List<Unit> { moench }, patient);
+            if (geschickt != 1)
+            {
+                verstoesse.Add($"{wer}: Heilen {wann} - der Mönch nimmt den Auftrag nicht an ({Lage(moench)})");
+                continue;
+            }
+            if (nachlaufen)
+            {
+                patient.Position = f.Mitte(f.MX + 12, f.MY);
+                f.Warte(0.1f);
+                if (moench.HealTarget != patient)
+                    verstoesse.Add($"{wer}: Heilen {wann} - der Mönch gibt auf ({Lage(moench)})");
+            }
+            int vorher = patient.Health;
+            f.W.LaufeBis(() => patient.Health > vorher, 40f);
+            if (patient.Health <= vorher)
+                verstoesse.Add($"{wer}: Heilen {wann} - nach 40 s nicht geheilt ({Lage(moench)}, Abstand {f.Kacheln(moench, patient):0.0})");
         }
     }
 

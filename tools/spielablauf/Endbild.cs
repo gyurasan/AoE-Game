@@ -14,7 +14,7 @@ using Microsoft.Xna.Framework.Input;
 /// </summary>
 static class Endbild
 {
-    const string Ordner = "AgeOfEvolutions/AgeOfEvolutions.Core/Content/";
+    internal const string Ordner = "AgeOfEvolutions/AgeOfEvolutions.Core/Content/";
     const BindingFlags Alle = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
 
     static MethodInfo Methode(Type t, string name, List<string> verstoesse)
@@ -94,6 +94,14 @@ static class Endbild
             if (!titel.Contains((sieger == 0 ? w.P1 : w.P2).Name) || !text.Contains((sieger == 0 ? w.P2 : w.P1).Name))
                 verstoesse.Add($"Endbild: Sieger {sieger}: Titel „{titel}“, Text „{text}“ nennen die Falschen");
         }
+        // 5. Der Text nennt den Grund: Sackgasse, solange das Dorfzentrum steht, sonst das zerstörte Dorfzentrum
+        string Grund() => (string)typ.GetField("detail", Alle).GetValue(ende.Invoke(w.Screen, new object[] { 1 }));
+        string mit = Grund();
+        foreach (var b in w.Map.Buildings.Where(b => b.OwnerId == 0).ToList())
+            w.Map.RemoveBuilding(b);
+        string ohne = Grund();
+        if (!mit.Contains("keine Leute") || !ohne.Contains("zerstört"))
+            verstoesse.Add($"Endbild: falscher Grund - mit Dorfzentrum „{mit}“, ohne „{ohne}“");
         Console.WriteLine($"Endbild: {siegBild}, {niederlage}");
     }
 }

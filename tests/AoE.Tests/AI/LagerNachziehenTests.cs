@@ -41,7 +41,7 @@ public class LagerNachziehenTests
     public void Die_Werte()
     {
         Assert.Equal(10, EconomyAi.CampReach);
-        Assert.Equal(40, EconomyAi.FarAnchorRadius);
+        Assert.Equal(60, EconomyAi.FarAnchorRadius);
         Assert.Equal(4, EconomyAi.MaxCampsPerType);
     }
 
@@ -97,12 +97,17 @@ public class LagerNachziehenTests
     }
 
     [Fact]
-    public void Nicht_weiter_als_vierzig_Kacheln_vom_Stadtzentrum()
+    public void Hoechstens_sechzig_Kacheln_vom_Stadtzentrum()
     {
         var w = Dorf();
         w.AddBuilding(BuildingType.LumberCamp, 14, 10, complete: true);
-        w.AddSource(Resource.Wood, 60, 12);                               // 48 vom Zentrum
-        Assert.False(BautLager(Tick(w), out _));
+        w.AddSource(Resource.Wood, 62, 12);                               // 50 vom Zentrum, wie auf Ägypten gemessen
+        Assert.True(BautLager(Tick(w), out _));
+
+        var fern = Dorf();
+        fern.AddBuilding(BuildingType.LumberCamp, 14, 10, complete: true);
+        fern.AddSource(Resource.Wood, 75, 12);                            // 63 vom Zentrum
+        Assert.False(BautLager(Tick(fern), out _));
     }
 
     [Fact]

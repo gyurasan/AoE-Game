@@ -83,7 +83,7 @@ public partial class RTSGameplayScreen
         // Gebäude wie Turm und Mühle ragen über die Kacheln dahinter hinaus
         // Jedes Zeitalter hat eigene Bilder: gezeichnet wird das des Besitzers
         var age = AgeOf(b.OwnerId);
-        if (_buildingSprites.TryGetValue((b.Type, age, b.OwnerId), out var sprite))
+        if (TryGetBuildingSprite(b, out var sprite))
         {
             // Die Mühle ohne gemalte Flügel, wenn das Flügelkreuz da ist und ihre
             // Nabe gemessen - es dreht sich davor

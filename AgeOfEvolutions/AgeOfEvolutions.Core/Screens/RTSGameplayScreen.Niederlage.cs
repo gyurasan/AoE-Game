@@ -128,9 +128,13 @@ public partial class RTSGameplayScreen
     {
         var winnerName = (winnerId == 0 ? player1 : player2).Name;
         var loserName  = (winnerId == 0 ? player2 : player1).Name;
+        // Ohne Dorfzentrum oder in der Sackgasse (DefeatRule 1 und 2): der Text nennt den wahren Grund
+        bool hasTownCenter = tileMap.Buildings.Any(b => b.OwnerId != winnerId && b.Core.BuildingType == BuildingType.TownCenter);
         return new GameOverScreen(
             Lang.F("{0} gewonnen!", winnerName),
-            Lang.F("{0}s Dorfzentrum ist zerstört - ein zweites ließ sich nicht bauen.", loserName),
+            hasTownCenter
+                ? Lang.F("{0} hat keine Leute mehr und kann keine neuen ausbilden.", loserName)
+                : Lang.F("{0}s Dorfzentrum ist zerstört - ein zweites ließ sich nicht bauen.", loserName),
             winnerId == 0);
     }
 }

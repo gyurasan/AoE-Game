@@ -138,8 +138,9 @@ public sealed class EconomyAi : IAi
     /// kein weiteres (Bugliste 2026-12-20, Punkt 2).</summary>
     public const int CampReach = 10;
 
-    /// <summary>Bis zu diesem Abstand vom Stadtzentrum sucht die KI die Quelle für ein weiteres Lager.</summary>
-    public const int FarAnchorRadius = 40;
+    /// <summary>Bis zu diesem Abstand vom Stadtzentrum sucht die KI die Quelle für ein weiteres Lager; genommen wird die
+    /// nächste. Mit 40 ging ihr auf Ägypten das Holz aus, obwohl sie Palmen bei 42 bis 50 Kacheln kannte.</summary>
+    public const int FarAnchorRadius = 60;
 
     /// <summary>Höchstens so viele Lager je Art.</summary>
     public const int MaxCampsPerType = 4;
@@ -359,6 +360,7 @@ public sealed class EconomyAi : IAi
         // 4) Freie Dorfbewohner an Quellen — die Ernte bleibt wichtig.
         SendToSources(state, actions, workers.Count > MaxGatherersPerTick
             ? workers.GetRange(0, MaxGatherersPerTick) : workers);
+        RelieveHunger(state, actions, ctx);
 
         // 5) Verteidigung zuerst: ist die Siedlung bedroht — ein sichtbarer
         //    Feind im Umkreis der eigenen Gebäude/Einheiten — schlagen alle
@@ -489,7 +491,7 @@ public sealed class EconomyAi : IAi
             && NeedsFarm(state))
         {
             TryBuildNear(state, actions, workers, BuildingType.Farm, workersFor: 1,
-                         allowPool: !anyFoodGatherer, anchor: null);
+                         allowPool: !anyFoodGatherer || HungryWithPlenty(state) is not null, anchor: null);
         }
 
         // 3. Lagerräume — direkt an die Quelle, nicht am Stadtzentrum.
@@ -515,8 +517,9 @@ public sealed class EconomyAi : IAi
         }
 
         // 5. Schießstand — Bogenschützen; zweite Stufe nach der Kaserne.
-        //    Kosten: 175 Holz.
-        if (state.Resources.Wood >= 175
+        //    Kosten: 175 Holz. Erst ab der Feudalzeit (AgeRules).
+        if (AgeRules.IsUnlocked(BuildingType.ArcheryRange, state.Age)
+            && state.Resources.Wood >= 175
             && state.Buildings.Any(b => b.Type == BuildingType.Barracks && b.IsComplete)
             && !state.Buildings.Any(b => b.Type == BuildingType.ArcheryRange))
         {
@@ -1728,6 +1731,55 @@ public sealed class EconomyAi : IAi
                + state.VillagerTrainingCount >= Profile.MaxVillagers)
             return;
         actions.TrainVillager();
+    }
+
+    // ---------------------------------------------------------------------
+    // Hunger bei vollen Lagern
+    // ---------------------------------------------------------------------
+    /// <summary>Ab diesem Vorrat gibt ein Rohstoff bei Hunger Sammler an die Nahrung ab.</summary>
+    public const int HungerSurplus = 300;
+
+    /// <summary>So viele Sekunden liegen mindestens zwischen zwei Wechseln.</summary>
+    public const double HungerIntervalSeconds = 10d;
+
+    private double _nextHungerMove;
+
+    /// <summary>Reicht die Nahrung nicht einmal für einen Dorfbewohner, liegt aber von einem anderen Rohstoff mindestens
+    /// <see cref="HungerSurplus"/> da: der mit dem größten Vorrat, sonst null. Nur beim Kampfvolk (Sparta): Standard
+    /// würde davon spürbar stärker, und nur Sparta darf stark sein.</summary>
+    private Resource? HungryWithPlenty(IWorldState state)
+    {
+        if (!Profile.WarriorPeople) return null;
+        var res = state.Resources;
+        if (res.Food >= VillagerFoodCost) return null;
+        int most = Math.Max(res.Wood, Math.Max(res.Gold, res.Stone));
+        if (most < HungerSurplus) return null;
+        return res.Wood == most ? Resource.Wood : res.Gold == most ? Resource.Gold : Resource.Stone;
+    }
+
+    /// <summary>
+    /// Wer einmal sammelt, bleibt dabei - so hackten alle weiter Holz, während die Nahrung auf 0 stand und nichts mehr
+    /// ausgebildet wurde. Bei Hunger mit vollem Lager (<see cref="HungryWithPlenty"/>) wechselt deshalb höchstens alle
+    /// <see cref="HungerIntervalSeconds"/> ein Sammler zur Nahrung: zuerst einer vom reichlichsten Rohstoff, sonst von
+    /// einem anderen, bis drei Viertel aller Sammler Nahrung holen.
+    /// </summary>
+    private void RelieveHunger(IWorldState state, IWorldActions actions, AiContext ctx)
+    {
+        if (ctx.Time < _nextHungerMove || HungryWithPlenty(state) is not { } rich) return;
+        var gatherers = state.Units.Where(u => u.Kind == UnitKind.Villager && u.Id != _scoutId && u.Gathering is not null).ToList();
+        int farmers = gatherers.Count(u => u.Gathering!.Value.Resource == Resource.Food);
+        if (farmers * 4 >= gatherers.Count * 3) return;
+        foreach (var worker in gatherers.Where(u => u.Gathering!.Value.Resource != Resource.Food)
+                                        .OrderBy(u => u.Gathering!.Value.Resource == rich ? 0 : 1))
+        {
+            if (state.FindSource(Resource.Food, worker.X, worker.Y, SourceSearchRadius) is not { } food
+                || !state.IsExplored(food.X, food.Y))
+                continue;
+            actions.Gather(worker.Id, food.X, food.Y);
+            _nextHungerMove = ctx.Time + HungerIntervalSeconds;
+            ctx.Log?.Invoke("hunger: ein Sammler wechselt zur Nahrung");
+            return;
+        }
     }
 
     // ---------------------------------------------------------------------
