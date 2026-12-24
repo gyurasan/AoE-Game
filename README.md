@@ -65,6 +65,14 @@ Universität, Kloster, Burg, das Wunder, Wachturm, Haus, Mühle, Holzfäller- un
 je eine Mauer aus Palisaden und aus Stein, am See der Hafen mit Transport- und Kriegsschiff. Mit
 ausgewählten Dorfbewohnern zeigt die Leiste beide Tastenreihen.*
 
+![Alle Gebäude der Imperialzeit auf der Ägypten-Karte: Lehm- und Kalksteinbauten mit flachen Dächern, das Wunder als Pyramide](docs/bilder/gebaeude_aegypten.jpg)
+
+*Dieselben Gebäude auf der Ägypten-Karte, ebenfalls in der Imperialzeit: oben das Stadtzentrum
+mit seinen Pylonen, Kaserne, Schießstand, Stall, Schmiede, Markt und die Belagerungswerkstatt mit
+Rammbock, Katapult und Tribok; darunter die Universität als Säulenhalle, Kloster, Burg, als Wunder
+eine Pyramide, Wachturm, Haus, Mühle, Holzfäller- und Bergbaulager - aus hellem Stein und Lehm mit
+flachen Dächern. Nur Mauern und Hafen sehen aus wie in Europa.*
+
 ## Spielstand
 
 Spielbar sind Wirtschaft, Aufstieg durch vier Zeitalter und Kampf gegen einen Computergegner. Kosten,
