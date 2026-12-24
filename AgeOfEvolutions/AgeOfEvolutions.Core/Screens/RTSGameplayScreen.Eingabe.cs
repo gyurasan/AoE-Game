@@ -161,7 +161,8 @@ public partial class RTSGameplayScreen
             // Auswahl greift es an
             AttackBuilding(selectedUnits, foreign);
         else
-            IssueCommand(gridPos);
+            // Ein Klick auf die Krone über der Baumkachel gilt dem Baum (TreeClickCell)
+            IssueCommand(TreeClickCell(gridPos));
 
         // Der Befehl galt nur der gewählten Gruppe: jetzt ist wieder die ganze Auswahl aktiv.
         // Bleibt der Setzmodus an (Platz abgelehnt), bleibt auch die Gruppe.

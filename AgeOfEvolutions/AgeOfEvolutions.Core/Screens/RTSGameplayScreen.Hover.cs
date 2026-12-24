@@ -49,9 +49,11 @@ public partial class RTSGameplayScreen
 
     /// <summary>
     /// Aufhellungston: Alpha 0 - im vormultiplizierten AlphaBlend des Batches (wie beim Schmiede-
-    /// feuer A5) addiert der zweite Durchgang etwa ein Sechstel der Eigenfarbe des Bilds darüber.
+    /// feuer A5) addiert der zweite Durchgang ein Viertel der Eigenfarbe des Bilds darüber
+    /// (Nutzer 2026-12-24: „wenn etwas auswählbar ist, kann es noch etwas heller markiert werden" -
+    /// vorher 40, ein Sechstel).
     /// </summary>
-    static readonly Color HoverLift = new Color(40, 40, 40, 0);
+    static readonly Color HoverLift = new Color(64, 64, 64, 0);
 
     /// <summary>
     /// VERTRAG - derselbe Ablauf wie der Linksklick (LeftClick), nur ohne zu handeln:
@@ -67,7 +69,8 @@ public partial class RTSGameplayScreen
     /// 8b. Mit einem eigenen Mönch ohne Reliquie in der Auswahl und einer bekannten Reliquie am Boden: die
     ///    Kachel (Tile - der Klick schickt ihn, F16).
     /// 9. Mit Dorfbewohner in der Auswahl und dieselbe Sammelbedingung wie IssueCommand
-    ///    (Ressource, Vorrat größer 0, kein Gebäude, von Spieler 0 erforscht): die Kachel (Tile).
+    ///    (IsGatherSource) auf der Kachel TreeClickCell(gridPos): diese Kachel (Tile) - über einer
+    ///    Baumkachel also der Baum darunter.
     /// Sonst keins.
     /// </summary>
     internal HoverTarget HoverUnder(Vector2 worldPos)
@@ -102,15 +105,13 @@ public partial class RTSGameplayScreen
         if (RelicUnder((int)gridPos.X, (int)gridPos.Y))
             return HoverTarget.Tile((int)gridPos.X, (int)gridPos.Y);
 
-        // Erforschte Rohstoffkachel mit Dorfbewohner in der Auswahl: der Klick setzt den Sammelauftrag
+        // Erforschte Rohstoffkachel mit Dorfbewohner in der Auswahl: der Klick setzt den Sammelauftrag -
+        // auch über der Baumkachel, wo die Krone steht (TreeClickCell, wie LeftClick)
         if (hasVillager)
         {
-            int gx = (int)gridPos.X, gy = (int)gridPos.Y;
-            var tile = tileMap.GetTile(gx, gy);
-            bool isSource = tile != null && tile.ResourceType.HasValue && tile.ResourceAmount > 0
-                            && string.IsNullOrEmpty(tile.Building)
-                            && tileMap.IsTileExplored(gx, gy, 0);
-            if (isSource)
+            var cell = TreeClickCell(gridPos);
+            int gx = (int)cell.X, gy = (int)cell.Y;
+            if (IsGatherSource(gx, gy, 0))
                 return HoverTarget.Tile(gx, gy);
         }
         return HoverTarget.None;

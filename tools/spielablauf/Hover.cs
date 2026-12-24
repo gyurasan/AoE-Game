@@ -23,6 +23,7 @@ static class Hover
             Gebaeude(karte, verstoesse);
             Reparatur(karte, verstoesse);
             Baum(karte, verstoesse);
+            BaumVonOben(karte, verstoesse);
             Raubtier(karte, verstoesse);
             Setzmodus(karte, verstoesse);
             KlickSetztFeld(karte, verstoesse);
@@ -165,6 +166,38 @@ static class Hover
             Console.WriteLine($"  ok  {wer}");
     }
 
+    // 5b. Die Krone ragt über die Baumkachel nach oben (Nutzer 2026-12-24): mit Dorfbewohner in der
+    // Auswahl hebt und erntet ein Klick auf die leere Kachel darüber den Baum; Soldaten laufen hin.
+    static void BaumVonOben(int karte, List<string> verstoesse)
+    {
+        string wer = $"Karte {karte}, Hover Baum von oben";
+        int vorher = verstoesse.Count;
+        var w = NeueWelt();
+        if (BaumMitLeererKachelDarueber(w) is not { } baum)
+        {
+            Console.WriteLine($"  ok  {wer}: kein Baum mit leerer Kachel darüber - übersprungen");
+            return;
+        }
+        var krone = w.Map.GridToWorld(new Vector2(baum.x, baum.y - 1));
+        var v = w.Dorfbewohner().First();
+        w.Waehle(new List<Unit> { v });
+        var hover = RuefHover(w, krone);
+        if (Art(hover) != "Tile" || Kachel(hover) != (baum.x, baum.y))
+            verstoesse.Add($"{wer}: über der Krone ({baum.x},{baum.y - 1}) hebt nicht der Baum({baum.x},{baum.y}) ({Art(hover)} {Kachel(hover)})");
+        w.Linksklick(krone);
+        if (v.Job is not { } job || job.Resource != Resource.Wood || job.Source != new AoE.Core.Entities.Position(baum.x, baum.y))
+            verstoesse.Add($"{wer}: der Klick auf die Krone gibt keinen Holzauftrag am Baum({baum.x},{baum.y}) ({v.Job?.Resource} {v.Job?.Source})");
+        var miliz = w.Map.Units.FirstOrDefault(u => u.OwnerId == 0 && u.Core is not CoreVillager);
+        if (miliz != null)
+        {
+            w.Waehle(new List<Unit> { miliz });
+            if (Art(RuefHover(w, krone)) != "None")
+                verstoesse.Add($"{wer}: ohne Dorfbewohner in der Auswahl wird der Baum von oben gehoben");
+        }
+        if (verstoesse.Count == vorher)
+            Console.WriteLine($"  ok  {wer} ({baum.x},{baum.y})");
+    }
+
     // 6. Das Raubtier hebt nur mit Auswahl (Angriffsklick, RT).
     static void Raubtier(int karte, List<string> verstoesse)
     {
@@ -255,6 +288,26 @@ static class Hover
                 return (x, y);
             }
         throw new InvalidOperationException("keine freie Wiese gefunden");
+    }
+
+    /// <summary>Eine Waldkachel mit Holzvorrat, über der eine leere Wiese liegt (kein Rohstoff, kein Feld,
+    /// kein Gebäude, keine Einheit in zwei Kacheln Umkreis) - oder null.</summary>
+    static (int x, int y)? BaumMitLeererKachelDarueber(Welt w)
+    {
+        for (int y = 2; y < w.Map.Height - 1; y++)
+            for (int x = 1; x < w.Map.Width - 1; x++)
+            {
+                if (w.Map.GetTile(x, y) is not { Type: TileType.Forest, ResourceType: Resource.Wood } t || t.ResourceAmount <= 0)
+                    continue;
+                if (w.Map.GetTile(x, y - 1) is not { } oben || oben.ResourceType != null || oben.Food != FoodSource.None
+                    || oben.Farm || !string.IsNullOrEmpty(oben.Building))
+                    continue;
+                var mitte = w.Map.GridToWorld(new Vector2(x, y - 1));
+                if (w.Map.Units.Any(u => Vector2.Distance(u.Position, mitte) < 2 * w.Map.TileSize))
+                    continue;
+                return (x, y);
+            }
+        return null;
     }
 
     /// <summary>Eine Waldkachel mit Holzvorrat.</summary>
