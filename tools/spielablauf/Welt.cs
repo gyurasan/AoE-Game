@@ -249,6 +249,10 @@ class Welt
     /// Lässt die Spielschleife laufen, bis die Bedingung gilt, höchstens
     /// <paramref name="sekunden"/> lang. Rückgabe: vergangene Zeit.
     /// </summary>
+    /// <summary>Ob LaufeBis wie das Spiel auch die Sicht von Spieler 1 rechnet (Standard). Aus nur für Abläufe,
+    /// in denen der Gegner nichts von selbst tun soll.</summary>
+    public bool SichtSpieler1 { get; set; } = true;
+
     public float LaufeBis(Func<bool> bedingung, float sekunden)
     {
         const float dt = 1f / 60f;
@@ -279,6 +283,10 @@ class Welt
             {
                 _nebel = 0.25;
                 Map.UpdateFogOfWarForPlayer(0, _units);
+                // Wie das Spiel (RTSGameplayScreen.Ablauf) auch die Sicht von Spieler 1: befohlene Angreifer
+                // verfolgen nur, was ihr Besitzer sieht (Bugliste 2026-12-19, 10)
+                if (SichtSpieler1)
+                    Map.UpdateFogOfWarForPlayer(1, _units);
             }
             if (bedingung())
                 break;

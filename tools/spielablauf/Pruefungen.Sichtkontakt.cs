@@ -234,6 +234,16 @@ static partial class Pruefungen
             return true;
         });
 
+        // Fluchtpunkt 16 bis 24 Kacheln weit, möglichst in Richtung weg: dort sieht der Späher
+        // (Sichtweite 7) den Soldaten nicht mehr und kehrt nicht von selbst zurück
+        Vector2? Fluchtpunkt(Unit jaeger, Unit spaeher) => FreieKacheln()
+            .Where(c => Vector2.Distance(w.Map.GridToWorld(c), jaeger.Position) / T is >= 16f and <= 24f)
+            .OrderByDescending(c => Vector2.Dot(Vector2.Normalize(w.Map.GridToWorld(c) - jaeger.Position), weg))
+            .Take(30)
+            .Where(c => Weg(spaeher.Position, w.Map.GridToWorld(c)) > 0)
+            .Select(c => (Vector2?)c)
+            .FirstOrDefault();
+
         // 4. Verfolgung: ein Späher (schneller als die Miliz) kommt in Sicht und flieht dann.
         // Der Soldat läuft ihm nach, gibt aber auf, sobald er ihn nicht mehr sieht.
         float aufgabe = 0f;
@@ -244,16 +254,7 @@ static partial class Pruefungen
             var jaeger = Neu(UnitType.Militia, 0, platz);
             var start = jaeger.Position;
             var spaeher = Neu(UnitType.Scout, 1, Naechste(jaeger.Position + weg * 3f * T));
-            // Fluchtpunkt 16 bis 24 Kacheln weit, möglichst in Richtung weg: dort sieht der Späher
-            // (Sichtweite 7) den Soldaten nicht mehr und kehrt nicht von selbst zurück
-            var flucht = FreieKacheln()
-                .Where(c => Vector2.Distance(w.Map.GridToWorld(c), jaeger.Position) / T is >= 16f and <= 24f)
-                .OrderByDescending(c => Vector2.Dot(Vector2.Normalize(w.Map.GridToWorld(c) - jaeger.Position), weg))
-                .Take(30)
-                .Where(c => Weg(spaeher.Position, w.Map.GridToWorld(c)) > 0)
-                .Select(c => (Vector2?)c)
-                .FirstOrDefault();
-            if (flucht is not { } ziel)
+            if (Fluchtpunkt(jaeger, spaeher) is not { } ziel)
                 return Passt("kein Fluchtweg");
             Lauf(() => jaeger.UnitTarget == spaeher, 2f);
             if (jaeger.UnitTarget != spaeher)
@@ -273,6 +274,59 @@ static partial class Pruefungen
                 float gelaufen = Vector2.Distance(start, jaeger.Position) / T;
                 if (gelaufen > 10f)
                     verstoesse.Add($"{wer}: der Soldat ist dem Späher {gelaufen:0} Kacheln weit nachgelaufen, bevor er aufgab");
+            }
+            return true;
+        });
+
+        // 4b. Befohlene Verfolgung (Bugliste 2026-12-19, 10: „Vier Milizen liefen einem Fliehenden quer über die
+        // Karte nach, ohne ihn zu sehen; das verrät auch, wo er ist“): auf Befehl läuft der Soldat dem Späher nach,
+        // solange er ihn sieht, dann nur noch bis zur Stelle, an der er ihn zuletzt sah, und gibt dort auf.
+        float befohlen = 0f, befohlenWeit = 0f;
+        Teil("Befohlene Verfolgung", () =>
+        {
+            if (Offen() is not { } platz)
+                return Passt("kein offener Platz");
+            var jaeger = Neu(UnitType.Militia, 0, platz);
+            var start = jaeger.Position;
+            var spaeher = Neu(UnitType.Scout, 1, Naechste(jaeger.Position + weg * 3f * T));
+            if (Fluchtpunkt(jaeger, spaeher) is not { } ziel)
+                return Passt("kein Fluchtweg");
+            float fluchtWeit = Vector2.Distance(start, w.Map.GridToWorld(ziel)) / T;
+            w.Call("AttackUnit", new List<Unit> { jaeger }, spaeher);
+            if (jaeger.UnitTarget != spaeher || jaeger.AutoTarget)
+            {
+                verstoesse.Add($"{wer}: der Angriffsbefehl auf den Späher kommt nicht an (Ziel {jaeger.UnitTarget?.Name ?? "keins"}, selbst gewählt {jaeger.AutoTarget})");
+                return true;
+            }
+            Laufe(spaeher, ziel);
+            // Wo Spieler 0 den Späher zuletzt sah - dort soll der Soldat aufgeben
+            Vector2? zuletzt = null;
+            bool Sichtbar()
+            {
+                var g = w.Map.WorldToGrid(spaeher.Position);
+                return w.Map.IsTileVisible((int)g.X, (int)g.Y, 0);
+            }
+            befohlen = Lauf(() =>
+            {
+                if (Sichtbar())
+                    zuletzt = spaeher.Position;
+                return jaeger.UnitTarget == null;
+            }, 30f);
+            befohlenWeit = Vector2.Distance(start, jaeger.Position) / T;
+            float vonSichtstelle = zuletzt is { } z ? Vector2.Distance(jaeger.Position, z) / T : float.MaxValue;
+            if (jaeger.UnitTarget != null)
+                verstoesse.Add($"{wer}: auf Befehl verfolgt der Soldat den Späher nach {befohlen:0} s noch ({befohlenWeit:0.0} Kacheln gelaufen, {Kacheln(jaeger, spaeher):0.0} Kacheln hinter ihm, Fluchtpunkt {fluchtWeit:0} Kacheln) - außer Sicht soll er an der letzten Sichtstelle aufgeben");
+            else if (spaeher.Health <= 0 || Sichtbar())
+                verstoesse.Add($"{wer}: die befohlene Verfolgung endet, weil der Soldat den Späher {(spaeher.Health <= 0 ? "erschlagen hat" : "wieder sieht")} ({befohlenWeit:0.0} Kacheln gelaufen, nach {befohlen:0} s) - der schnellere Späher soll entkommen und der Soldat an der letzten Sichtstelle aufgeben");
+            else if (befohlenWeit < 2f)
+                verstoesse.Add($"{wer}: auf Befehl gibt der Soldat den Späher nach {befohlenWeit:0.0} Kacheln auf - solange er ihn sieht, soll er ihm nachlaufen");
+            else if (vonSichtstelle > 2f)
+                verstoesse.Add($"{wer}: auf Befehl gibt der Soldat {vonSichtstelle:0.0} Kacheln von der Stelle auf, an der er den Späher zuletzt sah ({befohlenWeit:0.0} Kacheln gelaufen, Fluchtpunkt {fluchtWeit:0} Kacheln) - er soll genau dort aufgeben");
+            else
+            {
+                Lauf(() => false, 3f);
+                if (jaeger.UnitTarget != null || jaeger.State != UnitState.Idle)
+                    verstoesse.Add($"{wer}: nach dem Aufgeben nimmt der Soldat die befohlene Verfolgung wieder auf ({jaeger.State})");
             }
             return true;
         });
@@ -302,9 +356,10 @@ static partial class Pruefungen
         // 6. Dicht daneben: der Feind steht 40 px rechts vom Soldaten, der am linken Rand seiner
         // Kachel steht. Nahkampf reicht 32 px, der Standpunkt (16 px vor dem Feind) liegt in der
         // EIGENEN Kachel - FindPath liefert dort einen leeren Weg, früher blieb der Soldat untätig
-        // stehen. Ohne Sicht von Spieler 1 (LaufeBis), damit der Feind nicht selbst herankommt.
+        // stehen. Ohne Sicht von Spieler 1, damit der Feind nicht selbst herankommt.
         Teil("Dicht daneben", () =>
         {
+            w.SichtSpieler1 = false;
             if (Offen() is not { } platz)
                 return Passt("kein offener Platz");
             var soldat = Neu(UnitType.Militia, 0, platz);
@@ -318,6 +373,6 @@ static partial class Pruefungen
         });
 
         if (verstoesse.Count == vorher)
-            Console.WriteLine($"  ok  {wer}: anrückender Feind aus {abstand:0.0} Kacheln angegriffen, vorbeigehender im Vorbeigehen; ferner Soldat, Dorfbewohner und vorbeigehender feindlicher Dorfbewohner bleiben unberührt; Späher-Verfolgung nach {aufgabe:0.0} s aufgegeben; Gegenseite ebenso; dicht daneben getroffen");
+            Console.WriteLine($"  ok  {wer}: anrückender Feind aus {abstand:0.0} Kacheln angegriffen, vorbeigehender im Vorbeigehen; ferner Soldat, Dorfbewohner und vorbeigehender feindlicher Dorfbewohner bleiben unberührt; Späher-Verfolgung nach {aufgabe:0.0} s aufgegeben, auf Befehl nach {befohlen:0.0} s und {befohlenWeit:0.0} Kacheln an der letzten Sichtstelle; Gegenseite ebenso; dicht daneben getroffen");
     }
 }

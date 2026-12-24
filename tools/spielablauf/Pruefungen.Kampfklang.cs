@@ -44,6 +44,9 @@ static partial class Pruefungen
         void Zweikampf(string fall, UnitType angreiferTyp, UnitType opferTyp, float abstand, string erwartet)
         {
             var w = new Welt();
+            // Ohne Sicht von Spieler 1: mit ihr flöhe sein Dorfbewohner (B1), und die gleich schnelle Miliz holte
+            // ihn nie ein - hier geht es nur um die Klänge eines Zweikampfs bis zum Tod
+            w.SichtSpieler1 = false;
             var log = new List<(string Name, Vector2 Position)>();
             w.Set("SoundLog", log);
             var platz = w.FreieKachel(w.Dorfbewohner().First(), 4);

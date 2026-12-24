@@ -9,6 +9,52 @@ namespace AgeOfEvolutions.Core.Screens;
 
 public partial class RTSGameplayScreen
 {
+    /// <summary>So nah (Kacheln) kommt eine Einheit an die Stelle, an der sie ihr befohlenes Ziel zuletzt sah,
+    /// bevor sie dort aufgibt.</summary>
+    internal const float CHASE_ARRIVE_TILES = 1f;
+
+    /// <summary>
+    /// Sieht der Besitzer von <paramref name="unit"/> ihr Ziel <paramref name="target"/>? Ja: die Einheit merkt
+    /// sich Ziel und Ort (ChaseSeenTarget, ChaseSeenAt).
+    /// </summary>
+    internal bool SeesTarget(Unit unit, Unit target)
+    {
+        var g = tileMap.WorldToGrid(target.Position);
+        if (!tileMap.IsTileVisible((int)g.X, (int)g.Y, unit.OwnerId))
+            return false;
+        unit.ChaseSeenTarget = target;
+        unit.ChaseSeenAt = target.Position;
+        return true;
+    }
+
+    /// <summary>
+    /// Wohin eine Einheit ihrem Einheitenziel nachläuft (Bugliste 2026-12-19, 10: „Vier Milizen liefen einem
+    /// Fliehenden quer über die Karte nach, ohne ihn zu sehen; das verrät auch, wo er ist“).
+    /// VERTRAG: target.Position, wenn der Besitzer das Ziel sieht (<see cref="SeesTarget"/>). Sonst null
+    /// (aufgeben), wenn das Ziel selbst gewählt war (AutoTarget, wie seit 2026-11-01), wenn die Einheit dieses
+    /// Ziel nie gesehen hat (ChaseSeenTarget nicht target) oder wenn sie der Stelle, an der sie es zuletzt sah,
+    /// schon auf <see cref="CHASE_ARRIVE_TILES"/> nah ist; sonst diese Stelle (ChaseSeenAt).
+    /// </summary>
+    internal Vector2? ChasePoint(Unit unit, Unit target)
+    {
+        if (SeesTarget(unit, target))
+            return target.Position;
+        if (unit.AutoTarget || unit.ChaseSeenTarget != target
+            || Vector2.Distance(unit.Position, unit.ChaseSeenAt) <= CHASE_ARRIVE_TILES * tileMap.TileSize)
+            return null;
+        return unit.ChaseSeenAt;
+    }
+
+    /// <summary>Die Verfolgung endet: kein Ziel, kein Weg, untätig.</summary>
+    private static void GiveUpChase(Unit unit)
+    {
+        unit.UnitTarget = null;
+        unit.AutoTarget = false;
+        unit.ChaseSeenTarget = null;
+        unit.Path.Clear();
+        unit.State = UnitState.Idle;
+    }
+
     /// <summary>
     /// Weg zum Standpunkt eines Angriffs. FindPath liefert innerhalb derselben Kachel einen
     /// leeren Weg - liegt der Standpunkt in der eigenen Kachel, dann ein einziger Schritt
@@ -111,15 +157,21 @@ public partial class RTSGameplayScreen
         }
         if (!inRange)
         {
-            // Von selbst gewähltes Ziel (AutoRespond) außer Sicht des Besitzers:
-            // Verfolgung aufgeben, statt ihm in den Nebel nachzulaufen (2026-11-01)
-            var seen = tileMap.WorldToGrid(target.Position);
-            if (unit.AutoTarget && !tileMap.IsTileVisible((int)seen.X, (int)seen.Y, unit.OwnerId))
+            // Ziel außer Sicht des Besitzers: ein selbst gewähltes gibt sie auf, statt ihm in den Nebel
+            // nachzulaufen (2026-11-01); einem befohlenen läuft sie nur bis zur Stelle nach, an der sie es
+            // zuletzt sah, und gibt dort auf (Bugliste 2026-12-19, 10)
+            if (ChasePoint(unit, target) is not { } chase)
             {
-                unit.UnitTarget = null;
-                unit.AutoTarget = false;
-                unit.Path.Clear();
-                unit.State = UnitState.Idle;
+                GiveUpChase(unit);
+                return;
+            }
+            if (chase != target.Position)
+            {
+                unit.Path = PathToStand(unit, chase);
+                if (unit.Path.Count == 0)
+                    GiveUpChase(unit);
+                else
+                    unit.State = UnitState.Moving;
                 return;
             }
 

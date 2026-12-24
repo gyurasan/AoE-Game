@@ -58,8 +58,11 @@ public partial class RTSGameplayScreen
             // Re-Plan auf dem STANDPUNKT (Abstand halten + Platz im Verband),
             // nicht auf dem Ziel selbst: der Angreifer hält Abstand
             // (Nahkampf) bzw. Bogenvorlage (Fernkampf) — und läuft nicht
-            // auf das Ziel auf, das längst weg ist.
-            if (ReplanDue(unit, uTarget.Position))
+            // auf das Ziel auf, das längst weg ist. Nur auf ein Ziel, das der
+            // Besitzer sieht (Bugliste 2026-12-19, 10): sonst läuft er seinen
+            // Weg zu Ende, und HandleAttack schickt ihn zur Stelle, an der er
+            // es zuletzt sah.
+            if (SeesTarget(unit, uTarget) && ReplanDue(unit, uTarget.Position))
             {
                 var desiredPath = PathToStand(unit, AttackStandPoint(unit, uTarget));
                 if (desiredPath.Count > 0)

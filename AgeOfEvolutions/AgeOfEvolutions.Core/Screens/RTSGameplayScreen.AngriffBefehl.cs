@@ -152,7 +152,10 @@ public partial class RTSGameplayScreen
             a.AttackTarget = null;     // Gebäude-Angriff endet
             a.PreyTarget = null;       // Raubtier-Angriff endet (RT)
             a.UnitTarget = target;
-            a.AutoTarget = false;      // ein Befehl verfolgt bis zum Ende; AutoRespond setzt es danach selbst
+            a.AutoTarget = false;      // ein Befehl verfolgt, solange der Besitzer das Ziel sieht, dann bis zur
+                                       // Stelle, an der er es zuletzt sah (Bugliste 2026-12-19, 10; ChasePoint)
+            a.ChaseSeenTarget = null;
+            SeesTarget(a, target);
             a.AttackTimer = 0f;
             a.TargetPosition = target.Position;
             // Vollständige Karte statt FindPathKnown: das Ziel ist

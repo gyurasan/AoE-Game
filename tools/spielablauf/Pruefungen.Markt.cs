@@ -20,6 +20,7 @@ static partial class Pruefungen
         try
         {
             MarktAblauf(karte, verstoesse);
+            MarktOhneLeute(karte, verstoesse);
         }
         finally
         {
@@ -222,5 +223,46 @@ static partial class Pruefungen
         new AoE.Core.Ai.EconomyAi().Tick(bruecke, bruecke, 0.1f, new AoE.Core.Ai.AiContext(1));
         if (w.P2.Resources[Resource.Wood] != 100 || w.P2.Resources[Resource.Stone] >= 5000)
             verstoesse.Add($"{wer}: KI ohne Holz mit viel Stein tauscht nicht (Stein {w.P2.Resources[Resource.Stone]}, Holz {w.P2.Resources[Resource.Wood]}, Gold {w.P2.Resources[Resource.Gold]})");
+    }
+
+    // Bugliste 2026-12-19 (4): die KI ohne einen einzigen Dorfbewohner, in der Feudalzeit, mit Markt, 500 Holz und
+    // 500 Gold - sie kaufte keine Nahrung (die Rücklage für die Ritterzeit hielt das Gold), und die Partie hing.
+    // Jetzt kauft sie Nahrung, und das Stadtzentrum bildet wieder einen Dorfbewohner aus.
+    internal static void MarktOhneLeute(int karte, List<string> verstoesse)
+    {
+        string wer = $"Karte {karte}, Markt ohne Leute";
+        var w = new Welt();
+        var reich = new AoE.Core.Economy.ResourcePool();
+        foreach (var r in new[] { Resource.Food, Resource.Wood, Resource.Gold, Resource.Stone })
+            reich.Add(r, 100000);
+        w.P2.Ages.TryStart(reich);
+        w.P2.Ages.Update(10000f);
+
+        var gegner = w.Map.Units.First(u => u.OwnerId == 1 && u.Core is CoreVillager);
+        var platz = w.Bauplatz(BuildingType.Market, gegner, 8);
+        w.Map.AddBuilding((int)platz.X, (int)platz.Y, "Markt", 1, 4);
+        foreach (var u in w.Map.Units.Where(u => u.OwnerId == 1).ToList())
+        {
+            w.Map.Units.Remove(u);
+            w.P2.RemoveUnit(u);
+        }
+        foreach (var (r, menge) in new[] { (Resource.Food, 0), (Resource.Wood, 500), (Resource.Gold, 500), (Resource.Stone, 0) })
+            w.P2.Resources.Add(r, menge - w.P2.Resources[r]);
+
+        bool Lebt() => w.Map.Units.Any(u => u.OwnerId == 1 && u.Core is CoreVillager && u.Health > 0);
+        var bruecke = w.KiBruecke(1);
+        var ki = new AoE.Core.Ai.EconomyAi();
+        var ctx = new AoE.Core.Ai.AiContext(1);
+        float zeit = w.LaufeBis(() =>
+        {
+            ki.Tick(bruecke, bruecke, 1f / 60f, ctx);
+            return Lebt();
+        }, 60f);
+        if (w.P2.Ages.Current != AoE.Core.Economy.Age.Feudal)
+            verstoesse.Add($"{wer}: Spieler 2 steht in {w.P2.Ages.Current} statt in der Feudalzeit");
+        else if (!Lebt())
+            verstoesse.Add($"{wer}: nach 60 s noch kein Dorfbewohner - Nahrung {w.P2.Resources[Resource.Food]}, Holz {w.P2.Resources[Resource.Wood]}, Gold {w.P2.Resources[Resource.Gold]}");
+        else
+            Console.WriteLine($"  {wer}: nach {zeit:0.0} s lebt wieder ein Dorfbewohner (Nahrung {w.P2.Resources[Resource.Food]}, Gold {w.P2.Resources[Resource.Gold]})");
     }
 }

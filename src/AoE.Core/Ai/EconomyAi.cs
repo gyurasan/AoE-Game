@@ -353,9 +353,17 @@ public sealed class EconomyAi : IAi
         // 3) Soldaten ausbilden — zuerst Armee, dann Dorfbewohner.
         //    Soldaten kosten Pop, aber sind der Grund, warum die KI
         //    aggressiver wirkt.
+        //    Bugliste 2026-12-19 (4): lebt kein Dorfbewohner mehr und ist keiner eingereiht, zuerst wieder
+        //    einer, vor Kaserne und Kloster - die Nahrung dafür notfalls vom Markt.
+        bool noPeople = NoLivingVillagers(state) && state.VillagerTrainingCount == 0;
+        if (noPeople)
+        {
+            BuyFoodForVillager(state, actions, ctx);
+            TrainIfPossible(state, actions, ctx);
+        }
         TrainSoldiers(state, actions, ctx);
         TrainMonks(state, actions);
-        if (!WarriorReserve(state)) TrainIfPossible(state, actions, ctx);
+        if (!noPeople && !WarriorReserve(state)) TrainIfPossible(state, actions, ctx);
 
         // 4) Freie Dorfbewohner an Quellen — die Ernte bleibt wichtig.
         SendToSources(state, actions, workers.Count > MaxGatherersPerTick
@@ -593,6 +601,51 @@ public sealed class EconomyAi : IAi
     // Schritt 6: Markt (F8)
     // ---------------------------------------------------------------------
     private double _lastTradeTime = -1e9;
+
+    /// <summary>Ob die KI ein Stadtzentrum hat, aber keinen lebenden Dorfbewohner (eingereihte zählen nicht).</summary>
+    private static bool NoLivingVillagers(IWorldState state)
+        => state.TownCenter is not null
+           && !state.Units.Any(u => u.Kind == UnitKind.Villager && u.State != UnitStateKind.Dead);
+
+    /// <summary>
+    /// Notkauf (Bugliste 2026-12-19, 4: ohne Leute, mit Markt, 500 Holz und 500 Gold kaufte die KI keine
+    /// Nahrung - die Rücklage für das nächste Zeitalter hielt das Gold fest, und die Partie hing): Nahrung für
+    /// den nächsten Dorfbewohner, ohne Rücklage. Aufgerufen nur, wenn kein Dorfbewohner lebt und keiner
+    /// eingereiht ist.
+    /// VERTRAG: nichts, wenn state.Resources.Food &gt;= VillagerFoodCost, ohne eigenen fertigen Markt oder wenn
+    /// seit dem letzten Handel weniger als TradeIntervalSeconds vergangen sind. Reicht das Gold für ein Los
+    /// Nahrung (state.MarketBuyCost), kauft sie es. Sonst verkauft sie zuerst vom größeren Vorrat aus Holz und
+    /// Stein (bei Gleichstand Holz) needed = ceil((Kaufpreis - Gold) / MarketSellGain) Lose, eines mehr, wenn
+    /// der Vorrat reicht, weil der Kurs beim Verkaufen fällt; reicht der Vorrat nicht für needed Lose, handelt
+    /// sie nicht. Nach einem Handel gilt ctx.Time als Zeit des letzten Handels.
+    /// </summary>
+    private void BuyFoodForVillager(IWorldState state, IWorldActions actions, AiContext ctx)
+    {
+        var res = state.Resources;
+        if (res.Food >= VillagerFoodCost) return;
+        if (!state.Buildings.Any(b => b.Type == BuildingType.Market && b.IsComplete)) return;
+        if (ctx.Time - _lastTradeTime < TradeIntervalSeconds) return;
+
+        int cost = state.MarketBuyCost(Resource.Food);
+        int sold = 0;
+        var rich = res.Wood >= res.Stone ? Resource.Wood : Resource.Stone;
+        if (res.Gold < cost)
+        {
+            int stock = rich == Resource.Wood ? res.Wood : res.Stone;
+            int gain = state.MarketSellGain(rich);
+            if (gain <= 0) return;
+            int needed = (cost - res.Gold + gain - 1) / gain;
+            if (stock < needed * MarketPrices.LOT) return;
+            sold = Math.Min(needed + 1, stock / MarketPrices.LOT);
+            for (int i = 0; i < sold; i++)
+                actions.Trade(rich, buy: false);
+        }
+        actions.Trade(Resource.Food, buy: true);
+        _lastTradeTime = ctx.Time;
+        ctx.Log?.Invoke(sold > 0
+            ? $"markt: ohne Dorfbewohner - verkauft {sold * MarketPrices.LOT} {rich}, kauft {MarketPrices.LOT} Food"
+            : $"markt: ohne Dorfbewohner - kauft {MarketPrices.LOT} Food");
+    }
 
     /// <summary>
     /// Handel am eigenen Markt, wenn eine Ressource ausgeht (F8).

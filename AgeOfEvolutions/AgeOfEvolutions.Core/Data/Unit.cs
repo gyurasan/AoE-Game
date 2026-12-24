@@ -132,6 +132,16 @@ public class Unit
     public Unit UnitTarget { get; set; }
 
     /// <summary>
+    /// Das Einheitenziel, das der Besitzer zuletzt gesehen hat, und wo (<see cref="ChaseSeenAt"/>) - verschwindet
+    /// ein befohlenes Ziel im Nebel, läuft die Einheit nur bis dorthin (Bugliste 2026-12-19, 10;
+    /// RTSGameplayScreen.ChasePoint). Nicht im Spielstand: nach dem Laden gibt sie ein unsichtbares Ziel auf.
+    /// </summary>
+    public Unit ChaseSeenTarget { get; set; }
+
+    /// <summary>Siehe <see cref="ChaseSeenTarget"/>.</summary>
+    public Vector2 ChaseSeenAt { get; set; }
+
+    /// <summary>
     /// Das UnitTarget hat die Einheit von selbst gewählt (Auto-Antwort, Sichtkontakt -
     /// Nutzer 2026-11-01), nicht auf Befehl: verliert ihr Besitzer das Ziel aus der Sicht,
     /// gibt sie die Verfolgung auf. Jeder Angriffsbefehl (AttackUnit) setzt es zurück.
