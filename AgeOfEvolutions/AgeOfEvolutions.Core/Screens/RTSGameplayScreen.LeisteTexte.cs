@@ -36,8 +36,8 @@ public partial class RTSGameplayScreen
         // Name, bei fremden Gebäuden mit Hinweis auf den Gegner
         string text = Lang.T(b.Type) + (b.OwnerId != 0 ? Lang.T(" (Gegner)") : "");
         text += "   " + Lang.F("{0}/{1} LP", b.Health, b.MaxHealth);
-        // Abriss: eigene Gebäude und Baustellen außer dem Stadtzentrum
-        if (b.OwnerId == 0 && b.Core.BuildingType != BuildingType.TownCenter)
+        // Abriss: eigene Gebäude und Baustellen, nur nicht das letzte Stadtzentrum
+        if (b.OwnerId == 0 && CanDemolish(b))
             text += "   " + Lang.T("Entf oder Rücktaste: abreißen");
 
         // Baustelle: Bau-Fortschritt
@@ -53,7 +53,7 @@ public partial class RTSGameplayScreen
 
         // Fertiges Stadtzentrum, dessen Besitzer gerade aufsteigt
         var ages = (b.OwnerId == 0 ? player1 : player2).Ages;
-        if (b.Core.BuildingType == BuildingType.TownCenter && ages.Target is { } target)
+        if (IsAdvancing(b) && ages.Target is { } target)
         {
             text += "   " + Lang.F("Aufstieg in die {0} {1} %", Lang.T(AgeRules.NameOf(target)), (int)(ages.Progress * 100));
             return text;

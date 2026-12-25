@@ -18,6 +18,13 @@ public partial class RTSGameplayScreen
     /// ist der Spieler, <paramref name="selectedUnits"/> seine Einheiten.
     /// </summary>
     internal void IssueCommand(int ownerId, List<Unit> selectedUnits, Vector2 gridPos)
+        => IssueCommand(ownerId, selectedUnits, gridPos, board: true);
+
+    /// <summary>
+    /// Wie oben; <paramref name="board"/> false: Liegt ein eigenes Transportschiff über dem Ziel, steigt
+    /// niemand ein (KI und Absetzen, Partie 2026-12-25).
+    /// </summary>
+    internal void IssueCommand(int ownerId, List<Unit> selectedUnits, Vector2 gridPos, bool board)
     {
         // Jeder Befehl beendet ein laufendes Einsteigen und ein geplantes Absetzen,
         // eine laufende Flucht (B2: „ein neuer Befehl beendet die Flucht“)
@@ -35,7 +42,7 @@ public partial class RTSGameplayScreen
             u.RelicGoal = null;      // F16: und den Weg zu einer Reliquie
         }
         // Klick der Landeinheiten auf das eigene Transportschiff: sie steigen ein
-        if (selectedUnits.Any(u => !u.IsShip) && OwnTransportAt(gridPos, ownerId) is { } ferry)
+        if (board && selectedUnits.Any(u => !u.IsShip) && OwnTransportAt(gridPos, ownerId) is { } ferry)
         {
             foreach (var u in selectedUnits)
                 u.ConvertTarget = null;

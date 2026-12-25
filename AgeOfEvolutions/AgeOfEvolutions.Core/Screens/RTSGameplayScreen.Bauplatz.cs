@@ -73,10 +73,9 @@ public partial class RTSGameplayScreen
     /// </summary>
     private void PlaceBuilding(BuildingType type, Vector2 cell)
     {
-        // 1) Platz nicht frei ODER Stadtzentrum (es gibt genau EINES — das
-        //    Start-Dorfzentrum, PlaceBuildingFor verbietet es): generische
-        //    Meldung, der Nutzer sieht ja, wo er hinwollte.
-        if (type == BuildingType.TownCenter || !CanPlace(0, type, cell))
+        // 1) Platz nicht frei: generische Meldung, der Nutzer sieht ja, wo er
+        //    hinwollte.
+        if (!CanPlace(0, type, cell))
         {
             ShowHudMessage(Lang.T("Hier kann nicht gebaut werden"));
             return;

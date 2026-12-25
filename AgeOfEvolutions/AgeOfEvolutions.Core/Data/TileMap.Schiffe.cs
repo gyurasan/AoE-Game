@@ -232,6 +232,28 @@ public partial class TileMap
     }
 
     /// <summary>
+    /// Wohin die KI fährt, wenn ihr Ziel (x, y) ein Hafen im Wasser ist (Partie 2026-12-25: die Armee fuhr nie los).
+    /// VERTRAG: (x, y) selbst, wenn dort Land ist oder kein Gebäude steht; sonst die nächste begehbare Landkachel
+    /// höchstens drei Kacheln weit; gibt es keine, (x, y).
+    /// </summary>
+    public Point LandBeside(int x, int y)
+    {
+        var self = new Point(x, y);
+        if (LandRegion(x, y) != 0 || string.IsNullOrEmpty(GetTile(x, y)?.Building)) return self;
+        var best = self;
+        int bestDist = int.MaxValue;
+        for (int dx = -3; dx <= 3; dx++)
+            for (int dy = -3; dy <= 3; dy++)
+            {
+                int d = dx * dx + dy * dy;
+                if (d >= bestDist || !IsWalkable(x + dx, y + dy) || LandRegion(x + dx, y + dy) == 0) continue;
+                bestDist = d;
+                best = new Point(x + dx, y + dy);
+            }
+        return best;
+    }
+
+    /// <summary>
     /// Fischschwärme auf der Grundfläche (x, y, size) verschwinden - dort steht jetzt der Hafen.
     /// </summary>
     public void ClearFish(int x, int y, int size)

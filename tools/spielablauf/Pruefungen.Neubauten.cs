@@ -143,10 +143,6 @@ static partial class Pruefungen
         {
         foreach (var e in neu)
         {
-            // Stadtzentrum: es gibt genau EINES (Spielregel, DefeatRule) — ein
-            // zweites lässt sich nicht setzen.
-            if (e.Typ == BuildingType.TownCenter)
-                continue;
             w.Waehle(arbeiter);
             w.Call("TogglePlacing", e.Typ);
             var kosten = AoE.Core.Economy.BuildingRules.CostOf(e.Typ);

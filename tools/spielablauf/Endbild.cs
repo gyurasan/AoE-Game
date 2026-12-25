@@ -100,7 +100,7 @@ static class Endbild
         foreach (var b in w.Map.Buildings.Where(b => b.OwnerId == 0).ToList())
             w.Map.RemoveBuilding(b);
         string ohne = Grund();
-        if (!mit.Contains("keine Leute") || !ohne.Contains("zerstört"))
+        if (!mit.Contains("keine Dorfbewohner") || !ohne.Contains("kein Dorfzentrum"))
             verstoesse.Add($"Endbild: falscher Grund - mit Dorfzentrum „{mit}“, ohne „{ohne}“");
         Console.WriteLine($"Endbild: {siegBild}, {niederlage}");
     }

@@ -100,7 +100,7 @@ public partial class RTSGameplayScreen
     {
         var owner = ownerId == 0 ? player1 : player2;
         var townCenter = TownCenterOf(ownerId);
-        if (townCenter == null) return false;
+        if (townCenter is not { IsComplete: true }) return false;
         if (townCenter.Training.Count >= AoE.Core.Economy.TrainingQueue<UnitType>.MAX_LENGTH)
             return false;
         return townCenter.Training.Enqueue(UnitType.Villager, VillagerCost,

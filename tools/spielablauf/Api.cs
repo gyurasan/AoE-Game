@@ -214,6 +214,11 @@ static class Api
         Soll(s.GetProperty("units").EnumerateArray().All(u => u.GetProperty("type").GetString() == "Villager"), "/state: units[].type falsch");
 
         // --- die Beispiele aus der Beschreibung: kleingeschriebene Felder ---
+        // Tempo bis RTSGameplayScreen.MAX_TEMPO, auch im laufenden Spiel (Partie 2026-12-25: 10 wurde abgelehnt)
+        Soll(k.Befehl("""{"action":"tempo","factor":10}""").Code == 200 && k.Stand().GetProperty("tempo").GetInt32() == 10, "Tempo 10 wird im laufenden Spiel nicht angenommen");
+        Soll(k.Befehl("""{"action":"tempo","factor":11}""").Code == 400, "Tempo 11 wird nicht abgelehnt");
+        k.Befehl("""{"action":"tempo","factor":1}""");
+
         var a = k.Befehl("""{"action":"train","villagers":2}""");
         Soll(a.Code == 200 && w.Map.Buildings.First(b => b.OwnerId == 0 && b.Core.BuildingType == BuildingType.TownCenter).Training.Count == 2, $"train: {a.Code} {a.Json}");
 

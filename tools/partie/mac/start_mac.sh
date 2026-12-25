@@ -1,7 +1,7 @@
 #!/bin/bash
 # Startet eine Partie sichtbar auf dem Mac (docs/KI-Partie.md, Skill play-aoe) - das Gegenstück zu start.ps1.
 #   tools/partie/mac/start_mac.sh [--land europa|aegypten|wiking] [--karte standard|kontinent|world]
-#                                 [--tempo 1-8] [--port N] [--bauen] [--spieler] [--nur-vorbereiten]
+#                                 [--tempo 1-10] [--port N] [--bauen] [--spieler] [--nur-vorbereiten]
 # Läuft, bis das Spiel beendet ist; als Hintergrundaufgabe starten und auf die Zeile "Spiel läuft:" warten.
 #
 # VERTRAG:

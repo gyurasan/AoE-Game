@@ -105,7 +105,7 @@ unter [Steuerung](#steuerung).
 - **Bild und Klang:** Nebel des Krieges als treibende Nebelbänke, Wiese aus fünf Grassorten, Wind in
   Gras, Weizen und Bäumen, Schatten in der Form jedes Gegenstands. Arbeit und Kampf klingen im Takt,
   Musik je Land und Zeitalter; Oberfläche auf Deutsch oder Englisch.
-- **Niederlage:** Wer sein Stadtzentrum verliert oder keine Einheit mehr bekommen kann, hat verloren.
+- **Niederlage:** Wer sein letztes Stadtzentrum verliert oder keine Dorfbewohner mehr bekommen kann, hat verloren.
 - **Spielstände:** mehrere Plätze, Laden im Hauptmenü, Speichern im Pausenmenü.
 
 Noch nicht da sind Handelskarren, ein Sieg durch Reliquien und Einheiten, die sich in Gebäude
@@ -219,7 +219,7 @@ Weitere Schalter, zusammen mit `--rts`:
 | `--both` | Beide Seiten spielt die KI, KI gegen KI |
 | `--test` | Ganze Karte ohne Nebel, Gegner rot auf der Minimap |
 | `--api [port]` | Lokale HTTP-Schnittstelle zum Spielen per Skript oder Sprachmodell (Standard 8080); das Spiel läuft dann auch weiter, wenn sein Fenster nicht vorn ist |
-| `--tempo n` | Spieltempo 1 bis 8, zum Testen |
+| `--tempo n` | Spieltempo 1 bis 10, zum Testen |
 
 ### Über die Schnittstelle spielen
 

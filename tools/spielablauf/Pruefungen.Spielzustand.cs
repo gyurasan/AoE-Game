@@ -82,6 +82,18 @@ static partial class Pruefungen
         string wer = $"Karte {karte}, Spielstand";
         int vorher = verstoesse.Count;
         var a = new Welt();
+        // Ohne Raubtiere: sie würfeln ihre Schritte in jeder Welt anders, und ein Biss in nur einer der
+        // beiden Welten sah wie ein Ladefehler aus (2026-12-25)
+        for (int x = 0; x < a.Map.Width; x++)
+            for (int y = 0; y < a.Map.Height; y++)
+                if (a.Map.GetTile(x, y) is { Food: FoodSource.Boar or FoodSource.Bear or FoodSource.Wolf } t)
+                {
+                    t.Food = FoodSource.None;
+                    t.Animal = null;
+                    t.ResourceType = null;
+                    t.ResourceAmount = 0;
+                }
+        a.Map.RebuildWildAnimals();
         var arbeiter = a.Dorfbewohner().ToList();
         a.Waehle(arbeiter.Take(2).ToList());
         a.Call("PlaceBuilding", BuildingType.LumberCamp, a.Bauplatz(BuildingType.LumberCamp, arbeiter[0], 3, waldImUmkreis: 5));

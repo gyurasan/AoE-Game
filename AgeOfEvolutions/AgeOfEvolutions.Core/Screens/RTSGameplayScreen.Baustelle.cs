@@ -21,15 +21,8 @@ public partial class RTSGameplayScreen
     /// </summary>
     internal bool PlaceBuildingFor(int ownerId, BuildingType type, Vector2 cell, List<Unit> builders)
     {
-        // Dorfzentrum: es gibt genau EINES — das Start-Dorfzentrum. Man kann
-        // kein zweites bauen und kein neues, wenn das alte fällt. Damit ist
-        // „Dorfzentrum weg" endgültig die Niederlage (DefeatRule): wer ohne
-        // Dorfzentrum dasteht, hat verloren und kann die Seite nicht mehr
-        // weiterführen (keine Dorfbewohner-Quelle mehr).
-        if (type == BuildingType.TownCenter)
-            return false;
-
-        // Das Zeitalter gilt für alle: Mensch, Computergegner und Schnittstelle
+        // Das Zeitalter gilt für alle: Mensch, Computergegner und Schnittstelle. Weitere
+        // Stadtzentren gibt es ab der Ritterzeit (Nutzer 2026-12-25)
         var owner = ownerId == 0 ? player1 : player2;
         if (!AgeRules.IsUnlocked(type, owner.Ages.Current))
             return false;

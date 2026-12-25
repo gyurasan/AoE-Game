@@ -23,7 +23,7 @@ Partie läuft im normalen Fenster, du kannst zuschauen. Am Ende steht eine Bugli
 - **Nicht ins Spiel klicken**, außer du willst eingreifen: Deine Befehle gelten genauso. Karte ziehen und
   zoomen ist harmlos, die Kamera springt aber nach ein paar Sekunden zurück (`"kamera": false` schaltet das ab).
 - **Nicht pausieren oder ins Menü gehen** - solange nimmt das Spiel keine Befehle an (Antwort 503).
-- **Tempo 1 bis 8** ändert am Ablauf nichts, gerechnet wird in denselben Schritten. Nur reagiert der Spieler
+- **Tempo 1 bis 10** ändert am Ablauf nichts, gerechnet wird in denselben Schritten. Nur reagiert der Spieler
   bei 8 achtmal seltener je Spielsekunde; für genaues Hinsehen im Gefecht 2 oder 3.
 - **Rider kann weiterlaufen.** Gespielt wird eine Kopie des Debug-Builds - Änderungen am Code sieht die
   Partie erst nach einem neuen Build und Neustart.
@@ -101,7 +101,7 @@ Fenster vorn ja/nein) und `spieler-fehler.log`.
 
 | Feld | Bedeutung |
 |---|---|
-| `tempo`, `kamera` | Spieltempo 1-8; Kamera folgt dem Geschehen |
+| `tempo`, `kamera` | Spieltempo 1-10; Kamera folgt dem Geschehen |
 | `dorf`, `max_bev`, `hauspuffer` | Dorfbewohner, Bevölkerungsziel, freie Plätze, ab denen ein Haus kommt |
 | `anteil` | Verhältnis der Sammler für Nahrung, Holz, Gold, Stein |
 | `lager`, `farmen`, `bauern_je_feld` | Zahl der Lager; höchstens so viele Felder, eines je sieben Nahrungssammler |

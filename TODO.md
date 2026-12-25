@@ -4,10 +4,25 @@
 
 ## Wiederaufnahme — hier weitermachen
 
+**Bugliste 2026-12-25 abgearbeitet: Wiking-Überfahrt, Absetzen, Tempo (BW1–BW7, lokale KI)** (2026-12-25) — Nutzer: „ok, dann kannst du an der Abarbeitung der bugliste weitermachen“. Einzelheiten in `errors/bugliste-2026-12-25.md`.
+**Armee (`ArmyCommander.cs`):** Brückenkopf nur auf begehbarer Kachel, Überfahrt endet nach 300 s ohne Leute drüben, Nachschub zählt sofort zu den Lebenden.
+**Schiffe:** untätig abgedrängte Transporter setzen trotzdem ab (`UpdateShips`); 2 bis 5 Transporter nach Armeegröße (`AiFerry.TransportsFor`); ein Hafen im Wasser als Ziel zählt zu seinem Ufer (`TileMap.LandBeside`); KI-Befehle und Absetzen lassen niemanden wieder einsteigen (`IssueCommand`, `board: false`).
+**Schnittstelle:** Tempo bis `MAX_TEMPO` auch im laufenden Spiel.
+**Prüfung:** neu `UeberfahrtTests`, `aussenposten` Teile 5 bis 7, `api` Tempo (vorher rot); `dotnet test` 1375/1375; 118 von 119 Gruppen grün (saat=500), `api` einmal rot, danach 8 von 8 grün. Im Spiel greift die KI auf Wiking bis Minute 58 an. Sparta gegen Normal auf Europa unverändert (je 22 Partien, Druck 323±20 s alt, 283±29 s neu).
+**Offen:** untätige Dorfbewohner der KI spät auf Wiking, schwankende Prüfung `aussenposten` (siehe Bugliste).
+**Vom Nutzer zu entscheiden:** Lebenspunkte des Stadtzentrums (500), Soldaten-Soll der KI bei vollem Lager (30).
+
+**Zweites Stadtzentrum, Frühlingsernte, Niederlage ohne Soldaten, Tempo 10 (ZF1–ZF7, lokale KI)** (2026-12-25) — Nutzer zur Bugliste: „3 nein machen wir nicht. Tempo über 8 für Testing ist ok. 2. müssen wir Anpassen ja. und 1 bitte ja auch fixen“ (zu 3 nachgefragt: Regel ändern).
+**Stadtzentrum:** ab der Ritterzeit baubar (`Z`), auch mehrere. Aufgestiegen wird im Hauptzentrum (`TownCenterOf`: das erste fertige), die anderen bilden weiter aus (`IsAdvancing`). Abreißen geht, solange ein anderes fertig ist (`CanDemolish`). Verloren ist erst, wer keins mehr hat. Der Computergegner baut keins.
+**Niederlage:** Soldaten und Mönche zählen nicht mehr, nur ein Weg zu neuen Dorfbewohnern (Ausbildung, Nahrung, Markt, Reliquie, Fischerboot mit Hafen).
+**Frühling:** erfrorene Felder tragen 30 s nach Frühlingsbeginn statt nach 100 s (`FARM_SPRING_SECONDS`, `CropGrowth`).
+**`speichern` wackelte:** kein Ladefehler. Die Raubtiere würfeln in beiden Vergleichswelten verschieden, ein Biss in nur einer davon sah wie ein Fehler aus. Die Prüfung läuft jetzt ohne Raubtiere, saat=100 grün.
+**Prüfung:** `dotnet test` 1366/1366, Spielablauf alle 119 Gruppen (saat=500) grün, neu `zweites_zentrum`; `ai-pruefung stufen 30 sparta defense karten 3 seed 100` und `land` ok. **Im Spiel gespielt** (4 Partien, alle Karten): `errors/bugliste-2026-12-25.md`.
+
 **Spielstand zeigte Europa statt Wiking (VLA1, VLA2, lokale KI)** (2026-12-25) — Nutzer: „Der Speicher Eintrag zeigt karte Europa ist aber Viking“.
 **Ursache:** Bis zum 2026-12-23 ging die Landart beim Laden verloren, der nächste Speichervorgang schrieb Europa. Solche Stände blieben danach falsch. **Jetzt** erkennen Liste und Laden die Landart am Boden (`LandartErkennung`: über 45 % Wasser Wiking, über 25 % Sand Ägypten), wenn im Stand Europa steht. Alte Dateien bleiben unverändert, beim nächsten Speichern steht die richtige Landart darin.
 **Prüfung:** `dotnet test` 1357/1357, Spielablauf `abriss menue jahreszeit kloster_spielstand` grün; `speichern` wackelt auf einzelnen Karten (saat=100) auf dem alten Stand genauso. Alle 11 echten Spielstände richtig benannt.
-**Offen:** `speichern` mit saat=100, Karte 2: Einheiten laufen nach dem Laden anders weiter als ohne Laden.
+**Offen:** nichts (`speichern` siehe oben).
 
 **Abriss gibt die Hälfte zurück (AR1–AR3, lokale KI)** (2026-12-25) — Nutzer: „wird ein gebäude abgerissen kommt die hälfte der resourcen zurück die für den Aufbau gebraucht werden“.
 **Jetzt** (`DemolishBuilding`): ein fertiges Gebäude erstattet die Hälfte der Baukosten, abgerundet. Eine Baustelle erstattet den verbauten Teil halb und den Rest ganz (0 % gebaut: alles, kurz vor fertig: die Hälfte). Laufende Ausbildung kommt wie bisher voll zurück; Schaden am Gebäude mindert nichts.
@@ -19,7 +34,7 @@
 **Dabei gefunden:** Ohne den verbotenen frühen Schießstand blieb Sparta auf einzelnen Karten bei 7 Dorfbewohnern stehen (Nahrung 0, Holz bis 1960), weil niemand die Arbeit wechselt. Jetzt wechselt bei Hunger und über 300 von einem anderen Rohstoff alle 10 s ein Sammler zur Nahrung (`RelieveHunger`), nur bei Sparta: für alle wurde Standard zu stark.
 **Messung** (`stufen 40 sparta`, 96 feste Karten, alt → neu): Dorfzentren von Standard gefallen 16 → 11, von Sparta 0 → 0, Sparta ohne Feudalzeit 1 → 0, größte Armee Standard 8,1 → 8,1, Sparta 26,7 → 27,9. Untätige KI-Dorfbewohner (12 Partien, 45 min) Ägypten 0,8 → 0,8 %, Wiking 1,6 → 1,0 %.
 **Prüfung:** `dotnet test` 1349/1349, `spielablauf` 110 Gruppen; rot nur Wackler, die auf dem alten Stand genauso ausfallen (`anlegen`, `blick`, `forschung`, `sichtkontakt`, `speichern`). Fotos im Spiel.
-**Offen:** Einzelne Partien enden mit untätigen KI-Leuten (Ägypten einmal 23 ab Minute 44, Wiking bis 12). Vom Nutzer zu entscheiden: zweites Stadtzentrum, Ernte im Frühling, Verfolgung durch den Nebel, Spielstand 9.
+**Offen:** Einzelne Partien enden mit untätigen KI-Leuten (Ägypten einmal 23 ab Minute 44, Wiking bis 12). Entschieden und umgesetzt am 2026-12-25: zweites Stadtzentrum, Ernte im Frühling; Verfolgung durch den Nebel seit 2026-12-24 behoben.
 
 **Mauern ziehen, Gruppen mit Umschalt entfernen (MZ1, MZ2, GR7, lokale KI)** (2026-12-23) — Nutzer: „mit den ersten klick und dann halten den Start definieren und dort wo ich die maus los lasse das ende“, „statt dessen mit shift und die Gruppe wählen wird sie aus der liste der Gruppe entfernt“.
 **Mauern** (`RTSGameplayScreen.Mauerzug.cs`): Palisade und Steinmauer mit gedrückter linker Taste ziehen, Loslassen baut. Die Stücke teilen immer eine ganze Seite, auch schräg. Vorschau grün/gelb (Rohstoffe fehlen)/rot (kein Platz), Stückzahl und Kosten in der Leiste. Wald, Wasser und Gebäude auf der Linie werden ausgelassen; reichen die Rohstoffe nicht, entstehen die ersten Stücke. Wo eigene Einheiten oder Tiere stehen, wird bis zu 60 s lang nachgesetzt, Untätige gehen beiseite. Ein Klick setzt weiter ein Stück, Rechtsklick bricht ab, über der Leiste loslassen baut nichts.

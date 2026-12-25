@@ -18,6 +18,12 @@ using UnitType = AgeOfEvolutions.Core.Data.UnitType;
 /// 3. Gegenprobe: Europa ohne jedes Gold - keine Fahrt (keine Inselkarte).
 /// 4. Gestrandet (Partie 2026-12-23): ein Transportschiff der KI liegt mit drei Dorfbewohnern, aber ohne Fahrt vor
 ///    der Heiminsel. Es setzt sie von selbst wieder an Land, statt für den Rest der Partie auszufallen.
+/// 5. Abgedrängt (Partie 2026-12-25): ein Schiff, das zwei Kacheln vor seiner Landkachel liegen bleibt, weil ein
+///    anderes es abdrängt, setzt trotzdem ab - vorher legte es endlos neu an.
+/// 6. Ziel unter dem Schiff (Partie 2026-12-25): liegt das Ziel der Fahrgäste unter dem Bild des eigenen Schiffs,
+///    bleiben sie nach dem Absetzen an Land - vorher stiegen sie sofort wieder ein, und das Schiff pendelte.
+/// 7. Hafen als Ziel (Partie 2026-12-25): ein Soldat der KI, der einen Hafen mitten im Wasser angreifen soll, setzt
+///    auf dessen Insel über - vorher gab es keine Überfahrt, und die Armee stand für den Rest der Partie daheim.
 /// </summary>
 static class Aussenposten
 {
@@ -30,6 +36,9 @@ static class Aussenposten
             HeimHatGenug(karte, verstoesse);
             Europa(karte, verstoesse);
             Gestrandet(karte, verstoesse);
+            Abgedraengt(karte, verstoesse);
+            ZielUnterSchiff(karte, verstoesse);
+            HafenAlsZiel(karte, verstoesse);
         }
         finally
         {
@@ -231,6 +240,116 @@ static class Aussenposten
             verstoesse.Add($"{wer}: auf der Europa-Karte (keine Inseln) plant die KI einen Außenposten; {Lage(w, ki, log)}");
         else
             Console.WriteLine($"  ok  {wer}: ohne Gold 60 s keine Expedition");
+    }
+
+    private static void ZielUnterSchiff(int karte, List<string> verstoesse)
+    {
+        string wer = $"Karte {karte}, Außenposten-Ziel unter dem Schiff";
+        var w = new Welt(MapSize.Standard, 1f, MapStyle.Wiking);
+        var map = w.Map;
+        var stelle = Enumerable.Range(3, map.Width - 6).SelectMany(x => Enumerable.Range(3, map.Height - 6).Select(y => new Point(x, y)))
+            .Where(p => map.IsWalkable(p.X, p.Y) && map.IsWalkable(p.X, p.Y - 1) && map.IsNavigable(p.X + 1, p.Y)
+                        && map.SameLand(p.X, p.Y, p.X, p.Y - 1) && map.ShoreCells(p, 3).Count == 3)
+            .Cast<Point?>().FirstOrDefault();
+        if (stelle is not { } land)
+        {
+            verstoesse.Add($"{wer}: Aufbau - keine Küste mit Wasser im Osten");
+            return;
+        }
+        var schiff = map.AddUnit(UnitType.TransportShip, land.X + 1, land.Y, 1);
+        w.P2.AddUnit(schiff);
+        var leute = map.Units.Where(u => u.OwnerId == 1 && u.Type == UnitType.Villager).Take(3).ToList();
+        foreach (var u in leute)
+        {
+            map.Units.Remove(u);
+            u.Position = schiff.Position;
+            schiff.Passengers.Add(u);
+        }
+        schiff.State = UnitState.Idle;
+        schiff.UnloadAt = land;
+        schiff.TargetPosition = map.GridToWorld(new Vector2(land.X, land.Y - 1));
+        for (int i = 0; i < 3; i++) w.Call("UpdateShips");
+        if (schiff.Passengers.Count > 0 || leute.Any(u => !map.Units.Contains(u) || u.BoardShip != null))
+            verstoesse.Add($"{wer}: Ziel ({land.X},{land.Y - 1}): {schiff.Passengers.Count} von {leute.Count} sind wieder an Bord");
+        else
+            Console.WriteLine($"  ok  {wer}: alle {leute.Count} bleiben an Land");
+    }
+
+    private static void HafenAlsZiel(int karte, List<string> verstoesse)
+    {
+        string wer = $"Karte {karte}, Außenposten-Hafen als Ziel";
+        var w = new Welt(MapSize.Standard, 1f, MapStyle.Wiking);
+        var map = w.Map;
+        var tc1 = Mitte(map, 0);
+        var tc2 = Mitte(map, 1);
+        int ziel = map.LandRegion(tc1.X, tc1.Y), heim = map.LandRegion(tc2.X, tc2.Y);
+        var platz = Enumerable.Range(0, map.Width - 3).SelectMany(x => Enumerable.Range(0, map.Height - 3).Select(y => new Point(x, y)))
+            .Where(p => map.CanPlaceDock(p.X, p.Y, 3) && map.LandRegion(p.X + 1, p.Y + 1) == 0
+                        && map.LandRegionAround(p.X + 1, p.Y + 1) == ziel)
+            .OrderBy(p => (p.X - tc1.X) * (p.X - tc1.X) + (p.Y - tc1.Y) * (p.Y - tc1.Y)).Cast<Point?>().FirstOrDefault();
+        if (platz is not { } h)
+        {
+            verstoesse.Add($"{wer}: Aufbau - kein Platz für einen Hafen im Wasser");
+            return;
+        }
+        map.AddBuilding(h.X, h.Y, "Hafen", 0, 3);
+        var mitte = new Point(h.X + 1, h.Y + 1);
+        var bruecke = new AiBridge(w.Screen) { Owner = 1, UseFerry = true };
+        var wasser = Enumerable.Range(0, map.Width).SelectMany(x => Enumerable.Range(0, map.Height).Select(y => new Point(x, y)))
+            .Where(p => map.IsNavigable(p.X, p.Y) && map.OpenWater(p.X, p.Y))
+            .OrderBy(p => (p.X - tc2.X) * (p.X - tc2.X) + (p.Y - tc2.Y) * (p.Y - tc2.Y)).First();
+        w.P2.AddUnit(map.AddUnit(UnitType.TransportShip, wasser.X, wasser.Y, 1));
+        var start = map.WorldToGrid(map.Units.First(u => u.OwnerId == 1 && u.Type == UnitType.Villager).Position);
+        var soldat = map.AddUnit(UnitType.Militia, (int)start.X, (int)start.Y, 1);
+        w.P2.AddUnit(soldat);
+        if (!bruecke.SameLand(tc1.X, tc1.Y, mitte.X, mitte.Y))
+            verstoesse.Add($"{wer}: der Hafen ({mitte.X},{mitte.Y}) zählt nicht zur Insel seines Stadtzentrums");
+        if (bruecke.SameLand(tc2.X, tc2.Y, mitte.X, mitte.Y))
+            verstoesse.Add($"{wer}: der Hafen ({mitte.X},{mitte.Y}) zählt zur falschen Insel");
+        bruecke.Attack(bruecke.Units.First(u => u.Kind == UnitKind.Militia).Id, mitte.X, mitte.Y);
+        float takt = 0f;
+        float zeit = w.LaufeBis(() =>
+        {
+            takt -= Dt;
+            if (takt <= 0f) { bruecke.Ferry.Tick(0.5f); takt = 0.5f; }
+            return map.Units.Contains(soldat) && InselVon(map, soldat) == ziel;
+        }, 180f);
+        if (!map.Units.Contains(soldat) || InselVon(map, soldat) != ziel)
+            verstoesse.Add($"{wer}: nach {zeit:0} s ist der Soldat nicht auf der Insel des Hafens ({mitte.X},{mitte.Y}); wartend {bruecke.Ferry.Waiting}");
+        else
+            Console.WriteLine($"  ok  {wer}: der Soldat ist nach {zeit:0} s auf der Insel des Hafens");
+    }
+
+    private static void Abgedraengt(int karte, List<string> verstoesse)
+    {
+        string wer = $"Karte {karte}, Außenposten-Abgedrängt";
+        var w = new Welt(MapSize.Standard, 1f, MapStyle.Wiking);
+        var map = w.Map;
+        var stelle = Enumerable.Range(3, map.Width - 6).SelectMany(x => Enumerable.Range(3, map.Height - 6).Select(y => new Point(x, y)))
+            .Where(p => map.IsWalkable(p.X, p.Y) && map.IsNavigable(p.X + 1, p.Y) && map.IsNavigable(p.X + 2, p.Y)
+                        && map.ShoreCells(p, 3).Count == 3)
+            .Cast<Point?>().FirstOrDefault();
+        if (stelle is not { } land)
+        {
+            verstoesse.Add($"{wer}: Aufbau - keine Küste mit Wasser im Osten");
+            return;
+        }
+        var schiff = map.AddUnit(UnitType.TransportShip, land.X + 2, land.Y, 1);
+        w.P2.AddUnit(schiff);
+        var leute = map.Units.Where(u => u.OwnerId == 1 && u.Type == UnitType.Villager).Take(3).ToList();
+        foreach (var u in leute)
+        {
+            map.Units.Remove(u);
+            u.Position = schiff.Position;
+            schiff.Passengers.Add(u);
+        }
+        schiff.State = UnitState.Idle;
+        schiff.UnloadAt = land;
+        w.Call("UpdateShips");
+        if (schiff.Passengers.Count > 0 || leute.Any(u => !map.Units.Contains(u)))
+            verstoesse.Add($"{wer}: zwei Kacheln vor ({land.X},{land.Y}) bleiben {schiff.Passengers.Count} von {leute.Count} an Bord");
+        else
+            Console.WriteLine($"  ok  {wer}: setzt zwei Kacheln vor der Landkachel alle {leute.Count} ab");
     }
 
     private static void Gestrandet(int karte, List<string> verstoesse)

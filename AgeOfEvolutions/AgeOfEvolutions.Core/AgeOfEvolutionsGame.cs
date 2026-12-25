@@ -320,7 +320,7 @@ namespace AgeOfEvolutions.Core
                     // --both: beide Seiten von der KI — AI vs. AI, ohne Mensch.
                     BothSidesAi = args.Contains("--both")
                 };
-                // --tempo n: n Schritte je Bild (1 bis 8), zum Testen und für die Schnittstelle
+                // --tempo n: n Schritte je Bild (1 bis 10), zum Testen und für die Schnittstelle
                 int t = Array.IndexOf(args, "--tempo");
                 if (t >= 0 && t + 1 < args.Length && int.TryParse(args[t + 1], out int tempo))
                     rts.Tempo = tempo;

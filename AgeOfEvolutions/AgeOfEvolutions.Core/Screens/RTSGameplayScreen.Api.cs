@@ -80,13 +80,16 @@ public partial class RTSGameplayScreen
 
     private int _tempo = 1;
 
+    /// <summary>Das höchste Tempo (Nutzer 2026-12-25: „Tempo über 8 für Testing ist ok“).</summary>
+    public const int MAX_TEMPO = 10;
+
     /// <summary>
-    /// Schritte je Bild (1 bis 8). Höheres Tempo beschleunigt das Spiel für Tests und die Schnittstelle.
+    /// Schritte je Bild (1 bis <see cref="MAX_TEMPO"/>). Höheres Tempo beschleunigt das Spiel für Tests und die Schnittstelle.
     /// </summary>
     public int Tempo
     {
         get => _tempo;
-        set => _tempo = Math.Clamp(value, 1, 8);
+        set => _tempo = Math.Clamp(value, 1, MAX_TEMPO);
     }
 
     /// <summary>

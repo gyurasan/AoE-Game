@@ -19,10 +19,25 @@ public partial class RTSGameplayScreen
 
     internal Data.Player PlayerOf(Unit unit) => unit.OwnerId == 0 ? player1 : player2;
 
-    /// <summary>Das Stadtzentrum eines Spielers, oder null.</summary>
+    /// <summary>Das Hauptzentrum eines Spielers: sein erstes fertiges Stadtzentrum, ohne fertiges die erste
+    /// Baustelle, sonst null.</summary>
     internal Building TownCenterOf(int ownerId)
-        => tileMap.Buildings.FirstOrDefault(b => b.OwnerId == ownerId
+        => tileMap.Buildings.FirstOrDefault(b => b.OwnerId == ownerId && b.IsComplete
+                                               && b.Core.BuildingType == BuildingType.TownCenter)
+           ?? tileMap.Buildings.FirstOrDefault(b => b.OwnerId == ownerId
                                                && b.Core.BuildingType == BuildingType.TownCenter);
+
+    /// <summary>Steigt der Besitzer gerade in diesem Gebäude auf? Nur das Hauptzentrum ist damit
+    /// beschäftigt, weitere Stadtzentren arbeiten weiter.</summary>
+    internal bool IsAdvancing(Building b)
+        => (b.OwnerId == 0 ? player1 : player2).Ages.IsResearching
+           && b.Core.BuildingType == BuildingType.TownCenter && b == TownCenterOf(b.OwnerId);
+
+    /// <summary>Darf der Besitzer das Gebäude abreißen? Ein Stadtzentrum nur, solange ein anderes fertig ist.</summary>
+    internal bool CanDemolish(Building b)
+        => b.Core.BuildingType != BuildingType.TownCenter
+           || tileMap.Buildings.Any(o => o != b && o.OwnerId == b.OwnerId && o.IsComplete
+                                         && o.Core.BuildingType == BuildingType.TownCenter);
 
     /// <summary>
     /// Liest die Menü-Einstellungen (Hauptmenü → Einstellungen) in die

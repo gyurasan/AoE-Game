@@ -23,8 +23,17 @@ namespace AgeOfEvolutions.Core.AI;
 /// </summary>
 public sealed class AiFerry
 {
-    /// <summary>So viele Transportschiffe hält die KI bereit.</summary>
+    /// <summary>So viele Transportschiffe hält die KI mindestens bereit.</summary>
     public const int TRANSPORTS = 2;
+
+    /// <summary>So viele Transportschiffe hält die KI höchstens bereit.</summary>
+    public const int MAX_TRANSPORTS = 5;
+
+    /// <summary>So viele Transportschiffe braucht eine Armee aus <paramref name="soldiers"/> Soldaten: genug, um sie
+    /// in zwei Fahrten überzusetzen, zwischen TRANSPORTS und MAX_TRANSPORTS (Partie 2026-12-25: 30 Soldaten, zwei
+    /// Schiffe zu je fünf Plätzen).</summary>
+    public static int TransportsFor(int soldiers)
+        => Math.Clamp((soldiers + 2 * CoreTransportShip.CAPACITY - 1) / (2 * CoreTransportShip.CAPACITY) + 1, TRANSPORTS, MAX_TRANSPORTS);
 
     /// <summary>So viele Kriegsschiffe baut die KI ab der Feudalzeit.</summary>
     public const int WARSHIPS = 2;
@@ -109,7 +118,7 @@ public sealed class AiFerry
     /// Ob (<paramref name="x"/>, <paramref name="y"/>) von <paramref name="unit"/> aus nur über
     /// Wasser zu erreichen ist: beide Kacheln liegen auf Land, aber auf verschiedenen Landmassen.
     /// Steht die Einheit auf Wasser (Hafenfläche, beim Anlegen abgedrängt), zählt die Landmasse
-    /// daneben (TileMap.LandRegionAround).
+    /// daneben (TileMap.LandRegionAround). Ein Hafen im Wasser als Ziel zählt zu seinem Ufer (TileMap.LandBeside).
     /// </summary>
     public bool NeedsFerry(Unit unit, int x, int y)
     {
@@ -117,12 +126,13 @@ public sealed class AiFerry
         if (unit.IsShip) return false;
         var at = map.WorldToGrid(unit.Position);
         int from = map.LandRegionAround((int)at.X, (int)at.Y);
-        int to = map.LandRegion(x, y);
+        var goal = map.LandBeside(x, y);
+        int to = map.LandRegion(goal.X, goal.Y);
         return from != 0 && to != 0 && from != to;
     }
 
     /// <summary>Die Einheit will nach (x, y) auf einer anderen Insel; ein neuer Wunsch ersetzt den alten.</summary>
-    public void Request(Unit unit, int x, int y) => _wanted[unit] = new Point(x, y);
+    public void Request(Unit unit, int x, int y) => _wanted[unit] = _screen.tileMap.LandBeside(x, y);
 
     /// <summary>Die Einheit hat einen Befehl auf ihrer eigenen Insel bekommen - sie fährt nicht mehr mit
     /// und läuft auch nicht mehr zum Schiff.</summary>
@@ -435,7 +445,7 @@ public sealed class AiFerry
     /// VERTRAG: ohne eigenen Hafen (auch keine Baustelle) und mit mindestens DOCK_VILLAGERS
     /// Dorfbewohnern und Holz für Hafen plus WOOD_RESERVE legt sie einen an (FindDockSite) und
     /// schickt die zwei nächsten Dorfbewohner hin. Mit fertigem Hafen bildet sie Transportschiffe
-    /// aus, bis TRANSPORTS da oder bestellt sind, danach Fischerboote bis FISHING_BOATS, solange vom
+    /// aus, bis TransportsFor(eigene Soldaten) da oder bestellt sind, danach Fischerboote bis FISHING_BOATS, solange vom
     /// Hafen aus ein Schwarm erreichbar ist (HasFishNear), danach ab der Feudalzeit Kriegsschiffe bis
     /// WARSHIPS - immer nur, wenn danach noch WOOD_RESERVE Holz übrig ist.
     /// </summary>
@@ -471,7 +481,8 @@ public sealed class AiFerry
         if (dock == null || dock.Training.Count > 0)
             return;
         int transports = _screen.units.Count(u => u.OwnerId == Owner && u.Type == UnitType.TransportShip);
-        if (transports < TRANSPORTS)
+        int soldiers = _screen.units.Count(u => u.OwnerId == Owner && !u.IsShip && u.Type != UnitType.Villager && u.State != UnitState.Dead);
+        if (transports < TransportsFor(soldiers))
         {
             if (wood >= 125 + WOOD_RESERVE)
                 _screen.TrainSoldierForOwner(Owner, dock, UnitType.TransportShip);

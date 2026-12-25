@@ -314,16 +314,17 @@ static class Jahreszeiten
         else
             verstoesse.Add($"{wer}: kein Beerenbusch auf der Karte");
 
-        // 6. Frühling: Beeren tragen, das Feld wächst in FARM_REGROW_SECONDS nach, Farmen gehen
+        // 6. Frühling: Beeren tragen, das Feld wächst in 30 s nach (Nutzer 2026-12-25), Farmen gehen
+        const float FELD_VOLL = 31f;
         Zeit(w, 1200.5);
         if (w.Map.Season != Season.Spring || w.Map.IsHardWinter)
             verstoesse.Add($"{wer}: bei 1200,5 s ist {SeasonRules.Name(w.Map.Season)}");
         if (beere != null && gw.AmountAt(new AoE.Core.Entities.Position(beere.X, beere.Y), Resource.Food) != beerenVorrat)
             verstoesse.Add($"{wer}: im Frühling trägt der Beerenbusch nicht wieder");
         foreach (var b in bauern) { b.Job = null; b.Path.Clear(); b.State = UnitState.Idle; }
-        w.LaufeBis(() => false, TileMap.FARM_REGROW_SECONDS + 1);
+        w.LaufeBis(() => false, FELD_VOLL);
         if (Getreide(w, feld) != 9 * TileMap.FARM_FOOD)
-            verstoesse.Add($"{wer}: {TileMap.FARM_REGROW_SECONDS + 1} s nach Frühlingsbeginn trägt das Feld {Getreide(w, feld)} statt {9 * TileMap.FARM_FOOD}");
+            verstoesse.Add($"{wer}: {FELD_VOLL} s nach Frühlingsbeginn trägt das Feld {Getreide(w, feld)} statt {9 * TileMap.FARM_FOOD}");
         // frischer Platz: auf dem aus dem Winter können inzwischen Dorfbewohner stehen
         var feld3 = w.Bauplatz(BuildingType.Farm, bauern[0], 8);
         if (!(bool)w.Call("CanPlace", 0, BuildingType.Farm, feld3))

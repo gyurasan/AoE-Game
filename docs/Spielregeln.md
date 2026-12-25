@@ -11,8 +11,10 @@ Spielbar sind Wirtschaft, Aufstieg durch die Zeitalter und Kampf gegen einen Com
   Belagerungswerkstatt, Universität, Kloster und Burg; in der Imperialzeit
   das Wunder. Mauern zieht man mit gedrückter Maustaste; die Stücke verbinden sich zu einer Mauer. Fehlen Rohstoffe, nennt das Spiel,
   welche und wie viele
+- Weitere Stadtzentren (`Z`, 275 Holz, 100 Stein) ab der Ritterzeit: jedes gibt 5 Plätze, nimmt alle Rohstoffe
+  an und bildet Dorfbewohner aus, auch während das erste aufsteigt. Der Computergegner baut keine
 - Abreißen: `Entf`, Rücktaste oder die Taste „Abriss“ beim ausgewählten eigenen Gebäude, nie beim
-  Stadtzentrum. Die Hälfte der Baukosten kommt zurück (abgerundet), bei einer Baustelle dazu alles noch
+  letzten fertigen Stadtzentrum. Die Hälfte der Baukosten kommt zurück (abgerundet), bei einer Baustelle dazu alles noch
   nicht Verbaute; laufende Ausbildung wird voll erstattet
 - Ausbildung im ausgewählten Gebäude: Dorfbewohner im Stadtzentrum, Miliz in der Kaserne, ab der
   Feudalzeit Bogenschützen im Schießstand und Späher im Stall. Mit `W` dazu die Konter-Einheiten:
@@ -51,7 +53,7 @@ Spielbar sind Wirtschaft, Aufstieg durch die Zeitalter und Kampf gegen einen Com
 - Jahreszeiten: ein Jahr dauert 20 Minuten - Frühling, Sommer und Herbst je 5:20, der Winter 4
   Minuten; unter „Einstellungen“ auch 12 oder 40 Minuten oder ganz aus. Bei Winterbeginn erfriert
   die Ernte auf allen Feldern, im Winter wird nicht gesät und Beeren tragen nicht, im Frühling
-  wachsen die Felder wieder nach. Auf Schnee laufen Einheiten bis zu 15 % langsamer, auf Wegen und
+  tragen die Felder nach 30 Sekunden wieder. Auf Schnee laufen Einheiten bis zu 15 % langsamer, auf Wegen und
   Trampelpfaden nicht. Wiese und Laubbäume wechseln die Farbe, im Herbst fällt Laub, im Winter
   Schnee mit dem Wind, Laubbäume stehen kahl, Nadelbäume tragen eine Schneehaube. Seen frieren zu:
   sobald das Eis trägt, laufen Dorfbewohner und Soldaten darüber und Schiffe frieren fest; bei
@@ -100,9 +102,9 @@ Spielbar sind Wirtschaft, Aufstieg durch die Zeitalter und Kampf gegen einen Com
   Phasen und greifen in acht an: der Wolf duckt sich, springt und beißt zu, der Bär richtet sich auf
   und schlägt mit der Pranke - der Biss trifft genau mit dem Schaden
   ([Zeitlupe](bilder/raubtiere.gif))
-- Niederlage: wer sein Stadtzentrum verliert, hat verloren. Ebenso, wer keine Einheit mehr hat und auch
-  keine mehr bekommen kann - nichts in Ausbildung, nichts bezahlbar, auch nicht über den Markt oder das
-  Gold einer Reliquie; ein Endbildschirm nennt den Sieger
+- Niederlage: wer sein letztes Stadtzentrum verliert, hat verloren. Ebenso, wer keinen Dorfbewohner mehr hat
+  und auch keinen mehr bekommen kann - keiner in Ausbildung, keiner bezahlbar, auch nicht über den Markt, das
+  Gold einer Reliquie oder ein Fischerboot. Soldaten allein retten nicht; ein Endbildschirm nennt den Sieger
 - Geräusche: Axt, Spitzhacke, Hacke, Sichel und Hammer klingen im Takt der Arbeit, dazu Schwerter,
   Bogen, Treffer, Tod und einstürzende Gebäude. Zu hören ist nur, was man sieht - im Bild voll,
   daneben ausklingend, links und rechts nach der Lage auf dem Bildschirm. Die Einstellung

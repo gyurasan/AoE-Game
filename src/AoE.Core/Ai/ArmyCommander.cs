@@ -411,7 +411,12 @@ public sealed class ArmyCommander
         // Nachschub (This is Sparta): läuft eine Welle, stoßen neue Soldaten zu ihr, statt daheim zu warten
         if (_profile.Reinforce && intruders.Count == 0 && strays.Count == 0
             && Phase is ArmyPhase.March or ArmyPhase.Engage or ArmyPhase.Siege)
+        {
             Reinforce(state, ctx, reserve);
+            // der Nachschub steht schon in der Startstärke - er zählt auch bei den Lebenden (Partie 2026-12-25:
+            // „14 Soldaten stoßen zur Welle“ und im selben Takt Rückzug, „nur noch 7 von 31“)
+            waveAlive = soldiers.Count(u => _wave.Contains(u.Id));
+        }
 
         if (Phase != ArmyPhase.Gather && waveUnits.Count > 0)
             RunWave(state, actions, ctx, waveUnits, waveAlive, visible, home);
@@ -748,11 +753,13 @@ public sealed class ArmyCommander
     /// Überfahrt (Wiking-Karte): das Ziel liegt auf einer anderen Insel als der Anker.
     /// VERTRAG:
     /// - Beim ersten Takt: Phase Cross, Uhr ab jetzt, kein Brückenkopf; Meldung „ÜBERFAHRT“.
-    /// - Drüben ist, wer mit dem Ziel auf derselben Landmasse steht (IWorldState.SameLand) - wer an
-    ///   Bord ist, steht auf keiner.
+    /// - Drüben ist, wer mit dem Ziel auf derselben Landmasse steht (IWorldState.SameLand), und zwar auf
+    ///   einer begehbaren Kachel. Wer beim Anlegen noch an Bord ist, zählt nicht: Sein Platz ist Wasser, und
+    ///   zu einem Brückenkopf im Wasser fährt der Fährdienst niemanden (Partie 2026-12-25).
     /// - Ist niemand drüben: alle bekommen einen Laufbefehl auf den Brückenkopf (vor der ersten Landung
     ///   aufs Ziel) - den übernimmt der Fährdienst des Spiels. Nach CrossGiveUpSeconds ohne Landung
     ///   endet die Welle.
+    /// - Ist CrossGiveUpSeconds nach Beginn wieder niemand drüben (alle gefallen), endet die Welle ebenso.
     /// - Sonst ist der Brückenkopf der Platz des Gelandeten, der der Mitte der Gelandeten am nächsten
     ///   steht (einmal gewählt, bleibt er, solange er drüben liegt). Die Gelandeten stellen sich dort in
     ///   Aufstellung mit Blick zum Ziel auf, die anderen fahren dorthin nach.
@@ -770,16 +777,16 @@ public sealed class ArmyCommander
             _beachhead = null;
             ctx.Log?.Invoke($"ÜBERFAHRT: {wave.Count} Soldaten setzen nach ({target.X},{target.Y}) über");
         }
-        var landed = wave.Where(u => state.SameLand(u.X, u.Y, target.X, target.Y)).ToList();
+        var landed = wave.Where(u => state.IsWalkable(u.X, u.Y) && state.SameLand(u.X, u.Y, target.X, target.Y)).ToList();
         if (_beachhead is { } old && !state.SameLand(old.X, old.Y, target.X, target.Y))
             _beachhead = null;
+        if (landed.Count == 0 && now - _crossSince >= CrossGiveUpSeconds)
+        {
+            EndWave(ctx, "keine Überfahrt");
+            return;
+        }
         if (landed.Count == 0 && _beachhead is null)
         {
-            if (now - _crossSince >= CrossGiveUpSeconds)
-            {
-                EndWave(ctx, "keine Überfahrt");
-                return;
-            }
             foreach (var u in wave)
                 MoveTo(actions, u, target, now);
             return;

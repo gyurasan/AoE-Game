@@ -13,7 +13,7 @@ public partial class RTSGameplayScreen
     /// eines Dorfbewohners … nicht wieder löschen“): Entf oder Rücktaste beim ausgewählten Gebäude.
     /// VERTRAG:
     /// - false, ohne etwas zu ändern, wenn b.OwnerId != ownerId, wenn tileMap.Buildings b nicht enthält oder
-    ///   wenn b.Core.BuildingType == BuildingType.TownCenter ist.
+    ///   wenn CanDemolish(b) nicht gilt (das letzte fertige Stadtzentrum bleibt).
     /// - owner = ownerId == 0 ? player1 : player2.
     /// - Ein fertiges Gebäude erstattet die Hälfte seiner Kosten (Nutzer 2026-12-25), eine Baustelle den nicht
     ///   verbauten Teil ganz und den verbauten zur Hälfte: für jedes (res, menge) aus
@@ -25,7 +25,7 @@ public partial class RTSGameplayScreen
     /// </summary>
     internal bool DemolishBuilding(int ownerId, Building b)
     {
-        if (b.OwnerId != ownerId || !tileMap.Buildings.Contains(b) || b.Core.BuildingType == BuildingType.TownCenter)
+        if (b.OwnerId != ownerId || !tileMap.Buildings.Contains(b) || !CanDemolish(b))
         {
             return false;
         }

@@ -369,7 +369,7 @@ public sealed class AiBridge : IWorldState, IWorldActions
         // IssueCommand ist owner-generic: es prüft Nebel und Quelle aus Sicht
         // des Owners. Für ein Dorf (Quelle bekannt, sichtbar) wird es zu einem
         // Sammelauftrag; für einen Lauf ist es ein Bewegungsbefehl.
-        _screen.IssueCommand(Owner, new List<Unit> { u }, new Vector2(x, y));
+        _screen.IssueCommand(Owner, new List<Unit> { u }, new Vector2(x, y), board: false);
     }
 
     public void Move(int unitId, int x, int y)
@@ -385,7 +385,7 @@ public sealed class AiBridge : IWorldState, IWorldActions
         if (Ferried(u, x, y)) return;
         // Lauf = IssueCommand auf eine Kachel, die keine Quelle ist — der
         // Screen erkennt das selbst (tile.ResourceType ist null).
-        _screen.IssueCommand(Owner, new List<Unit> { u }, new Vector2(x, y));
+        _screen.IssueCommand(Owner, new List<Unit> { u }, new Vector2(x, y), board: false);
     }
 
     public int? Build(BuildingType type, int x, int y, int[] builderIds)
@@ -437,7 +437,7 @@ public sealed class AiBridge : IWorldState, IWorldActions
         var u = UnitOf(unitId);
         if (u is null) return;
         if (Ferried(u, x, y)) return;
-        _screen.IssueCommand(Owner, new List<Unit> { u }, new Vector2(x, y));
+        _screen.IssueCommand(Owner, new List<Unit> { u }, new Vector2(x, y), board: false);
         DebugLog?.Invoke($"Attack: Einheit {unitId} auf ({x},{y})");
     }
 

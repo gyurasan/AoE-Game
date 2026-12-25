@@ -182,7 +182,7 @@ public sealed class AiApiServer : IDisposable
                 "{\"action\":\"research\",\"tech\":\"ManAtArms\"}  mögliche: researchable in /state",
                 "{\"action\":\"trade\",\"resource\":\"food\",\"buy\":true,\"lots\":2}  1 bis 10 Lose zu 100",
                 "{\"action\":\"age\"}",
-                "{\"action\":\"tempo\",\"factor\":4}  1 bis 8",
+                "{\"action\":\"tempo\",\"factor\":4}  1 bis 10",
                 "{\"action\":\"camera\",\"x\":40,\"y\":25}",
                 "{\"action\":\"ai-enable\",\"aiType\":\"economy\"}  und {\"action\":\"ai-disable\"}",
             },
@@ -512,8 +512,8 @@ public sealed class AiApiServer : IDisposable
 
             case "tempo":
                 int factor = order.Factor ?? 0;
-                if (factor < 1 || factor > 8)
-                    return "'factor' muss 1..8 sein.";
+                if (factor < 1 || factor > RTSGameplayScreen.MAX_TEMPO)
+                    return $"'factor' muss 1..{RTSGameplayScreen.MAX_TEMPO} sein.";
                 break;
 
             default:

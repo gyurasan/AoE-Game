@@ -53,8 +53,8 @@ public partial class RTSGameplayScreen
                     _waitingSpawn.Remove(building);
                 continue;
             }
-            // Während des Aufstiegs forscht das Stadtzentrum und bildet nicht aus
-            if (player.Ages.IsResearching && building.Core.BuildingType == BuildingType.TownCenter)
+            // Während des Aufstiegs forscht das Hauptzentrum und bildet nicht aus
+            if (IsAdvancing(building))
                 continue;
             // Forscht das Gebäude gerade, bildet es nicht aus (P2)
             if (building.Research.IsBusy)

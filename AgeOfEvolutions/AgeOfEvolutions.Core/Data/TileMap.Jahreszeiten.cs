@@ -34,6 +34,19 @@ public partial class TileMap
     /// <summary>Ob Beerenbüsche tragen.</summary>
     public bool BerriesBear => SeasonRules.BerriesBear(Season, Climate);
 
+    /// <summary>Sekunden nach Frühlingsbeginn, bis erfrorene Felder wieder tragen (Nutzer 2026-12-25; vorher
+    /// <see cref="FARM_REGROW_SECONDS"/>, mehr als der halbe Frühling fiel aus).</summary>
+    public const float FARM_SPRING_SECONDS = 30f;
+
+    /// <summary>Wie schnell Felder gerade nachwachsen (1 = normal): nach einem Winter in den ersten
+    /// <see cref="FARM_SPRING_SECONDS"/> des Frühlings so schnell, dass sie danach voll sind.</summary>
+    public float CropGrowth { get; private set; } = 1f;
+
+    private float CropGrowthAt(double gameSeconds)
+        => Seasons.Enabled && Climate != Climate.Desert && gameSeconds >= Seasons.YearSeconds
+           && gameSeconds % Seasons.YearSeconds < FARM_SPRING_SECONDS
+            ? FARM_REGROW_SECONDS / FARM_SPRING_SECONDS : 1f;
+
     /// <summary>
     /// Stellt die Jahresuhr und die Jahreszeit zur Spielzeit <paramref name="gameSeconds"/> ein,
     /// ohne Frost - für ein neues Spiel und einen geladenen Spielstand. Ein Stand aus dem Winter
@@ -43,6 +56,7 @@ public partial class TileMap
     {
         Seasons = clock;
         Season = clock.At(gameSeconds);
+        CropGrowth = CropGrowthAt(gameSeconds);
         SnowCover = SeasonRules.HasSnow(Climate) ? clock.SnowCover(gameSeconds) : 0f;
         // Ein Stand aus dem Winter lädt mit tragendem Eis, ohne dass jemand einbricht
         if (IceHoldsAt(gameSeconds) != LakeIceHolds)
@@ -59,6 +73,7 @@ public partial class TileMap
         var now = Seasons.At(gameSeconds);
         int frozen = SeasonRules.FrostAtWinterStart(Season, now, Climate) ? Frost() : -1;
         Season = now;
+        CropGrowth = CropGrowthAt(gameSeconds);
         SnowCover = SeasonRules.HasSnow(Climate) ? Seasons.SnowCover(gameSeconds) : 0f;
         return frozen;
     }
@@ -66,7 +81,7 @@ public partial class TileMap
     /// <summary>
     /// Der Frost bei Winterbeginn: jede Feldkachel verliert ihr Getreide - das stehende und das
     /// nachwachsende. Sie bleibt Feld und wächst ab dem Frühling von vorn nach
-    /// (<see cref="FARM_REGROW_SECONDS"/>). Rückgabe: Zahl der Feldkacheln, die Getreide trugen
+    /// (<see cref="FARM_SPRING_SECONDS"/>). Rückgabe: Zahl der Feldkacheln, die Getreide trugen
     /// oder nachwuchsen.
     /// </summary>
     public int Frost()

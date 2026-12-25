@@ -68,7 +68,8 @@
 // Gegner (nur mit Auswahl), Gebäude, Reparatur, Baum (nur mit Dorfbewohner), Raubtier, und
 // HandleRtsInput pflegt das Feld _hover. tasche (Bugliste 2026-12-20, Tasche.cs): ein am
 // Stadtzentrum zugebautes Eck nimmt keine neuen Einheiten mehr auf, SpawnCell wählt eine Kachel mit
-// Weg hinaus. abriss (Abriss.cs): Baustellen und eigene Gebäude lassen sich mit Entf oder der
+// Weg hinaus. zweites_zentrum (ZweitesZentrum.cs): ab der Ritterzeit ein weiteres Stadtzentrum bauen.
+// abriss (Abriss.cs): Baustellen und eigene Gebäude lassen sich mit Entf oder der
 // Rücktaste abreißen - Verbautes kommt halb zurück, Unverbautes und Ausbildung ganz, nie das
 // Stadtzentrum, nie ein fremdes Gebäude. aussenposten (Plan Inselerweiterung, Aussenposten.cs): ohne
 // Gold, Stein oder Holz auf der Heiminsel baut die KI auf der Wiking-Karte ein Lager auf einer anderen
@@ -450,6 +451,8 @@ for (int karte = 1; karte <= KARTEN; karte++)
         Pruefe($"Karte {karte}, Außenposten", () => Aussenposten.Pruefen(karte, verstoesse));
     if (gruppen.Contains("holzwechsel"))   // Nutzer 2026-12-22: Holzfäller hören einfach auf
         Pruefe($"Karte {karte}, Holzwechsel", () => Holzwechsel.Pruefen(karte, verstoesse));
+    if (gruppen.Contains("zweites_zentrum"))
+        Pruefe($"Karte {karte}, zweites Stadtzentrum", () => ZweitesZentrum.Pruefen(karte, verstoesse));
     if (gruppen.Contains("abriss"))
         Pruefe($"Karte {karte}, Abriss", () => Abriss.Pruefen(karte, verstoesse));
 }

@@ -337,8 +337,9 @@ public partial class RTSGameplayScreen
     ///   untätig fern von ihrem Treffpunkt, gibt sie auf (BoardShip null).
     /// - Passagiere fahren mit (Position = Lage des Schiffs).
     /// - Ein Schiff mit UnloadAt und Passagieren, das höchstens UNLOAD_REACH_TILES Kacheln von
-    ///   der Landkachel entfernt ist, setzt ab (Unload). Ist es untätig und weiter weg, gibt es
-    ///   das Absetzen auf (UnloadAt null).
+    ///   der Landkachel entfernt ist, setzt ab (Unload). Liegt es untätig, reicht UNLOAD_REACH_TILES + 1 (ein
+    ///   anderes Schiff drängt es beim Anlegen ab). Ist es untätig und weiter weg, gibt es das Absetzen auf
+    ///   (UnloadAt null).
     /// </summary>
     private void UpdateShips()
     {
@@ -372,7 +373,8 @@ public partial class RTSGameplayScreen
             {
                 if (u.Passengers.Count == 0)
                     u.UnloadAt = null;
-                else if (Vector2.Distance(u.Position, GridToWorld(new Vector2(landing.X, landing.Y))) <= UNLOAD_REACH_TILES * ts)
+                else if (Vector2.Distance(u.Position, GridToWorld(new Vector2(landing.X, landing.Y)))
+                         <= (u.State == UnitState.Idle ? UNLOAD_REACH_TILES + 1f : UNLOAD_REACH_TILES) * ts)
                     (unloading ??= new()).Add(u);
                 else if (u.State == UnitState.Idle)
                     u.UnloadAt = null;
@@ -462,7 +464,7 @@ public partial class RTSGameplayScreen
         if (goal != new Vector2(landing.X, landing.Y)
             && tileMap.IsWalkable((int)goal.X, (int)goal.Y)
             && tileMap.SameLand((int)goal.X, (int)goal.Y, landing.X, landing.Y))
-            IssueCommand(ship.OwnerId, landed, goal);
+            IssueCommand(ship.OwnerId, landed, goal, board: false);   // sonst stiegen sie gleich wieder ein
     }
 
     /// <summary>

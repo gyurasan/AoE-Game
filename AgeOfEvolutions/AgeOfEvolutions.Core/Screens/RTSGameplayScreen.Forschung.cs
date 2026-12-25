@@ -44,7 +44,7 @@ public partial class RTSGameplayScreen
 
         // Forscht das Gebäude schon oder steigt das Stadtzentrum gerade auf:
         // es ist beschäftigt
-        if (b.Research.IsBusy || (b.Core.BuildingType == BuildingType.TownCenter && player1.Ages.IsResearching))
+        if (b.Research.IsBusy || IsAdvancing(b))
         {
             ShowHudMessage(Lang.T("Das Gebäude ist beschäftigt"));
             return false;
@@ -64,8 +64,8 @@ public partial class RTSGameplayScreen
     /// null - ohne Blick auf die Rohstoffe (KI-Schnittstelle).
     /// VERTRAG: null, wenn Techs.CanStart(tech, Ages.Current) des Spielers nicht gilt. Sonst unter seinen fertigen
     /// Gebäuden (OwnerId, IsComplete) vom Typ TechRules.BuildingOf(tech), die nicht forschen (Research.IsBusy), das mit der
-    /// kürzesten Warteschlange (Training.Count, bei Gleichstand das erste); ein Stadtzentrum zählt nicht, solange
-    /// der Aufstieg läuft (Ages.IsResearching).
+    /// kürzesten Warteschlange (Training.Count, bei Gleichstand das erste); das Hauptzentrum zählt nicht, solange
+    /// der Aufstieg läuft (IsAdvancing).
     /// </summary>
     internal Data.Building ResearchSiteFor(int ownerId, Tech tech)
     {
@@ -76,7 +76,7 @@ public partial class RTSGameplayScreen
             .Where(b => b.OwnerId == ownerId && b.IsComplete
                 && b.Core.BuildingType == TechRules.BuildingOf(tech)
                 && !b.Research.IsBusy
-                && !(b.Core.BuildingType == BuildingType.TownCenter && owner.Ages.IsResearching))
+                && !IsAdvancing(b))
             .OrderBy(b => b.Training.Count)
             .FirstOrDefault();
     }
@@ -101,7 +101,7 @@ public partial class RTSGameplayScreen
     {
         var owner = ownerId == 0 ? player1 : player2;
         var ages = owner.Ages;
-        if (TownCenterOf(ownerId) == null) return false;
+        if (TownCenterOf(ownerId) is not { IsComplete: true }) return false;
         if (TownCenterOf(ownerId).Research.IsBusy) return false;   // das Stadtzentrum forscht gerade (wie beim Spieler)
         if (ages.Target is { } target) return false;
         if (AgeRules.Next(ages.Current) is not { } next) return false;
@@ -124,8 +124,8 @@ public partial class RTSGameplayScreen
             return;
         }
 
-        // Forscht das ausgewählte Stadtzentrum gerade, ist es beschäftigt (P2)
-        if (SelectedOwnTownCenter().Research.IsBusy)
+        // Aufgestiegen wird im Hauptzentrum; forscht es gerade, ist es beschäftigt (P2)
+        if (TownCenterOf(0).Research.IsBusy)
         {
             ShowHudMessage(Lang.T("Das Gebäude ist beschäftigt"));
             return;

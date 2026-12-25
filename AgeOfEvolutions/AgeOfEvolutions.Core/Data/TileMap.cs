@@ -1888,7 +1888,7 @@ public partial class TileMap
                 if (full) continue;
                 // Kachel geerntet, noch nicht gestartet: Countdown starten
                 if (t.FarmRegrow <= 0f) t.FarmRegrow = FARM_REGROW_SECONDS;
-                t.FarmRegrow -= dt;
+                t.FarmRegrow -= dt * CropGrowth;
                 if (t.FarmRegrow <= 0f)
                 {
                     t.ResourceType = AoE.Core.Entities.Resource.Food;

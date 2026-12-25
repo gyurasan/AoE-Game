@@ -20,17 +20,15 @@ public partial class RTSGameplayScreen
 
     /// <summary>
     /// Niederlage, Kernregel — der erste Treffer zählt:
-    /// (1) Kein eigenes Stadtzentrum mehr (fertig ODER im Bau): das TC ist das
-    ///     einzige Gebäude, das neue Dorfbewohner produziert, und ein zweites
-    ///     lässt sich nicht bauen (PlaceBuildingFor sperrt das) — der Verlust
-    ///     ist endgültig.
-    /// (2) Dead-End: weder ein lebender Dorfbewohner noch ein Soldat, kein eigenes
-    ///     Gebäude bildet gerade aus, kein fertiges eigenes Gebäude kann eine Einheit
-    ///     aus Products bezahlen, die es im Zeitalter <paramref name="age"/> schon gibt,
-    ///     und auch der Markt hilft nicht (kein fertiger Markt, oder weder eine Reliquie
-    ///     in einem eigenen Kloster noch genug Gold für ein Los Nahrung nach Verkauf
-    ///     von Holz und Stein). Dann ist nichts mehr zu tun: niemand sammelt, baut,
-    ///     repariert oder kämpft, und keine Produktion ist möglich.
+    /// (1) Kein eigenes Stadtzentrum mehr (fertig ODER im Bau): nur dort entstehen
+    ///     Dorfbewohner.
+    /// (2) Sackgasse: kein lebender Dorfbewohner und kein Weg zu einem neuen. Soldaten
+    ///     zählen nicht (Nutzer 2026-12-25). Ein Weg zu neuen braucht ein fertiges
+    ///     Stadtzentrum und dazu eines davon: ein Dorfbewohner oder Fischerboot in
+    ///     Ausbildung oder bezahlbar, ein lebendes Fischerboot mit fertigem Hafen
+    ///     (es bringt Nahrung), oder ein fertiger Markt mit einer Reliquie in einem
+    ///     eigenen Kloster oder mit genug Gold für ein Los Nahrung nach Verkauf von
+    ///     Holz und Stein.
     /// Reine Logik, ohne MonoGame, damit die Regel in tools/spielablauf und
     /// tests/AoE.Tests ohne ScreenManager geprüft werden kann.
     /// <paramref name="resources"/> ist der ResourcePool des Spielers,
@@ -41,35 +39,37 @@ public partial class RTSGameplayScreen
     internal static int DefeatRule(IEnumerable<Unit> units, IEnumerable<Building> buildings, int playerId,
                                    ResourcePool resources, MarketPrices market, Age age, IEnumerable<Relic> relics)
     {
-        bool hasTC = false, hasMarket = false, training = false, affordable = false;
+        bool hasTC = false, readyTC = false, hasMarket = false, hasDock = false, coming = false;
         foreach (var b in buildings)
         {
             if (b.OwnerId != playerId) continue;
-            if (b.Core.BuildingType == BuildingType.TownCenter) hasTC = true;
-            if (b.Core.BuildingType == BuildingType.Market && b.IsComplete) hasMarket = true;
-            if (b.Training.Count > 0) training = true;
-            if (b.IsComplete && resources != null && Products.Any(p => p.Building == b.Core.BuildingType && p.From <= age && resources.HasEnough(p.Cost))) affordable = true;
+            var type = b.Core.BuildingType;
+            if (type == BuildingType.TownCenter)
+            {
+                hasTC = true;
+                readyTC |= b.IsComplete;
+            }
+            if (type == BuildingType.Market && b.IsComplete) hasMarket = true;
+            if (type == BuildingType.Dock && b.IsComplete) hasDock = true;
+            // Ein Dorfbewohner oder ein Fischerboot kommt noch: schon bezahlt oder bezahlbar
+            if (b.Training.Units.Any(BringsPeople)) coming = true;
+            if (b.IsComplete && resources != null && Products.Any(p => p.Building == type && BringsPeople(p.Unit) && p.From <= age && resources.HasEnough(p.Cost))) coming = true;
         }
 
         // (1) Kein Dorfzentrum = verloren.
         if (!hasTC)
             return playerId;
 
-        // (2) Dead-End: erst die eigenen Einheiten zählen.
-        int dorf = 0, soldaten = 0;
+        // (2) Sackgasse: Soldaten zählen nicht, nur wer arbeitet oder Nahrung bringt.
+        bool fishing = false;
         foreach (var u in units)
         {
             if (u.OwnerId != playerId) continue;
-            if (u.Type == UnitType.Villager) dorf++;
-            else soldaten++;
+            if (u.Type == UnitType.Villager) return -1;   // Es arbeitet noch jemand → weiter.
+            if (u.Type == UnitType.FishingBoat) fishing = true;
         }
-        if (dorf > 0 || soldaten > 0)
-            return -1;   // Es lebt noch etwas → weiter.
-        if (training || affordable) return -1;   // Kosten der laufenden Ausbildung sind schon bezahlt.
-
-        // Kein Dorf und keine Soldaten: geht ein neuer Dorfbewohner noch?
-        if (resources != null && resources[Resource.Food] >= VillagerCost[Resource.Food])
-            return -1;   // Ja, direkt ausbilden.
+        if (!readyTC) return playerId;   // Niemand baut die Baustelle fertig.
+        if (coming || (fishing && hasDock)) return -1;
 
         if (hasMarket && relics != null && relics.Any(r => r.Home != null && r.Home.OwnerId == playerId)) return -1;   // Gold für Nahrung kommt von selbst.
         // Oder über den Markt: Holz/Stein verkaufen → Gold → ein Los Nahrung.
@@ -84,6 +84,9 @@ public partial class RTSGameplayScreen
 
         return playerId;   // Echte Sackgasse → verloren.
     }
+
+    /// <summary>Einheiten, mit denen es weitergeht: Dorfbewohner, und Fischerboote für deren Nahrung.</summary>
+    private static bool BringsPeople(UnitType type) => type is UnitType.Villager or UnitType.FishingBoat;
 
     /// <summary>
     /// Niederlag-Prüfung im Frame: ruft die Kernregel für beide Spieler
@@ -133,8 +136,8 @@ public partial class RTSGameplayScreen
         return new GameOverScreen(
             Lang.F("{0} gewonnen!", winnerName),
             hasTownCenter
-                ? Lang.F("{0} hat keine Leute mehr und kann keine neuen ausbilden.", loserName)
-                : Lang.F("{0}s Dorfzentrum ist zerstört - ein zweites ließ sich nicht bauen.", loserName),
+                ? Lang.F("{0} hat keine Dorfbewohner mehr und kann keine neuen ausbilden.", loserName)
+                : Lang.F("{0} hat kein Dorfzentrum mehr.", loserName),
             winnerId == 0);
     }
 }
