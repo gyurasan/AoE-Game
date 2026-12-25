@@ -78,7 +78,7 @@ public class RaubfluchtTests
         Assert.True(karte2.PlacePredator(FoodSource.Wolf, 10, 10));
         var t = karte2.GetTile(10, 10);
         t.Food = FoodSource.None;
-        t.Animal = null;
+        t.Animal = null!;
         Assert.False(karte2.InPredatorDanger(11, 10));
     }
 

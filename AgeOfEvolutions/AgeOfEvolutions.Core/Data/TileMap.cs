@@ -86,14 +86,16 @@ public partial class TileMap
     /// <summary>
     /// Eine leere Karte für einen Spielstand, ohne Zufallserzeugung.
     /// VERTRAG: Width, Height und TileSize wie übergeben, Settings = <paramref name="settings"/>
-    /// oder MapSettings.Default; jede Kachel ist new Tile(x, y, TileType.Grassland); keine
+    /// oder MapSettings.Default; Style = <paramref name="style"/> (davon hängt das Klima ab: kein
+    /// Schnee auf Ägypten); jede Kachel ist new Tile(x, y, TileType.Grassland); keine
     /// Einheiten, keine Gebäude, keine Tiere (SheepCount, DeerCount, RabbitCount, BoarCount 0).
     /// InitializeRandomMap läuft NICHT. Dafür ein privater Konstruktor
     /// TileMap(int width, int height, int tileSize, MapSettings settings, bool generate), den der
     /// öffentliche Konstruktor mit generate = true aufruft.
     /// </summary>
-    public static TileMap CreateBlank(int width, int height, int tileSize, MapSettings settings)
-        => new TileMap(width, height, tileSize, settings, MapStyle.Europa, generate: false);
+    public static TileMap CreateBlank(int width, int height, int tileSize, MapSettings settings,
+                                      MapStyle style = MapStyle.Europa)
+        => new TileMap(width, height, tileSize, settings, style, generate: false);
 
     /// <summary>
     /// Merkt sich nach der Kartenerzeugung den Boden jeder Kachel (Tile.GroundType, G15):
@@ -124,6 +126,10 @@ public partial class TileMap
         _boarCoords.Clear();
         _bearCoords.Clear();
         _wolfCoords.Clear();
+        _crocodileCoords.Clear();
+        _snakeCoords.Clear();
+        _cattleCoords.Clear();
+        _leopardCoords.Clear();
         _claimed.Clear();
 
         for (int x = 0; x < Width; x++)
@@ -156,6 +162,18 @@ public partial class TileMap
                         break;
                     case FoodSource.Wolf:
                         _wolfCoords.Add((x, y));
+                        break;
+                    case FoodSource.Crocodile:
+                        _crocodileCoords.Add((x, y));
+                        break;
+                    case FoodSource.Snake:
+                        _snakeCoords.Add((x, y));
+                        break;
+                    case FoodSource.Cattle:
+                        _cattleCoords.Add((x, y));
+                        break;
+                    case FoodSource.Leopard:
+                        _leopardCoords.Add((x, y));
                         break;
                 }
             }
@@ -365,16 +383,16 @@ public partial class TileMap
             }
         }
 
-        // Jedes Stück gehört zu der Insel, in deren Kreis seine erste Kachel liegt - der mit dem
-        // kleinsten Abstand zur Mitte minus Radius (zwischen zwei Inseln liegen ISLAND_GAP
+        // Jedes Stück gehört zu der Insel, in deren Kreis es am tiefsten hineinreicht (über alle seine
+        // Kacheln; nach der ersten allein verschwand eine ganze Startinsel, sobald an der anderen ein
+        // Waldzipfel zu ihr hin wuchs) - der mit dem kleinsten Abstand zur Mitte minus Radius (zwischen zwei Inseln liegen ISLAND_GAP
         // Wasserkacheln; nach der Mitte allein gewönne neben einer großen Insel die kleine)
         var keep = new Dictionary<int, List<(int x, int y)>>();
         foreach (var piece in pieces)
         {
             if (piece.Count < ISLAND_MIN_TILES) continue;
-            var (px, py) = piece[0];
             int owner = Enumerable.Range(0, _islands.Count)
-                .OrderBy(i => Math.Sqrt((_islands[i].x - px) * (_islands[i].x - px) + (_islands[i].y - py) * (_islands[i].y - py)) - _islands[i].radius)
+                .OrderBy(i => piece.Min(p => Math.Sqrt((_islands[i].x - p.x) * (_islands[i].x - p.x) + (_islands[i].y - p.y) * (_islands[i].y - p.y))) - _islands[i].radius)
                 .DefaultIfEmpty(-1).First();
             if (!keep.TryGetValue(owner, out var best) || piece.Count > best.Count)
                 keep[owner] = piece;
@@ -492,8 +510,8 @@ public partial class TileMap
         // Wälder auf den beiden Diagonalen
         StampNearStart(mx, my, (dirX * d, -dirY), d, TileType.Mountain, Resource.Stone, STONE_AMOUNT, tcX, tcY);
         StampNearStart(mx, my, (-dirX, dirY * d), d, TileType.GoldMine, Resource.Gold, GOLD_AMOUNT, tcX, tcY);
-        StampNearStart(mx, my, (dirX, dirY), w, TileType.Forest, Resource.Wood, WOOD_AMOUNT, tcX, tcY);
-        StampNearStart(mx, my, (-dirX, -dirY), w, TileType.Forest, Resource.Wood, WOOD_AMOUNT, tcX, tcY);
+        StampNearStart(mx, my, (dirX, dirY), w, TileType.Forest, Resource.Wood, FOREST_AMOUNT, tcX, tcY);
+        StampNearStart(mx, my, (-dirX, -dirY), w, TileType.Forest, Resource.Wood, FOREST_AMOUNT, tcX, tcY);
     }
 
     /// <summary>So viele Kacheln eines Startrohstoffs liegen auf der Wiking-Startinsel mindestens.</summary>
@@ -521,19 +539,21 @@ public partial class TileMap
         // Die Nummern der Landmassen ändern sich, wenn neues Land entsteht - immer frisch fragen
         bool OnHome(int x, int y) => LandRegion(x, y) is var r && r != 0 && r == LandRegion(mx, my);
 
-        bool Foreign(int cx, int cy)
+        bool Foreign(int cx, int cy, int gap)
         {
-            for (int x = cx - 5; x <= cx + 5; x++)
-                for (int y = cy - 5; y <= cy + 5; y++)
+            for (int x = cx - gap; x <= cx + gap; x++)
+                for (int y = cy - gap; y <= cy + gap; y++)
                     if (LandRegion(x, y) != 0 && !OnHome(x, y))
                         return true;
             return false;
         }
 
         double angle0 = Math.Atan2(prefer.y, prefer.x);
-        // Erst nur auf Land; dann darf der Klumpen ins Wasser ragen
-        foreach (bool overWater in new[] { false, true })
+        // Erst nur auf Land; dann darf der Klumpen ins Wasser ragen, 5 Kacheln vor jeder anderen
+        // Insel; zuletzt bis auf 3 heran (der Klumpen reicht 2 weit, es bleibt Wasser dazwischen)
+        foreach (int gap in new[] { 0, 5, 3 })
         {
+            bool overWater = gap > 0;
             for (int dist = distance; dist >= 4; dist--)
             {
                 for (int k = 0; k < 8; k++)
@@ -549,7 +569,7 @@ public partial class TileMap
                     int cy = my + (int)Math.Round(s * scale);
                     if (overWater)
                     {
-                        if (Foreign(cx, cy)
+                        if (Foreign(cx, cy, gap)
                             || Count(cx, cy, t => t.Building == null
                                                   && (t.ResourceType == null || t.ResourceType == resource
                                                       || t.Food == FoodSource.Fish))   // der Schwarm weicht
@@ -560,7 +580,7 @@ public partial class TileMap
                                                 && (t.ResourceType == null || t.ResourceType == resource))
                              < ISLAND_START_MIN_TILES + 1)
                         continue;
-                    StampResource(cx, cy, 2, type, resource, amount, overWater);
+                    StampResource(cx, cy, 2, type, resource, amount, overWater, keepOthers: true);
                     if (overWater)
                         RemoveLandSpecks();   // abgetrennte Kacheln im Wasser wieder zu Wasser
                     if (Count(cx, cy, t => t.Type == type && OnHome(t.X, t.Y)) >= ISLAND_START_MIN_TILES)
@@ -648,7 +668,7 @@ public partial class TileMap
     // --- Naturformen ------------------------------------------------------
     
     // Weicher Kreis (Radius^2-Dämpfung an den Rändern), wie natürliche Seen.
-    private bool InSoftCircle(int x, int y, int cx, int cy, int radius, Random rng)
+    private bool InSoftCircle(int x, int y, int cx, int cy, float radius, Random rng)
     {
         int dx = x - cx, dy = y - cy;
         float dist = (float)Math.Sqrt(dx * dx + dy * dy);
@@ -665,18 +685,27 @@ public partial class TileMap
             // Kein See in die Startzonen: ClearStartArea räumte ihn danach zu einem
             // Quadrat aus Wiese aus, mit schnurgeraden Ufern und Stränden. Ein See,
             // der hineinreicht, wird neu ausgewürfelt
-            int r, cx, cy, tries = 0;
+            // Radius 3 bis 5 Kacheln mal LakeScale (Europa 1,4); reach ist der ganzzahlige
+            // Umkreis, bis zu dem der weiche Rand reichen kann
+            float r;
+            int reach, cx, cy, tries = 0;
             do
             {
-                r = _random.Next(3, 6);
-                cx = _random.Next(4, Width - 4 - r);
-                cy = _random.Next(4, Height - 4 - r);
-            } while (NearStartArea(cx, cy, r) && ++tries < 20);
+                r = _random.Next(3, 6) * Settings.LakeScale;
+                reach = (int)MathF.Ceiling(r);
+                cx = _random.Next(4, Width - 4 - reach);
+                cy = _random.Next(4, Height - 4 - reach);
+                // Passt der große See nirgends neben die Startplätze (kleine Karte, Oasen in doppelter
+                // Größe), wird er nach je 20 Würfen kleiner, bis zur Grundgröße - statt auszufallen
+                if (tries >= 20)
+                    r = MathF.Max(3f, r * MathF.Pow(0.8f, tries / 20));
+            } while (NearStartArea(cx, cy, r) && ++tries < 120);
             if (NearStartArea(cx, cy, r))
                 continue;
-            for (int x = cx - r; x <= cx + r; x++)
+            reach = (int)MathF.Ceiling(r);
+            for (int x = cx - reach; x <= cx + reach; x++)
             {
-                for (int y = cy - r; y <= cy + r; y++)
+                for (int y = cy - reach; y <= cy + reach; y++)
                 {
                     if (x < 0 || y < 0 || x >= Width || y >= Height) continue;
                     if (!InSoftCircle(x, y, cx, cy, r, _random)) continue;
@@ -701,7 +730,7 @@ public partial class TileMap
     /// (ClearStartArea: 8 × 8 Kacheln ab zwei Kacheln vor dem Stadtzentrum) - mit
     /// Luft für den ausgefransten Rand und den Strand.
     /// </summary>
-    private bool NearStartArea(int cx, int cy, int r)
+    private bool NearStartArea(int cx, int cy, float r)
     {
         foreach (var (sx, sy) in new[] { (_startP1.x + 1.5f, _startP1.y + 1.5f), (_startP2.x + 1.5f, _startP2.y + 1.5f) })
         {
@@ -757,7 +786,7 @@ public partial class TileMap
     /// so weit vom Wasser wird Sand zu Wiese (Nutzer 2026-11-07: „und um das wasser
     /// etwas mehr grün drum herum“).
     /// </summary>
-    public const int GREEN_BANK_DEPTH = 2;
+    public const int GREEN_BANK_DEPTH = 4;   // Nutzer 2026-12-23: Oasen doppelt so groß, vorher 2
 
     /// <summary>
     /// Entfernung in Kacheln (Chebyshev), innerhalb derer die Palmen auf der
@@ -895,8 +924,39 @@ public partial class TileMap
     /// ein Waldklumpen bis zur Hälfte mehr.</summary>
     public const int WOOD_AMOUNT = 100;
 
+    /// <summary>Grundvorrat einer Kachel in einem Waldklumpen: der Wald steht locker (<see cref="TreePoint"/>),
+    /// dafür trägt jeder Baum mehr - das Holz eines Waldes bleibt gleich.</summary>
+    public const int FOREST_AMOUNT = 160;
+
+    // Abstand der Bäume im Wald in Kacheln: versetzte Reihen, im Mittel 1,8-mal so weit wie zwei Bäume je Kachel
+    private const float TREE_COLUMN = 1.369f, TREE_ROW = 1.186f;
+
+    /// <summary>
+    /// Wo im Wald auf der Kachel (x, y) ein Baum steht, als Anteil der Kachel (0 bis 1); null: hier bleibt der
+    /// Wald offen. Fest aus der Lage: versetzte Reihen mit etwas Streuung, höchstens ein Baum je Kachel.
+    /// </summary>
+    public static (float X, float Y)? TreePoint(int x, int y)
+    {
+        int row0 = (int)MathF.Floor(y / TREE_ROW);
+        for (int row = row0 - 1; row <= row0 + 1; row++)
+        {
+            float shift = (row & 1) * 0.5f;
+            int col0 = (int)MathF.Floor(x / TREE_COLUMN - shift);
+            for (int col = col0 - 1; col <= col0 + 1; col++)
+            {
+                int hash = unchecked(col * 73856093 ^ row * 19349663) & 0x7FFFFFFF;
+                float px = (col + shift) * TREE_COLUMN + (hash % 21 - 10) * 0.015f;
+                float py = row * TREE_ROW + ((hash >> 5) % 21 - 10) * 0.015f;
+                if ((int)MathF.Floor(px) == x && (int)MathF.Floor(py) == y)
+                    // Der Stamm bleibt vom Rand der Kachel weg - sonst stünde er am Ufer im Wasser
+                    return (Math.Clamp(px - x, 0.2f, 0.8f), Math.Clamp(py - y, 0.2f, 0.8f));
+            }
+        }
+        return null;
+    }
+
     private void StampResource(int cx, int cy, int radius, TileType type,
-                               Resource resource, int baseAmount, bool overWater = false)
+                               Resource resource, int baseAmount, bool overWater = false, bool keepOthers = false)
     {
         for (int x = cx - radius; x <= cx + radius; x++)
         {
@@ -906,6 +966,8 @@ public partial class TileMap
                 if (!InSoftCircle(x, y, cx, cy, radius, _random)) continue;
                 var t = tiles[x, y];
                 if (t.Building != null) continue;
+                // Ein Startklumpen löscht keinen anderen Rohstoff aus (ein Fischschwarm weicht)
+                if (keepOthers && t.ResourceType != null && t.ResourceType != resource && t.Food != FoodSource.Fish) continue;
                 if (t.Type == TileType.Water)
                 {
                     // Nur im Notfall (StampNearStart): das Wasser wird Land, kein Fisch mehr
@@ -913,6 +975,12 @@ public partial class TileMap
                     t.Walkable = true;
                     t.Buildable = false;
                     t.ResourceType = null;
+                }
+                // Zwischen den Bäumen bleibt der Wald offen (Nutzer 2026-12-23: „80% weiter auseinander“)
+                if (type == TileType.Forest && TreePoint(x, y) == null)
+                {
+                    if (t.Type == TileType.Water) t.Type = TileType.Grassland;
+                    continue;
                 }
                 t.Type = type;
                 // Die Ressource kommt vom Klumpen, nicht aus dem Konstruktor der
@@ -973,7 +1041,7 @@ public partial class TileMap
         {
             int r = _random.Next(Settings.WoodRadiusMin, Settings.WoodRadiusMax + 1);
             woods.Add((cx, cy, r));
-            StampResource(cx, cy, r, TileType.Forest, Resource.Wood, WOOD_AMOUNT);
+            StampResource(cx, cy, r, TileType.Forest, Resource.Wood, FOREST_AMOUNT);
             if (_random.NextDouble() < 0.7)
             {
                 // Lichtung am Rand des Waldes
@@ -1015,6 +1083,11 @@ public partial class TileMap
         PlaceSmallGame(FoodSource.Boar, _boarCoords, Settings.BoarGroupsMin, Settings.BoarGroupsMax,
                        Settings.BoarsPerGroupMin, Settings.BoarsPerGroupMax, Settings.BoarFood,
                        Settings.BoarWanderSecondsMax);
+        // Rinder (RI, Ägypten). Ohne Gruppen zieht das keine Zufallszahl - die anderen Karten bleiben gleich.
+        if (Settings.CattleGroupsMax > 0)
+            PlaceSmallGame(FoodSource.Cattle, _cattleCoords, Settings.CattleGroupsMin, Settings.CattleGroupsMax,
+                           Settings.CattlePerGroupMin, Settings.CattlePerGroupMax, Settings.CattleFood,
+                           Settings.DeerWanderSecondsMax);
         PlaceBerryBushes(woods);
     }
 
@@ -1073,7 +1146,7 @@ public partial class TileMap
         // damit das Fällen mit Fällstufen auch am Startort Spaß macht.
         // Platz (10, 10): außerhalb der Fußstapfen von Stein (8,2) und Gold (2,8),
         // sonst würde sie deren Kacheln überstempeln.
-        StampResource(mx + dirX * 10, my + dirY * 10, 3, TileType.Forest, Resource.Wood, WOOD_AMOUNT);
+        StampResource(mx + dirX * 10, my + dirY * 10, 3, TileType.Forest, Resource.Wood, FOREST_AMOUNT);
     }
 
     /// <summary>
@@ -1217,6 +1290,8 @@ public partial class TileMap
                     // F11: Wildschweine wehren sich - sie brauchen Lebenspunkte wie die Raubtiere.
                     if (source == FoodSource.Boar)
                         t.Animal.Health = Settings.BoarHealth;
+                    else if (source == FoodSource.Cattle)
+                        t.Animal.Health = Settings.CattleHealth;
                     coords.Add((sx, sy));
                     placed++;
                 }
@@ -1363,10 +1438,13 @@ public partial class TileMap
                 tile.ResourceType = null;
                 tile.ResourceAmount = 0;
                 tile.Food = FoodSource.None;
+                tile.Animal = null;
                 tile.Walkable = true;
                 tile.Buildable = true;
             }
         }
+        // Wild, das hier stand, ist weg - auch aus den Beständen (sonst zählten sie es weiter mit)
+        RebuildWildAnimals();
     }
     
     /// <summary>
@@ -1750,10 +1828,13 @@ public partial class TileMap
     /// (Standard FARM_FOOD, mit Pferdekummet mehr) und wächst nach Ernte über
     /// FARM_REGROW_SECONDS wieder nach. Die Kacheln bleiben begehbar
     /// — wie ein Beerenbusch —, nur <c>Buildable</c> wird gesperrt, damit nichts
-    /// anderes darauf baut.
+    /// anderes darauf baut. Im harten Winter (<see cref="CanSow"/> false, JZ3) bleibt
+    /// das neue Feld brach: kein Vorrat, der Countdown steht voll und läuft erst im
+    /// Frühling (das Spiel lässt dann gar keine Farm anlegen; das gilt für jeden Weg hierher).
     /// </summary>
     public void PlantCrop(int x, int y, int size, int food = FARM_FOOD)
     {
+        bool sow = CanSow;
         for (int bx = x; bx < x + size && bx < Width; bx++)
         {
             for (int by = y; by < y + size && by < Height; by++)
@@ -1761,13 +1842,13 @@ public partial class TileMap
                 var t = GetTile(bx, by);
                 if (t == null) continue;
                 t.Farm = true;
-                t.FarmRegrow = 0f;
+                t.FarmRegrow = sow ? 0f : FARM_REGROW_SECONDS;
                 t.FarmCol = bx - x;
                 t.FarmRow = by - y;
                 t.FarmSize = size;
-                t.ResourceType = AoE.Core.Entities.Resource.Food;
+                t.ResourceType = sow ? AoE.Core.Entities.Resource.Food : null;
                 t.FarmFood = food;
-                t.ResourceAmount = food;
+                t.ResourceAmount = sow ? food : 0;
                 t.Food = FoodSource.Farm;
                 t.Walkable = true;
                 t.Buildable = false;
@@ -1833,13 +1914,16 @@ public partial class TileMap
     /// Lässt geerntete Farm-Kacheln nachwachsen: jede Kachel mit <c>Farm ==
     /// true</c> und leerem Vorrat zählt <see cref="Tile.FarmRegrow"/> herunter;
     /// bei Null füllt sich die Kachel wieder auf 175. Eine gerade geerntete
-    /// Kachel (Regrow = 0, Vorrat 0) startet den Countdown hier.
+    /// Kachel (Regrow = 0, Vorrat 0) startet den Countdown hier. Im harten Winter
+    /// (<see cref="CanSow"/> false, JZ3) wächst nichts: der Countdown ruht.
     /// </summary>
     public void RegrowCrop(float dt)
     {
+        if (!CanSow)
+            return;
         for (int x = 0; x < Width; x++)
         {
-            for (int y = 0; y < Width && y < Height; y++)
+            for (int y = 0; y < Height; y++)
             {
                 var t = GetTile(x, y);
                 if (t == null || !t.Farm) continue;
@@ -1847,7 +1931,7 @@ public partial class TileMap
                 if (full) continue;
                 // Kachel geerntet, noch nicht gestartet: Countdown starten
                 if (t.FarmRegrow <= 0f) t.FarmRegrow = FARM_REGROW_SECONDS;
-                t.FarmRegrow -= dt;
+                t.FarmRegrow -= dt * CropGrowth;
                 if (t.FarmRegrow <= 0f)
                 {
                     t.ResourceType = AoE.Core.Entities.Resource.Food;
@@ -2162,6 +2246,7 @@ public partial class TileMap
     private readonly List<(int x, int y)> _deerCoords = new List<(int, int)>();
     private readonly List<(int x, int y)> _rabbitCoords = new List<(int, int)>();
     private readonly List<(int x, int y)> _boarCoords = new List<(int, int)>();
+    private readonly List<(int x, int y)> _cattleCoords = new List<(int, int)>();
     private readonly HashSet<(int x, int y)> _claimed = new HashSet<(int, int)>();
     private readonly Random _wildRng = TestSeed is int seed ? new Random(seed + 1) : new Random();
 
@@ -2190,6 +2275,9 @@ public partial class TileMap
     /// <summary>Anzahl der Kaninchen und der Wildschweine auf dieser Karte.</summary>
     public int RabbitCount => _rabbitCoords.Count;
     public int BoarCount => _boarCoords.Count;
+
+    /// <summary>Anzahl der Rinder auf dieser Karte (RI, Ägypten).</summary>
+    public int CattleCount => _cattleCoords.Count;
 
     /// <summary>Ob <c>(x, y)</c> eine reservierte Wild-Kachel ist.</summary>
     public bool IsClaimed(int x, int y) => _claimed.Contains((x, y));
@@ -2304,10 +2392,28 @@ public partial class TileMap
     /// </summary>
     public void UpdateDeer(float dt, IReadOnlyList<Unit> units)
     {
-        _deerCoords.RemoveAll(c => GetTile(c.x, c.y)?.Food != FoodSource.Deer);
-        for (int i = 0; i < _deerCoords.Count; i++)
+        // Die Kachel jeder lebenden Einheit einmal je Takt, nicht je Tier
+        _fleeThreats.Clear();
+        foreach (Unit u in units)
         {
-            var (sx, sy) = _deerCoords[i];
+            if (u.State == AoE.Core.Entities.UnitState.Dead || u.Health <= 0)
+                continue;
+            var g = WorldToGrid(u.Position);
+            _fleeThreats.Add((u, (int)g.X, (int)g.Y));
+        }
+        UpdateFleeing(_deerCoords, FoodSource.Deer, dt);
+        UpdateFleeing(_cattleCoords, FoodSource.Cattle, dt);   // RI: Rinder fliehen wie Rehe
+    }
+
+    private readonly List<(Unit Unit, int X, int Y)> _fleeThreats = new();
+
+    /// <summary>Der Takt einer fliehenden Tierart (Reh, Rind) - Vertrag siehe UpdateDeer.</summary>
+    private void UpdateFleeing(List<(int x, int y)> coords, FoodSource source, float dt)
+    {
+        coords.RemoveAll(c => GetTile(c.x, c.y)?.Food != source);
+        for (int i = 0; i < coords.Count; i++)
+        {
+            var (sx, sy) = coords[i];
             var t = GetTile(sx, sy);
             t.Animal ??= NewAnimal(Settings.DeerWanderSecondsMax);
             var tier = t.Animal;
@@ -2321,12 +2427,9 @@ public partial class TileMap
             // Die nächste lebende Einheit in Fluchtradius - nur ihre Kachel zählt sie.
             Unit threat = null;
             int bestD = int.MaxValue;
-            foreach (Unit u in units)
+            foreach (var (u, ux, uy) in _fleeThreats)
             {
-                if (u.State == AoE.Core.Entities.UnitState.Dead || u.Health <= 0)
-                    continue;
-                var g = WorldToGrid(u.Position);
-                int d = Math.Max(Math.Abs((int)g.X - sx), Math.Abs((int)g.Y - sy));
+                int d = Math.Max(Math.Abs(ux - sx), Math.Abs(uy - sy));
                 if (d < bestD)
                 {
                     bestD = d;
@@ -2336,7 +2439,7 @@ public partial class TileMap
 
             // F11: nur das unverletzte Reh flieht - ein Treffer sitzt, und es steht, bis
             // es erlegt ist. Sonst flöhen ihm die Rehe auf freier Wiese für immer davon.
-            if (threat != null && bestD <= Settings.DeerFleeRadiusTiles && tier.Health >= Settings.DeerHealth)
+            if (threat != null && bestD <= Settings.DeerFleeRadiusTiles && tier.Health >= PredatorMaxHealth(source))
             {
                 tier.Fleeing = true;
                 if (tier.Glide > 0f)
@@ -2350,8 +2453,8 @@ public partial class TileMap
                     continue;
                 tier.WanderTimer = _RandomRange(_wildRng,
                     Settings.DeerFleeStepSeconds * 0.85f, Settings.DeerFleeStepSeconds * 1.15f);
-                if (FleeStep(t, threat.Position, FoodSource.Deer) is { } flucht)
-                    _deerCoords[i] = flucht;
+                if (FleeStep(t, threat.Position, source) is { } flucht)
+                    coords[i] = flucht;
                 continue;
             }
 
@@ -2361,8 +2464,8 @@ public partial class TileMap
             if (tier.WanderTimer > 0f || tier.Glide > 0f)
                 continue;
             tier.WanderTimer = _RandomRange(_wildRng, Settings.DeerWanderSecondsMin, Settings.DeerWanderSecondsMax);
-            if (WanderStep(t, Settings.DeerWanderRadius, FoodSource.Deer) is { } ziel)
-                _deerCoords[i] = ziel;
+            if (WanderStep(t, Settings.DeerWanderRadius, source) is { } ziel)
+                coords[i] = ziel;
         }
     }
 
@@ -2519,7 +2622,7 @@ public partial class TileMap
             return;
         _spoilCarry -= n;
 
-        foreach (var coords in new[] { _deerCoords, _boarCoords, _bearCoords })
+        foreach (var coords in new[] { _deerCoords, _boarCoords, _bearCoords, _crocodileCoords, _cattleCoords })
         {
             for (int i = coords.Count - 1; i >= 0; i--)
             {
@@ -2555,6 +2658,8 @@ public partial class TileMap
             FoodSource.Deer => Settings.DeerFood,
             FoodSource.Boar => Settings.BoarFood,
             FoodSource.Bear => Settings.BearFood,
+            FoodSource.Crocodile => Settings.CrocodileFood,
+            FoodSource.Cattle => Settings.CattleFood,
             _ => 0,
         };
         if (full <= 0 || t.ResourceAmount >= full)
@@ -2576,6 +2681,10 @@ public partial class TileMap
         _boarCoords.Remove((x, y));
         _bearCoords.Remove((x, y));
         _wolfCoords.Remove((x, y));
+        _crocodileCoords.Remove((x, y));
+        _snakeCoords.Remove((x, y));
+        _cattleCoords.Remove((x, y));
+        _leopardCoords.Remove((x, y));
     }
 
     /// <summary>Zufallszahl in [min, max) mit gegebenem Generator.</summary>
@@ -2711,6 +2820,7 @@ public partial class TileMap
     /// </summary>
     public void UpdateFogOfWarForPlayer(int playerId, List<Unit> units)
     {
+        FogVersion++;
         var grid = NavGrid;
         _visibility ??= new CoreVisibility(grid);
 
@@ -2738,6 +2848,9 @@ public partial class TileMap
 
         _visibility.UpdateVisibility(playerId);
     }
+
+    /// <summary>Zählt jede Neuberechnung der Sicht - die Nebelmaske wird nur bei einem neuen Stand neu gebaut.</summary>
+    public int FogVersion { get; private set; }
 
     /// <summary>
     /// Was der Spieler schon von der Karte kennt, für einen Spielstand.
@@ -2769,8 +2882,9 @@ public partial class TileMap
     /// TileVisibility.Unexplored. Fehlt das Zeichen (Maske zu kurz oder null), gilt '0'. Was
     /// gerade sichtbar ist, rechnet der nächste <see cref="UpdateFogOfWarForPlayer"/>.
     /// </summary>
-    public void RestoreExplored(int playerId, string mask)
+    public void RestoreExplored(int playerId, string? mask)
     {
+        FogVersion++;
         for (int x = 0; x < Width; x++)
         {
             for (int y = 0; y < Height; y++)

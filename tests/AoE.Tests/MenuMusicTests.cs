@@ -15,21 +15,38 @@ namespace AoE.Tests;
 /// </summary>
 public class MenuMusicTests
 {
+    // Seit 2026-12-16 fest: die „FX Lautstärke“ gilt nur für Geräusche (Nutzer: „Musik im Spiel hat
+    // eine eigene Einstellung … umbenennen in FX Lautstärke“)
     [Theory]
-    [InlineData(100, 1f, MenuMusic.LEVEL)]
-    [InlineData(60, 1f, 0.6f * MenuMusic.LEVEL)]
-    [InlineData(0, 1f, 0f)]
-    [InlineData(100, 0.5f, 0.5f * MenuMusic.LEVEL)]
-    [InlineData(50, 0.25f, 0.125f * MenuMusic.LEVEL)]
-    [InlineData(100, 0f, 0f)]
-    // Außerhalb der Bereiche wird begrenzt, nicht hochgerechnet
-    [InlineData(150, 1f, MenuMusic.LEVEL)]
-    [InlineData(-20, 1f, 0f)]
-    [InlineData(100, 1.5f, MenuMusic.LEVEL)]
-    [InlineData(100, -0.5f, 0f)]
-    public void Volume_Ist_Option_Mal_Pegel_Mal_Blende(int percent, float fade, float expected)
+    [InlineData(1f, MenuMusic.LEVEL)]
+    [InlineData(0.5f, 0.5f * MenuMusic.LEVEL)]
+    [InlineData(0f, 0f)]
+    // Außerhalb des Bereichs wird begrenzt, nicht hochgerechnet
+    [InlineData(1.5f, MenuMusic.LEVEL)]
+    [InlineData(-0.5f, 0f)]
+    public void Volume_Ist_Pegel_Mal_Blende(float fade, float expected)
     {
-        Assert.Equal(expected, MenuMusic.Volume(percent, fade), 5);
+        Assert.Equal(expected, MenuMusic.Volume(fade), 5);
+    }
+
+    [Fact]
+    public void Pegel_wie_vorher_bei_der_Standardeinstellung()
+    {
+        // vorher: 60 % „Lautstärke“ mal 0,6
+        Assert.Equal(0.36f, MenuMusic.LEVEL, 5);
+    }
+
+    // Musik im Spiel (Nutzer 2026-12-13): Menümusik mal „Musik im Spiel“, Standard 50 %
+    [Theory]
+    [InlineData(50, 1f, 0.5f * MenuMusic.LEVEL)]
+    [InlineData(100, 1f, MenuMusic.LEVEL)]
+    [InlineData(0, 1f, 0f)]
+    [InlineData(50, 0.5f, 0.25f * MenuMusic.LEVEL)]
+    [InlineData(150, 1f, MenuMusic.LEVEL)]
+    [InlineData(-10, 1f, 0f)]
+    public void GameVolume_Ist_Menuemusik_Mal_Musik_Im_Spiel(int music, float fade, float expected)
+    {
+        Assert.Equal(expected, MenuMusic.GameVolume(music, fade), 5);
     }
 
     [Fact]

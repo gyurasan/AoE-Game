@@ -1,0 +1,60 @@
+{
+ "tempo": 8,
+ "dorf": 22,
+ "max_bev": 140,
+ "hauspuffer": 3,
+ "anteil": {"food": 10, "wood": 7, "gold": 1, "stone": 0},
+ "lager": {"LumberCamp": 1, "Mill": 1, "gold": 0, "stone": 0},
+ "lagerweite": 28,
+ "lagerabstand": 4,
+ "weit": 45,
+ "farmen": 2,
+ "bauern_je_feld": 7,
+ "gebaeude": {"Barracks": 1},
+ "orte": {},
+ "sammeln": null,
+ "wache": 18,
+ "truppen": {"Militia": 4},
+ "spare": {"food": 0},
+ "forschung": ["Loom"],
+ "aufstieg": ["feudal", "castle", "imperial"],
+ "erkunden": null,
+ "jagd": true,
+ "angriff": "auto",
+ "angriffsziel": null,
+ "mindest": 28,
+ "bekehren": true,
+ "reliquien": true,
+ "handel": null,
+ "verkaufen": {},
+ "tausch": {"unter": 200, "ab": 1500},
+ "kamera": true,
+ "flotte": {"an": "auto", "transporter": 4, "kriegsschiffe": 3, "fischerboote": 2, "inseln": 2, "siedler": 4, "landung": 28},
+ "phasen": {
+   "feudal": {
+     "dorf": 32,
+     "hauspuffer": 4,
+     "anteil": {"food": 12, "wood": 9, "gold": 7, "stone": 2},
+     "lager": {"LumberCamp": 2, "Mill": 1, "gold": 1, "stone": 1},
+     "farmen": 3,
+     "gebaeude": {"Barracks": 1, "ArcheryRange": 1, "Blacksmith": 1, "Market": 1},
+     "truppen": {"Militia": 6, "SpearMan": 4, "Archer": 6},
+     "forschung": ["Loom", "HorseCollar", "DoubleBitAxe", "ManAtArms", "GoldMining", "Fletching", "Forging"],
+     "verkaufen": {"wood": 900, "stone": 700}
+   },
+   "castle": {
+     "dorf": 44,
+     "anteil": {"food": 13, "wood": 9, "gold": 17, "stone": 3},
+     "lager": {"LumberCamp": 3, "Mill": 1, "gold": 2, "stone": 1},
+     "farmen": 4,
+     "gebaeude": {"Barracks": 1, "ArcheryRange": 1, "Blacksmith": 1, "Market": 1, "Stable": 1, "Monastery": 1, "SiegeWorkshop": 1},
+     "truppen": {"Monk": 2, "Ram": 2, "Militia": 8, "SpearMan": 5, "Archer": 10, "Cavalry": 4, "Catapult": 1},
+     "forschung": ["Swordsman", "Crossbowman", "ScaleMailArmor", "Faith", "HerbalMedicine", "Pikeman"]
+   },
+   "imperial": {
+     "gebaeude": {"Barracks": 2, "ArcheryRange": 2, "Blacksmith": 1, "Market": 1, "Stable": 1, "Monastery": 1, "SiegeWorkshop": 1, "University": 1},
+     "truppen": {"Ram": 4, "Monk": 3, "Militia": 14, "SpearMan": 6, "Archer": 14, "Cavalry": 8, "Catapult": 2},
+     "farmen": 5
+   }
+ }
+}

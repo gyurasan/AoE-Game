@@ -1,3 +1,4 @@
+using AgeOfEvolutions.Core.Localization;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -42,12 +43,16 @@ public static class SaveGameMapper
     ///   PointSave(p.X, p.Y), Pace, State, Health, AttackTimer, Job = unit.Job?.ToState();
     ///   BuildSite und AttackTarget = Index des Gebäudes in map.Buildings (IndexOf), UnitTarget =
     ///   Index der Einheit in map.Units - jeweils null, wenn kein Ziel gesetzt ist oder es nicht
-    ///   (mehr) in der Liste steht; AutoTarget; UnloadX/UnloadY = UnloadAt des Schiffs oder null;
+    ///   (mehr) in der Liste steht; AutoTarget; HealTarget = Index von unit.HealTarget in map.Units
+    ///   (Mönch, F16; null wie oben), ConvertTarget ebenso, ConvertTime, ConvertNeed, RestTimer,
+    ///   RelicGoal = Index von unit.RelicGoal in map.Relics; UnloadX/UnloadY = UnloadAt des Schiffs oder null;
     ///   ResumeJob = unit.ResumeJob?.ToState(), ResumeSite = Index von unit.ResumeSite in
     ///   map.Buildings (IndexOf, null wie oben) - die Arbeit vor einer Flucht. Den Fluchtzustand
     ///   selbst (Fleeing, FleeFrom, ...) trägt der Spielbildschirm nach (CaptureFlee).
     ///   Danach die Passagiere aller Schiffe (Unit.Passengers, nicht in map.Units), je Schiff in
     ///   dessen Reihenfolge, mit denselben Werten und Aboard = Index des Schiffs.
+    /// - Relics (F16): je Reliquie aus map.Relics in dieser Reihenfolge X, Y, Carrier = Index des
+    ///   Trägers in save.Units (auch an Bord), Home = Index des Klosters in map.Buildings, sonst null.
     /// - Market = map.Market.ToState() (F8).
     /// </summary>
     /// <exception cref="ArgumentNullException">map, player1 oder player2 ist null.</exception>
@@ -184,6 +189,12 @@ public static class SaveGameMapper
                 AttackTarget = IndexOf(map.Buildings, unit.AttackTarget),
                 UnitTarget = IndexOf(map.Units, unit.UnitTarget),
                 AutoTarget = unit.AutoTarget,
+                HealTarget = IndexOf(map.Units, unit.HealTarget),   // F16: wen der Mönch heilt
+                ConvertTarget = IndexOf(map.Units, unit.ConvertTarget),   // F16: wen er bekehrt
+                ConvertTime = unit.ConvertTime,
+                ConvertNeed = unit.ConvertNeed,
+                RestTimer = unit.RestTimer,
+                RelicGoal = IndexOf(map.Relics, unit.RelicGoal),
                 UnloadX = unit.UnloadAt?.X,
                 UnloadY = unit.UnloadAt?.Y,
                 ResumeJob = unit.ResumeJob?.ToState(),
@@ -192,6 +203,7 @@ public static class SaveGameMapper
             });
         }
         // Passagiere an Bord: hinter allen Einheiten der Karte, mit dem Index ihres Schiffs
+        var saved = new List<Unit>(map.Units);   // die Einheit zu jedem Eintrag von save.Units
         for (int s = 0; s < map.Units.Count; s++)
         {
             Unit ship = map.Units[s];
@@ -211,10 +223,20 @@ public static class SaveGameMapper
                     TargetY = ship.Position.Y,
                     State = AoE.Core.Entities.UnitState.Idle,
                     Health = p.Health,
+                    RestTimer = p.RestTimer,
                     Aboard = s,
                 });
+                saved.Add(p);
             }
         }
+        // Reliquien (F16): der Träger kann auch an Bord sein
+        save.Relics = map.Relics.Select(r => new RelicSave
+        {
+            X = r.X,
+            Y = r.Y,
+            Carrier = IndexOf(saved, r.Carrier),
+            Home = IndexOf(map.Buildings, r.Home),
+        }).ToList();
 
         return save;
     }
@@ -226,10 +248,12 @@ public static class SaveGameMapper
     ///    (Meldung deutsch), wenn save.Version nicht SaveGame.CURRENT_VERSION ist, Width oder
     ///    Height nicht größer als 0, save.Players nicht genau zwei Einträge hat oder
     ///    save.Tiles nicht genau Width · Height.
-    /// 2. map = TileMap.CreateBlank(Width, Height, TileSize, MapSettings.ForSize(save.MapSize)).
+    /// 2. map = TileMap.CreateBlank(Width, Height, TileSize, MapSettings.ForStyle(save.MapStyle, save.MapSize),
+    ///    save.MapStyle) - ohne die Landart läge nach dem Laden Schnee auf Ägypten (Nutzer 2026-12-23).
     /// 3. Kacheln: jede Kachel map.GetTile(x, y) bekommt alle Werte ihres TileSave (Index
     ///    y · Width + x); Animal null bleibt null, sonst ein neues WildAnimal mit den neun
-    ///    Werten (Strike bleibt 0). GroundType = ts.GroundType ?? ts.Type (ältere Spielstände ohne den Boden
+    ///    Werten (Strike bleibt 0; Health höchstens map.PredatorMaxHealth(ts.Food), wenn das größer 0 ist -
+    ///    ältere Wildschweine mit 60). GroundType = ts.GroundType ?? ts.Type (ältere Spielstände ohne den Boden
     ///    der Kartenerzeugung, G15). ResourceStart = ts.ResourceStart ?? für Stein
     ///    TileMap.STONE_AMOUNT · 5 / 4, für Gold TileMap.GOLD_AMOUNT · 5 / 4, für Holz
     ///    TileMap.WOOD_AMOUNT (der kleinste Startvorrat), sonst 0 (R2).
@@ -248,16 +272,22 @@ public static class SaveGameMapper
     /// 6. Einheiten in Listenreihenfolge: map.AddUnit(Type, 0, 0, OwnerId), dann Id, Position
     ///    (X, Y), TargetPosition, Path (neue Liste von Vector2), Pace, State; dann
     ///    TechEffects.ApplyAll(Besitzer.Techs, unit.Core) und erst danach Health; AttackTimer;
-    ///    Job = GatherJob.FromState(...) oder null; ResumeJob ebenso aus us.ResumeJob. Die Einheiten kommen NICHT in
+    ///    Job = GatherJob.FromState(us.Job, CoreUnits.CarryCapacity(Type)) oder null; ResumeJob ebenso aus us.ResumeJob. Die Einheiten kommen NICHT in
     ///    player.Units (das macht der Spielbildschirm wie beim neuen Spiel).
     /// 7. Querverweise, erst wenn alle Gebäude und Einheiten stehen: BuildSite und
     ///    AttackTarget = map.Buildings[Index], UnitTarget = map.Units[Index]; null, wenn der
-    ///    Index null ist oder außerhalb der Liste liegt. AutoTarget nur mit UnitTarget.
+    ///    Index null ist oder außerhalb der Liste liegt. AutoTarget nur mit UnitTarget oder ConvertTarget.
+    ///    HealTarget = map.Units[Index] ebenso (Mönch, F16; null bei null oder außerhalb), ConvertTarget
+    ///    auch - mit ConvertTime und ConvertNeed, ohne Ziel bleiben beide 0; RestTimer.
+    ///    Reliquien (F16), soweit save.Relics nicht null: je Eintrag eine neue Relic in map.Relics mit X
+    ///    und Y (auf die Karte begrenzt); Carrier = map.Units[Index], wenn er ein Mönch ohne Reliquie
+    ///    ist, und umgekehrt dessen Relic; ohne Träger Home = map.Buildings[Index]. RelicGoal =
+    ///    map.Relics[Index], wie oben.
     ///    ResumeSite = map.Buildings[Index] ebenso (null bei null oder außerhalb).
     /// 7b. Passagiere (Aboard = Index eines Schiffs): aus map.Units in die Passagierliste des
     ///    Schiffs, Position = Lage des Schiffs; UnloadAt aus UnloadX/UnloadY.
-    /// 8. map.RebuildWildAnimals(); map.RestoreExplored(Id, Explored) je Spieler;
-    ///    map.InvalidateNavigation().
+    /// 8. map.RebuildWildAnimals(); map.RestoreExplored(Id, Explored) je Spieler, danach kennt er die
+    ///    Reliquien am Boden auf Erkundetem (UpdateKnownRelics, F16); map.InvalidateNavigation().
     /// Rückgabe: die Karte und die beiden Spieler in der gespeicherten Reihenfolge.
     /// </summary>
     public static (TileMap Map, Player Player1, Player Player2) Restore(SaveGame save)
@@ -265,16 +295,17 @@ public static class SaveGameMapper
         // 1. Prüfen.
         ArgumentNullException.ThrowIfNull(save);
         if (save.Version != SaveGame.CURRENT_VERSION)
-            throw new InvalidDataException("Der Spielstand hat eine andere Fassung und kann nicht geladen werden.");
+            throw new InvalidDataException(Lang.T("Der Spielstand hat eine andere Fassung und kann nicht geladen werden."));
         if (save.Width <= 0 || save.Height <= 0)
-            throw new InvalidDataException("Der Spielstand hat eine ungültige Kartenbreite oder -höhe.");
+            throw new InvalidDataException(Lang.T("Der Spielstand hat eine ungültige Kartenbreite oder -höhe."));
         if (save.Players.Count != 2)
-            throw new InvalidDataException("Der Spielstand muss genau zwei Spieler enthalten.");
+            throw new InvalidDataException(Lang.T("Der Spielstand muss genau zwei Spieler enthalten."));
         if (save.Tiles.Count != save.Width * save.Height)
-            throw new InvalidDataException("Die Anzahl der Kacheln im Spielstand passt nicht zur Kartenbreite und -höhe.");
+            throw new InvalidDataException(Lang.T("Die Anzahl der Kacheln im Spielstand passt nicht zur Kartenbreite und -höhe."));
 
         // 2. Leere Karte.
-        TileMap map = TileMap.CreateBlank(save.Width, save.Height, save.TileSize, MapSettings.ForSize(save.MapSize));
+        TileMap map = TileMap.CreateBlank(save.Width, save.Height, save.TileSize,
+                                          MapSettings.ForStyle(save.MapStyle, save.MapSize), save.MapStyle);
 
         // 3. Kacheln auffüllen; das Gebäude bleibt null (Schritt 5).
         for (int y = 0; y < save.Height; y++)
@@ -313,7 +344,9 @@ public static class SaveGameMapper
                     FromY = ts.Animal.FromY,
                     Glide = ts.Animal.Glide,
                     Slaughtered = ts.Animal.Slaughtered,
-                    Health = ts.Animal.Health,
+                    // Ältere Spielstände (Wildschwein früher 60, seit 2026-12-17 30): nie über den vollen
+                    // Lebenspunkten der Art; Arten ohne Lebenspunkte (PredatorMaxHealth 0) wie gespeichert
+                    Health = map.PredatorMaxHealth(ts.Food) > 0 ? Math.Min(ts.Animal.Health, map.PredatorMaxHealth(ts.Food)) : ts.Animal.Health,
                     AttackCooldown = ts.Animal.AttackCooldown,
                 };
                 tile.Wear = ts.Wear;
@@ -354,7 +387,7 @@ public static class SaveGameMapper
         foreach (BuildingSave bs in save.Buildings)
         {
             Player owner = players.FirstOrDefault(p => p.Id == bs.OwnerId)
-                ?? throw new InvalidDataException("Der Spielstand enthält ein Gebäude mit unbekanntem Besitzer.");
+                ?? throw new InvalidDataException(Lang.T("Der Spielstand enthält ein Gebäude mit unbekanntem Besitzer."));
             Building building = map.AddBuilding(bs.X, bs.Y, bs.Type, bs.OwnerId, bs.Size);
             building.NetId = bs.NetId;   // 0 in älteren Ständen - RepairNetIds vergibt neu
             TechEffects.ApplyAll(owner.Techs, building.Core);
@@ -371,7 +404,7 @@ public static class SaveGameMapper
         foreach (UnitSave us in save.Units)
         {
             Player owner = players.FirstOrDefault(p => p.Id == us.OwnerId)
-                ?? throw new InvalidDataException("Der Spielstand enthält eine Einheit mit unbekanntem Besitzer.");
+                ?? throw new InvalidDataException(Lang.T("Der Spielstand enthält eine Einheit mit unbekanntem Besitzer."));
             Unit unit = map.AddUnit(us.Type, 0, 0, us.OwnerId);
             unit.Id = us.Id;
             unit.NetId = us.NetId;   // 0 in älteren Ständen - RepairNetIds vergibt neu
@@ -383,12 +416,28 @@ public static class SaveGameMapper
             TechEffects.ApplyAll(owner.Techs, unit.Core);
             unit.Health = us.Health;
             unit.AttackTimer = us.AttackTimer;
-            unit.Job = us.Job is null ? null : GatherJob.FromState(us.Job);
-            unit.ResumeJob = us.ResumeJob is null ? null : GatherJob.FromState(us.ResumeJob);
+            // Die Traglast folgt aus dem Typ (Fischerboot 15, sonst 10) - sie steht nicht im Stand
+            unit.Job = us.Job is null ? null : GatherJob.FromState(us.Job, CoreUnits.CarryCapacity(unit.Type));
+            unit.ResumeJob = us.ResumeJob is null ? null : GatherJob.FromState(us.ResumeJob, CoreUnits.CarryCapacity(unit.Type));
             unit.Deployed = us.Deployed;   // F15: alter Stand ohne Feld = abgebaut
+            unit.RestTimer = us.RestTimer; // F16
         }
 
-        // 7. Querverweise, erst wenn alle Gebäude und Einheiten stehen.
+        // 7. Querverweise, erst wenn alle Gebäude und Einheiten stehen. Die Reliquien (F16) zuerst, hier
+        // stehen auch die Passagiere noch in map.Units.
+        foreach (RelicSave rs in save.Relics ?? new List<RelicSave>())
+        {
+            Relic relic = new() { X = Math.Clamp(rs.X, 0, map.Width - 1), Y = Math.Clamp(rs.Y, 0, map.Height - 1) };
+            Unit carrier = rs.Carrier is int c && c >= 0 && c < map.Units.Count ? map.Units[c] : null;
+            if (carrier is { Type: UnitType.Monk, Relic: null })
+            {
+                relic.Carrier = carrier;
+                carrier.Relic = relic;
+            }
+            else if (rs.Home is int h && h >= 0 && h < map.Buildings.Count)
+                relic.Home = map.Buildings[h];
+            map.Relics.Add(relic);
+        }
         for (int i = 0; i < save.Units.Count; i++)
         {
             UnitSave us = save.Units[i];
@@ -399,7 +448,15 @@ public static class SaveGameMapper
                 ? null : map.Buildings[us.AttackTarget.Value];
             unit.UnitTarget = us.UnitTarget is null || us.UnitTarget < 0 || us.UnitTarget >= map.Units.Count
                 ? null : map.Units[us.UnitTarget.Value];
-            unit.AutoTarget = unit.UnitTarget != null && us.AutoTarget;
+            unit.HealTarget = us.HealTarget is null || us.HealTarget < 0 || us.HealTarget >= map.Units.Count
+                ? null : map.Units[us.HealTarget.Value];
+            unit.ConvertTarget = us.ConvertTarget is null || us.ConvertTarget < 0 || us.ConvertTarget >= map.Units.Count
+                ? null : map.Units[us.ConvertTarget.Value];
+            unit.ConvertTime = unit.ConvertTarget is null ? 0f : us.ConvertTime;
+            unit.ConvertNeed = unit.ConvertTarget is null ? 0f : us.ConvertNeed;
+            unit.AutoTarget = (unit.UnitTarget != null || unit.ConvertTarget != null) && us.AutoTarget;
+            unit.RelicGoal = us.RelicGoal is null || us.RelicGoal < 0 || us.RelicGoal >= map.Relics.Count
+                ? null : map.Relics[us.RelicGoal.Value];
             unit.ResumeSite = us.ResumeSite is null || us.ResumeSite < 0 || us.ResumeSite >= map.Buildings.Count
                 ? null : map.Buildings[us.ResumeSite.Value];
             if (us.UnloadX is int ux && us.UnloadY is int uy)
@@ -429,6 +486,7 @@ public static class SaveGameMapper
             PlayerSave ps = save.Players[i];
             if (ps.Explored is not null)
                 map.RestoreExplored(players[i].Id, ps.Explored);
+            map.UpdateKnownRelics(i, explored: true);
         }
         map.InvalidateNavigation();
 

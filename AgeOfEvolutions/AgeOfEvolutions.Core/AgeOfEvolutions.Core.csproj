@@ -1,6 +1,6 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <Platforms>AnyCPU</Platforms>
     <!-- Nullable: AoE.Core Interfaces (IWorldState) erlauben null z. B. bei
          TownCenter — die Annotationen dürfen aber nicht gegen CS8632 laufen. -->

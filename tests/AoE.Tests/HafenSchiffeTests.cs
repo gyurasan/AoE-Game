@@ -207,8 +207,9 @@ public class HafenSchiffeTests
     [Fact]
     public void Kleine_Wiking_Startinseln_tragen_Holz_Stein_und_Gold()
     {
-        // Die Testkarte (32 × 32): die Startinseln sind kaum größer als die Startzone
-        for (int n = 0; n < 6; n++)
+        // Die Testkarte (32 × 32): die Startinseln sind kaum größer als die Startzone. Viele Karten,
+        // denn der Fehler war selten: 2 von 100 Startinseln-Paaren fehlte ein Rohstoff (2026-12-23)
+        for (int n = 0; n < 400; n++)
         {
             var karte = new DataMap(32, 32, 32, MapSettings.ForStyle(MapStyle.Wiking, MapSize.Test), MapStyle.Wiking);
             foreach (var tc in karte.Buildings.Where(b => b.Type == "Stadtzentrum"))

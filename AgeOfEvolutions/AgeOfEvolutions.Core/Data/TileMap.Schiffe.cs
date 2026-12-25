@@ -19,12 +19,13 @@ public partial class TileMap
 {
     /// <summary>
     /// Ob ein Schiff die Kachel befahren kann: Wasser ohne Gebäude — ein Hafen sperrt seine
-    /// Fläche auch für Schiffe. Außerhalb der Karte false.
+    /// Fläche auch für Schiffe — und ohne Eis, das trägt (ein Schiff auf einem zugefrorenen See
+    /// friert fest, bis es taut). Außerhalb der Karte false.
     /// </summary>
     public bool IsNavigable(int x, int y)
     {
         var t = GetTile(x, y);
-        return t != null && t.Type == TileType.Water && string.IsNullOrEmpty(t.Building);
+        return t != null && t.Type == TileType.Water && string.IsNullOrEmpty(t.Building) && !IsFrozenLake(x, y);
     }
 
     // Gitter für die Schiffswege, wird wiederverwendet
@@ -228,6 +229,28 @@ public partial class TileMap
                 return counts.OrderByDescending(c => c.Value).First().Key;
         }
         return 0;
+    }
+
+    /// <summary>
+    /// Wohin die KI fährt, wenn ihr Ziel (x, y) ein Hafen im Wasser ist (Partie 2026-12-25: die Armee fuhr nie los).
+    /// VERTRAG: (x, y) selbst, wenn dort Land ist oder kein Gebäude steht; sonst die nächste begehbare Landkachel
+    /// höchstens drei Kacheln weit; gibt es keine, (x, y).
+    /// </summary>
+    public Point LandBeside(int x, int y)
+    {
+        var self = new Point(x, y);
+        if (LandRegion(x, y) != 0 || string.IsNullOrEmpty(GetTile(x, y)?.Building)) return self;
+        var best = self;
+        int bestDist = int.MaxValue;
+        for (int dx = -3; dx <= 3; dx++)
+            for (int dy = -3; dy <= 3; dy++)
+            {
+                int d = dx * dx + dy * dy;
+                if (d >= bestDist || !IsWalkable(x + dx, y + dy) || LandRegion(x + dx, y + dy) == 0) continue;
+                bestDist = d;
+                best = new Point(x + dx, y + dy);
+            }
+        return best;
     }
 
     /// <summary>

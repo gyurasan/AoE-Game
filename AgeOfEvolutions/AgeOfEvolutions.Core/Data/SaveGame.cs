@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using AoE.Core.Ai;
 using AoE.Core.Economy;
 using Resource = AoE.Core.Entities.Resource;
 using UnitState = AoE.Core.Entities.UnitState;
@@ -49,6 +50,11 @@ public sealed class SaveGame
     /// <summary>Takt der Animationen (Wind, Wasser), Sekunden seit Spielbeginn.</summary>
     public float AnimationTime { get; set; }
 
+    /// <summary>Länge eines Spieljahrs in Sekunden (JZ2); 0 = keine Jahreszeiten - so laden
+    /// ältere Spielstände ohne das Feld wie bisher. Die Jahreszeit selbst folgt aus
+    /// <see cref="GameSeconds"/> (AoE.Core.World.SeasonClock).</summary>
+    public float YearSeconds { get; set; }
+
     /// <summary>Der Weltpunkt in der Mitte des Spielfelds zwischen den Leisten.</summary>
     public float CameraCenterX { get; set; }
     public float CameraCenterY { get; set; }
@@ -80,6 +86,23 @@ public sealed class SaveGame
     /// dann gelten die Startkurse.
     /// </summary>
     public MarketPricesState Market { get; set; }
+
+    /// <summary>Die Reliquien der Karte (TileMap.Relics, F16); null in Spielständen von vor den
+    /// Reliquien - dort gibt es keine.</summary>
+    public List<RelicSave> Relics { get; set; }
+}
+
+/// <summary>Eine Reliquie (F16): am Boden auf ihrer Kachel, bei einem Mönch oder in einem Kloster.</summary>
+public sealed class RelicSave
+{
+    public int X { get; set; }
+    public int Y { get; set; }
+
+    /// <summary>Index des Mönchs, der sie trägt, in <see cref="SaveGame.Units"/> (auch an Bord), oder null.</summary>
+    public int? Carrier { get; set; }
+
+    /// <summary>Index ihres Klosters in <see cref="SaveGame.Buildings"/>, oder null.</summary>
+    public int? Home { get; set; }
 }
 
 /// <summary>Ein Spieler: Rohstoffe, Zeitalter, Forschungen und was er von der Karte kennt.</summary>
@@ -102,6 +125,14 @@ public sealed class PlayerSave
     /// '0' unerforscht.
     /// </summary>
     public string Explored { get; set; }
+
+    /// <summary>
+    /// Das Lagebild der KI dieses Spielers (F2): das zuletzt gesehene gegnerische Heer.
+    /// Nach dem Laden kontert die KI sofort weiter, ohne erst wieder Soldaten sehen zu
+    /// müssen. Ältere Spielstände ohne das Feld: das leere Standardbild (0, 0, 0) — die KI
+    /// baut es auf, sobald sie wieder gegnerische Soldaten sieht.
+    /// </summary>
+    public EnemyPicture AiSeen { get; set; }
 }
 
 /// <summary>Eine Kachel mit allem, was sich im Spiel an ihr ändert. Das Gebäude steht in den Gebäuden.</summary>
@@ -230,8 +261,27 @@ public sealed class UnitSave
     /// <summary>Index der angegriffenen Einheit in <see cref="SaveGame.Units"/>, oder null.</summary>
     public int? UnitTarget { get; set; }
 
-    /// <summary>Die Einheit hat UnitTarget von selbst gewählt (Unit.AutoTarget); fehlt in alten Ständen = false.</summary>
+    /// <summary>Die Einheit hat UnitTarget oder ConvertTarget von selbst gewählt (Unit.AutoTarget); fehlt in
+    /// alten Ständen = false.</summary>
     public bool AutoTarget { get; set; }
+
+    /// <summary>Mönch (F16): Index der Einheit, die er heilt (Unit.HealTarget), in
+    /// <see cref="SaveGame.Units"/>, oder null; fehlt in alten Ständen.</summary>
+    public int? HealTarget { get; set; }
+
+    /// <summary>Mönch (F16): Index der Einheit, die er bekehrt (Unit.ConvertTarget), in
+    /// <see cref="SaveGame.Units"/>, oder null; dazu die vergangenen und die nötigen Sekunden.
+    /// Fehlt in alten Ständen.</summary>
+    public int? ConvertTarget { get; set; }
+    public float ConvertTime { get; set; }
+    public float ConvertNeed { get; set; }
+
+    /// <summary>Mönch (F16): Sekunden Erholung bis zur nächsten Bekehrung (Unit.RestTimer).</summary>
+    public float RestTimer { get; set; }
+
+    /// <summary>Mönch (F16): Index der Reliquie, die er holen geht (Unit.RelicGoal), in
+    /// <see cref="SaveGame.Relics"/>, oder null. Wer eine trägt, steht dort (RelicSave.Carrier).</summary>
+    public int? RelicGoal { get; set; }
 
     /// <summary>Tribok: aufgebaut (Unit.Deployed, F15); fehlt in alten Ständen = false.
     /// Ein laufender Auf-/Abbau wird nicht getragen — geladen steht das Gerät

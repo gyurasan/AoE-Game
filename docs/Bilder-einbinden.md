@@ -10,7 +10,7 @@ PNG in Content/<Gruppe>/<name>.png
         |
         |  Kompilierung (MonoGame Content Builder)
         v
-.xnb in bin/…/net10.0/[Rider]/Content/<Gruppe>/<name>.xnb
+.xnb in bin/…/net11.0/[Rider]/Content/<Gruppe>/<name>.xnb
         |
         |  Ladezeit: Content.Load<Texture2D>("Gruppe/name")
         v

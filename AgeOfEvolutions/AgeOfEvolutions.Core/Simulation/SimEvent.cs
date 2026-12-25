@@ -25,9 +25,10 @@ public abstract record SimEvent
     /// <summary>
     /// Spieler <paramref name="Owner"/> hat einen Treffer kassiert, an <paramref name="WorldPos"/>
     /// (Weltpixel: der Getroffene bzw. die Gebäudemitte), zur Spielzeit <paramref name="Time"/>.
-    /// Die Darstellung zeigt dafür die Angriffswarnung und den Kreis auf der Minikarte.
+    /// Die Darstellung zeigt dafür die Angriffswarnung und den Kreis auf der Minikarte, nach einem Tierbiss
+    /// (<paramref name="ByAnimal"/>) nur den Kreis.
     /// </summary>
-    public sealed record DamageTaken(int Owner, Vector2 WorldPos, double Time) : SimEvent;
+    public sealed record DamageTaken(int Owner, Vector2 WorldPos, double Time, bool ByAnimal = false) : SimEvent;
 
     /// <summary>Ein Gebäude ist zerstört (schon aus der Karte genommen) – es stürzt sichtbar ein.</summary>
     public sealed record BuildingDestroyed(Building Building) : SimEvent;
@@ -46,7 +47,7 @@ public abstract record SimEvent
     public sealed record Projectile(Vector2 From, Vector2 To, float Flight, bool Fletched, int Stone) : SimEvent;
 
     /// <summary>Ein Raubtier ist auf Kachel (<paramref name="X"/>, <paramref name="Y"/>) erlegt worden und sinkt zu Boden.</summary>
-    public sealed record PredatorFell(int X, int Y, WildAnimal Animal) : SimEvent;
+    public sealed record PredatorFell(FoodSource Kind, int X, int Y, WildAnimal Animal) : SimEvent;
 
     /// <summary>Spieler <paramref name="Owner"/> hat eine Baustelle angelegt (oder ein Feld).</summary>
     public sealed record BuildingPlaced(int Owner, BuildingType Type) : SimEvent;

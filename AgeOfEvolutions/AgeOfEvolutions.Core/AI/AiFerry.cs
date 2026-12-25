@@ -18,15 +18,28 @@ namespace AgeOfEvolutions.Core.AI;
 /// Brücke den Befehl hierher (<see cref="Request"/>): die Einheit wartet auf ein Transportschiff,
 /// steigt ein, wird an der Küste nahe dem Ziel abgesetzt und läuft von dort weiter.
 /// Dazu baut der Dienst auf Inselkarten selbst einen Hafen und hält TRANSPORTS Transportschiffe
-/// bereit, ab der Feudalzeit auch WARSHIPS Kriegsschiffe, die den Hafen schützen.
+/// bereit, danach FISHING_BOATS Fischerboote, solange am Hafen Fisch liegt, ab der Feudalzeit auch
+/// WARSHIPS Kriegsschiffe, die den Hafen schützen. Untätige Fischerboote schickt er fischen.
 /// </summary>
 public sealed class AiFerry
 {
-    /// <summary>So viele Transportschiffe hält die KI bereit.</summary>
+    /// <summary>So viele Transportschiffe hält die KI mindestens bereit.</summary>
     public const int TRANSPORTS = 2;
+
+    /// <summary>So viele Transportschiffe hält die KI höchstens bereit.</summary>
+    public const int MAX_TRANSPORTS = 5;
+
+    /// <summary>So viele Transportschiffe braucht eine Armee aus <paramref name="soldiers"/> Soldaten: genug, um sie
+    /// in zwei Fahrten überzusetzen, zwischen TRANSPORTS und MAX_TRANSPORTS (Partie 2026-12-25: 30 Soldaten, zwei
+    /// Schiffe zu je fünf Plätzen).</summary>
+    public static int TransportsFor(int soldiers)
+        => Math.Clamp((soldiers + 2 * CoreTransportShip.CAPACITY - 1) / (2 * CoreTransportShip.CAPACITY) + 1, TRANSPORTS, MAX_TRANSPORTS);
 
     /// <summary>So viele Kriegsschiffe baut die KI ab der Feudalzeit.</summary>
     public const int WARSHIPS = 2;
+
+    /// <summary>So viele Fischerboote hält die KI bereit, wenn es am Hafen Fisch gibt (2026-12-16).</summary>
+    public const int FISHING_BOATS = 3;
 
     /// <summary>Sekunden, die ein Schiff höchstens auf Nachzügler wartet, bevor es ablegt.</summary>
     public const float LOAD_PATIENCE = 20f;
@@ -69,10 +82,17 @@ public sealed class AiFerry
         public float Loading;
         public bool Sailing;
         public int Landings;
+        public bool Home;     // zurück zur eigenen Insel: die Wünsche der Fahrgäste zählen nicht
     }
 
     private float _shipyardTimer;
     private bool _islandMap;
+
+    // Schiffe mit Fahrgästen, aber ohne Fahrt: wie lange sie schon liegen und der wievielte Versuch es ist
+    private readonly Dictionary<Unit, (float Wait, int Tries)> _stranded = new();
+
+    /// <summary>So viele Sekunden liegt ein Schiff mit Fahrgästen ohne Fahrt, bevor es neu ablegt.</summary>
+    public const float STRANDED_WAIT = 5f;
 
     // Seeerkundung: das erkundende Schiff, sein Ziel, Ziele, die es nicht aufdecken konnte, und ob
     // schon ein feindliches Gebäude gesichtet wurde (dann endet die Erkundung)
@@ -87,11 +107,18 @@ public sealed class AiFerry
     /// <summary>Wie viele Einheiten gerade auf ein Schiff warten oder an Bord unterwegs sind.</summary>
     public int Waiting => _wanted.Count;
 
+    /// <summary>Der Fährdienst hat einen Wunsch für diese Einheit: sie wartet, läuft zum Schiff oder fährt
+    /// (Plan Inselerweiterung).</summary>
+    public bool IsWaiting(Unit unit) => _wanted.ContainsKey(unit);
+
+    /// <summary>Ob die Karte eine Inselkarte ist, zuletzt im Takt berechnet (alle 5 s).</summary>
+    public bool IslandMap => _islandMap;
+
     /// <summary>
     /// Ob (<paramref name="x"/>, <paramref name="y"/>) von <paramref name="unit"/> aus nur über
     /// Wasser zu erreichen ist: beide Kacheln liegen auf Land, aber auf verschiedenen Landmassen.
     /// Steht die Einheit auf Wasser (Hafenfläche, beim Anlegen abgedrängt), zählt die Landmasse
-    /// daneben (TileMap.LandRegionAround).
+    /// daneben (TileMap.LandRegionAround). Ein Hafen im Wasser als Ziel zählt zu seinem Ufer (TileMap.LandBeside).
     /// </summary>
     public bool NeedsFerry(Unit unit, int x, int y)
     {
@@ -99,12 +126,13 @@ public sealed class AiFerry
         if (unit.IsShip) return false;
         var at = map.WorldToGrid(unit.Position);
         int from = map.LandRegionAround((int)at.X, (int)at.Y);
-        int to = map.LandRegion(x, y);
+        var goal = map.LandBeside(x, y);
+        int to = map.LandRegion(goal.X, goal.Y);
         return from != 0 && to != 0 && from != to;
     }
 
     /// <summary>Die Einheit will nach (x, y) auf einer anderen Insel; ein neuer Wunsch ersetzt den alten.</summary>
-    public void Request(Unit unit, int x, int y) => _wanted[unit] = new Point(x, y);
+    public void Request(Unit unit, int x, int y) => _wanted[unit] = _screen.tileMap.LandBeside(x, y);
 
     /// <summary>Die Einheit hat einen Befehl auf ihrer eigenen Insel bekommen - sie fährt nicht mehr mit
     /// und läuft auch nicht mehr zum Schiff.</summary>
@@ -119,8 +147,8 @@ public sealed class AiFerry
     /// <summary>
     /// Ein Takt des Fährdiensts (alle 0,5 s mit der KI).
     /// VERTRAG, in dieser Reihenfolge:
-    /// 1. Aufräumen: Wünsche toter Einheiten und solcher, deren Ziel jetzt auf ihrer Landmasse liegt
-    ///    (abgesetzt), fallen weg.
+    /// 1. Aufräumen: Wünsche toter und bekehrter Einheiten und solcher, deren Ziel jetzt auf ihrer
+    ///    Landmasse liegt (abgesetzt), fallen weg.
     /// 2. Fahrten: ein gesunkenes Schiff beendet seine Fahrt. Beim Laden legt das Schiff ab
     ///    (RTSGameplayScreen.CommandShips auf das Ziel des ersten Fahrgasts), sobald jemand an Bord
     ///    ist und keiner mehr zuläuft, das Schiff voll ist oder LOAD_PATIENCE Sekunden vergangen
@@ -128,6 +156,7 @@ public sealed class AiFerry
     ///    nächste. Ohne Fahrgäste endet die Fahrt, wenn keiner mehr zuläuft oder 2 × LOAD_PATIENCE
     ///    vergangen sind (dann lassen die Zulaufenden ebenso los). Nach dem Absetzen (UnloadAt
     ///    null) endet sie, sind noch Fahrgäste an Bord, legt es bis zu dreimal neu an.
+    ///    Liegt danach ein Schiff mit Fahrgästen ohne Fahrt da, legt es neu ab (SailStranded).
     /// 3. Wartende, die zu keiner Fahrt gehören, verteilen sich auf freie Transportschiffe: je
     ///    Schiff bis zu TransportShip.CAPACITY von derselben Landmasse, die nächsten zuerst
     ///    (RTSGameplayScreen.BoardUnits).
@@ -143,13 +172,16 @@ public sealed class AiFerry
         // 1. Aufräumen
         foreach (var (unit, target) in _wanted.ToList())
         {
-            bool aboard = _trips.Keys.Any(s => s.Passengers.Contains(unit));
+            // an Bord zählt jedes eigene Schiff, auch eins, dessen Fahrt schon zu Ende ist
+            bool aboard = units.Any(s => s.IsShip && s.Passengers.Contains(unit));
             string why = unit.State == UnitState.Dead ? "tot"
+                : unit.OwnerId != Owner ? "bekehrt"   // F16: gehört jetzt dem Gegner
                 : !aboard && !units.Contains(unit) ? "nicht mehr auf der Karte"
                 : !aboard && !NeedsFerry(unit, target.X, target.Y) ? "angekommen"
                 : null;
             if (why == null) continue;
             _wanted.Remove(unit);
+            unit.BoardShip = null;   // sonst steigt sie noch ein, und das Schiff liegt mit ihr fest
             Log?.Invoke($"Fähre: Einheit {unit.Id} fällt weg ({why})");
         }
 
@@ -188,6 +220,9 @@ public sealed class AiFerry
                 _trips.Remove(ship);
             }
         }
+
+        // 2b. Gestrandete Schiffe
+        SailStranded(dt);
 
         // 3. Wartende auf freie Schiffe
         var riding = new HashSet<Unit>(_trips.Values.SelectMany(t => t.Riders));
@@ -229,6 +264,7 @@ public sealed class AiFerry
             _islandMap = IsIslandMap();
             if (_islandMap)
                 UpdateShipyard();
+            SendIdleBoats();
         }
 
         // 5. Seeerkundung
@@ -320,6 +356,49 @@ public sealed class AiFerry
         return false;
     }
 
+    /// <summary>
+    /// Beim Absetzen findet nicht immer jeder Platz; nach drei Versuchen endet die Fahrt mit Leuten an
+    /// Bord. Ein solches Schiff nähme nie wieder jemanden auf (Partie 2026-12-23).
+    /// VERTRAG: jedes eigene Transportschiff mit Fahrgästen, das untätig, ohne UnloadAt und ohne Fahrt
+    /// STRANDED_WAIT Sekunden liegt, legt neu ab (Sail): beim 1., 3., 5. Versuch zum Wunsch eines
+    /// Fahrgasts, sonst - auch ohne Wunsch - zum eigenen Stadtzentrum (Trip.Home, die Wünsche der
+    /// Fahrgäste fallen weg). Ist das Schiff leer, beginnt die Zählung von vorn.
+    /// </summary>
+    private void SailStranded(float dt)
+    {
+        var map = _screen.tileMap;
+        foreach (var ship in _screen.units.Where(s => s.OwnerId == Owner && s.Type == UnitType.TransportShip).ToList())
+        {
+            if (ship.Passengers.Count == 0 || ship.State == UnitState.Dead)
+            {
+                _stranded.Remove(ship);
+                continue;
+            }
+            if (ship.UnloadAt != null || ship.State != UnitState.Idle || _trips.ContainsKey(ship))
+                continue;
+            var (wait, tries) = _stranded.GetValueOrDefault(ship);
+            wait += dt;
+            if (wait < STRANDED_WAIT)
+            {
+                _stranded[ship] = (wait, tries);
+                continue;
+            }
+            _stranded[ship] = (0f, tries + 1);
+            var trip = new Trip { Riders = ship.Passengers.ToList() };
+            if (tries % 2 == 1 || !ship.Passengers.Any(_wanted.ContainsKey))
+            {
+                var tc = map.Buildings.FirstOrDefault(b => b.OwnerId == Owner && b.Core.BuildingType == BuildingType.TownCenter);
+                if (tc == null) continue;
+                trip.Home = true;
+                trip.Target = new Point(tc.X + tc.Width / 2, tc.Y + tc.Height / 2);
+                foreach (var p in ship.Passengers)
+                    _wanted.Remove(p);
+            }
+            _trips[ship] = trip;
+            Sail(ship, trip);
+        }
+    }
+
     /// <summary>Wer noch zum Schiff läuft, lässt es los und wartet wieder auf ein freies (Schritt 3).</summary>
     private static void Release(Unit ship, Trip trip)
     {
@@ -339,7 +418,7 @@ public sealed class AiFerry
     {
         foreach (var p in ship.Passengers)
         {
-            if (_wanted.TryGetValue(p, out var t))
+            if (!trip.Home && _wanted.TryGetValue(p, out var t))
             {
                 trip.Target = t;
                 break;
@@ -366,7 +445,8 @@ public sealed class AiFerry
     /// VERTRAG: ohne eigenen Hafen (auch keine Baustelle) und mit mindestens DOCK_VILLAGERS
     /// Dorfbewohnern und Holz für Hafen plus WOOD_RESERVE legt sie einen an (FindDockSite) und
     /// schickt die zwei nächsten Dorfbewohner hin. Mit fertigem Hafen bildet sie Transportschiffe
-    /// aus, bis TRANSPORTS da oder bestellt sind, danach ab der Feudalzeit Kriegsschiffe bis
+    /// aus, bis TransportsFor(eigene Soldaten) da oder bestellt sind, danach Fischerboote bis FISHING_BOATS, solange vom
+    /// Hafen aus ein Schwarm erreichbar ist (HasFishNear), danach ab der Feudalzeit Kriegsschiffe bis
     /// WARSHIPS - immer nur, wenn danach noch WOOD_RESERVE Holz übrig ist.
     /// </summary>
     private void UpdateShipyard()
@@ -401,16 +481,50 @@ public sealed class AiFerry
         if (dock == null || dock.Training.Count > 0)
             return;
         int transports = _screen.units.Count(u => u.OwnerId == Owner && u.Type == UnitType.TransportShip);
-        if (transports < TRANSPORTS)
+        int soldiers = _screen.units.Count(u => u.OwnerId == Owner && !u.IsShip && u.Type != UnitType.Villager && u.State != UnitState.Dead);
+        if (transports < TransportsFor(soldiers))
         {
             if (wood >= 125 + WOOD_RESERVE)
                 _screen.TrainSoldierForOwner(Owner, dock, UnitType.TransportShip);
+            return;
+        }
+        int boats = _screen.units.Count(u => u.OwnerId == Owner && u.Type == UnitType.FishingBoat);
+        if (boats < FISHING_BOATS && HasFishNear(dock))
+        {
+            if (wood >= 75 + WOOD_RESERVE)
+                _screen.TrainSoldierForOwner(Owner, dock, UnitType.FishingBoat);
             return;
         }
         int warships = _screen.units.Count(u => u.OwnerId == Owner && u.Type == UnitType.WarShip);
         if (warships < WARSHIPS && player.Ages.Current >= AoE.Core.Economy.Age.Feudal
             && wood >= 90 + WOOD_RESERVE && player.Resources[Resource.Gold] >= 30)
             _screen.TrainSoldierForOwner(Owner, dock, UnitType.WarShip);
+    }
+
+    /// <summary>
+    /// Liegt ein Fischschwarm im Gewässer des Hafens, höchstens RTSGameplayScreen.BOAT_FISH_SEARCH
+    /// Kacheln von einer befahrbaren Kachel an seinem Rand entfernt (BoatGatherWorld.FindNearestSource)?
+    /// </summary>
+    private bool HasFishNear(Building dock)
+    {
+        var map = _screen.tileMap;
+        for (int x = dock.X - 1; x <= dock.X + dock.Width; x++)
+            for (int y = dock.Y - 1; y <= dock.Y + dock.Height; y++)
+                if (map.IsNavigable(x, y))
+                    return _screen.BoatWorld.FindNearestSource(new AoE.Core.Entities.Position(x, y), Resource.Food,
+                                                               RTSGameplayScreen.BOAT_FISH_SEARCH) != null;
+        return false;
+    }
+
+    /// <summary>
+    /// Untätige Fischerboote des Owners (Idle, ohne Auftrag) fahren zum nächsten Schwarm
+    /// (RTSGameplayScreen.SendBoatFishing) - nach der Ausbildung und wenn ihr Gewässer leergefischt war.
+    /// </summary>
+    private void SendIdleBoats()
+    {
+        foreach (var boat in _screen.units.Where(u => u.OwnerId == Owner && u.Type == UnitType.FishingBoat
+                                                       && u.State == UnitState.Idle && u.Job == null).ToList())
+            _screen.SendBoatFishing(boat);
     }
 
     /// <summary>

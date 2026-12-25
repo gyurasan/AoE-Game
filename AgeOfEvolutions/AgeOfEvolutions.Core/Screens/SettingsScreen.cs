@@ -1,10 +1,11 @@
+using AgeOfEvolutions.Core.Localization;
 using System;
 using System.Collections.Generic;
 using AgeOfEvolutions.Core;
-using AgeOfEvolutions.Core.Localization;
 using AgeOfEvolutions.Core.Settings;
 using AgeOfEvolutions.ScreenManagers;
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Audio;
 
 namespace AgeOfEvolutions.Screens;
 
@@ -15,80 +16,88 @@ namespace AgeOfEvolutions.Screens;
 /// </summary>
 class SettingsScreen : MenuScreen
 {
-    private MenuEntry fullscreenMenuEntry;
     private MenuEntry backMenuEntry;
 
-    // Die zehn Gameplay-Optionen; jede blätter bei einem Klick auf die nächste
+    // Die Gameplay-Optionen; jede blätter bei einem Klick auf die nächste
     // Stufe (siehe GameplayOptions) und nimmt die gewählte in settingsManager.
+    // Seit 2026-12-13 (Nutzer): die KI-Stufe steht wieder hier statt im Hauptmenü,
+    // „Musik im Spiel“ neben der Lautstärke, die Anzeige (Vollbild/Fenster) im
+    // Hauptmenü, und Kampf-Abstand, Verbands-Abstand und Kamera-Tempo sind keine
+    // Optionen mehr (fest 0,5 Kachel, 800 px/s).
     private MenuEntry soundVolumeEntry;
+    private MenuEntry musicVolumeEntry;
+    private MenuEntry aiDifficultyEntry;
     private MenuEntry startingCapitalEntry;
     private MenuEntry populationCapEntry;
     private MenuEntry unitSpeedEntry;
     private MenuEntry gatherSpeedEntry;
     private MenuEntry productionSpeedEntry;
-    private MenuEntry meleeStopEntry;
-    private MenuEntry formationSpacingEntry;
-    private MenuEntry cameraPanEntry;
-
-    private GraphicsDeviceManager gdm;
+    private MenuEntry seasonsEntry;
 
     private SettingsManager<AgeOfEvolutionsSettings> settingsManager;
+
+    // Hörprobe beim Umstellen der FX Lautstärke: der Klick des Hauptmenüs in der neuen Stufe
+    private SoundEffect sampleSound;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="SettingsScreen"/> class.
     /// </summary>
     public SettingsScreen()
-        : base(Resources.Settings)
+        : base(Lang.T("Einstellungen"))
     {
         // Create our menu entries.
-        fullscreenMenuEntry = new MenuEntry(string.Empty);
         backMenuEntry = new MenuEntry(string.Empty);
 
         // Hook up menu event handlers.
-        fullscreenMenuEntry.Selected += FullScreenMenuEntrySelected;
         backMenuEntry.Selected += OnCancel;
 
-        // Die neun Gameplay-Optionen, jede ein eigener Eintrag. Die KI-Stufe steht
-        // seit 2026-11-07 im Hauptmenü unter der Kartengröße (MainMenuScreen.AI_ENTRY).
-        soundVolumeEntry = AddGameOption("Lautstärke", GameplayOptions.SoundVolume,
+        // Die Gameplay-Optionen, jede ein eigener Eintrag
+        // „FX Lautstärke“ (Nutzer 2026-12-16): nur die Geräusche - Welt, Menüklick, Angriffswarnung;
+        // die Musik im Spiel hat ihre eigene Einstellung, die Menümusik spielt fest
+        soundVolumeEntry = AddGameOption(Lang.T("FX Lautstärke"), GameplayOptions.SoundVolume,
             () => settingsManager.Settings.SoundVolume, v => settingsManager.Settings.SoundVolume = v,
             v => v.ToString() + " %");
-        startingCapitalEntry = AddGameOption("Startkapital", GameplayOptions.StartingCapital,
+        // Hörprobe in der neuen Stufe (Nutzer 2026-12-16: die Lautstärke hatte „scheinbar keine Wirkung“)
+        soundVolumeEntry.Selected += (sender, e) => PlaySample();
+        // Musik im Spiel, in Prozent der Menümusik (Standard 50)
+        musicVolumeEntry = AddGameOption(Lang.T("Musik im Spiel"), GameplayOptions.MusicVolume,
+            () => settingsManager.Settings.MusicVolume, v => settingsManager.Settings.MusicVolume = v,
+            v => v.ToString() + " %");
+        // KI-Stufe: Defense, Normal, This is Sparta (ältere Dateien: 3 = Sparta)
+        aiDifficultyEntry = AddGameOption(Lang.T("KI"), GameplayOptions.AiDifficulty,
+            () => System.Math.Clamp(settingsManager.Settings.AiDifficulty, 0, GameplayOptions.AiNames.Length - 1),
+            v => settingsManager.Settings.AiDifficulty = v,
+            v => GameplayOptions.AiName(v));
+        startingCapitalEntry = AddGameOption(Lang.T("Startkapital"), GameplayOptions.StartingCapital,
             () => settingsManager.Settings.StartingCapital, v => settingsManager.Settings.StartingCapital = v,
-            v => GameplayOptions.CapitalNames[v]);
-        populationCapEntry = AddGameOption("Bevölkerungsgrenze", GameplayOptions.PopulationCap,
+            v => Lang.T(GameplayOptions.CapitalNames[v]));
+        populationCapEntry = AddGameOption(Lang.T("Bevölkerungsgrenze"), GameplayOptions.PopulationCap,
             () => settingsManager.Settings.PopulationCap, v => settingsManager.Settings.PopulationCap = v,
             v => v.ToString());
-        unitSpeedEntry = AddGameOption("Einheiten-Tempo", GameplayOptions.UnitSpeed,
+        unitSpeedEntry = AddGameOption(Lang.T("Einheiten-Tempo"), GameplayOptions.UnitSpeed,
             () => settingsManager.Settings.UnitSpeed, v => settingsManager.Settings.UnitSpeed = v,
             v => GameplayOptions.Percent(v));
-        gatherSpeedEntry = AddGameOption("Sammeln", GameplayOptions.GatherSpeed,
+        gatherSpeedEntry = AddGameOption(Lang.T("Sammeln"), GameplayOptions.GatherSpeed,
             () => settingsManager.Settings.GatherSpeed, v => settingsManager.Settings.GatherSpeed = v,
             v => GameplayOptions.Percent(v));
-        productionSpeedEntry = AddGameOption("Produktion", GameplayOptions.ProductionSpeed,
+        productionSpeedEntry = AddGameOption(Lang.T("Produktion"), GameplayOptions.ProductionSpeed,
             () => settingsManager.Settings.ProductionSpeed, v => settingsManager.Settings.ProductionSpeed = v,
             v => GameplayOptions.Percent(v));
-        meleeStopEntry = AddGameOption("Kampf-Abstand", GameplayOptions.MeleeStopTiles,
-            () => settingsManager.Settings.MeleeStopTiles, v => settingsManager.Settings.MeleeStopTiles = v,
-            v => GameplayOptions.TileHunderts(v));
-        formationSpacingEntry = AddGameOption("Verbands-Abstand", GameplayOptions.FormationSpacingTiles,
-            () => settingsManager.Settings.FormationSpacingTiles, v => settingsManager.Settings.FormationSpacingTiles = v,
-            v => GameplayOptions.TileHunderts(v));
-        cameraPanEntry = AddGameOption("Kamera-Pan", GameplayOptions.CameraPanSpeed,
-            () => settingsManager.Settings.CameraPanSpeed, v => settingsManager.Settings.CameraPanSpeed = v,
-            v => v.ToString() + " px/s");
+        // JZ2: Jahreszeiten aus oder 12 / 20 / 40 min je Jahr; gilt ab dem nächsten neuen Spiel
+        seasonsEntry = AddGameOption(Lang.T("Jahreszeiten"), GameplayOptions.SeasonYearMinutes,
+            () => settingsManager.Settings.SeasonYearMinutes, v => settingsManager.Settings.SeasonYearMinutes = v,
+            v => GameplayOptions.YearLength(v));
 
         // Add entries to the menu.
         MenuEntries.Add(soundVolumeEntry);
+        MenuEntries.Add(musicVolumeEntry);
+        MenuEntries.Add(aiDifficultyEntry);
         MenuEntries.Add(startingCapitalEntry);
         MenuEntries.Add(populationCapEntry);
         MenuEntries.Add(unitSpeedEntry);
         MenuEntries.Add(gatherSpeedEntry);
         MenuEntries.Add(productionSpeedEntry);
-        MenuEntries.Add(meleeStopEntry);
-        MenuEntries.Add(formationSpacingEntry);
-        MenuEntries.Add(cameraPanEntry);
-        MenuEntries.Add(fullscreenMenuEntry);
+        MenuEntries.Add(seasonsEntry);
         MenuEntries.Add(backMenuEntry);
     }
 
@@ -139,7 +148,7 @@ class SettingsScreen : MenuScreen
         return entry;
     }
 
-    /// <summary>Die aktuellen Werte aller zehn Optionen in die Eintragstexte.</summary>
+    /// <summary>Die aktuellen Werte aller Optionen in die Eintragstexte.</summary>
     private void SetGameOptionTexts()
     {
         if (settingsManager?.Settings is null)
@@ -156,8 +165,6 @@ class SettingsScreen : MenuScreen
         base.LoadContent();
 
         // Lazy Load some things
-        gdm ??= ScreenManager.Game.Services.GetService<GraphicsDeviceManager>();
-
         settingsManager ??= ScreenManager.Game.Services.GetService<SettingsManager<AgeOfEvolutionsSettings>>();
 
         settingsManager.Settings.PropertyChanged += (s, e) =>
@@ -168,13 +175,20 @@ class SettingsScreen : MenuScreen
             settingsManager.Save();
         };
 
-        // Die Anzeige zeigt, wie das Spiel gerade läuft (gdm.IsFullScreen); die
-        // gespeicherte Einstellung hat der Start schon übernommen. Sie hier ohne
-        // ApplyChanges zu setzen, ließ das Menü "Vollbild" zeigen, während das
-        // Spiel im Fenster lief.
-
         SetMenuTexts();
         SetGameOptionTexts();
+
+        try { sampleSound = ScreenManager.Game.Content.Load<SoundEffect>("Sounds/PlayerGemCollected"); }
+        catch { sampleSound = null; }
+    }
+
+    /// <summary>Spielt die Hörprobe in der eingestellten FX Lautstärke (ohne Klang oder Audiogerät still).</summary>
+    private void PlaySample()
+    {
+        if (sampleSound == null || settingsManager?.Settings is null)
+            return;
+        try { sampleSound.Play(AgeOfEvolutions.Core.Audio.SoundBoard.EffectVolume(settingsManager.Settings.SoundVolume), 0f, 0f); }
+        catch { /* kein Audiogerät */ }
     }
 
     /// <summary>
@@ -182,24 +196,10 @@ class SettingsScreen : MenuScreen
     /// </summary>
     private void SetMenuTexts()
     {
-        fullscreenMenuEntry.Text = string.Format(Resources.DisplayMode, gdm.IsFullScreen ? Resources.FullScreen : Resources.Windowed);
+        // Deutsch statt der englischen Texte aus der Vorlage (Nutzer 2026-12-13: „Unter
+        // Einstellung steht noch settings. Hier bitte alles auf Deutsch.“)
+        backMenuEntry.Text = Lang.T("Zurück");
 
-        backMenuEntry.Text = Resources.Back;
-
-        Title = Resources.Settings;
-    }
-
-    /// <summary>
-    /// Event handler for when the Fullscreen menu entry is selected.
-    /// </summary>
-    /// <param name="sender">The source of the event.</param>
-    /// <param name="e">The <see cref="PlayerIndexEventArgs"/> instance containing the event data.</param>
-    private void FullScreenMenuEntrySelected(object sender, PlayerIndexEventArgs e)
-    {
-        // Über das Spiel, nicht direkt am GraphicsDeviceManager: das Spiel stellt
-        // beim Verlassen des Vollbilds die Fenstergröße wieder her.
-        ((AgeOfEvolutionsGame)ScreenManager.Game).ToggleFullScreen();
-
-        settingsManager.Settings.FullScreen = gdm.IsFullScreen;
+        Title = Lang.T("Einstellungen");
     }
 }

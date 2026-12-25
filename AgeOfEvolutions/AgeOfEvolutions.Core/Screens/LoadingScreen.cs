@@ -1,5 +1,5 @@
-using System;
 using AgeOfEvolutions.Core.Localization;
+using System;
 using AgeOfEvolutions.ScreenManagers;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -119,7 +119,7 @@ class LoadingScreen : GameScreen
             SpriteBatch spriteBatch = ScreenManager.SpriteBatch;
             SpriteFont font = ScreenManager.Font;
 
-            string message = Resources.Loading;
+            string message = Lang.T("Lädt …");
 
             // Center the text in the BaseScreenSize, the GlobalTransformation will scale everything for us.
             Vector2 textSize = font.MeasureString(message);

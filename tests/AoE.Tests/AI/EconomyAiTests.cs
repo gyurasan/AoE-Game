@@ -1,7 +1,6 @@
 using AoE.Core.Ai;
 using AoE.Core.Economy;
 using AoE.Core.Entities;
-using System.Diagnostics.CodeAnalysis;
 using Xunit;
 
 namespace AoE.Tests;
@@ -27,8 +26,18 @@ public sealed class FakeWorld : IWorldState, IWorldActions
     public int PopulationCapacity { get; set; } = 5;
     public int VillagerTrainingCount { get; set; }
 
-    [AllowNull] public BuildingSnapshot? TownCenter { get; set; }
+    public BuildingSnapshot? TownCenter { get; set; }
     public IReadOnlyList<UnitSnapshot> Units => AllUnits;
+
+    // Mönche und Reliquien (F16)
+    public List<MonkSnapshot> AllMonks { get; } = new();
+    public IReadOnlyList<MonkSnapshot> Monks => AllMonks;
+    public List<(int X, int Y)> Relics { get; } = new();
+    public IReadOnlyList<(int X, int Y)> KnownRelics => Relics;
+
+    /// <summary>Wasser bei dieser Spalte trennt zwei Landmassen; null: alles hängt zusammen.</summary>
+    public int? SplitLandAt { get; set; }
+    public bool SameLand(int ax, int ay, int bx, int by) => SplitLandAt is not { } s || ax < s == bx < s;
     public IReadOnlyList<BuildingSnapshot> Buildings => AllBuildings;
 
     private readonly HashSet<(int X, int Y)> _notExplored = new();
@@ -68,10 +77,21 @@ public sealed class FakeWorld : IWorldState, IWorldActions
     /// Schadens bewertet. Im Fake frei wählbar.</summary>
     public double WorldTime { get; set; }
 
+    // Jahreszeiten (JZ5): Standard wie ohne Jahreszeiten
+    public AoE.Core.World.Season Season { get; set; } = AoE.Core.World.Season.Summer;
+    public bool CanSow { get; set; } = true;
+    public double SecondsUntilWinter { get; set; } = double.PositiveInfinity;
+    public int FarmTiles { get; set; }
+    public bool IceThaws { get; set; }
+    public IReadOnlyList<(int UnitId, int X, int Y)> OnThawingIce { get; set; } = Array.Empty<(int UnitId, int X, int Y)>();
+
     private Dictionary<Resource, (int X, int Y)> _sources = new();
     public void AddSource(Resource t, int x, int y) => _sources[t] = (x, y);
+    /// <summary>Wie oft die KI nach einer Quelle gesucht hat (Aufwand je Takt).</summary>
+    public int SourceQueries { get; private set; }
     public (int X, int Y)? FindSource(Resource r, int fx, int fy, int md)
     {
+        SourceQueries++;
         if (!_sources.TryGetValue(r, out var src)) return null;
         int dist = Math.Max(Math.Abs(src.X - fx), Math.Abs(src.Y - fy));
         return dist <= md ? (src.X, src.Y) : null;
@@ -103,9 +123,17 @@ public sealed class FakeWorld : IWorldState, IWorldActions
     public void TrainSoldier(BuildingType b, UnitKind s) => Log.Add($"soldier({b},{s})");
     public void Trade(Resource good, bool buy) => Log.Add($"{(buy ? "buy" : "sell")}({good})");
 
+    // Forschung: was gerade geht, und wie vielen eigenen Soldaten es hilft
+    public HashSet<Tech> Researchable { get; } = new();
+    public Dictionary<Tech, int> Improves { get; } = new();
+    public bool CanResearch(Tech tech) => Researchable.Contains(tech);
+    public int SoldiersImprovedBy(Tech tech) => Improves.GetValueOrDefault(tech);
+    public void Research(Tech tech) => Log.Add($"research({tech})");
+
     // Kurse am Markt (F8): im Fake je Gut frei wählbar, sonst die Startkurse 130 / 70
     public Dictionary<Resource, int> BuyCosts { get; } = new();
     public Dictionary<Resource, int> SellGains { get; } = new();
+    public bool CampWoodMissing { get; set; }
     public int MarketBuyCost(Resource good) => BuyCosts.TryGetValue(good, out int c) ? c : 130;
     public int MarketSellGain(Resource good) => SellGains.TryGetValue(good, out int g) ? g : 70;
 
@@ -265,7 +293,8 @@ public class EconomyAiTests
         // 3) Kosten + 100 Reserve + wehrbereit → Aufstieg.
         var ok = new FakeWorld { Resources = new ResourceVector(650, 500, 100, 200), PopulationCapacity = 30 };
         ArmWorld(ok);
-        ai.Tick(ok, ok, 0.1f, new AiContext(1));
+        // Spielzeit nach allen Mindestzeiten der Stufen (AiProfile.EarliestAgeUpSeconds)
+        ai.Tick(ok, ok, 0.1f, new AiContext(1) { Time = 3600 });
         Assert.Contains("ageup()", ok.Log);
     }
 
@@ -377,7 +406,7 @@ public class EconomyAiTests
         ai.Tick(w, w, 0.1f, new AiContext(1));
 
         // Kein Haus darf mehr gebaut werden — es steht eines (im Bau)
-        Assert.Empty(w.Log.Where(s => s.StartsWith("build(House,")));
+        Assert.DoesNotContain(w.Log, s => s.StartsWith("build(House,"));
     }
 
     [Fact]
@@ -405,6 +434,26 @@ public class EconomyAiTests
         ai.Tick(w, w, 0.1f, new AiContext(1));
 
         Assert.True(!w.Log.Any(s => s.StartsWith("build(Farm,")), string.Join(" | ", w.Log));
+    }
+
+    /// <summary>Nutzer 2026-12-23: nur so viele Felder wie nötig, bis zu neun Bauern arbeiten auf einem.
+    /// Dunkle Zeit: die Hälfte der Dorfbewohner holt Nahrung - 18 brauchen ein Feld, 20 brauchen zwei.</summary>
+    [Theory]
+    [InlineData(18, 0, true)]
+    [InlineData(18, 9, false)]
+    [InlineData(20, 9, true)]
+    [InlineData(20, 18, false)]
+    public void BuildsOnlyAsManyFarmsAsTheFarmersFill(int dorfbewohner, int feldkacheln, bool baut)
+    {
+        var w = new FakeWorld { Resources = new ResourceVector(50, 300, 50, 200), FarmTiles = feldkacheln,
+                                 PopulationCapacity = 60, PopulationCount = dorfbewohner };
+        w.AddBuilding(BuildingType.TownCenter, 20, 20, complete: true);
+        for (int i = 0; i < dorfbewohner; i++)
+            w.AddVillager(18, 22);
+
+        ai.Tick(w, w, 0.1f, new AiContext(1));
+
+        Assert.Equal(baut, w.Log.Any(s => s.StartsWith("build(Farm,")));
     }
 
     [Fact]
@@ -502,15 +551,15 @@ public class EconomyAiTests
         ai.Tick(w, w, 0.1f, new AiContext(1));
 
         Assert.True(w.Log.Any(s => s.StartsWith("build(House,")), string.Join(" | ", w.Log));
-        Assert.Empty(w.Log.Where(s => s.StartsWith("build(Farm,")));
-        Assert.Empty(w.Log.Where(s => s.StartsWith("build(LumberCamp,")));
+        Assert.DoesNotContain(w.Log, s => s.StartsWith("build(Farm,"));
+        Assert.DoesNotContain(w.Log, s => s.StartsWith("build(LumberCamp,"));
     }
 
     // -----------------------------------------------------------------
-    // Verteidigung: untätige Dorfbewohner greifen sichtbare Feinde an
+    // Verteidigung: Dorfbewohner werden nicht zum Kämpfen befohlen (B2)
     // -----------------------------------------------------------------
     [Fact]
-    public void IdleVillagerAttacksVisibleEnemyUnit()
+    public void IdleVillagerDoesNotAttackVisibleEnemyUnit()
     {
         var w = new FakeWorld { Resources = new ResourceVector(500, 500, 100, 200),
                                  PopulationCapacity = 20 };
@@ -520,11 +569,11 @@ public class EconomyAiTests
 
         ai.Tick(w, w, 0.1f, new AiContext(1));
 
-        Assert.True(w.Log.Any(s => s.StartsWith($"attack({v},")), string.Join(" | ", w.Log));
+        Assert.DoesNotContain(w.Log, s => s.StartsWith($"attack({v},"));
     }
 
     [Fact]
-    public void IdleVillagerAttacksVisibleEnemyBuilding()
+    public void IdleVillagerDoesNotAttackVisibleEnemyBuilding()
     {
         var w = new FakeWorld { Resources = new ResourceVector(500, 500, 100, 200),
                                  PopulationCapacity = 20 };
@@ -534,7 +583,7 @@ public class EconomyAiTests
 
         ai.Tick(w, w, 0.1f, new AiContext(1));
 
-        Assert.True(w.Log.Any(s => s.StartsWith($"attack({v},")), string.Join(" | ", w.Log));
+        Assert.DoesNotContain(w.Log, s => s.StartsWith($"attack({v},"));
     }
 
     [Fact]
@@ -550,7 +599,7 @@ public class EconomyAiTests
 
         ai.Tick(w, w, 0.1f, new AiContext(1));
 
-        Assert.Empty(w.Log.Where(s => s.StartsWith($"attack({v},")));
+        Assert.DoesNotContain(w.Log, s => s.StartsWith($"attack({v},"));
     }
 
     [Fact]
@@ -567,17 +616,14 @@ public class EconomyAiTests
 
         ai.Tick(w, w, 0.1f, new AiContext(1));
 
-        Assert.Empty(w.Log.Where(s => s.StartsWith($"attack({working},")));
+        Assert.DoesNotContain(w.Log, s => s.StartsWith($"attack({working},"));
     }
 
     [Fact]
-    public void VillagersCounterAttackWhenSettlementThreatened()
+    public void VillagersDoNotCounterAttackWhenSettlementThreatened()
     {
-        // Der Dorf-Angriffs-Alarm: die eigene Siedlung hat grade einen
-        // Treffer kassiert (WorldTime - LastDamageAt < 6 s) — und die KI
-        // hat noch keine Soldaten. Trotzdem muss sie sofort
-        // zurückschlagen: alle freien Dorfbewohner angreifen, ohne
-        // Mindestgröße und Cooldown.
+        // Auch bei frischem Schaden werden Dorfbewohner nicht zum Kämpfen
+        // befohlen (B2): Sie arbeiten weiter oder fliehen von selbst.
         var w = new FakeWorld { Resources = new ResourceVector(500, 500, 100, 200),
                                  PopulationCapacity = 20, LastDamageAt = 100d, WorldTime = 101d };
         w.AddBuilding(BuildingType.TownCenter, 32, 32, complete: true);
@@ -587,8 +633,8 @@ public class EconomyAiTests
 
         ai.Tick(w, w, 0.1f, new AiContext(1));
 
-        Assert.Contains($"attack({v1},38,32)", w.Log);
-        Assert.Contains($"attack({v2},38,32)", w.Log);
+        Assert.DoesNotContain(w.Log, s => s.StartsWith($"attack({v1},"));
+        Assert.DoesNotContain(w.Log, s => s.StartsWith($"attack({v2},"));
     }
 
     [Fact]
@@ -605,7 +651,7 @@ public class EconomyAiTests
 
         ai.Tick(w, w, 0.1f, new AiContext(1));
 
-        Assert.Empty(w.Log.Where(s => s.StartsWith($"attack({v},")));
+        Assert.DoesNotContain(w.Log, s => s.StartsWith($"attack({v},"));
     }
 
     [Fact]
@@ -625,7 +671,7 @@ public class EconomyAiTests
 
         ai.Tick(w, w, 0.1f, new AiContext(1));
 
-        Assert.Empty(w.Log.Where(s => s.StartsWith($"attack({v},")));
+        Assert.DoesNotContain(w.Log, s => s.StartsWith($"attack({v},"));
     }
 
     // -----------------------------------------------------------------
@@ -820,9 +866,56 @@ public class EconomyAiTests
             w.AddSoldier();
         Assert.True(AiProfile.Standard.RaidMinSoldiers < AiProfile.Standard.SoldierTarget);
 
-        ai.Tick(w, w, 0.1f, new AiContext(1));
+        ai.Tick(w, w, 0.1f, new AiContext(1) { Time = 3600 });   // nach allen Mindestzeiten der Stufen
 
         Assert.Contains("ageup()", w.Log);
+    }
+
+    [Fact]
+    public void NoFarmInWinter()
+    {
+        // JZ5: im Winter wird nicht gesät - die Farm ließe sich gar nicht anlegen
+        var w = new FakeWorld { Resources = new ResourceVector(100, 300, 50, 200), PopulationCapacity = 20,
+                                Season = AoE.Core.World.Season.Winter, CanSow = false, SecondsUntilWinter = 1100 };
+        w.AddBuilding(BuildingType.TownCenter, 20, 20, complete: true);
+        w.AddVillager(18, 22);
+
+        ai.Tick(w, w, 0.1f, new AiContext(1));
+
+        Assert.DoesNotContain(w.Log, l => l.StartsWith("build(Farm,"));
+    }
+
+    [Theory]
+    [InlineData(60.0, false)]    // der Frost käme, bevor das Feld sich lohnt
+    [InlineData(89.0, false)]
+    [InlineData(120.0, true)]
+    public void NoFarmShortlyBeforeWinter(double bisWinter, bool baut)
+    {
+        var w = new FakeWorld { Resources = new ResourceVector(100, 300, 50, 200), PopulationCapacity = 20,
+                                Season = AoE.Core.World.Season.Autumn, SecondsUntilWinter = bisWinter };
+        w.AddBuilding(BuildingType.TownCenter, 20, 20, complete: true);
+        w.AddVillager(18, 22);
+
+        ai.Tick(w, w, 0.1f, new AiContext(1));
+
+        Assert.Equal(baut, w.Log.Any(l => l.StartsWith("build(Farm,")));
+    }
+
+    [Theory]
+    [InlineData(AoE.Core.World.Season.Summer, false)]
+    [InlineData(AoE.Core.World.Season.Autumn, true)]
+    public void AutumnBuildsFarmsForTheWinterReserve(AoE.Core.World.Season zeit, bool baut)
+    {
+        // 700 Nahrung reichen im Sommer (Schwelle 600 für die Feudalzeit); im Herbst kommt die
+        // Wintervorrat-Reserve dazu (900), und die KI legt noch ein Feld an
+        var w = new FakeWorld { Resources = new ResourceVector(700, 300, 50, 200), PopulationCapacity = 20,
+                                Season = zeit, SecondsUntilWinter = 200 };
+        w.AddBuilding(BuildingType.TownCenter, 20, 20, complete: true);
+        w.AddVillager(18, 22);
+
+        ai.Tick(w, w, 0.1f, new AiContext(1));
+
+        Assert.Equal(baut, w.Log.Any(l => l.StartsWith("build(Farm,")));
     }
 
     [Fact]
@@ -977,6 +1070,127 @@ public class EconomyAiTests
         ai.Tick(w, w, 0.1f, new AiContext(1));
         // Alles erkundet: nichts mehr zu erkunden, und die Ecke des Gegners kennt er nicht
         Assert.Equal(0, ScoutMoves(w, scout));
+    }
+
+    // Bugliste 2026-12-22-2, Fehler 1: war nichts mehr zu erkunden, stand der Scout bis zum Ende
+    // untätig in der Kartenecke - er war von jeder Arbeit ausgenommen.
+
+    [Fact]
+    public void ScoutWorksAgainWhenMapExplored()
+    {
+        var w = new FakeWorld { Resources = new ResourceVector(0, 0, 0, 0) };
+        w.AddBuilding(BuildingType.TownCenter, 3, 3, complete: true);
+        int scout = w.AddVillager(5, 8);
+        w.AddVillager(6, 8);
+        w.AddSource(Resource.Food, 7, 9);
+        ai.Tick(w, w, 0.1f, new AiContext(1));
+        Assert.Contains($"gather({scout},7,9)", w.Log);
+    }
+
+    [Fact]
+    public void ScoutWorksAgainAfterTooManyUnreachableTargets()
+    {
+        // Wie auf der Wiking-Karte: jenseits des Wassers liegt alles im Nebel, er kommt nirgends hin
+        var (w, scout) = ScoutWorld(12);
+        w.AddSource(Resource.Food, 7, 9);
+        var ctx = new AiContext(1);
+        for (int i = 0; i < EconomyAi.ScoutMaxFails; i++)
+            ai.Tick(w, w, 0.5f, ctx);
+        Assert.Equal(EconomyAi.ScoutMaxFails, ScoutMoves(w, scout));
+        Assert.DoesNotContain($"gather({scout},7,9)", w.Log);
+        for (int i = 0; i < 5; i++)
+            ai.Tick(w, w, 0.5f, ctx);
+        Assert.Equal(EconomyAi.ScoutMaxFails, ScoutMoves(w, scout));
+        Assert.Contains($"gather({scout},7,9)", w.Log);
+        Assert.DoesNotContain(w.Log, l => l.StartsWith("move(") && !l.StartsWith($"move({scout},"));   // kein neuer Scout
+    }
+
+    [Fact]
+    public void ScoutKeepsExploringWhenATargetSucceedsInBetween()
+    {
+        var (w, scout) = ScoutWorld(12);
+        w.AddSource(Resource.Food, 7, 9);
+        var ctx = new AiContext(1);
+        for (int i = 0; i < EconomyAi.ScoutMaxFails - 5; i++)
+            ai.Tick(w, w, 0.5f, ctx);
+        // Das letzte Ziel ist erkundet: die Zählung der Fehlschläge beginnt von vorn
+        var ziel = w.Log.Last(l => l.StartsWith($"move({scout},")).Split('(', ',', ')');
+        w.MarkExplored(int.Parse(ziel[2]), int.Parse(ziel[3]));
+        for (int i = 0; i < 20; i++)
+            ai.Tick(w, w, 0.5f, ctx);
+        Assert.DoesNotContain($"gather({scout},7,9)", w.Log);
+        Assert.Equal(EconomyAi.ScoutMaxFails - 5 + 20, ScoutMoves(w, scout));
+    }
+
+    // --- Erst das eigene Dorf erkunden (Bugliste 2026-12-22, Fehler 1): auf Ägypten liegt der
+    // Start-Palmenhain 11 bis 14 Kacheln vor dem Stadtzentrum, knapp außerhalb der Startsicht.
+    // Der Scout lief zur nächsten Nebelkachel bei sich, am Kartenrand entlang, und kam nie zurück;
+    // die KI fand kein Holz und baute weder Haus noch Holzlager.
+
+    /// <summary>Eine erkundete Welt mit Stadtzentrum bei (3, 3) (Mitte (5, 5)); nur die
+    /// angegebenen Kacheln liegen im Nebel. Der Scout steht bei (sx, sy), ein zweiter Dorfbewohner
+    /// bei (6, 8).</summary>
+    static (FakeWorld W, int Scout) FogWorld(int sx, int sy, params (int X, int Y)[] nebel)
+    {
+        var w = new FakeWorld { Resources = new ResourceVector(0, 0, 0, 0) };
+        w.AddBuilding(BuildingType.TownCenter, 3, 3, complete: true);
+        foreach (var (x, y) in nebel)
+            w.MarkNotExplored(x, y);
+        int scout = w.AddVillager(sx, sy);
+        w.AddVillager(6, 8);
+        return (w, scout);
+    }
+
+    [Fact]
+    public void ScoutExploresAroundHomeFirst()
+    {
+        // (40, 8) liegt dem Scout am nächsten, (5, 20) aber 15 Kacheln von der Dorfmitte
+        var (w, scout) = FogWorld(30, 8, (40, 8), (5, 20));
+        ai.Tick(w, w, 0.1f, new AiContext(1));
+        Assert.Contains($"move({scout},5,20)", w.Log);
+        Assert.Equal(1, ScoutMoves(w, scout));
+    }
+
+    [Fact]
+    public void ScoutRoamsOnceHomeIsExplored()
+    {
+        // (5, 22) liegt 17 Kacheln von der Dorfmitte: außerhalb des Heimquadrats, also gilt
+        // wieder die nächste Nebelkachel beim Scout
+        var (w, scout) = FogWorld(30, 8, (40, 8), (5, 22));
+        ai.Tick(w, w, 0.1f, new AiContext(1));
+        Assert.Contains($"move({scout},40,8)", w.Log);
+    }
+
+    [Fact]
+    public void ScoutHomeSearchStaysOnMap()
+    {
+        // Jenseits des Kartenrands meldet das Spiel „unerkundet" - dorthin darf er nie laufen
+        var (w, scout) = FogWorld(5, 8, (-3, 5), (5, -2), (5, 20));
+        ai.Tick(w, w, 0.1f, new AiContext(1));
+        Assert.Contains($"move({scout},5,20)", w.Log);
+        Assert.DoesNotContain(w.Log, l => l.StartsWith($"move({scout},-") || l.Contains(",-"));
+    }
+
+    // Nur solange beim Dorf kein Holz bekannt ist: sonst fände er das feindliche Dorf später, und
+    // Spartas erste Welle (sie braucht ein gesichtetes Gebäude) käme zwei Minuten später
+    // (Messung 2026-12-22, tools/ai-pruefung stufen, Saat 100 und 200).
+
+    [Fact]
+    public void ScoutRoamsWhenWoodKnownNearHome()
+    {
+        var (w, scout) = FogWorld(30, 8, (40, 8), (5, 20));
+        w.AddSource(Resource.Wood, 8, 8);     // erkundet, 3 Kacheln von der Dorfmitte
+        ai.Tick(w, w, 0.1f, new AiContext(1));
+        Assert.Contains($"move({scout},40,8)", w.Log);
+    }
+
+    [Fact]
+    public void ScoutExploresHomeWhileNearbyWoodUnexplored()
+    {
+        var (w, scout) = FogWorld(30, 8, (40, 8), (5, 20), (12, 12));
+        w.AddSource(Resource.Wood, 12, 12);   // im Nebel: noch unbekannt
+        ai.Tick(w, w, 0.1f, new AiContext(1));
+        Assert.Contains($"move({scout},12,12)", w.Log);
     }
 
     // --- Ziel der Angriffswelle (K9, Nutzer 2026-10-11: "eventuell sollte der Gegner nicht

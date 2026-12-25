@@ -120,6 +120,8 @@ static class Angriffsort
                 verstoesse.Add($"{wer}: Aufbau - der Schütze steht beim Treffer nur {Vector2.Distance(bei, schuss):0.0} Kacheln entfernt");
                 return;
             }
+            if ((float)w.Get("_underAttackTimer") <= 0f)
+                verstoesse.Add($"{wer}: der Schuss löst keinen Kriegsalarm aus");
             if (EinOrtBei(w, wer, "dem Schuss", bei, verstoesse))
                 Console.WriteLine($"  ok  {wer}: nach {zeit:0.0} s getroffen, Ort beim Dorfbewohner, {Vector2.Distance(bei, schuss):0.0} Kacheln vom Schützen");
         }
@@ -230,6 +232,9 @@ static class Angriffsort
             return;
         }
         var wolf = new Vector2(p.X + 0.5f, p.Y + 0.5f);
+        // Ein Biss ist kein Angriff des Gegners: Kreis ja, rote Leiste nein (Bugliste 2026-12-19, Punkt 8)
+        if ((float)w.Get("_underAttackTimer") > 0f)
+            verstoesse.Add($"{wer}: der Biss löst den Kriegsalarm aus");
         if (EinOrtBei(w, wer, "dem Biss", bei, verstoesse))
             Console.WriteLine($"  ok  {wer}: nach {zeit:0.0} s gebissen, Ort beim Dorfbewohner, {Vector2.Distance(bei, wolf):0.0} Kacheln vom Wolf");
     }

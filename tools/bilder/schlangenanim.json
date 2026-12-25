@@ -1,0 +1,17 @@
+{
+ "_hinweis": "Kriech- und Angriffsphasen der Schlangen für schlangenanim.py (WT8, Nutzer 2026-12-21: Schlangen in der Wüste von Ägypten). Pixel des freigestellten Rohbilds (1024 x 1024), Kopf rechts. kopf: Anteil der Länge ab dem Kopf, der beim Kriechen ruhig bleibt; welle: Wellenlänge als Anteil der Länge; hub: Ausschlag in Pixeln; vorn: Anteil, der beim Biss vorschnellt; angriff: je Phase [dx, dy, quelle].",
+ "schlange": {
+  "bild": "tiere/schlange_14122.png",
+  "angriff_bild": "tiere_lauf/schlange_angriff_14181.png",
+  "kopf": 0.3, "welle": 0.7, "hub": 12, "vorn": 0.45, "zielbreite": 256,
+  "angriff": [[-30, -10, "stand"], [-50, -25, "stand"], [-30, -45, "angriff"], [80, -20, "angriff"],
+              [100, -5, "angriff"], [55, 0, "stand"], [20, 0, "stand"], [6, 0, "stand"]]
+ },
+ "schlange2": {
+  "bild": "tiere/schlange2_14131.png",
+  "angriff_bild": "tiere_lauf/schlange2_angriff_14191.png",
+  "kopf": 0.22, "welle": 0.7, "hub": 12, "vorn": 0.45, "zielbreite": 256,
+  "angriff": [[-30, -10, "stand"], [-50, -25, "stand"], [-30, -45, "angriff"], [80, -20, "angriff"],
+              [100, -5, "angriff"], [55, 0, "stand"], [20, 0, "stand"], [6, 0, "stand"]]
+ }
+}

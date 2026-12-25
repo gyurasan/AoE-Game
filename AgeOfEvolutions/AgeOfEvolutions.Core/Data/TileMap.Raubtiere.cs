@@ -36,10 +36,80 @@ public partial class TileMap
 
     private readonly List<(int x, int y)> _bearCoords = new List<(int, int)>();
     private readonly List<(int x, int y)> _wolfCoords = new List<(int, int)>();
+    private readonly List<(int x, int y)> _crocodileCoords = new List<(int, int)>();
+    private readonly List<(int x, int y)> _snakeCoords = new List<(int, int)>();
 
     /// <summary>Anzahl der Bären und der Wölfe auf dieser Karte (auch erlegte Bären, solange ihr Fleisch liegt).</summary>
     public int BearCount => _bearCoords.Count;
     public int WolfCount => _wolfCoords.Count;
+
+    /// <summary>Anzahl der Krokodile (auch erlegte, solange ihr Fleisch liegt) und der Schlangen (WT, Ägypten).</summary>
+    public int CrocodileCount => _crocodileCoords.Count;
+    public int SnakeCount => _snakeCoords.Count;
+
+    /// <summary>Kacheln und Anzahl der Leoparden (LE, Ägypten).</summary>
+    private readonly List<(int x, int y)> _leopardCoords = new List<(int, int)>();
+    public int LeopardCount => _leopardCoords.Count;
+
+    /// <summary>
+    /// Die Raubtierarten in der Reihenfolge, in der UpdatePredators sie taktet: Bär, Wolf und seit WT
+    /// die Wüstentiere Krokodil und Schlange (Nutzer 2026-12-21).
+    /// </summary>
+    private static readonly FoodSource[] PredatorKinds =
+        { FoodSource.Bear, FoodSource.Wolf, FoodSource.Crocodile, FoodSource.Snake, FoodSource.Leopard };
+
+    /// <summary>
+    /// Mindestabstand (Kacheln, Chebyshev) zwischen den Mitten zweier Krokodil- oder Schlangengruppen
+    /// beim Aufstellen (PlaceGroundGroups) - die Krokodile verteilen sich so auf mehrere Oasen.
+    /// </summary>
+    public const int PREDATOR_GROUP_SPACING_TILES = 10;
+
+    /// <summary>Schaden je Schlag einer Raubtierart, vor Rüstung und Zivilistenregel.</summary>
+    private int PredatorDamage(FoodSource kind) => kind switch
+    {
+        FoodSource.Bear => Settings.BearDamage,
+        FoodSource.Crocodile => Settings.CrocodileDamage,
+        FoodSource.Snake => Settings.SnakeDamage,
+        _ => Settings.WolfDamage,
+    };
+
+    /// <summary>Sekunden zwischen zwei Schlägen einer Raubtierart.</summary>
+    private float PredatorReload(FoodSource kind) => kind switch
+    {
+        FoodSource.Bear => Settings.BearReloadSeconds,
+        FoodSource.Crocodile => Settings.CrocodileReloadSeconds,
+        FoodSource.Snake => Settings.SnakeReloadSeconds,
+        _ => Settings.WolfReloadSeconds,
+    };
+
+    /// <summary>Sekunden, bis ein Raubtier der Art weiterzieht (Min, Max).</summary>
+    private (float Min, float Max) PredatorWander(FoodSource kind) => kind switch
+    {
+        FoodSource.Bear => (Settings.BearWanderSecondsMin, Settings.BearWanderSecondsMax),
+        FoodSource.Crocodile => (Settings.CrocodileWanderSecondsMin, Settings.CrocodileWanderSecondsMax),
+        FoodSource.Snake => (Settings.SnakeWanderSecondsMin, Settings.SnakeWanderSecondsMax),
+        _ => (Settings.WolfWanderSecondsMin, Settings.WolfWanderSecondsMax),
+    };
+
+    /// <summary>
+    /// Ob ein Raubtier der Art kind auf dem Boden der Kachel n stehen darf - beim Aufstellen und beim
+    /// Wandern (WT): Bär und Wolf auf Wiese, das Krokodil auf Wiese oder Sand höchstens
+    /// Settings.CrocodileWaterTiles Kacheln (Chebyshev, NearWater) vom Wasser, die Schlange nur auf
+    /// Sand. Gebäude, Felder, Rohstoffe und anderes Wild prüft der Aufrufer. n null: false.
+    /// </summary>
+    private bool PredatorGround(FoodSource kind, Tile n)
+    {
+        if (n is null)
+            return false;
+        return kind switch
+        {
+            FoodSource.Crocodile => (n.Type == TileType.Grassland || n.Type == TileType.Sand)
+                                    && NearWater(n.X, n.Y, Settings.CrocodileWaterTiles),
+            FoodSource.Snake => n.Type == TileType.Sand,
+            FoodSource.Leopard => n.Type == TileType.Grassland || n.Type == TileType.Sand,
+            _ => n.Type == TileType.Grassland,
+        };
+    }
 
     /// <summary>
     /// Die Kachelliste einer Tierart, die erlegt werden muss: Bear, Wolf, und seit F11 auch
@@ -49,6 +119,9 @@ public partial class TileMap
     {
         FoodSource.Bear => _bearCoords,
         FoodSource.Wolf => _wolfCoords,
+        FoodSource.Crocodile => _crocodileCoords,
+        FoodSource.Snake => _snakeCoords,
+        FoodSource.Leopard => _leopardCoords,
         FoodSource.Boar => _boarCoords,
         _ => null,
     };
@@ -64,9 +137,12 @@ public partial class TileMap
         return kind switch
         {
             FoodSource.Bear => Settings.BearHealth,
-            FoodSource.Wolf => Settings.WolfHealth,
+            FoodSource.Wolf or FoodSource.Leopard => Settings.WolfHealth,
+            FoodSource.Crocodile => Settings.CrocodileHealth,
+            FoodSource.Snake => Settings.SnakeHealth,
             FoodSource.Boar => Settings.BoarHealth,
             FoodSource.Deer => Settings.DeerHealth,
+            FoodSource.Cattle => Settings.CattleHealth,
             _ => 0,
         };
     }
@@ -109,9 +185,9 @@ public partial class TileMap
     public bool InPredatorDanger(int x, int y)
     {
         float radius = Settings.PredatorReachTiles + PREDATOR_DANGER_EXTRA_TILES;
-        foreach (List<(int x, int y)> coords in new[] { _bearCoords, _wolfCoords })
+        foreach (FoodSource kind in PredatorKinds)
         {
-            foreach ((int px, int py) in coords)
+            foreach ((int px, int py) in PredatorCoords(kind))
             {
                 if (!IsLivePredator(px, py))
                     continue;
@@ -190,7 +266,7 @@ public partial class TileMap
             return false;
         Tile t = GetTile(x, y);
         if (t is null
-            || t.Type != TileType.Grassland
+            || !PredatorGround(kind, t)
             || !string.IsNullOrEmpty(t.Building)
             || t.Farm
             || t.Food != FoodSource.None
@@ -198,7 +274,7 @@ public partial class TileMap
             return false;
 
         // Wanderzeit je nach Art, danach volle Lebenspunkte.
-        float max = kind == FoodSource.Bear ? Settings.BearWanderSecondsMax : Settings.WolfWanderSecondsMax;
+        float max = PredatorWander(kind).Max;
         t.Food = kind;
         t.ResourceType = null;
         t.ResourceAmount = 0;
@@ -233,6 +309,20 @@ public partial class TileMap
             LandScaled(_random.Next(Settings.WolfPacksMin, Settings.WolfPacksMax + 1)),
             () => _random.Next(Settings.WolvesPerPackMin, Settings.WolvesPerPackMax + 1));
 
+        // Wüstentiere (WT, Ägypten): Krokodile am Oasenufer, Schlangen im Sand. Ohne Gruppen
+        // (Europa, Wiking) zieht das keine Zufallszahl - deren Karten bleiben, wie sie waren.
+        if (Settings.CrocodileGroupsMax > 0)
+            PlaceGroundGroups(FoodSource.Crocodile,
+                _random.Next(Settings.CrocodileGroupsMin, Settings.CrocodileGroupsMax + 1),
+                () => _random.Next(Settings.CrocodilesPerGroupMin, Settings.CrocodilesPerGroupMax + 1));
+        if (Settings.SnakeGroupsMax > 0)
+            PlaceGroundGroups(FoodSource.Snake,
+                _random.Next(Settings.SnakeGroupsMin, Settings.SnakeGroupsMax + 1),
+                () => _random.Next(Settings.SnakesPerGroupMin, Settings.SnakesPerGroupMax + 1));
+        // LE: Leoparden streifen allein umher
+        if (Settings.LeopardsMax > 0)
+            PlaceGroundGroups(FoodSource.Leopard, _random.Next(Settings.LeopardsMin, Settings.LeopardsMax + 1), () => 1);
+
         // Eine Gruppe: bis zu 40 Zentren suchen, dann das Rudel drumherum aufstellen.
         void PlacePredatorGroup(FoodSource kind, int groups, Func<int> count)
         {
@@ -263,6 +353,65 @@ public partial class TileMap
                     }
                 }
             }
+        }
+    }
+
+    /// <summary>
+    /// Krokodile und Schlangen beim Erzeugen der Karte (WT). Anders als Bär und Wolf nicht über
+    /// zufällige Zentren auf der ganzen Karte, sondern aus allen Kacheln, auf denen die Art stehen
+    /// darf - Oasenufer gibt es wenige, 40 Würfe träfen sie selten.
+    /// VERTRAG: groups kleiner oder gleich 0: nichts. cand = alle (x, y) mit 2 bis Width - 3 und
+    /// 2 bis Height - 3 (x außen, y innen), deren Kachel PredatorGround(kind, ...) erfüllt und frei ist
+    /// (kein Gebäude, keine Farm, Food None, ResourceType null), nicht TooCloseToStart(x, y,
+    /// Settings.PredatorStartDistance) und mit BuildingDistance(x, y) mindestens
+    /// Settings.PredatorBuildingDistance. Je Gruppe: cand leer, dann Schluss; (cx, cy) =
+    /// cand[_random.Next(cand.Count)]; n = count(); für i von 0 bis n - 1: i == 0 gibt (cx, cy), sonst
+    /// cx + _random.Next(-1, 2), cy + _random.Next(-1, 2); hat diese Kachel genug Abstand zu Gebäuden
+    /// und Startplätzen, PlacePredator(kind, sx, sy). Danach aus cand alle Kacheln entfernen, deren
+    /// Chebyshev-Abstand zu (cx, cy) kleiner PREDATOR_GROUP_SPACING_TILES ist.
+    /// </summary>
+    private void PlaceGroundGroups(FoodSource kind, int groups, Func<int> count)
+    {
+        if (groups <= 0)
+            return;
+        int limit = Settings.PredatorBuildingDistance;
+
+        // Alle Kacheln, auf denen die Art stehen darf - frei, fern von Gebäuden und Startplätzen.
+        var cand = new List<(int x, int y)>();
+        for (int x = 2; x < Width - 2; x++)
+        {
+            for (int y = 2; y < Height - 2; y++)
+            {
+                Tile t = GetTile(x, y);
+                if (!PredatorGround(kind, t)
+                    || !string.IsNullOrEmpty(t.Building)
+                    || t.Farm
+                    || t.Food != FoodSource.None
+                    || t.ResourceType is not null)
+                    continue;
+                if (TooCloseToStart(x, y, Settings.PredatorStartDistance))
+                    continue;
+                if (BuildingDistance(x, y) < limit)
+                    continue;
+                cand.Add((x, y));
+            }
+        }
+
+        // Je Gruppe eine Mitte aus den Kandidaten, die übrigen Tiere dicht daneben.
+        for (int g = 0; g < groups && cand.Count > 0; g++)
+        {
+            (int cx, int cy) = cand[_random.Next(cand.Count)];
+            int n = count();
+            for (int i = 0; i < n; i++)
+            {
+                int sx = i == 0 ? cx : cx + _random.Next(-1, 2);
+                int sy = i == 0 ? cy : cy + _random.Next(-1, 2);
+                if (BuildingDistance(sx, sy) < limit || TooCloseToStart(sx, sy, Settings.PredatorStartDistance))
+                    continue;
+                PlacePredator(kind, sx, sy);
+            }
+            // Die nächste Gruppe liegt woanders - bei den Krokodilen meist an einer anderen Oase.
+            cand.RemoveAll(c => Math.Max(Math.Abs(c.x - cx), Math.Abs(c.y - cy)) < PREDATOR_GROUP_SPACING_TILES);
         }
     }
 
@@ -306,7 +455,7 @@ public partial class TileMap
     public List<PredatorStrike> UpdatePredators(float dt, IReadOnlyList<Unit> units)
     {
         List<PredatorStrike> strikes = new List<PredatorStrike>();
-        foreach (FoodSource kind in new[] { FoodSource.Bear, FoodSource.Wolf })
+        foreach (FoodSource kind in PredatorKinds)
         {
             List<(int x, int y)> coords = PredatorCoords(kind);
             // Kacheln, auf denen das Tier nicht mehr steht (erlegt, umgezogen), fallen raus.
@@ -355,19 +504,19 @@ public partial class TileMap
                         tier.FacingLeft = victim.Position.X < center.X;
                     if (tier.AttackCooldown <= 0)
                     {
-                        int raw = kind == FoodSource.Bear ? Settings.BearDamage : Settings.WolfDamage;
+                        int raw = PredatorDamage(kind);
                         int damage = Math.Max(1, raw - victim.Armor);
                         // Zivilisten-Regel (Nutzer 2026-11-07): Wolf und Wildschwein dürfen
                         // einem Dorfbewohner (Arbeiter, Zivilist) höchstens die Hälfte dessen
                         // abtragen, was der Dorfbewohner dem Tier je Schlag zufügt - er wehrt
                         // sich also mindestens doppelt so stark wie umgekehrt. Der Biss trägt
                         // weiterhin Schaden ab (mindestens 1); Bär und Soldaten sind ausgenommen.
-                        if (kind == FoodSource.Wolf)
+                        if (!kind.IsBigPredator())   // Wolf und Schlange (WT)
                             damage = Zivilistenschaden(victim, damage);
                         victim.Health = Math.Max(0, victim.Health - damage);
                         if (victim.Health == 0)
                             victim.State = UnitState.Dead;
-                        tier.AttackCooldown = kind == FoodSource.Bear ? Settings.BearReloadSeconds : Settings.WolfReloadSeconds;
+                        tier.AttackCooldown = PredatorReload(kind);
                         tier.Strike = PREDATOR_STRIKE_SECONDS;
                         strikes.Add(new PredatorStrike(kind, sx, sy, victim, damage, victim.Health == 0));
                     }
@@ -380,8 +529,7 @@ public partial class TileMap
                 bool near = BuildingDistance(sx, sy) < Settings.PredatorBuildingDistance;
                 if ((tier.WanderTimer <= 0 || near) && tier.Glide <= 0)
                 {
-                    float min = kind == FoodSource.Bear ? Settings.BearWanderSecondsMin : Settings.WolfWanderSecondsMin;
-                    float max = kind == FoodSource.Bear ? Settings.BearWanderSecondsMax : Settings.WolfWanderSecondsMax;
+                    (float min, float max) = PredatorWander(kind);
                     tier.WanderTimer = _RandomRange(_wildRng, min, max);
                     if (PredatorStep(t, kind) is { } next)
                         coords[i] = next;
@@ -590,8 +738,8 @@ public partial class TileMap
     private (int x, int y)? PredatorStep(Tile t, FoodSource kind)
     {
         // Zulässige Kachel: Grasland, frei von Gebäude, Farm, Rohstoff und anderem Wild.
-        bool Free(Tile n) => n is not null
-            && n.Type == TileType.Grassland
+        // WT: der Boden je Art - das Krokodil bleibt am Wasser, die Schlange im Sand (PredatorGround).
+        bool Free(Tile n) => PredatorGround(kind, n)
             && string.IsNullOrEmpty(n.Building)
             && !n.Farm
             && !(n.ResourceType is not null && n.ResourceAmount > 0)
@@ -736,12 +884,12 @@ public partial class TileMap
         tier.Strike = 0;
         tier.ProvokedSeconds = 0;
         tier.ProvokedBy = null;
-        if (t.Food == FoodSource.Bear)
+        if (t.Food.IsBigPredator())
         {
-            // Bär bleibt als Fleisch liegen und wird in der Kachelliste behalten.
+            // Bär und Krokodil (WT) bleiben als Fleisch liegen und werden in der Kachelliste behalten.
             tier.Slaughtered = true;
             t.ResourceType = Resource.Food;
-            t.ResourceAmount = Settings.BearFood;
+            t.ResourceAmount = t.Food == FoodSource.Crocodile ? Settings.CrocodileFood : Settings.BearFood;
         }
         else if (t.Food.IsHuntable())
         {
@@ -754,8 +902,8 @@ public partial class TileMap
         }
         else
         {
-            // Wolf verschwindet ganz.
-            _wolfCoords.Remove((x, y));
+            // Wolf und Schlange (WT) verschwinden ganz.
+            PredatorCoords(t.Food)?.Remove((x, y));
             t.Food = FoodSource.None;
             t.ResourceType = null;
             t.ResourceAmount = 0;
@@ -772,12 +920,12 @@ public partial class TileMap
     /// nach: die erste Kachel (x, y), deren GetTile(x, y)?.Animal per ReferenceEquals gleich
     /// animal ist, liefert (x, y). Keine → null.
     /// </summary>
-    public (int X, int Y)? LocatePredator(WildAnimal animal)
+    public (int X, int Y)? LocatePredator(WildAnimal? animal)
     {
         // Das Tier zieht mit seiner Kachel um; die Kachel finden wir über die Kachellisten.
         if (animal is null)
             return null;
-        foreach (List<(int x, int y)> coords in new[] { _bearCoords, _wolfCoords, _deerCoords, _boarCoords })
+        foreach (List<(int x, int y)> coords in new[] { _bearCoords, _wolfCoords, _crocodileCoords, _snakeCoords, _leopardCoords, _deerCoords, _boarCoords, _cattleCoords })
         {
             foreach ((int x, int y) in coords)
             {

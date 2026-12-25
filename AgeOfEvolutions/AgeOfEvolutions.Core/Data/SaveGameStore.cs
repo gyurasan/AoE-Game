@@ -1,3 +1,4 @@
+using AgeOfEvolutions.Core.Localization;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -74,7 +75,7 @@ public sealed class SaveGameStore
         // Vorher prüfen: File.ReadAllText allein würfe bei fehlendem Ordner
         // eine DirectoryNotFoundException.
         if (!File.Exists(FilePath))
-            throw new FileNotFoundException("Die Spielstand-Datei wurde nicht gefunden.", FilePath);
+            throw new FileNotFoundException(Lang.T("Die Spielstand-Datei wurde nicht gefunden."), FilePath);
         return Deserialize(File.ReadAllText(FilePath));
     }
 
@@ -95,12 +96,13 @@ public sealed class SaveGameStore
     /// VERTRAG: JsonSerializer.Deserialize&lt;SaveGame&gt; mit <see cref="Options"/>. Ist der Text
     /// kein gültiges JSON für einen Spielstand (JsonException), null, leer oder ergibt er null,
     /// wirft die Methode eine InvalidDataException mit deutscher Meldung (bei JsonException als
-    /// InnerException).
+    /// InnerException). Steht im Stand Europa (oder nichts), gilt die Landart, die
+    /// <see cref="LandartErkennung"/> am Boden erkennt.
     /// </summary>
-    public static SaveGame Deserialize(string json)
+    public static SaveGame Deserialize(string? json)
     {
         if (string.IsNullOrEmpty(json))
-            throw new InvalidDataException("Der Spielstand ist leer oder fehlt.");
+            throw new InvalidDataException(Lang.T("Der Spielstand ist leer oder fehlt."));
 
         // Kompatibilität (2026-10-23): alte Spielstände kennen die früheren
         // Größen-Namen — „Groß“ heißt heute Standard, „Maximal“ Kontinent.
@@ -116,11 +118,14 @@ public sealed class SaveGameStore
         }
         catch (JsonException ex)
         {
-            throw new InvalidDataException("Der Spielstand ist kein gültiges JSON.", ex);
+            throw new InvalidDataException(Lang.T("Der Spielstand ist kein gültiges JSON."), ex);
         }
 
         if (game == null)
-            throw new InvalidDataException("Der Spielstand ergibt kein gültiges Ergebnis.");
+            throw new InvalidDataException(Lang.T("Der Spielstand ergibt kein gültiges Ergebnis."));
+        // Verlorene Landart (Nutzer 2026-12-25): am Boden erkennen, sonst bliebe die Inselkarte Europa
+        if (game.MapStyle == MapStyle.Europa)
+            game.MapStyle = LandartErkennung.AusKacheln(game.Tiles);
         return game;
     }
 
@@ -164,14 +169,20 @@ public sealed class SaveGameStore
     ///   "Players" mit "Id" 0 - fehlt dort ein "Id", gilt 0 (auch 0 ist Standardwert
     ///   und wird weggespart); es gibt keinen Eintrag mit Id 0, den ersten.
     ///   "Players" fehlt oder ist leer: InvalidDataException mit deutscher Meldung.
+    /// - Style aus "MapStyle", Size aus "MapSize" (Namen der Aufzählungen). Fehlt ein Wert
+    ///   (Europa und Standard sind Standardwerte und werden weggespart), der Standardwert;
+    ///   die alten Größen-Namen "Large" und "Max" gelten als Standard und Continent (wie in
+    ///   <see cref="Deserialize"/>). Ein unbekannter Name gilt ebenfalls als Standardwert -
+    ///   die Karte ist nur Anzeige, und ein Stand, der in der Liste fehlt, ließe sich im
+    ///   Spiel nicht mehr löschen.
     /// Rückgabe: neuer <see cref="SaveSlot"/> mit <paramref name="path"/>, SavedAt,
-    /// GameSeconds, Age.
+    /// GameSeconds, Age, Style, Size.
     /// </summary>
     public static SaveSlot ReadHeader(string path)
     {
         // Vorher prüfen: ReadText allein würfe bei fehlendem Ordner eine DirectoryNotFoundException.
         if (!File.Exists(path))
-            throw new FileNotFoundException("Die Spielstand-Datei wurde nicht gefunden.", path);
+            throw new FileNotFoundException(Lang.T("Die Spielstand-Datei wurde nicht gefunden."), path);
 
         JsonDocument doc;
         try
@@ -180,29 +191,29 @@ public sealed class SaveGameStore
         }
         catch (JsonException ex)
         {
-            throw new InvalidDataException("Der Spielstand ist kein gültiges JSON.", ex);
+            throw new InvalidDataException(Lang.T("Der Spielstand ist kein gültiges JSON."), ex);
         }
 
         using (doc)
         {
             var root = doc.RootElement;
             if (root.ValueKind != JsonValueKind.Object)
-                throw new InvalidDataException("Der Spielstand ist kein gültiges JSON.");
+                throw new InvalidDataException(Lang.T("Der Spielstand ist kein gültiges JSON."));
 
             // Ohne Speicherzeit ist der Stand in der Liste wertlos.
             if (!root.TryGetProperty("SavedAt", out var savedAt)
                 || savedAt.ValueKind != JsonValueKind.String || !savedAt.TryGetDateTime(out var zeit))
-                throw new InvalidDataException("Der Spielstand hat keine Speicherzeit.");
+                throw new InvalidDataException(Lang.T("Der Spielstand hat keine Speicherzeit."));
 
             // GameSeconds 0 wird als Standardwert weggespart.
             double gameSeconds = root.TryGetProperty("GameSeconds", out var gs) && gs.TryGetDouble(out var sekunden)
                 ? sekunden : 0;
 
             if (!root.TryGetProperty("Players", out var players) || players.ValueKind != JsonValueKind.Array)
-                throw new InvalidDataException("Der Spielstand hat keine Spieler.");
+                throw new InvalidDataException(Lang.T("Der Spielstand hat keine Spieler."));
             var eintraege = players.EnumerateArray().ToList();
             if (eintraege.Count == 0)
-                throw new InvalidDataException("Der Spielstand hat keine Spieler.");
+                throw new InvalidDataException(Lang.T("Der Spielstand hat keine Spieler."));
 
             // Der Mensch (Id 0) - auch dann, wenn die 0 als Standardwert fehlt; keinen solchen: der erste.
             var spieler = default(JsonElement);
@@ -222,9 +233,27 @@ public sealed class SaveGameStore
             if (spieler.TryGetProperty("Ages", out var ages) && ages.ValueKind == JsonValueKind.Object
                 && ages.TryGetProperty("Current", out var current) && current.ValueKind == JsonValueKind.String
                 && !Enum.TryParse(current.GetString(), false, out age))
-                throw new InvalidDataException($"Das Zeitalter „{current.GetString()}“ gibt es nicht.");
+                throw new InvalidDataException(Lang.F("Das Zeitalter „{0}“ gibt es nicht.", current.GetString()));
 
-            return new SaveSlot(path, zeit, gameSeconds, age);
+            // Die Karte: Europa und Standard werden als Standardwerte weggespart.
+            var style = MapStyle.Europa;
+            if (root.TryGetProperty("MapStyle", out var st) && st.ValueKind == JsonValueKind.String
+                && Enum.TryParse(st.GetString(), false, out MapStyle gelesenerStil))
+                style = gelesenerStil;
+            // Verlorene Landart wie in Deserialize am Boden erkennen
+            if (style == MapStyle.Europa && root.TryGetProperty("Tiles", out var kacheln))
+                style = LandartErkennung.AusKacheln(kacheln);
+
+            var size = MapSize.Standard;
+            if (root.TryGetProperty("MapSize", out var sz) && sz.ValueKind == JsonValueKind.String)
+            {
+                // Alte Größen-Namen wie in Deserialize: „Large“ ist heute Standard, „Max“ Kontinent.
+                string name = sz.GetString() switch { "Large" => "Standard", "Max" => "Continent", var n => n };
+                if (Enum.TryParse(name, false, out MapSize geleseneGroesse))
+                    size = geleseneGroesse;
+            }
+
+            return new SaveSlot(path, zeit, gameSeconds, age, style, size);
         }
     }
 
@@ -322,7 +351,7 @@ public sealed class SaveGameStore
                 nameof(filePath));
 
         if (!File.Exists(full))
-            throw new FileNotFoundException("Der Spielstand existiert nicht mehr: " + filePath, filePath);
+            throw new FileNotFoundException(Lang.T("Der Spielstand existiert nicht mehr: ") + filePath, filePath);
 
         File.Delete(full);
     }
@@ -336,14 +365,20 @@ public sealed class SaveGameStore
 /// <param name="SavedAt">Wann gespeichert wurde (Ortszeit).</param>
 /// <param name="GameSeconds">Spielzeit in Sekunden.</param>
 /// <param name="Age">Zeitalter des Spielers (Id 0) beim Speichern.</param>
-public sealed record SaveSlot(string FilePath, DateTime SavedAt, double GameSeconds, Age Age)
+/// <param name="Style">Das Land der Karte (Europa, Ägypten, Wiking).</param>
+/// <param name="Size">Die Kartengröße (Standard, Kontinent, World).</param>
+public sealed record SaveSlot(string FilePath, DateTime SavedAt, double GameSeconds, Age Age,
+                              MapStyle Style = MapStyle.Europa, MapSize Size = MapSize.Standard)
 {
     /// <summary>
-    /// Anzeige für die Menüeinträge, z. B. „22.10.2026 21:14 · Ritterzeit · 37 min“.
-    /// VERTRAG: <c>{SavedAt:dd.MM.yyyy HH:mm} · {AgeRules.NameOf(Age)} · {n} min</c> mit
-    /// n = GameSeconds durch 60, auf ganze Minuten gerundet. Nur Zeichen, die die
-    /// Menüschrift hat (Ziffern, Punkte, Doppelpunkt, Leerzeichen, das Mittelhochpunkt ·).
+    /// Anzeige für die Menüeinträge, z. B. „22.10.2026 21:14 · Ägypten (Kontinent) · Ritterzeit · 37 min“.
+    /// VERTRAG: <c>{SavedAt:dd.MM.yyyy HH:mm} · {MapStyles.Name(Style)} ({MapSizes.Name(Size)}) ·
+    /// {AgeRules.NameOf(Age)} · {n} min</c> mit n = GameSeconds durch 60, auf ganze Minuten
+    /// gerundet; die Namen übersetzt (Lang.T). Nur Zeichen, die die Menüschrift hat
+    /// (Latin-1: Ziffern, Buchstaben mit Umlauten, Punkte, Doppelpunkt, Klammern,
+    /// Leerzeichen, das Mittelhochpunkt ·).
     /// </summary>
     public string Label =>
-        $"{SavedAt:dd.MM.yyyy HH:mm} · {AgeRules.NameOf(Age)} · {GameSeconds / 60:0} min";
+        $"{SavedAt:dd.MM.yyyy HH:mm} · {Lang.T(MapStyles.Name(Style))} ({Lang.T(MapSizes.Name(Size))}) · "
+        + $"{Lang.T(AgeRules.NameOf(Age))} · {GameSeconds / 60:0} min";
 }

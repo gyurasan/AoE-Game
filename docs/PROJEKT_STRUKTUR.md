@@ -1,13 +1,13 @@
 # Projektstruktur
 
-Stand: 2026-10-09. Ziel: Retro-Echtzeitstrategie im Stil von Age of Empires I. C# auf MonoGame, .NET 10. Zielplattformen PC und Mac (Windows, macOS, Linux über DesktopGL); Android und iOS werden nicht unterstützt und wurden am 2026-09-23 entfernt.
+Stand: 2026-10-09. Ziel: Retro-Echtzeitstrategie im Stil von Age of Empires I. C# auf MonoGame, .NET 11. Zielplattformen PC und Mac (Windows, macOS, Linux über DesktopGL); Android und iOS werden nicht unterstützt und wurden am 2026-09-23 entfernt.
 
 ## Ordnerstruktur
 
 ```
 AgeOfEmpire.slnx - Root-Solution mit allen sechs Projekten
 README.md, TODO.md, .gitignore
-src/AoE.Core/ - net10.0, MonoGame-unabhängige Spiellogik:
+src/AoE.Core/ - net11.0, MonoGame-unabhängige Spiellogik:
     Combat/DamageCalculator.cs (233 Zeilen)
     Combat/BuildingCombat.cs (55) - Schaden an Gebäuden: ein Schlag alle 2 s, bei 0 zerstört
     Economy/VillagerLogic.cs (331) - enthält ResourcePool
@@ -15,26 +15,30 @@ src/AoE.Core/ - net10.0, MonoGame-unabhängige Spiellogik:
     Economy/Training.cs (154) - Bevölkerungsgrenze und Ausbildungs-Warteschlange
     Economy/Construction.cs (107) - Bauregeln und Baustelle mit abnehmendem Ertrag
     Economy/Ages.cs (176) - Zeitalter: Kosten, Dauer, Freischaltung und der Aufstieg
-    Economy/Research.cs (443) - Forschungen: Regeln, Ablauf je Gebäude und Wirkung
+    Economy/Research.cs (710) - Forschungen: Regeln, Ablauf je Gebäude und Wirkung
+    Economy/UnitLine.cs (169) - Aufstiegslinien: Stufe, Name und Werte von Miliz, Speerkämpfer, Bogenschütze, Plänkler, Späher und Ritter
     Economy/Market.cs (164) - Kurse am Markt: Nahrung, Holz, Stein gegen Gold (F8)
     Entities/Buildings.cs (339), UnitEntity.cs (238), UnitTypes.cs (379), UnitClass.cs (57), Resource.cs (32)
     Map/VisibilitySystem.cs (412) - enthält AUCH die Klasse MapGrid; es gibt keine eigene MapGrid.cs
     Pathfinding/Pathfinding.cs (316) - A-Stern und Formationsbewegung
-    Ai/ - Computergegner: EconomyAi.cs (1477) Regelwerk je Takt (Sparta als Kampfvolk: Kaserne zuerst, Milizen vor Dorfbewohnern); AiProfile.cs (221) die Stufen Defense, Normal, This is Sparta als Zahlensatz und Schalter; ArmyCommander.cs (1423) Heimgruppe und Wellen in Aufstellung, Kampf nach Rollen, Nachschub, Wirtschaftsziele, gezielte Erkundung, Kräftevergleich (Defense, Sparta); Formation.cs (425) Plätze der Aufstellung; IAi.cs, IAiWorld.cs, IWorldActions.cs Schnittstellen zum Spiel (AiBridge)
+    World/Seasons.cs (341) - Jahreszeiten (JZ1): `SeasonClock` rein aus der Spielzeit, Übergangskurven (Schnee, Laub, Eis), `SeasonRules` (Saat, Frost, Beeren, Schnee bremst; Ägypten nur Farben), `SeasonLook` (Bildwerte je Moment)
+    World/SeasonSprites.cs (168) - Herbstfärbung und Schneeauflage eines Sprites auf der CPU (vormultipliziert), für Bäume, Büsche, Gebäude und Haufen
+    Ai/ - Computergegner: EconomyAi.cs (1504) Regelwerk je Takt (Sparta als Kampfvolk: Kaserne zuerst, Milizen vor Dorfbewohnern); AiProfile.cs (221) die Stufen Defense, Normal, This is Sparta als Zahlensatz und Schalter; ArmyCommander.cs (1423) Heimgruppe und Wellen in Aufstellung, Kampf nach Rollen, Nachschub, Wirtschaftsziele, gezielte Erkundung, Kräftevergleich (Defense, Sparta); Formation.cs (425) Plätze der Aufstellung; CounterChoice.cs (Konter-Einheiten) und ResearchChoice.cs (85, nächste Forschung) als reine Regeln; IAi.cs, IAiWorld.cs, IWorldActions.cs Schnittstellen zum Spiel (AiBridge)
 AgeOfEvolutions/ - das MonoGame-Spiel:
-    AgeOfEvolutions.Core/ (net10.0) mit Audio/, Data/, Screens/, Effects/, Inputs/, ScreenManagers/, Localization/, Settings/, Content/
+    AgeOfEvolutions.Core/ (net11.0) mit Audio/, Data/, Screens/, Effects/, Inputs/, ScreenManagers/, Localization/, Settings/, Content/
         Content/ - Backgrounds/menu.png, Icons/, Gebaeude/ (je Zeitalter in dunkel/, feudal/, ritter/, imperial/), Einheiten/ (ab der Feudalzeit je Zeitalter in feudal/, ritter/, imperial/), Werkzeuge/, Boden/, Felder/, Baeume/, Rohstoffe/, Tiere/, Leiste/, Gras/, Nahrung/ (aus tools/bilder), Fonts/Hud und Fonts/Menu
-    AgeOfEvolutions.DesktopGL/ (net10.0) - Windows, macOS, Linux; RuntimeIdentifiers win-x64, osx-x64, osx-arm64, linux-x64
-    AgeOfEvolutions.WindowsDX/ (net10.0-windows) - nur Windows
-tests/AoE.Tests/ - net10.0, xUnit, 267 Tests, alle grün
+    AgeOfEvolutions.DesktopGL/ (net11.0) - Windows, macOS, Linux; RuntimeIdentifiers win-x64, osx-x64, osx-arm64, linux-x64
+    AgeOfEvolutions.WindowsDX/ (net11.0-windows) - nur Windows
+tests/AoE.Tests/ - net11.0, xUnit, 267 Tests, alle grün
     UnitTests.cs (15), CounterTriangleTests.cs (5), PathfindingTests.cs (3), FogOfWarTests.cs (8), GatherJobTests.cs (21), TrainingTests.cs (22), ConstructionTests.cs (74), AgeTests.cs (46), ResearchTests.cs (43), BuildingCombatTests.cs (9), AI/EconomyAiTests.cs (20), DebugBuild2.cs (1); seit 2026-11-07 auch AI/ArmyCommanderTests.cs (30), AI/ArmyMixTests.cs (18), AI/FormationTests.cs (18) - zusammen 621 Tests
-demo/DemoApp.csproj - net10.0, kleine Konsolen-Testapp
+demo/DemoApp.csproj - net11.0, kleine Konsolen-Testapp
 tools/ollama-agent/ - Harness, der TODO-Punkte an ein lokales Ollama-Modell verteilt
 tools/kartenpruefung/ - prüft Regeln des Kartengenerators über 50 erzeugte Karten
 tools/ai-pruefung/ - KI gegen KI ohne Grafik: Grundmodus (beide spielen und greifen an), gegenwehr, entwicklung (20 min Aufbau), stufen (Defense, Normal, This is Sparta gegeneinander; Aufstellung, Abstand, Reiter-Schwall, Druck und Verluste je Stufe gemessen, feste Karten mit seed N, Stufen.cs)
-tools/bilder/ - erzeugt Spielgrafiken mit Qwen-Image über ComfyUI; Prompts und Seeds in bilder.json, uebernehmen.ps1 bereitet die gewählten Bilder für Content/ auf; gang.py stellt aus einem Standbild acht Gehphasen (Bein-Skelett, Gelenke in gang.json), schlag.py acht Schlagphasen (Waffenarm oder Speer über einem Rumpf ohne Waffe, schlag.json), tieranim.py je acht Lauf- und Angriffsphasen für Bär und Wolf (Beine weich gebogen, Gelenke und Schlüsselposen in tieranim.json)
+tools/bilder/ - erzeugt Spielgrafiken mit Qwen-Image über ComfyUI (Windows; auf dem Mac comfyui_mac_einrichten.sh und comfyui_mac.sh); Prompts und Seeds in bilder.json, uebernehmen.ps1 (Mac: uebernehmen.py) bereitet die gewählten Bilder für Content/ auf; jahreszeiten_vorlagen.py setzt Vorlage und Maske für Ausbesserungen über einem vorhandenen Bild (kahle Winterbäume, Winterkleidung); gang.py stellt aus einem Standbild acht Gehphasen (Bein-Skelett, Gelenke in gang.json), schlag.py acht Schlagphasen (Waffenarm oder Speer über einem Rumpf ohne Waffe, schlag.json), tieranim.py je acht Lauf- und Angriffsphasen für Bär und Wolf (Beine weich gebogen, Gelenke und Schlüsselposen in tieranim.json)
 tools/klang/ - schneidet die Geräusche für Arbeit und Kampf aus CC0-Aufnahmen von Freesound (klang.py, numpy und scipy aus der Python von ComfyUI, ffmpeg) nach Content/Sounds; --vorschau schreibt alle Varianten zum Anhören in ausgabe/
-tools/spielablauf/ - lässt die Spielschleife ohne Grafik laufen und prüft Abläufe (Bauen, Weiterbauen, Linksklick, Farm, Schafe, Bewegen, Minimap, Zoom, Leiste, Zeitalter, Wachturm, Hauptmenü, Animation, Fenster, Werkzeug, Feld, Trampelpfad, Wind, Gang, Blick, Dunkel, Neubauten, Türen, Gebäudeauswahl, Angriff, Soldaten, Belagerungswerkstatt, Forschung, Schlag, Klangbrett, Arbeitsklang, Kampfklang)
+tools/spielablauf/ - lässt die Spielschleife ohne Grafik laufen und prüft Abläufe (Bauen, Weiterbauen, Linksklick, Farm, Schafe, Bewegen, Minimap, Zoom, Leiste, Zeitalter, Wachturm, Hauptmenü, Animation, Fenster, Werkzeug, Feld, Trampelpfad, Wind, Gang, Blick, Dunkel, Neubauten, Türen, Gebäudeauswahl, Angriff, Soldaten, Belagerungswerkstatt, Forschung, Schlag, Klangbrett, Arbeitsklang, Kampfklang); Aufruf und Gruppen in Program.cs, die Prüfungen nach Thema in Pruefungen.*.cs, die Spielwelt ohne Grafik in Welt.cs
+tools/zerlegen/ - verteilt die Teile großer C#-Dateien nach einem Plan auf kleinere, ohne eine Codezeile zu ändern (Refactoring 2026-12-20)
 ```
 
 ## Wichtige Dateien
@@ -47,7 +51,8 @@ tools/spielablauf/ - lässt die Spielschleife ohne Grafik laufen und prüft Abl�
 | Training.cs | src/AoE.Core/Economy/Training.cs | 154 Zeilen, `Population` (Grenze aus den Gebäuden, höchstens 200) und `TrainingQueue<T>` (Ausbildung, steht bei voller Bevölkerung still) |
 | Construction.cs | src/AoE.Core/Economy/Construction.cs | 131 Zeilen, `BuildingRules` (Kosten, Bauzeit und Größe jedes Gebäudetyps, abnehmender Ertrag) und `Construction` (Baustelle) |
 | Ages.cs | src/AoE.Core/Economy/Ages.cs | 176 Zeilen, `Age`, `AgeRules` (Kosten, Dauer, ab welchem Zeitalter ein Gebäude baubar ist) und `AgeProgress` (der Aufstieg eines Spielers) |
-| Research.cs | src/AoE.Core/Economy/Research.cs | 443 Zeilen, Forschungen (P2): `Tech`, `TechRules` (Kosten, Dauer, Gebäude, Zeitalter, Name, Wirkungstext nach AoE II), `TechProgress` (Forschungsstand eines Spielers), `ResearchSlot` (die Forschung in einem Gebäude, eine zur Zeit) und `TechEffects` (Wirkung auf Einheiten und Gebäude, Sammelfaktor, Feldvorrat) |
+| UnitLine.cs | src/AoE.Core/Economy/UnitLine.cs | 118 Zeilen, Aufstiegslinien (F14): `Militia`, `Archer`, `Skirmisher` mit `StageOf` (Stufe aus dem Forschungsstand) und `NameOf`, dazu `StrengthenMilitia` (der Schlag gegen Reiter bleibt gleich) und `StrengthenShooter`; Bild und Name im Spiel: `RTSGameplayScreen.Einheitenlinien.cs` (`UnitLines`, `FigureOf`, `UnitName`) |
+| Research.cs | src/AoE.Core/Economy/Research.cs | 594 Zeilen, Forschungen (P2): `Tech`, `TechRules` (Kosten, Dauer, Gebäude, Zeitalter, Vorgänger, Name, Wirkungstext nach AoE II), `TechProgress` (Forschungsstand eines Spielers), `ResearchSlot` (die Forschung in einem Gebäude, eine zur Zeit) und `TechEffects` (Wirkung auf Einheiten und Gebäude, Sammelfaktor, Feldvorrat) |
 | Market.cs | src/AoE.Core/Economy/Market.cs | 164 Zeilen, Markt (F8): `MarketPrices` (Kurs je Gut, Kauf mit 30 % Aufschlag, Verkauf mit 30 % Abschlag, ±3 je Los, Erholung 0,1 je Sekunde, ein Kurs für alle Spieler) und `MarketPricesState` (Spielstand) |
 | GatherJob.cs | src/AoE.Core/Economy/GatherJob.cs | 264 Zeilen, Sammelauftrag: hinlaufen, sammeln bis Traglast 10, abliefern, zurück; Schnittstelle IGatherWorld |
 | Buildings.cs | src/AoE.Core/Entities/Buildings.cs | 339 Zeilen, Gebäudetypen und Fabriken; Holzfäller- und Bergbaulager seit C5, Wachturm seit C4c; Baustellen ohne Sicht seit C7b; `Create` für jeden Typ mit Werten nach AoE II seit L1; der alte, nie benutzte `TechTree` ist seit P2 durch Research.cs ersetzt |
@@ -58,12 +63,14 @@ tools/spielablauf/ - lässt die Spielschleife ohne Grafik laufen und prüft Abl�
 | VisibilitySystem.cs | src/AoE.Core/Map/VisibilitySystem.cs | 413 Zeilen, enthält AUCH MapGrid; Gebäude spenden Sicht wie Einheiten, Baustellen noch nicht |
 | Pathfinding.cs | src/AoE.Core/Pathfinding/Pathfinding.cs | 316 Zeilen, A-Stern und Formationsbewegung |
 | TileMap.cs | AgeOfEvolutions/AgeOfEvolutions.Core/Data/TileMap.cs | 1481 Zeilen, Kartengenerierung mit Seen (nicht in den Startzonen), Ressourcenklumpen, PvP-Startpositionen; Gebäude beliebiger Kantenlänge und `CanPlaceBuilding`; Trampelpfade (`Trample`, `RegrowGrass`); gerade Wege über freies Land (`IsSegmentWalkable`); Laufbefehle nach dem Wissen des Spielers (`FindPathKnown`); zerstörte Gebäude räumen (`RemoveBuilding`), Einheiten jedes Typs absetzen (`AddUnit`); Felder mit eigenem Vorrat (`PlantCrop`, mit Pferdekummet 250) |
+| TileMap.Jahreszeiten.cs | AgeOfEvolutions/AgeOfEvolutions.Core/Data/TileMap.Jahreszeiten.cs | 136 Zeilen, Jahreszeiten auf der Karte (JZ3): Frost zu Winterbeginn, keine Saat und keine Beeren im Winter, zufrierende Seen (`FreezingLakeTiles`: nicht am Kartenrand, höchstens 1200 Kacheln) |
 | TileMapGatherWorld.cs | AgeOfEvolutions/AgeOfEvolutions.Core/Data/TileMapGatherWorld.cs | 144 Zeilen, setzt IGatherWorld auf die Kachelkarte um: Quellen, Abgabestellen am Gebäuderand, nur fertig gebaute; `Accepts` sagt, welches Gebäude was annimmt |
 | Unit.cs | AgeOfEvolutions/AgeOfEvolutions.Core/Data/Unit.cs | 216 Zeilen, Spieleinheit; hält über `Unit.Core` eine `UnitEntity` aus AoE.Core und reicht Kampfwerte, Lebenspunkte und Zustand durch; hält den Sammelauftrag (`Job`) und die Baustelle (`BuildSite`), seit K2 das angegriffene Gebäude (`AttackTarget`) |
 | CoreUnits.cs | AgeOfEvolutions/AgeOfEvolutions.Core/Data/CoreUnits.cs | 105 Zeilen, bildet alle 19 Einheitentypen des Spiels auf Klassen aus AoE.Core ab |
 | CoreBuildings.cs | AgeOfEvolutions/AgeOfEvolutions.Core/Data/CoreBuildings.cs | 50 Zeilen, bildet alle Gebäude des Baumenüs auf BuildingEntity aus AoE.Core ab |
 | SoundBoard.cs | AgeOfEvolutions/AgeOfEvolutions.Core/Audio/SoundBoard.cs | 147 Zeilen, lädt die Geräusche aus tools/klang (je Geräusch drei Varianten, fehlende bleiben stumm), wählt zufällig, verstimmt leicht und drosselt jedes Geräusch auf einmal je 0,07 s |
-| RTSGameplayScreen.cs | AgeOfEvolutions/AgeOfEvolutions.Core/Screens/RTSGameplayScreen.cs | 6522 Zeilen, prozedurale Texturen und Spielschleife; Gras, Sand und Wasser aus dem Bodenshader (`DrawGroundShaded`), Weizen (`DrawWheat`) und Bäume (`DrawTree`, Wind.cs) im Wind; Bäume, Tiere, Gebäude und Figuren nach ihrer Sohle sortiert in einer Tiefenschicht (`DrawUnits`); Leisten im Stoff des Zeitalters (`DrawPanel`); Gehen nach Strecke mit Anfahren und Abbremsen (Gait.cs); Gebäude- und Dorfbewohnerbilder je Zeitalter des Besitzers; Gebäude auswählen mit Rahmen, Lebensbalken und Status, Ausbildung im ausgewählten Gebäude nach `Products` (Taste Q: Dorfbewohner, Miliz, Bogenschütze, Späher), Forschungen im ausgewählten Gebäude nach `Researches` (`Research`, `UpdateResearch`), Angriff auf fremde Gebäude (`AttackBuilding`), Zeitalter (A), Baumenü in zwei Tastenreihen (H, M, F, B, G, T; darunter die zweite Reihe K, P, S, L, E, R, W, Z, X, U, O, C, N), Baustellen, Minimap und die Klick-Entscheidung (`LeftClick`) |
+| RTSGameplayScreen.cs | AgeOfEvolutions/AgeOfEvolutions.Core/Screens/RTSGameplayScreen.cs | 191 Zeilen, Grundfelder, Konstruktoren und Eigenschaften des Spielbildschirms. Seit 2026-12-20 (Refactoring) stehen die Methoden nach Thema in 87 Teildateien `RTSGameplayScreen.<Thema>.cs` (Zeichnen, Leiste, Eingabe, Auswahl, Angriff, Aufträge, Türen, Bauen, Ausbildung, Forschung, Laden, Ablauf, Klang, Kamera …), Liste in `tools/ollama-agent/vorbereitet/refactoring/Dateiliste.md` |
+| RTSGameplayScreen.Jahreszeiten.cs | AgeOfEvolutions/AgeOfEvolutions.Core/Screens/RTSGameplayScreen.Jahreszeiten.cs | 371 Zeilen, das Bild der Jahreszeiten (JZ6–JZ9): Auflagen-Speicher (`SeasonOverlayOf`, zwei je Bild), kahle Bäume und Büsche, Schnee auf Dächern und Haufen, Schneefall und Laub mit dem Wind (`DrawWeather`), Anzeige oben (`DrawSeasonHud`); den Boden tönt `Content/Effects/Jahreszeit.fx` in einem zweiten Durchgang nach `Boden.fx` |
 
 ## Grafik
 
@@ -123,7 +130,8 @@ Varianten (`axt`, `spitzhacke`, `hammer`, `erde`, `rascheln`, `schwert`, `treffe
 `bogen`, `tod`, `einsturz`) liegen in `Content/Sounds/` und sind in `AgeOfEvolutions.mgcb`
 eingetragen. `Audio/SoundBoard.cs` lädt und drosselt sie; `RTSGameplayScreen.EmitSound` spielt nur, was
 Spieler 0 sieht, im Bild voll und daneben über acht Kacheln ausklingend, mit Stereo-Lage nach der
-Bildschirmseite (`SoundMix`). Werkzeuge klingen im Takt ihrer Animation (`UpdateWorkSounds`,
+Bildschirmseite (`SoundMix`), dazu leiser, je weiter herausgezoomt ist (`ZoomLoudness`: ganz nah
+voll, ganz fern `SOUND_ZOOM_FAR` 5 %, je Mausrad-Rastung gleich viel). Werkzeuge klingen im Takt ihrer Animation (`UpdateWorkSounds`,
 `StrikeLanded`), Treffer an der Stelle des Schlags (`UnitHitSound`), dazu `tod` in `DestroyUnit` und
 `einsturz` in `DestroyBuilding`. Beim Start meldet die Konsole, wie viele Varianten geladen sind.
 
@@ -131,12 +139,12 @@ Bildschirmseite (`SoundMix`). Werkzeuge klingen im Takt ihrer Animation (`Update
 
 | Projekt | Ziel | Status |
 |---|---|---|
-| AoE.Core | net10.0 | baut fehlerfrei |
-| AoE.Tests | net10.0 | 267/267 grün |
-| DemoApp | net10.0 | in Ordnung |
-| AgeOfEvolutions.Core | net10.0 | fehlerfrei |
-| DesktopGL | net10.0 | fehlerfrei, keine Warnungen |
-| WindowsDX | net10.0-windows | fehlerfrei |
+| AoE.Core | net11.0 | baut fehlerfrei |
+| AoE.Tests | net11.0 | 267/267 grün |
+| DemoApp | net11.0 | in Ordnung |
+| AgeOfEvolutions.Core | net11.0 | fehlerfrei |
+| DesktopGL | net11.0 | fehlerfrei, keine Warnungen |
+| WindowsDX | net11.0-windows | fehlerfrei |
 
 ## Anbindung an AoE.Core
 

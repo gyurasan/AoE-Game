@@ -1,3 +1,4 @@
+using AgeOfEvolutions.Core.Localization;
 using System;
 using System.Linq;
 using AgeOfEvolutions.Core.Data;
@@ -29,7 +30,7 @@ internal class SaveGameScreen : MenuScreen
     /// „Zurück“ mit Selected an OnCancel. Reihenfolge in MenuEntries genau so.
     /// </summary>
     public SaveGameScreen()
-        : base("Spiel speichern")
+        : base(Lang.T("Spiel speichern"))
     {
         BaueEintraege();
     }
@@ -42,7 +43,7 @@ internal class SaveGameScreen : MenuScreen
     private void BaueEintraege()
     {
         // Zuerst der neue Platz, dann die vorhandenen zum Überschreiben (neuester zuerst).
-        MenuEntry neuer = new MenuEntry("Neuer Spielstand");
+        MenuEntry neuer = new MenuEntry(Lang.T("Neuer Spielstand"));
         neuer.Selected += (sender, e) => SaveTo(null, e.PlayerIndex);
         MenuEntries.Add(neuer);
 
@@ -54,7 +55,7 @@ internal class SaveGameScreen : MenuScreen
             MenuEntries.Add(eintrag);
         }
 
-        MenuEntry zurueck = new MenuEntry("Zurück");
+        MenuEntry zurueck = new MenuEntry(Lang.T("Zurück"));
         zurueck.Selected += OnCancel;
         MenuEntries.Add(zurueck);
     }
@@ -80,7 +81,7 @@ internal class SaveGameScreen : MenuScreen
     private void FragLoeschen(string label, string filePath, PlayerIndex playerIndex)
     {
         MessageBoxScreen frag = new MessageBoxScreen(
-            "Spielstand löschen?\n" + label + "\nDies lässt sich nicht rückgängig machen.");
+            Lang.T("Spielstand löschen?") + "\n" + label + "\n" + Lang.T("Dies lässt sich nicht rückgängig machen."));
         frag.Accepted += (sender, e) => LoeschePlatz(filePath, e.PlayerIndex);
         ScreenManager.AddScreen(frag, playerIndex);
     }
@@ -98,11 +99,11 @@ internal class SaveGameScreen : MenuScreen
         {
             SaveGameStore.DeleteSlot(filePath);
             NeuAufbauen();
-            ShowToast("Spielstand gelöscht");
+            ShowToast(Lang.T("Spielstand gelöscht"));
         }
         catch (Exception ex)
         {
-            ShowToast("Löschen fehlgeschlagen: " + ex.Message);
+            ShowToast(Lang.T("Löschen fehlgeschlagen: ") + ex.Message);
         }
     }
 
@@ -126,12 +127,12 @@ internal class SaveGameScreen : MenuScreen
         {
             // filePath null heißt: der nächste freie Platz.
             new SaveGameStore(filePath ?? SaveGameStore.NextSavePath()).Save(game.CaptureSave());
-            ShowToast("Spiel gespeichert");
+            ShowToast(Lang.T("Spiel gespeichert"));
             ExitScreen();   // zurück ins Pausenmenü
         }
         catch (Exception ex)
         {
-            ShowToast("Speichern fehlgeschlagen: " + ex.Message);
+            ShowToast(Lang.T("Speichern fehlgeschlagen: ") + ex.Message);
         }
     }
 

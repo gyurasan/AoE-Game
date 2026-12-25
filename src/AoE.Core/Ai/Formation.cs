@@ -51,12 +51,12 @@ public static class Formation
     /// <summary>So weit (Chebyshev-Ringe) wird um einen versperrten Platz nach einem freien gesucht.</summary>
     public const int SearchRadius = 3;
 
-    /// <summary>Die Rolle einer Einheitenart: Schützen (Archer) und Belagerung (Catapult)
+    /// <summary>Die Rolle einer Einheitenart: Schützen (Archer), Belagerung (Catapult) und Mönche
     /// <see cref="FormationRole.Ranged"/>, Reiter (Cavalry) <see cref="FormationRole.Flank"/>,
     /// alle anderen (Miliz, Speerkämpfer, Dorfbewohner) <see cref="FormationRole.Front"/>.</summary>
     public static FormationRole RoleOf(UnitKind kind) => kind switch
     {
-        UnitKind.Archer or UnitKind.Catapult => FormationRole.Ranged,
+        UnitKind.Archer or UnitKind.Catapult or UnitKind.Monk => FormationRole.Ranged,
         UnitKind.Cavalry => FormationRole.Flank,
         _ => FormationRole.Front,
     };

@@ -8,8 +8,9 @@
   -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <TargetFramework>net10.0</TargetFramework>
-    <Nullable>disable</Nullable>
+    <TargetFramework>net11.0</TargetFramework>
+    <!-- annotations wie AgeOfEvolutions.Core: „?“ ist erlaubt, ohne Null-Flussprüfung -->
+    <Nullable>annotations</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>ai-pruefung</AssemblyName>
     <RootNamespace>ai_pruefung</RootNamespace>

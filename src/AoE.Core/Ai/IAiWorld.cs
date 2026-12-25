@@ -1,6 +1,9 @@
 using AoE.Core.Entities;
 using MarketPrices = AoE.Core.Economy.MarketPrices;
 using Age = AoE.Core.Economy.Age;
+using Tech = AoE.Core.Economy.Tech;
+using TechEffects = AoE.Core.Economy.TechEffects;
+using Season = AoE.Core.World.Season;
 
 namespace AoE.Core.Ai;
 
@@ -40,10 +43,16 @@ public interface IWorldState
     int VillagerTrainingCount { get; }
 
     /// <summary>Das Stadtzentrum des Spielers, oder null.</summary>
-    BuildingSnapshot TownCenter { get; }
+    BuildingSnapshot? TownCenter { get; }
 
-    /// <summary>Alle Einheiten des Spielers.</summary>
+    /// <summary>Alle Einheiten des Spielers, ohne seine Mönche (<see cref="Monks"/>) und Schiffe.</summary>
     IReadOnlyList<UnitSnapshot> Units { get; }
+
+    /// <summary>Die lebenden Mönche des Spielers an Land (F16).</summary>
+    IReadOnlyList<MonkSnapshot> Monks => Array.Empty<MonkSnapshot>();
+
+    /// <summary>Wo der Spieler Reliquien am Boden weiß (F16) - im Nebel, wo er sie zuletzt sah.</summary>
+    IReadOnlyList<(int X, int Y)> KnownRelics => Array.Empty<(int X, int Y)>();
 
     /// <summary>Alle Gebäude des Spielers, Baustellen inklusive
     /// (erkennbar über <see cref="BuildingSnapshot.IsComplete"/>).</summary>
@@ -79,11 +88,39 @@ public interface IWorldState
     /// </summary>
     bool SameLand(int ax, int ay, int bx, int by) => true;
 
+    /// <summary>Die Jahreszeit (JZ5); ohne Jahreszeiten Sommer.</summary>
+    Season Season => Season.Summer;
+
+    /// <summary>Ob gerade gesät werden darf: im Winter des gemäßigten Klimas nicht (JZ3) - eine
+    /// Farm ließe sich dann nicht anlegen.</summary>
+    bool CanSow => true;
+
+    /// <summary>Sekunden bis zum nächsten Winter mit Frost; unendlich ohne Jahreszeiten und in der
+    /// Wüste. Beim Winterbeginn erfriert alles Getreide (JZ3).</summary>
+    double SecondsUntilWinter => double.PositiveInfinity;
+
+    /// <summary>Feldkacheln rund ums eigene Stadtzentrum, auch abgeerntete. Eine fertige Farm steht nicht mehr
+    /// in <see cref="Buildings"/>, sie ist Boden; je Kachel arbeitet ein Bauer.</summary>
+    int FarmTiles => 0;
+
+    /// <summary>Das Eis der Seen taut und bricht gleich; wer dann darauf steht, ertrinkt.</summary>
+    bool IceThaws => false;
+
+    /// <summary>Die eigenen Einheiten auf tauendem Eis, je mit der nächsten Kachel am Ufer (Bugliste 2026-12-23).
+    /// Leer, solange <see cref="IceThaws"/> falsch ist.</summary>
+    IReadOnlyList<(int UnitId, int X, int Y)> OnThawingIce => Array.Empty<(int UnitId, int X, int Y)>();
+
     /// <summary>Die nächste Kachel mit einer offenen Menge von <paramref name="resource"/>,
     /// an der ein Arbeiter arbeiten kann, maximal <paramref name="maxDistance"/>
     /// Kacheln von (<paramref name="fromX"/>, <paramref name="fromY"/>) entfernt —
     /// null, wenn es im Umkreis keine gibt.</summary>
     (int X, int Y)? FindSource(Resource resource, int fromX, int fromY, int maxDistance);
+
+    /// <summary>Wie <see cref="FindSource"/>, aber nur Quellen, an denen ein Dorfbewohner von dort aus wirklich arbeiten
+    /// kann: zu Fuß erreichbar und mit eigener Abgabestelle für den Rohstoff auf derselben Insel (Partie 2026-12-25:
+    /// bis zu 100 standen untätig, weil ihr Sammelauftrag sofort wieder erlosch).</summary>
+    (int X, int Y)? FindWorkSource(Resource resource, int fromX, int fromY, int maxDistance)
+        => FindSource(resource, fromX, fromY, maxDistance);
 
     /// <summary>
     /// Die Front des Spielers: eine Kachel je Hauptrichtung (nord, nordost,
@@ -106,6 +143,15 @@ public interface IWorldState
     /// <see cref="UnitSnapshot.Kind"/>). Die gemischte Armee zählt sie mit, sonst reiht die KI jede
     /// halbe Sekunde weiter ein, bis die ersten fertig sind.</summary>
     int QueuedSoldiers(UnitKind kind);
+
+    /// <summary>Kann der Spieler <paramref name="tech"/> gerade in Auftrag geben? Zeitalter und Vorgänger
+    /// passen, sie läuft noch nicht, und ein eigenes fertiges Gebäude dafür ist frei. Die Rohstoffe zählen
+    /// hier nicht.</summary>
+    bool CanResearch(Tech tech) => false;
+
+    /// <summary>So viele eigene lebende Einheiten machte <paramref name="tech"/> stärker
+    /// (<see cref="TechEffects.Affects"/>).</summary>
+    int SoldiersImprovedBy(Tech tech) => 0;
 
     /// <summary>
     /// Aktuelle Weltzeit in Sekunden (gleiche Skala wie
@@ -136,13 +182,18 @@ public interface IWorldState
     /// <summary>Was ein Los (100 Stück) von <paramref name="good"/> am Markt gerade
     /// einbringt, in Gold (<see cref="MarketPrices.SellGain"/>, F8).</summary>
     int MarketSellGain(Resource good);
+
+    /// <summary>Für ein fälliges Lager auf einer anderen Insel fehlt Holz (AiOutpost.WoodHold). Was dafür zurückgelegt
+    /// ist, fehlt schon in <see cref="Resources"/>.</summary>
+    bool CampWoodMissing => false;
 }
 
 /// <summary>Ein sichtbarer Feind aus Sicht der KI: Kachelkoordinaten,
 /// ob es ein Gebäude ist, sein aktueller Zustand und — bei Gebäuden —
 /// ob es ein Dorfzentrum ist (das primäre Raubziel, siehe
 /// <see cref="EconomyAi"/>). <see cref="IsAttackingUs"/>: die feindliche
-/// Einheit greift gerade eine eigene Einheit oder ein eigenes Gebäude an —
+/// Einheit greift gerade eine eigene Einheit oder ein eigenes Gebäude an
+/// oder bekehrt eine eigene Einheit (F16) —
 /// egal wie weit vom Stadtzentrum. <see cref="IsArmed"/> (F1): das fertige
 /// Gebäude schießt selbst zurück — Wachturm, Stadtzentrum, Burg. <see cref="Kind"/>:
 /// die Art der feindlichen Einheit (Dorfbewohner, Nahkämpfer, Schütze, Reiter, …) —
@@ -173,6 +224,13 @@ public enum UnitKind
     Archer,
     Cavalry,
     Catapult,
+    // F2 (2026-12-17): nur als Ausbildungswunsch der KI (CounterChoice) - im Lagebild zählt ein
+    // Plänkler als Archer und ein Ritter als Cavalry (AiBridge.KindOf)
+    Skirmisher,
+    Knight,
+    /// <summary>Mönch (F16): als Ausbildungswunsch und bei gesehenen Feinden; die eigenen stehen in
+    /// <see cref="IWorldState.Monks"/>.</summary>
+    Monk,
 }
 
 /// <summary>Zustand einer Einheit aus Sicht der KI — nur die für die Wirtschaft

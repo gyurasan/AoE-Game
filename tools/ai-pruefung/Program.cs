@@ -37,6 +37,9 @@ if (args.Contains("entwicklung"))
 // Gruppe stufen: zwei KI-Instanzen gegeneinander, je Stufe eine Paarung - siehe Stufen.cs
 if (args.Contains("stufen"))
     return Stufen.Run(args);
+// Gruppe kloster: zwei KI-Instanzen ab der Ritterzeit auf Karten mit Reliquien (F16) - siehe Kloster.cs
+if (args.Contains("kloster"))
+    return Kloster.Run(args);
 // Gruppe land: zwei KI-Instanzen gegeneinander auf jeder Landart (Europa, Ägypten, Wiking) -
 // siehe Karten.cs
 if (args.Contains("land"))
@@ -68,10 +71,6 @@ p2.Resources.Add(Resource.Food, 500);
 void Set(string name, object wert)
 {
     SpielTyp.Schreib(screen, name, wert);
-}
-object Get(string name)
-{
-    return SpielTyp.Lies(screen, name);
 }
 object Call(string name, params object[] args)
 {

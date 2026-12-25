@@ -76,6 +76,45 @@ public class SaveSlotsTests
 
         Assert.Equal(0.0, slot.GameSeconds);
         Assert.Equal(Age.Dark, slot.Age);
+        // Europa und Standard werden ebenfalls als Standardwerte weggespart.
+        Assert.Equal(MapStyle.Europa, slot.Style);
+        Assert.Equal(MapSize.Standard, slot.Size);
+    }
+
+    [Fact]
+    public void ReadHeader_LiestDieKarte()
+    {
+        using var ordner = new TempOrdner();
+        var pfad = ordner.Datei(SaveGameStore.FILE_NAME);
+        var stand = Stand(new DateTime(2026, 10, 22, 21, 14, 0), 600, Age.Feudal);
+        stand.MapStyle = MapStyle.Egypten;
+        stand.MapSize = MapSize.Continent;
+        Schreibe(pfad, stand);
+
+        var slot = SaveGameStore.ReadHeader(pfad);
+
+        Assert.Equal(MapStyle.Egypten, slot.Style);
+        Assert.Equal(MapSize.Continent, slot.Size);
+    }
+
+    [Fact]
+    public void ReadHeader_AlteGroessenNamen_UndUnbekannteKarte()
+    {
+        using var ordner = new TempOrdner();
+
+        // „Max“ heißt heute Kontinent (wie beim Laden, siehe SaveGameStore.Deserialize).
+        var alt = ordner.Datei("spielstand-2.json");
+        File.WriteAllText(alt, """{"SavedAt":"2026-10-01T10:00:00","MapSize":"Max","MapStyle":"Wiking","Players":[{}]}""");
+        var slot = SaveGameStore.ReadHeader(alt);
+        Assert.Equal(MapSize.Continent, slot.Size);
+        Assert.Equal(MapStyle.Wiking, slot.Style);
+
+        // Unbekannte Namen: der Stand bleibt in der Liste, die Karte gilt als Europa/Standard.
+        var fremd = ordner.Datei("spielstand-3.json");
+        File.WriteAllText(fremd, """{"SavedAt":"2026-10-01T10:00:00","MapSize":"Riesig","MapStyle":"Mars","Players":[{}]}""");
+        slot = SaveGameStore.ReadHeader(fremd);
+        Assert.Equal(MapSize.Standard, slot.Size);
+        Assert.Equal(MapStyle.Europa, slot.Style);
     }
 
     [Fact]
@@ -123,11 +162,20 @@ public class SaveSlotsTests
     // --- Label -------------------------------------------------------------------
 
     [Fact]
-    public void Label_NenntZeitZeitalterUndMinuten()
+    public void Label_NenntZeitKarteZeitalterUndMinuten()
+    {
+        var slot = new SaveSlot("x", new DateTime(2026, 10, 22, 21, 14, 0), 2230.0, Age.Castle,
+                                MapStyle.Egypten, MapSize.Continent);
+
+        Assert.Equal("22.10.2026 21:14 · Ägypten (Kontinent) · Ritterzeit · 37 min", slot.Label);
+    }
+
+    [Fact]
+    public void Label_OhneKarte_IstEuropaStandard()
     {
         var slot = new SaveSlot("x", new DateTime(2026, 10, 22, 21, 14, 0), 2230.0, Age.Castle);
 
-        Assert.Equal("22.10.2026 21:14 · Ritterzeit · 37 min", slot.Label);
+        Assert.Equal("22.10.2026 21:14 · Europa (Standard) · Ritterzeit · 37 min", slot.Label);
     }
 
     // --- ListSaves ----------------------------------------------------------------
@@ -238,7 +286,7 @@ public class SaveSlotsTests
     /// </summary>
     private sealed class SpeicherOrdner : IDisposable
     {
-        private readonly string alterWert;
+        private readonly string? alterWert;
         public readonly string Pfad = Path.Combine(Path.GetTempPath(),
             "aoe_loeschen_" + Guid.NewGuid().ToString("N"));
 

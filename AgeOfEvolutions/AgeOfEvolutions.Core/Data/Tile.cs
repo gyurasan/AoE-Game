@@ -24,7 +24,8 @@ public enum TileType
 /// <summary>
 /// Art der Nahrungsquelle auf einer Kachel – bestimmt, wie sie gezeichnet wird
 /// </summary>
-public enum FoodSource { None, Sheep, Berries, Fish, Farm, Deer, Rabbit, Boar, Bear, Wolf }
+// Krokodil, Schlange (WT), Rind (RI) und Leopard (LE, alle Ägypten) hinten angehängt: ein Spielstand speichert die Zahl.
+public enum FoodSource { None, Sheep, Berries, Fish, Farm, Deer, Rabbit, Boar, Bear, Wolf, Crocodile, Snake, Cattle, Leopard }
 
 /// <summary>Hilfen zu den Nahrungsquellen.</summary>
 public static class FoodSources
@@ -32,15 +33,26 @@ public static class FoodSources
     /// <summary>Ob die Quelle ein Tier ist, das wandert, gejagt und geschlachtet wird.</summary>
     public static bool IsWild(this FoodSource food)
         => food is FoodSource.Sheep or FoodSource.Deer or FoodSource.Rabbit or FoodSource.Boar
-                or FoodSource.Bear or FoodSource.Wolf;
+                or FoodSource.Bear or FoodSource.Wolf or FoodSource.Crocodile or FoodSource.Snake
+                or FoodSource.Cattle or FoodSource.Leopard;
 
     /// <summary>
-    /// Ob das Tier ein Raubtier ist (RT): Bär oder Wolf. Es greift an, wer ihm zu nahe kommt,
+    /// Ob das Tier ein Raubtier ist (RT): Bär oder Wolf, auf Ägypten Krokodil oder Schlange (WT).
+    /// Es greift an, wer ihm zu nahe kommt,
     /// verfolgt aber niemanden, und hält Abstand zu Gebäuden (TileMap.UpdatePredators).
     /// Lebend trägt seine Kachel keine Nahrung (ResourceType null) - man muss es erst erlegen;
     /// ein erlegter Bär liegt als Fleisch da, ein erlegter Wolf verschwindet.
     /// </summary>
-    public static bool IsPredator(this FoodSource food) => food is FoodSource.Bear or FoodSource.Wolf;
+    public static bool IsPredator(this FoodSource food)
+        => food is FoodSource.Bear or FoodSource.Wolf or FoodSource.Crocodile or FoodSource.Snake
+                or FoodSource.Leopard;   // LE: der Leopard ist auf Ägypten, was sonst der Wolf ist
+
+    /// <summary>
+    /// Ob das Raubtier groß ist (WT): Bär oder Krokodil. Sein Schlag trifft auch Dorfbewohner voll, und
+    /// erlegt bleibt es als Fleisch liegen. Wolf und Schlange sind klein: sie beißen Dorfbewohner
+    /// gedämpft (TileMap.Zivilistenschaden) und verschwinden, wenn sie erlegt sind.
+    /// </summary>
+    public static bool IsBigPredator(this FoodSource food) => food is FoodSource.Bear or FoodSource.Crocodile;
 
     /// <summary>
     /// Ob das Tier gejagt werden muss (F11): Reh oder Wildschwein. Es lässt sich nicht
@@ -48,7 +60,9 @@ public static class FoodSources
     /// da und verdirbt langsam (TileMap.UpdateSpoilage). Das Reh flieht vor Einheiten,
     /// das Wildschwein wehrt sich und folgt seinen Angreifern (TileMap.UpdatePredators).
     /// </summary>
-    public static bool IsHuntable(this FoodSource food) => food is FoodSource.Deer or FoodSource.Boar;
+    // Das Rind (RI, Ägypten) flieht wie das Reh und greift nie an.
+    public static bool IsHuntable(this FoodSource food)
+        => food is FoodSource.Deer or FoodSource.Boar or FoodSource.Cattle;
 
     /// <summary>Ob das Tier erlegt werden muss, bevor es Nahrung gibt (Raubtier oder Jagdwild, F11).</summary>
     public static bool MustBeKilled(this FoodSource food) => food.IsPredator() || food.IsHuntable();
@@ -58,7 +72,8 @@ public static class FoodSources
     /// erlegter Bär - ein erlegter Wolf verschwindet, Schafe und Kaninchen verderben nicht.
     /// </summary>
     public static bool Spoils(this FoodSource food)
-        => food is FoodSource.Deer or FoodSource.Boar or FoodSource.Bear;
+        => food is FoodSource.Deer or FoodSource.Boar or FoodSource.Bear or FoodSource.Crocodile
+                or FoodSource.Cattle;
 }
 
 /// <summary>

@@ -74,4 +74,10 @@ public interface IWorldActions
     /// Stein ist, oder das Gold bzw. die 100 Stück fehlen.
     /// </summary>
     void Trade(Resource good, bool buy);
+
+    /// <summary>
+    /// Gibt die Forschung <paramref name="tech"/> in einem eigenen freien Gebäude in Auftrag, bezahlt sofort.
+    /// Wird abgelehnt, wenn <see cref="IWorldState.CanResearch"/> nicht gilt oder die Rohstoffe fehlen.
+    /// </summary>
+    void Research(Tech tech) { }
 }

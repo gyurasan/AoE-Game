@@ -1,47 +1,61 @@
 # Age of Evolutions
 
-Ein Age-of-Empires-I-artiges Echtzeitstrategiespiel, implementiert in C# mit MonoGame unter .NET 10.
+Ein Age-of-Empires-I-artiges Echtzeitstrategiespiel, implementiert in C# mit MonoGame unter .NET 11.
 
-![Hauptmenü vor einem Dorfplatz: Neues Spiel, Karte, KI-Stufe, Land, Spiel laden, Einstellungen, Beenden](docs/bilder/hauptmenue.jpg)
+![Hauptmenü vor einem Dorfplatz: Neues Spiel, Karte, Land, Anzeige, Sprache, Spiel laden, Einstellungen, Beenden](docs/bilder/hauptmenue.jpg)
 
-*Das Hauptmenü: direkt unter „Neues Spiel“ stehen Kartengröße, Stufe des Computergegners und das
-Land (Europa, Ägypten, Wiking); unten zeigt es die Version und ob ein Update bereitliegt.*
+*Das Hauptmenü: direkt unter „Neues Spiel“ stehen Kartengröße und Land (Europa, Ägypten, Wiking),
+darunter „Anzeige“ für Vollbild oder Fenster und die Sprache, Deutsch oder Englisch. Unter „Einstellungen“ liegen FX Lautstärke, Musik im
+Spiel, die Stufe des Computergegners, Startkapital, Tempo und die Länge eines Jahres; unten zeigt
+das Menü die Version und ob ein Update bereitliegt.*
 
-![Am Stadtzentrum der Dunklen Zeit: das ausgewählte Langhaus bildet Dorfbewohner aus, an der Mühle wird ein Feld mit Weizen geerntet, zwei Dorfbewohner bauen ein Haus, daneben Häuser, Holzfäller- und Bergbaulager, Goldadern, Steinbruch, Schafe und ein See mit Strand](docs/bilder/spielszene.jpg)
+![Herbst in der Dunklen Zeit: das ausgewählte Langhaus bildet Dorfbewohner aus, Bauern ernten die drei Felder an der Mühle, zwei Dorfbewohner bauen ein Haus, zwei schürfen Gold; die Laubbäume gelb, orange und rot, Laub auf der Wiese, am Waldrand Schafe, Rehe, ein Wildschwein und ein Wolf](docs/bilder/spielszene.jpg)
 
-*In der Dunklen Zeit ist das Stadtzentrum ein strohgedecktes Langhaus, hier ausgewählt: grüner Rahmen,
-Lebensbalken und unten in der Leiste sein Status - es bildet gerade Dorfbewohner aus, einer wartet
-noch. Zwei Dorfbewohner ernten das Feld an der Mühle, zwei bauen ein weiteres Haus, andere fällen
-Holz und schürfen Gold an den Lagern; Schafe ziehen über die Wiese, am See liegt ein Sandstrand, am
-Waldrand streifen ein Wildschwein und ein Wolf. Jedes Gebäude, jeder Baum und jede Figur wirft seinen
-Schatten in seiner eigenen Form, alle in dieselbe Richtung.*
+*Herbst in der Dunklen Zeit. Das Stadtzentrum ist ein strohgedecktes Langhaus, hier ausgewählt:
+grüner Rahmen und unten in der Leiste sein Status - es bildet gerade Dorfbewohner aus, einer wartet
+noch. Bauern ernten die drei Felder an der Mühle, zwei Dorfbewohner bauen ein
+weiteres Haus (Gerüst und Baubalken), zwei schürfen Gold. Die Laubbäume färben sich gelb, orange
+und rot, Blätter fallen und bleiben auf der Wiese liegen; oben rechts steht die Jahreszeit und wie
+lange es noch bis zum Winter dauert. Am Gold weiden Schafe, am Waldrand streifen Rehe, ein
+Wildschwein und ein Wolf.
+Jedes Gebäude, jeder Baum und jede Figur wirft seinen Schatten in seiner eigenen Form, alle in
+dieselbe Richtung.*
 
-![Gefecht in der Ritterzeit: die blaue Armee in Aufstellung mit Katapult dahinter, die rote Miliz stürmt in ihre Reihe, an den Flanken kämpfen die Späher, rechts die rote Kaserne](docs/bilder/kampf.jpg)
+![Gefecht in der Ritterzeit: die blaue Armee in Aufstellung mit Katapult dahinter, die rote Miliz stürmt in ihre Reihe, an den Flanken kämpfen die Reiter, rechts die rote Kaserne](docs/bilder/kampf.jpg)
 
 *Ein Gefecht in der Ritterzeit, für die Aufnahme aufgestellt, blau gegen rot: die blaue Armee ist in
-Aufstellung marschiert - Nahkämpfer vorn, Bogenschützen dahinter, das Katapult hinten, die Späher an
+Aufstellung marschiert - Nahkämpfer vorn, Bogenschützen dahinter, das Katapult hinten, Ritter an
 den Flanken. Die rote Miliz stürmt in die Reihe, an beiden Flanken treffen die Reiter aufeinander,
-dahinter warten die roten Bogenschützen vor ihrer Kaserne. Nahkämpfer halten einen halben Schritt
+dahinter stehen die roten Schützen vor ihrer Kaserne. Nahkämpfer halten einen halben Schritt
 Abstand zum Gegner und blicken ihn an; wer getroffen wird, wehrt sich von selbst.*
 
-![Kartenausschnitt ohne Nebel](docs/bilder/karte.jpg)
+![Spielbeginn im Nebel des Krieges: frei sind nur das Stadtzentrum mit seiner Umgebung und die Spur eines Dorfbewohners, ringsum ziehender Nebel](docs/bilder/karte.jpg)
 
-*Ein Kartenausschnitt, für die Aufnahme ohne Nebel: das Stadtzentrum mit den ersten Dorfbewohnern,
-Goldadern, eine Schafherde, Steinbrüche, Wald, drei Seen mit Strand - am rechten steht ein Bär - und
-dazwischen die Wiese aus kurzem, hohem und trockenem Gras, Klee und Blumen.*
+*Spielbeginn im Nebel des Krieges: frei liegt nur, was das Stadtzentrum und die Dorfbewohner sehen,
+und die Spur des Dorfbewohners, der zum Erkunden losgezogen ist. Was einmal gesehen wurde, bleibt
+aufgedeckt und zeigt abgedunkelt den zuletzt bekannten Stand; alles andere liegt unter ziehenden
+Nebelbänken. Die übrigen Bilder sind für die Aufnahme ohne Nebel entstanden.*
 
-![Links die Wiking-Karte: das Dorf auf seiner Insel mit Hafen und zwei Schiffen; rechts Ägypten: Wüste mit Oasen und Palmen](docs/bilder/landarten.jpg)
+![Links die Wiking-Karte: das Dorf auf seiner Insel mit Hafen und zwei Schiffen; rechts Ägypten: Lehmbauten mit flachen Dächern zwischen Wüste und Oasen mit Palmen](docs/bilder/landarten.jpg)
 
-*Die beiden anderen Länder, ebenfalls ohne Nebel: links **Wiking** - das Dorf auf seiner Insel mit
-Wald, Steinbrüchen, Gold und Rehen, am Ufer der Hafen mit Transport- und Kriegsschiff; rechts
-**Ägypten** - Wüste mit Grasbüscheln, das Dorf auf einem grünen Fleck im Sand, daneben zwei Oasen
-mit Palmen.*
+*Die beiden anderen Länder: links **Wiking** - das Dorf auf seiner Insel mit Wald, Steinbrüchen,
+Gold und Rehen, am Ufer der Hafen mit Transport- und Kriegsschiff; rechts **Ägypten** - das Dorf
+aus Lehmbauten mit flachen Dächern, Mühle und Feld auf einem grünen Fleck im Sand, dazu Oasen mit
+Palmen, Steine und Gold, Schafe und Rinder.*
 
 ![Dieselbe Siedlung in den vier Zeitaltern](docs/bilder/zeitalter.jpg)
 
 *Dieselbe Siedlung in allen vier Zeitaltern: Gebäude, Kleidung der Dorfbewohner und die Leiste
 wechseln mit dem Aufstieg — vom Langhaus mit Strohdach über Holzbau und Burg bis zum Rathaus aus
 hellem Haustein, die Leiste von dunklem Holz über helles Holz und Mauerwerk bis Marmor.*
+
+![Dieselbe Siedlung im Frühling, Sommer, Herbst und Winter: grüne Wiese, trockene Flecken, buntes Laub, Schnee mit zugefrorenem See](docs/bilder/jahreszeiten.jpg)
+
+*Dieselbe Siedlung durch die vier Jahreszeiten, oben links beginnend: im **Frühling** ist die
+Wiese satt grün, im **Sommer** trocknet sie fleckig aus, im **Herbst** färben sich die Laubbäume je
+Art gelb, orange und rot und Laub liegt im Gras, im **Winter** liegt Schnee auf Land und Bäumen, die
+Laubbäume stehen kahl, der See ist zugefroren und die Felder liegen nach dem Frost leer. Oben
+rechts nennt die Leiste die Jahreszeit und wie lange sie noch dauert.*
 
 ![Alle Gebäude der Imperialzeit mit Mauerreihen, Hafen und Belagerungsgeräten, unten die zwei Tastenreihen der Dorfbewohner](docs/bilder/gebaeude.jpg)
 
@@ -51,129 +65,64 @@ Universität, Kloster, Burg, das Wunder, Wachturm, Haus, Mühle, Holzfäller- un
 je eine Mauer aus Palisaden und aus Stein, am See der Hafen mit Transport- und Kriegsschiff. Mit
 ausgewählten Dorfbewohnern zeigt die Leiste beide Tastenreihen.*
 
+![Alle Gebäude der Imperialzeit auf der Ägypten-Karte: Lehm- und Kalksteinbauten mit flachen Dächern, das Wunder als Pyramide](docs/bilder/gebaeude_aegypten.jpg)
+
+*Dieselben Gebäude auf der Ägypten-Karte, ebenfalls in der Imperialzeit: oben das Stadtzentrum
+mit seinen Pylonen, Kaserne, Schießstand, Stall, Schmiede, Markt und die Belagerungswerkstatt mit
+Rammbock, Katapult und Tribok; darunter die Universität als Säulenhalle, Kloster, Burg, als Wunder
+eine Pyramide, Wachturm, Haus, Mühle, Holzfäller- und Bergbaulager - aus hellem Stein und Lehm mit
+flachen Dächern. Nur Mauern und Hafen sehen aus wie in Europa.*
+
 ## Spielstand
 
-Spielbar sind Wirtschaft, Aufstieg durch die Zeitalter und Kampf gegen einen Computergegner:
+Spielbar sind Wirtschaft, Aufstieg durch vier Zeitalter und Kampf gegen einen Computergegner. Kosten,
+Reichweiten und alle Forschungen stehen in [Spielregeln im Einzelnen](docs/Spielregeln.md), die Tasten
+unter [Steuerung](#steuerung).
 
-- Dorfbewohner sammeln Nahrung, Holz, Gold und Stein und liefern selbstständig ab
-- Bauen: Haus, Mühle, Holzfällerlager, Bergbaulager, Farm, Kaserne und Palisadenmauer; ab der
-  Feudalzeit Wachturm, Schießstand, Stall, Schmiede, Markt und Steinmauer; ab der Ritterzeit ein
-  weiteres Stadtzentrum, Belagerungswerkstatt, Universität, Kloster und Burg; in der Imperialzeit
-  das Wunder. Mauern setzt man Stück für Stück in einer Reihe. Fehlen Rohstoffe, nennt das Spiel,
-  welche und wie viele
-- Ausbildung im ausgewählten Gebäude: Dorfbewohner im Stadtzentrum, Miliz in der Kaserne, ab der
-  Feudalzeit Bogenschützen im Schießstand und Späher im Stall. Die Bevölkerungsgrenze ergibt sich
-  aus den Gebäuden
-- Forschungen: Webstuhl im Stadtzentrum, Pferdekummet in der Mühle, Doppelaxt im Holzfällerlager,
-  Goldbergbau im Bergbaulager, Schmiedekunst, Befiederte Pfeile und Schuppenpanzer in der Schmiede,
-  Maurerkunst in der Universität
-- Markt (ab der Feudalzeit): Nahrung, Holz und Stein je 100 gegen Gold kaufen und verkaufen, mit
-  Shift 500. Der Kurs gilt für beide Spieler, wird mit jedem Handel in dieselbe Richtung
-  ungünstiger und erholt sich ohne Handel langsam; die Leiste nennt ihn. Auch der Computergegner
-  baut einen Markt und tauscht, wenn ihm Gold, Nahrung oder Holz ausgeht
-- Zeitalter: Feudal-, Ritter- und Imperialzeit, je mit Kosten und Forschungszeit; Gebäude,
-  Dorfbewohner und Leisten sehen in jedem Zeitalter anders aus
-- Kampf: ein Linksklick auf einen Gegner oder ein fremdes Gebäude schickt die Auswahl hin. Nahkämpfer
-  halten einen halben Schritt Abstand und blicken zum Gegner, Bogenschützen schießen aus vier Kacheln
-  Entfernung. Getroffene Soldaten wehren sich von selbst, und wer seinen Gegner besiegt hat, greift
-  den nächsten in der Nähe an. Dorfbewohner sind keine Krieger: getroffen fliehen sie sechs Kacheln
-  vom Angreifer weg und nehmen ihre Arbeit von selbst wieder auf - dasselbe Feld, denselben Baum,
-  dieselbe Baustelle -, sobald der Angreifer tot ist oder abgezogen; auf Befehl kämpfen sie trotzdem.
-  Mehrere Soldaten laufen in Aufstellung: der Klick ist ihre Mitte, Nahkämpfer stehen vorn,
-  Bogenschützen und Belagerung dahinter, Reiter an den Flanken, eine Kachel frei zwischen Nachbarn,
-  Blick in Marschrichtung; die Schnellen gehen im Takt der Langsamen, alle kommen zugleich an.
-  Dorfbewohner verteilen sich um den Zielpunkt. Auch Gebäude nehmen Schaden und lassen sich
-  zerstören
-- Computergegner: eine eingebaute KI spielt die Gegenseite. Sie wirtschaftet, baut Lager an den
-  Rohstoffen, schickt einen Kundschafter aus, steigt auf, bildet Soldaten aus, greift in Wellen an
-  und verteidigt ihr Dorf. Wird die eigene Seite getroffen, glüht die obere Leiste rot und ein
-  Warnton erklingt. Drei Stufen (Hauptmenü, Eintrag „KI“ unter der Karte): **Defense** greift nie selbst an,
-  baut zwei Wachtürme und hält Nahkämpfer und Bogenschützen in Aufstellung vor dem Dorf; **Normal**
-  greift in Wellen an; **This is Sparta** zieht in Aufstellung los - Nahkämpfer vorn, Bogenschützen
-  dahinter, je eine Kachel Abstand -, Reiter greifen im Schwall an und ziehen sich hinter den Verband
-  zurück; sie greift schon in der Dunklen Zeit an, schickt Nachschub zur laufenden Welle, sucht den
-  Gegner gezielt, zieht dorthin, wo seine Dorfbewohner arbeiten, und weicht klar stärkerer Abwehr aus. Als
-  Kampfvolk baut sie zuerst die Kaserne, bildet Milizen vor Dorfbewohnern aus und überfällt den Gegner oft
-  schon vor der zehnten Minute - dafür steigt sie später auf. Wie sie im Vergleich zum Original arbeitet, steht in
-  [Der Computergegner](docs/AoE-Computergegner.md)
-- Wilde Tiere: Schafe, Rehe, Kaninchen und Wildschweine zum Jagen, dazu Bären und Wolfsrudel.
-  Rehe laufen vor näherenden Einheiten davon und müssen mit einem Angriff erlegt werden; ein
-  getroffenes Wildschwein wehrt sich und jagt seinen Angreifer 6 s lang bis zu 8 Kacheln - so lockt
-  man es in das Dorf. Ein einzelner Wolf oder ein einzelnes Wildschwein richtet an Dorfbewohnern nur
-  halb so viel Schaden an wie diese an ihm - vier oder mehr können einen besiegen, Soldaten und Bären
-  bleiben davon unberührt. Von Gebäuden halten Raubtiere fünf Kacheln Abstand und ziehen sich vor
-  neuen zurück. Getroffene Soldaten wehren sich, ein Klick setzt die Auswahl auf ein Raubtier an -
-  Bogenschützen schießen aus sicherer Entfernung. Ein erlegtes Tier liefert Fleisch, das in drei
-  sichtbaren Stufen verdirbt; die Jäger zerlegen einen Bären gleich. Bären und Wölfe laufen in acht
-  Phasen und greifen in acht an: der Wolf duckt sich, springt und beißt zu, der Bär richtet sich auf
-  und schlägt mit der Pranke - der Biss trifft genau mit dem Schaden
-  ([Zeitlupe](docs/bilder/raubtiere.gif))
-- Niederlage: wer weder Dorfbewohner noch Stadtzentrum hat, verliert; ein Endbildschirm nennt den
-  Sieger
-- Geräusche: Axt, Spitzhacke, Hacke, Sichel und Hammer klingen im Takt der Arbeit, dazu Schwerter,
-  Bogen, Treffer, Tod und einstürzende Gebäude. Zu hören ist nur, was man sieht - im Bild voll,
-  daneben ausklingend, links und rechts nach der Lage auf dem Bildschirm
-- Nebel des Krieges, Minimap, Zoom und Kamera; ein Klick ins Schwarze wirkt immer - die Wegsuche
-  plant nur mit dem, was der Spieler schon gesehen hat
-- Angriffswarnung: wird man angegriffen, glüht die obere Leiste rot, ein Warnsignal erklingt, und auf
-  der Minimap pulsiert ein roter Kreis, wo der Angriff stattfindet - er verblasst einige Sekunden
-  nach dem letzten Treffer
-- Lebendige Landschaft: weiche Ufer und Sandstrände, Wasser mit Tiefe, Wellen, Schaum und
-  Fischschwärmen; eine Wiese aus fünf Grassorten von kurzem Klee bis hüfthohem Gras, dazu Blumen
-  und ausgedörrte Erde, im hohen Gras stecken die Figuren bis zur Hüfte; Beerenbüsche und
-  Trampelpfade, wo oft jemand läuft; Weizen und Bäume wiegen sich in denselben Windböen; Waldkacheln
-  tragen zwei Bäume, die beim Hacken nacheinander in fünf Stufen fallen - stehend, umgefallen mit
-  Krone, zwei Stämme, ein Stamm, Stock
-- Dorfbewohner, Soldaten, Schafe und Wild gehen natürlich: Schritte nach der gelaufenen Strecke,
-  Anfahren und Abbremsen, gerade Wege über freies Land, Blick in Laufrichtung und zur Arbeit; die
-  Miliz holt zum Schwertschlag aus, der Späher stößt mit dem Speer
-- Drei Kartengrößen, im Hauptmenü wählbar: Standard (90×90), Kontinent (128×128) und
-  World (181×181, die doppelte Fläche einer Kontinent-Karte); die Karte nimmt das
-  Seitenverhältnis des Fensters an. Direkt darunter wählt der Eintrag „Land" den Kartentyp:
-  **Europa** wie bisher, **Ägypten** als Wüste mit Oasen (Seen ohne Fische, 50 % mehr Schafe,
-  grüne Ufer rund um das Wasser) und Palmen am Wasser, und **Wiking** als Inselgruppe, auf der die
-  Startpositionen auf verschiedenen Inseln stehen und nur Schiffe hinüberbringen. Noch darunter
-  wählt der Eintrag „KI“ die Stufe des Computergegners (Defense, Normal, This is Sparta); alles
-  bleibt gespeichert
-- Schiffe (Hafen, Wiking-Karte): Der Hafen bildet Transportschiffe (bis zu fünf Einheiten, 100 HP)
-  und Kriegsschiffe (120 HP) aus; Schiffe fahren nur auf Wasser. Eine oder mehrere Dorfbewohner
-  (oder andere Landeinheiten) auswählen und aufs eigene Transportschiff klicken - sie laufen ans
-  Wasser und steigen ein, statt das Schiff auszuwählen; auswählen lässt es sich mit dem Linksklick
-  nur, solange keine Landeinheit ausgewählt ist. Das Schiff wartet an
-  der Stelle, an der die meisten Einheiten warten; eine Einheit ohne erreichbare Anlegestelle
-  behält ihren Auftrag, und die Leiste meldet es. Die KI-Armee überquert die Inseln ebenfalls mit
-  Schiffen: die Welle setzt in Gruppen zu je fünf über, sammelt sich am Brückenkopf und marschiert
-  weiter mit denen, die drüben sind
-- Belagerung: die Belagerungswerkstatt bildet ab der Ritterzeit Rammbock (160 Holz, 75 Gold,
-  36 s) und Katapult (160 Holz, 135 Gold, 46 s) aus, ab der Imperialzeit den Tribok (200 Holz,
-  200 Gold, 50 s), den auch die Burg baut. Die Geräte rollen über die Karte, der Tribok abgebaut
-  auf seinem Karren; im Angriff stößt der Rammbalken genau beim Treffer zu, Katapult und Tribok
-  schleudern Steine im hohen Bogen, die beim Treffer einschlagen und auch Gegner bis eine Kachel
-  daneben mit halbem Schaden treffen. Das Katapult wirft erst ab drei Kacheln und weicht zurück,
-  wenn ein Gegner näher kommt; der Tribok schießt nur auf Gebäude und muss dafür aufgebaut werden
-  (`S`, 4 s, Abbauen 2 s); der Rammbock richtet gegen Einheiten fast nichts aus. Rammbock und
-  Katapult belegen zwei Plätze der Bevölkerung, der Tribok drei. Beschädigte Geräte reparieren
-  Dorfbewohner per Klick
-- Spielstände: mehrere Plätze (Spielstand 1, 2, 3, …), im Hauptmenü laden, im Pausenmenü
-  speichern oder überschreiben; einen Platz löscht man in der Liste mit der Löschtaste
-  (Entf, am Gamepad Y) — einmal Ja/Nein bestätigen, und der Platz ist weg,
-  die Nummer wird beim nächsten Speichern wieder frei
+- **Wirtschaft:** Dorfbewohner sammeln Nahrung, Holz, Gold und Stein und liefern selbst ab,
+  Fischerboote fangen Fisch. Am Markt tauscht man Waren gegen Gold - der Kurs gilt für beide Spieler.
+- **Bauen:** vom Haus bis zum Wunder, dazu Universität, Kloster und Burg. Mauern zieht man mit
+  gedrückter Maustaste. Fehlen Rohstoffe, nennt das Spiel, welche.
+- **Zeitalter:** Dunkle Zeit, Feudal-, Ritter- und Imperialzeit; Gebäude, Kleidung und Leiste sehen
+  in jedem anders aus.
+- **Einheiten:** Miliz, Bogenschützen und Späher, die Konter-Einheiten Speerkämpfer, Plänkler und
+  Ritter, der Langbogenschütze der Burg, Rammbock, Katapult und Tribok, Schiffe und Mönche. Jede
+  Linie steigt über Forschungen auf, etwa die Miliz bis zum Langschwertkämpfer.
+- **Kampf:** Ein Linksklick auf einen Gegner oder ein fremdes Gebäude greift an. Mehrere Soldaten
+  marschieren in Aufstellung, Getroffene wehren sich. Dorfbewohner fliehen und arbeiten danach von
+  selbst weiter. Bei einem Angriff glüht die Leiste rot, die Minikarte zeigt den Ort.
+- **Kloster:** Mönche heilen, bekehren Gegner und bringen Reliquien ins Kloster - jede bringt Gold.
+- **Computergegner** in drei Stufen: *Defense* greift nie an, *Normal* in Wellen, *This is Sparta*
+  früh und in Aufstellung. Alle kontern, was sie sehen, forschen und handeln
+  ([Der Computergegner](docs/AoE-Computergegner.md)).
+- **Karten:** drei Größen und drei Länder - **Europa** mit Wiesen, Wald und Seen, **Ägypten** als
+  Wüste mit Oasen, eigenen Gebäuden und Kleidung, **Wiking** als Inselgruppe, auf der nur Schiffe
+  hinüberbringen.
+- **Jahreszeiten:** Ein Jahr dauert 20 Minuten (einstellbar). Im Winter erfriert die Ernte, Schnee
+  bremst, Seen frieren zu und tragen.
+- **Tiere:** Schafe, Rehe, Kaninchen und Wildschweine zum Jagen, Bären und Wolfsrudel als Gefahr
+  ([Zeitlupe](docs/bilder/raubtiere.gif)); in Ägypten Rinder, Leoparden, Krokodile und Schlangen.
+- **Bild und Klang:** Nebel des Krieges als treibende Nebelbänke, Wiese aus fünf Grassorten, Wind in
+  Gras, Weizen und Bäumen, Schatten in der Form jedes Gegenstands. Arbeit und Kampf klingen im Takt,
+  Musik je Land und Zeitalter; Oberfläche auf Deutsch oder Englisch.
+- **Niederlage:** Wer sein letztes Stadtzentrum verliert oder keine Dorfbewohner mehr bekommen kann, hat verloren.
+- **Spielstände:** mehrere Plätze, Laden im Hauptmenü, Speichern im Pausenmenü.
 
-Noch nicht da sind Handelskarren, Einheiten aus dem Kloster und die Einzigartigen der Burg, siehe
-[TODO](TODO.md).
+Noch nicht da sind Handelskarren, ein Sieg durch Reliquien und Einheiten, die sich in Gebäude
+zurückziehen, siehe [TODO](TODO.md).
 
 ## Steuerung
 
 | Eingabe | Wirkung |
 |---|---|
 | Rechtsklick, Rahmen mit der rechten Taste | Einheiten auswählen |
-| Linksklick | Befehl: hingehen (mehrere Soldaten in Aufstellung um den Klick), sammeln, bauen, angreifen; mit Landeinheiten in der Auswahl auf ein eigenes Transportschiff: einsteigen; auf eine eigene Einheit: auswählen; ohne Auswahl auf ein Gebäude: das Gebäude auswählen |
+| Linksklick | Befehl: hingehen (mehrere Soldaten in Aufstellung um den Klick), sammeln, bauen, angreifen, mit Mönchen heilen, bekehren und Reliquien holen; mit Landeinheiten in der Auswahl auf ein eigenes Transportschiff: einsteigen; auf eine eigene Einheit: auswählen; ohne Auswahl auf ein Gebäude: das Gebäude auswählen |
 | Linke Taste gedrückt ziehen | Karte verschieben |
 | Mausrad, `+` / `-` | Zoomen |
 | Pfeiltasten, Bildrand | Kamera schwenken |
 | Klick in die Minimap | Kamera dorthin |
 | `Q` | Im ausgewählten Gebäude ausbilden oder forschen; ohne Auswahl Dorfbewohner im Stadtzentrum |
-| `W` `E` | Weitere Forschungen: Webstuhl im Stadtzentrum, Befiederte Pfeile und Schuppenpanzer in der Schmiede; in der Belagerungswerkstatt Katapult und Tribok (`Q` Rammbock, in der Burg `Q` Tribok) |
+| `W` `E` | Weitere Forschungen: Webstuhl im Stadtzentrum, Befiederte Pfeile und Schuppenpanzer in der Schmiede; `W` Speerkämpfer in der Kaserne, Plänkler im Schießstand, Ritter im Stall; `E` in der Kaserne die nächste Stufe der Miliz (Krieger, Schwertkämpfer, Langschwertkämpfer) und mit `R` die des Speerkämpfers (Pikenier, Hellebardier), im Schießstand `E` (Schwerer) Armbrustschütze und `R` Elite-Plänkler, im Stall `E` Leichte Kavallerie und `R` Kavalier, Paladin; im Kloster Glaube, Heilkunde (`E`) und Heiligkeit (`R`); in der Belagerungswerkstatt `W` Katapult (`Q` Rammbock); in der Burg `W` Tribok und `E` Wehrpflicht (`Q` Langbogenschütze); in der Universität Tretkran, Chemie (`E`) und Belagerungsingenieure (`R`) |
 | `A` | Aufstieg ins nächste Zeitalter |
 | `S` | Mit Triboks in der Auswahl: aufbauen bzw. abbauen (sonst Schießstand bauen) |
 | `Q` `W` `E` / `Y` `X` `C` | Am ausgewählten Markt: 100 Nahrung, Holz, Stein kaufen / verkaufen, mit `Shift` 500 |
@@ -266,9 +215,35 @@ Weitere Schalter, zusammen mit `--rts`:
 | Schalter | Wirkung |
 |---|---|
 | `--karte standard` / `kontinent` / `world` | Die Kartengröße für `--rts` |
+| `--land europa` / `aegypten` / `wiking` | Die Landart für `--rts` (ohne Angabe Europa) |
 | `--both` | Beide Seiten spielt die KI, KI gegen KI |
 | `--test` | Ganze Karte ohne Nebel, Gegner rot auf der Minimap |
-| `--api [port]` | Lokale HTTP-Schnittstelle für eine externe KI (Standard 8080) |
+| `--api [port]` | Lokale HTTP-Schnittstelle zum Spielen per Skript oder Sprachmodell (Standard 8080); das Spiel läuft dann auch weiter, wenn sein Fenster nicht vorn ist |
+| `--tempo n` | Spieltempo 1 bis 10, zum Testen |
+
+### Über die Schnittstelle spielen
+
+`owner=0` ist der Spieler am Fenster, `owner=1` der Gegner. Nur auf `127.0.0.1` erreichbar.
+
+| Aufruf | Antwort |
+|---|---|
+| `GET /state?owner=0` | Vorräte, Zeitalter, Einheiten, Gebäude, sichtbare Gegner, Schiffe mit Besatzung, mögliche Forschungen, Marktkurse, Sieger, Bildrate und Rechenzeit |
+| `GET /map?owner=0` | Die erkundete Karte als Textzeilen mit Legende |
+| `GET /place?owner=0&type=House&x=10&y=20&radius=15` | Der nächste freie Bauplatz |
+| `POST /order?owner=0` | Ein Befehl oder eine Liste von bis zu 200 Befehlen |
+
+```bash
+curl 'http://127.0.0.1:8080/order?owner=0' -d '{"action":"gather","units":[12,15],"x":10,"y":22}'
+curl 'http://127.0.0.1:8080/order?owner=0' -d '{"action":"build","type":"Farm","x":30,"y":33,"builders":[12]}'
+curl 'http://127.0.0.1:8080/order?owner=0' -d '{"action":"trainsoldier","type":"Militia","count":3}'
+curl 'http://127.0.0.1:8080/order?owner=0' -d '[{"action":"research","tech":"ManAtArms"},{"action":"age"}]'
+```
+
+Befehle: `gather`, `move`, `attack`, `build`, `assign`, `train`, `trainsoldier`, `research`, `trade`, `age`, `tempo`, `camera`, `ai-enable`, `ai-disable`; die Felder zeigt `GET /`. Antwort 200 heißt ausgeführt, 400 falsche Eingabe, 409 vom Spiel abgelehnt (mit Grund), 503 das Spiel steht.
+
+Schiffe (Wiking-Karte, `--land wiking`): `move` der Soldaten auf die Kachel des eigenen Transportschiffs lässt sie einsteigen, `move` des Schiffs auf Land setzt sie dort ab.
+
+Mönche: `attack` auf die Kachel einer feindlichen Einheit bekehrt sie, `move` auf die Kachel einer Reliquie (`relics` in `GET /state`) holt sie und bringt sie ins eigene Kloster.
 
 ## Tests
 
@@ -276,10 +251,15 @@ Weitere Schalter, zusammen mit `--rts`:
 dotnet test tests/AoE.Tests/AoE.Tests.csproj
 ```
 
+Im echten Spiel testen: Claude spielt über die Schnittstelle eine sichtbare Partie gegen den
+Computergegner und schreibt eine Bugliste - wie man das startet, unter Windows und auf dem Mac, steht in
+[Claude gegen die Spiel-KI](docs/KI-Partie.md).
+
 Die Prüfprogramme lassen das Spiel ohne Grafik laufen:
 
 ```bash
 dotnet run --project tools/spielablauf -- angriff soldaten forschung   # Abläufe nach Gruppen
+dotnet run --project tools/spielablauf -- saat=100 burg universitaet  # dasselbe auf festen Karten, wiederholbar
 dotnet run --project tools/ai-pruefung                                # KI gegen KI: Wirtschaft, Erkunden, Angriff
 dotnet run --project tools/kartenpruefung -- wild rohstoffe start    # Kartengenerierung, 50 Karten
 ```
@@ -293,7 +273,11 @@ Seeds und die Werkzeuge dafür liegen in `tools/bilder`, jedes Bild lässt sich 
 erzeugen; Einzelheiten in der [Projektstruktur](docs/PROJEKT_STRUKTUR.md#grafik). Gras, Sand und
 Wasser setzt ein Shader (`Content/Effects/Boden.fx`) aus diesen Bildern zusammen - das Gras aus fünf
 Sorten, die er nach Halmhöhe ineinander blendet, der Weizen wiegt sich in
-`Content/Effects/Weizen.fx`; Gehen, Schlagen, Wind und Fische rechnet das Spiel selbst.
+`Content/Effects/Weizen.fx`. Die Jahreszeiten legt `Content/Effects/Jahreszeit.fx` als zweiten
+Durchgang über den Boden (Tönung, Laub, Schnee, Matsch, Eis), Herbstlaub und Schnee auf Bäumen,
+Dächern und Haufen färbt das Spiel aus den gemalten Bildern, die kahlen Laubbäume und der Matsch
+sind eigene Bilder; den ziehenden Nebel zeichnet `Content/Effects/Nebel.fx`. Gehen, Schlagen, Wind
+und Fische rechnet das Spiel selbst.
 
 Die Geräusche sind echte Aufnahmen von [Freesound](https://freesound.org), alle unter CC0
 (gemeinfrei): eine Axt im Stamm eines Baums, eine Spitzhacke auf Stein, ein Hammer auf Nagel und
@@ -304,6 +288,8 @@ stehen dort, Einzelheiten in der [Projektstruktur](docs/PROJEKT_STRUKTUR.md#ger�
 ## Dokumentation
 
 - [Spielspezifikation](docs/AgeOfEmpires.md)
+- [Spielregeln im Einzelnen](docs/Spielregeln.md) — Kosten, Reichweiten, Forschungen
 - [Der Computergegner in Age of Empires](docs/AoE-Computergegner.md) — und wie unsere KI dazu steht
+- [Claude gegen die Spiel-KI](docs/KI-Partie.md) — das Spiel im Spiel testen
 - [Projektstruktur](docs/PROJEKT_STRUKTUR.md)
 - [TODO](TODO.md)

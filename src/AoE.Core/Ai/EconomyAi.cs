@@ -35,11 +35,13 @@ namespace AoE.Core.Ai;
 ///      Soldaten und nach dem Cooldown zieht die Truppe los; ein Rest bleibt
 ///      als Heimwache. Steht ein Feind im Umkreis des eigenen Dorfes, wird
 ///      sofort zurückgeschlagen — ohne Mindestgröße und ohne Cooldown.</li>
-///   <li>Verteidigung: untätige Dorfbewohner im Radius springen mit ein,
-///      große Scharen decken die Soldaten.</li>
+///   <li>Verteidigung: Soldaten schlagen die Bedrohung sofort zurück; eigene
+///      Dorfbewohner werden nicht mehr befohlen zu kämpfen (B2: sie fliehen).</li>
 ///   <li>Zeitalter aufsteigen, sobald Rohstoffe ausreichen (AdvanceAge).</li>
 ///   <li>Markt (F8): ab der Feudalzeit baut die KI einen; geht ihr Gold aus, verkauft sie
 ///      Überschuss, gehen Nahrung oder Holz aus, kauft sie mit übrigem Gold zu (Trade).</li>
+///   <li>Forschung: ab der Feudalzeit erst die Wirtschaft, dann was den meisten Soldaten hilft
+///      (<see cref="ResearchChoice"/>); dafür baut sie Schmiede und Universität.</li>
 /// </ol>
 /// </summary>
 public sealed class EconomyAi : IAi
@@ -57,8 +59,21 @@ public sealed class EconomyAi : IAi
 
     /// <summary>Kampfvolk (<see cref="AiProfile.WarriorPeople"/>): erst ab so vielen Dorfbewohnern hat die
     /// Kaserne Vorrang vor dem Stadtzentrum - darunter trüge die Wirtschaft keine Armee (gemessen 2026-11-27:
-    /// Vorrang ab dem ersten Dorfbewohner hielt das Dorf bei 6-8, eine Miliz alle zwei Minuten).</summary>
-    public const int WarriorVillagerFloor = 10;
+    /// Vorrang ab dem ersten Dorfbewohner hielt das Dorf bei 6-8, eine Miliz alle zwei Minuten). 16 statt 10 seit
+    /// 2026-12-23: verlor die Armee laufend Soldaten, blieb das Dorf teils 30 Minuten bei 10 stehen.</summary>
+    public const int WarriorVillagerFloor = 16;
+
+    /// <summary>Kampfvolk: ab so vielen Dorfbewohnern kommt das erste Holzfällerlager vor Farmen und allem
+    /// Weiteren (gemessen 2026-12-23: es stand oft erst nach 25-35 min, das Holz fehlte überall).</summary>
+    public const int WarriorCampVillagers = 14;
+
+    /// <summary>Kampfvolk: ab dieser Spielsekunde steigt es auch ohne <see cref="AiProfile.AgeUpArmy"/> auf, wenn
+    /// nach dem Aufstieg noch <see cref="WarriorAgeUpFood"/> Nahrung bleibt (gemessen 2026-12-23: mit 1750 Nahrung
+    /// und ohne Soldaten saß Sparta nach 30 min noch in der Dunklen Zeit).</summary>
+    public const double WarriorAgeUpSeconds = 15 * 60;
+
+    /// <summary>Siehe <see cref="WarriorAgeUpSeconds"/>.</summary>
+    public const int WarriorAgeUpFood = 200;
 
     /// <summary>Kampfvolk: so viele Soldaten über <see cref="AiProfile.RaidMinSoldiers"/> (Späher und
     /// Heimwache) braucht eine Welle; solange die Armee darunter liegt, hat die Kaserne Vorrang.</summary>
@@ -68,6 +83,14 @@ public sealed class EconomyAi : IAi
     /// Farm gebaut wird; darunter wird die Farm vor allem anderen priorisiert
     /// (die Farm kostet Holz, aber liefert Nahrung).</summary>
     public const int FarmMinimumFood = 200;
+
+    /// <summary>Jahreszeiten (JZ5): so viele Sekunden vor dem Winter legt die KI keine Farm mehr
+    /// an - der Frost nähme das Getreide, bevor es sich lohnt.</summary>
+    public const double FarmWinterCutoffSeconds = 90;
+
+    /// <summary>Jahreszeiten (JZ5): um so viel hebt die KI im Herbst die Nahrungsschwelle für neue
+    /// Felder - im Winter wächst nichts, und Beeren tragen nicht.</summary>
+    public const int WinterFoodReserve = 300;
 
     /// <summary>So viele Bauarbeiter pro Baustelle, bevor der Ertrag nicht mehr
     /// steigt (4 = 2× eines Arbeiters laut AoE-II-Regel).</summary>
@@ -79,8 +102,21 @@ public sealed class EconomyAi : IAi
     /// frisst die Nahrung auf, die Miliz (60) und Aufstieg (500) brauchen.</summary>
     public const int MaxQueue = 2;
 
+    /// <summary>So viele freie Dorfbewohner schickt die KI je Takt höchstens an Quellen; die übrigen kommen im
+    /// nächsten Takt dran. Der Aufwand von SendToSources wächst mit dem Quadrat ihrer Zahl.</summary>
+    public const int MaxGatherersPerTick = 20;
+
     /// <summary>Radius für die Quellensuche (Kacheln).</summary>
     public const int SourceSearchRadius = 16;
+
+    /// <summary>Umkreis (Kacheln) um das Stadtzentrum, in dem ab IdleVillagersStop Untätigen gesucht wird, wenn
+    /// weder bei ihnen noch an einem Lager etwas zu holen ist.</summary>
+    public const int WideSearchRadius = 40;
+
+    /// <summary>Heimquadrat des Scouts (Kacheln, Chebyshev um die Mitte des Stadtzentrums): solange
+    /// darin noch Nebel liegt und die KI dort kein Holz kennt, erkundet er nur dort (Bugliste
+    /// 2026-12-22, Fehler 1: der Start-Palmenhain auf Ägypten liegt knapp außerhalb der Startsicht).</summary>
+    public const int ScoutHomeRadius = 16;
 
     /// <summary>Radius für die Baustellen-Suche (Kacheln).
     /// 12 statt 8: auf Standard-Maps stehen die zwei Basen in den
@@ -101,6 +137,17 @@ public sealed class EconomyAi : IAi
     /// Quelle weiter weg, fällt die KI auf das Stadtzentrum zurück (wie vorher),
     /// weil ein Lager 30 Kacheln vom Dorf entfernt nutzlos wäre.</summary>
     public const int AnchorSearchRadius = 20;
+
+    /// <summary>Hat ein fertiges Lager in diesem Umkreis (Kacheln) noch eine Quelle seines Rohstoffs, braucht es
+    /// kein weiteres (Bugliste 2026-12-20, Punkt 2).</summary>
+    public const int CampReach = 10;
+
+    /// <summary>Bis zu diesem Abstand vom Stadtzentrum sucht die KI die Quelle für ein weiteres Lager; genommen wird die
+    /// nächste. Mit 40 ging ihr auf Ägypten das Holz aus, obwohl sie Palmen bei 42 bis 50 Kacheln kannte.</summary>
+    public const int FarAnchorRadius = 60;
+
+    /// <summary>Höchstens so viele Lager je Art.</summary>
+    public const int MaxCampsPerType = 4;
 
     /// <summary>Maximale Chebyshev-Distanz, auf die (untätige) Dorfbewohner
     /// einen sichtbaren Feind angreifen, statt tatenlos zu stehen. Kleiner als
@@ -142,6 +189,19 @@ public sealed class EconomyAi : IAi
     /// übrig bleiben - Gold ist der KI wertvoller als Nahrung und Holz.</summary>
     public const int TradeGoldKeep = 200;
 
+    /// <summary>Unter so viel Nahrung bzw. Holz tauscht die KI einen großen Überschuss dagegen (Nutzer 2026-12-23:
+    /// 17.000 Nahrung, kein Holz).</summary>
+    public const int BarterBelow = 200;
+
+    /// <summary>So viel muss über Bedarf und TradeKeep hinaus übrig sein, damit ein Gut als großer Überschuss gilt.</summary>
+    public const int BarterSurplus = 500;
+
+    /// <summary>Höchstens so viele Lose verkauft die KI für ein gekauftes.</summary>
+    public const int BarterMaxLots = 8;
+
+    /// <summary>Bei großem Überschuss verkauft die KI, bis so viel Gold da ist (sonst nur bis TradeGoldLow).</summary>
+    public const int TradeGoldComfort = 600;
+
     // ---------------------------------------------------------------------
     // Schwierigkeitsgrad — Stellschrauben, nicht Regelwerk: dieselbe
     // KI, andere Zahlen (siehe <see cref="AiProfile"/>). Die Werte
@@ -157,7 +217,11 @@ public sealed class EconomyAi : IAi
     {
         Profile = profile ?? throw new ArgumentNullException(nameof(profile));
         if (Profile.FormationTactics) Army = new ArmyCommander(Profile);
+        Monks = new MonkCommander(Profile);
     }
+
+    /// <summary>Führt die Mönche (F16): Reliquien holen, die Armee begleiten.</summary>
+    public MonkCommander Monks { get; }
 
     /// <summary>Die Armeeführung in Aufstellung (Defense, This is Sparta), sonst null — dann
     /// greifen die Soldaten wie bisher einzeln an (<see cref="Raid"/>).</summary>
@@ -182,6 +246,22 @@ public sealed class EconomyAi : IAi
     /// nur Nahrung - Gold blieb liegen (gemessen 2026-11-27: 270 Gold nach 15 min, Nahrung nie über 50).</summary>
     private static readonly Dictionary<Resource, double> W_DARK_WARRIOR = new()
     { [Resource.Food] = 65, [Resource.Wood] = 30, [Resource.Gold] = 5 };
+
+    /// <summary>Kampfvolk ab der Feudalzeit: Gold begrenzte die Armee (gemessen 2026-12-23: über 1000 Nahrung,
+    /// aber unter 60 Gold; Stein lag ungenutzt).</summary>
+    private static readonly Dictionary<Resource, double> W_FEUDAL_WARRIOR = new()
+    { [Resource.Food] = 30, [Resource.Wood] = 35, [Resource.Gold] = 35 };
+    private static readonly Dictionary<Resource, double> W_CASTLE_WARRIOR = new()
+    { [Resource.Food] = 30, [Resource.Wood] = 30, [Resource.Gold] = 35, [Resource.Stone] = 5 };
+
+    /// <summary>Die Gewichte des Kampfvolks; in der Imperialzeit die üblichen.</summary>
+    private static Dictionary<Resource, double> WarriorWeightsFor(Age age) => age switch
+    {
+        Age.Dark   => W_DARK_WARRIOR,
+        Age.Feudal => W_FEUDAL_WARRIOR,
+        Age.Castle => W_CASTLE_WARRIOR,
+        _          => WeightsFor(age),
+    };
 
     private static Dictionary<Resource, double> WeightsFor(Age age) => age switch
     {
@@ -225,6 +305,31 @@ public sealed class EconomyAi : IAi
     /// im Nebel (K8). Bei der Wahl des nächsten Ziels scheiden sie aus.</summary>
     private readonly HashSet<(int X, int Y)> _scoutUnreachable = new();
 
+    /// <summary>So viele Ziele in Folge darf der Scout verfehlen, dann hört das Erkunden auf - auf der
+    /// Wiking-Karte probierte er sonst jede Nebelkachel jenseits des Wassers durch (Bugliste 2026-12-22-2).</summary>
+    public const int ScoutMaxFails = 60;
+
+    /// <summary>Verfehlte Ziele in Folge; ein erkundetes Ziel setzt zurück auf 0.</summary>
+    private int _scoutFails;
+
+    /// <summary>Das Erkunden ist beendet: nichts mehr im Nebel oder nichts mehr erreichbar. Der Scout
+    /// arbeitet wieder wie jeder Dorfbewohner, und es wird kein neuer bestimmt.</summary>
+    private bool _scoutDone;
+
+    /// <summary>Das zuletzt gesehene gegnerische Heer (F2): danach kontert die Ausbildung
+    /// (<see cref="CounterChoice"/>). Sieht die KI gerade keine Soldaten, gilt es weiter.</summary>
+    private EnemyPicture _seen;
+
+    /// <summary>Das Lagebild als Spielstand-Wert (SV): lesbar und schreibbar, damit der
+    /// Spielbildschirm es im Spielstand mitführen und nach dem Laden in die neue KI-Instanz
+    /// zurücksetzen kann — dann kontert die KI sofort weiter, ohne erst wieder Soldaten
+    /// sehen zu müssen. Ältere Spielstände ohne das Feld: das leere Standardbild.</summary>
+    public EnemyPicture Seen
+    {
+        get => _seen;
+        set => _seen = value;
+    }
+
     public void Tick(IWorldState state, IWorldActions actions, float dt, AiContext ctx)
     {
         ctx.Advance(dt);
@@ -237,6 +342,9 @@ public sealed class EconomyAi : IAi
         RunScout(state, actions, ctx);
 
         var workers = FreeWorkers(state, _scoutId);
+        // Wer eben vom tauenden Eis geholt wurde, wartet am Ufer, bis es gebrochen ist
+        if (!state.IceThaws) _offIce.Clear();
+        else workers.RemoveAll(w => _offIce.Contains(w.Id));
 
         // 1) Offene Baustellen füllen — die wichtigste erste Aktion,
         //    sonst steht das Dorf an einer halbfertigen Kaserne.
@@ -249,41 +357,50 @@ public sealed class EconomyAi : IAi
         // 3) Soldaten ausbilden — zuerst Armee, dann Dorfbewohner.
         //    Soldaten kosten Pop, aber sind der Grund, warum die KI
         //    aggressiver wirkt.
+        //    Bugliste 2026-12-19 (4): lebt kein Dorfbewohner mehr und ist keiner eingereiht, zuerst wieder
+        //    einer, vor Kaserne und Kloster - die Nahrung dafür notfalls vom Markt.
+        bool noPeople = NoLivingVillagers(state) && state.VillagerTrainingCount == 0;
+        if (noPeople)
+        {
+            BuyFoodForVillager(state, actions, ctx);
+            TrainIfPossible(state, actions, ctx);
+        }
         TrainSoldiers(state, actions, ctx);
-        if (!WarriorReserve(state)) TrainIfPossible(state, actions, ctx);
+        TrainMonks(state, actions);
+        if (!noPeople && !WarriorReserve(state)) TrainIfPossible(state, actions, ctx);
 
         // 4) Freie Dorfbewohner an Quellen — die Ernte bleibt wichtig.
-        SendToSources(state, actions, workers);
+        SendToSources(state, actions, workers.Count > MaxGatherersPerTick
+            ? workers.GetRange(0, MaxGatherersPerTick) : workers);
+        RelieveHunger(state, actions, ctx);
 
         // 5) Verteidigung zuerst: ist die Siedlung bedroht — ein sichtbarer
-        //    Feind im Umkreis der eigenen Gebäude/Einheiten — schlagen
-        //    alle ungebundenen Einheiten (Dorfbewohner UND Soldaten)
-        //    sofort zurück, ohne Mindestgröße, ohne Cooldown, ohne
-        //    Radius pro Einheit. Der Feind ist bei uns im Dorf:
-        //    Verteidigung geht vor Plünderung. Ist die Siedlung
-        //    in Ruhe, laufen die alten Pfade: Angriffswelle (Soldaten,
-        //    Mindestgröße + Cooldown) und die kleine lokale Defense
-        //    (nur nahe, untätige Arbeiter).
+        //    Feind im Umkreis der eigenen Gebäude/Einheiten — schlagen alle
+        //    ungebundenen SOLDATEN sofort zurück, ohne Mindestgröße, ohne
+        //    Cooldown, ohne Radius pro Einheit. Der Feind ist bei uns im Dorf:
+        //    Verteidigung geht vor Plünderung. Eigene Dorfbewohner werden
+        //    nicht befohlen zu kämpfen (B2: sie fliehen statt befohlen zu
+        //    kämpfen) — sie arbeiten weiter oder fliehen von selbst. Ist die
+        //    Siedlung in Ruhe, läuft die Angriffswelle (Soldaten, Mindestgröße
+        //    + Cooldown).
         //    Mit Aufstellung (Defense, Sparta) führt der ArmyCommander alle
         //    Soldaten - Heimgruppe in Formation am Sammelpunkt, Wellen in
-        //    Formation, Kampf nach Rollen; die Gegenwehr betrifft dann nur
-        //    die untätigen Dorfbewohner.
+        //    Formation, Kampf nach Rollen; bei Bedrohung weicht er aus.
         bool threatened = SettlementUnderThreat(state, out EnemyInfo threat);
         if (Army is not null)
         {
-            if (threatened)
-                CounterAttack(state, actions, threat, ctx, villagersOnly: true);
-            else
-                Defense(state, actions, ctx);
+            // Die Gegenwehr führt die Armeeführung selbst (Army.Tick mit der
+            // Bedrohung); Dorfbewohner werden nicht befohlen (B2: Flucht).
             Army.Tick(state, actions, ctx, threatened ? threat : null);
         }
         else if (threatened)
             CounterAttack(state, actions, threat, ctx);
         else
-        {
             Raid(state, actions, ctx);
-            Defense(state, actions, ctx);
-        }
+
+        // 5b) Mönche (F16): Reliquien holen, sonst hinter der Armee bleiben -
+        //     heilen und bekehren tun sie dort von selbst.
+        Monks.Tick(state, actions, ctx);
 
         // 6) Markt (F8): Notlösung, wenn eine Ressource ausgeht - vor dem
         //    Aufstieg, damit verkauftes Gold noch im selben Takt zählt.
@@ -292,7 +409,21 @@ public sealed class EconomyAi : IAi
         // 7) Zeitalter — immer am Ende, damit die Aufstiegs-Kosten
         //    nicht im selben Takt wie die Armee ausgebucht werden.
         AgeUpIfPossible(state, actions, ctx);
+
+        // 8) Forschen - nach dem Aufstieg, damit er Vorrang hat; nicht, solange
+        //    der Feind im Dorf steht: ein Gebäude, das forscht, bildet nicht aus.
+        if (!threatened) ResearchIfUseful(state, actions, ctx);
+
+        // 9) Runter vom tauenden Eis - zuletzt, damit kein Befehl dieses Takts jemanden zurückschickt
+        foreach (var (id, x, y) in state.OnThawingIce)
+        {
+            _offIce.Add(id);
+            actions.Move(id, x, y);
+        }
     }
+
+    /// <summary>Wen die KI in diesem Frühling vom Eis geholt hat.</summary>
+    private readonly HashSet<int> _offIce = new();
 
     // ---------------------------------------------------------------------
     // Schritt 2: Gebäude planen (Haus, Farm, Lager) und Arbeiter schicken
@@ -306,6 +437,8 @@ public sealed class EconomyAi : IAi
     {
         if (state.TownCenter is null) return;
         if (state.AgeTarget is not null) return;   // Aufstieg blockiert Bauplanung
+
+        ReserveSpot(state, ctx);
 
         // 1. Haus — die wichtigste Investition: es hebt die Populationsgrenze
         //    um 5. Die KI baut es, SOBALD das Polster zur Grenze unter
@@ -324,6 +457,12 @@ public sealed class EconomyAi : IAi
 
         // 1b. Kampfvolk: die Kaserne vor Farm und Lagern
         if (HoldForBarracks(state, actions, workers)) return;
+
+        // 1c. Kampfvolk: danach das erste Holzfällerlager
+        if (HoldForCamp(state, actions, workers)) return;
+
+        // 1d. Auf der Insel: der Markt vor Feldern und weiteren Gebäuden
+        if (HoldForMarket(state, actions, workers)) return;
 
         // 2. Farm — Nahrung ist die knappste Ressource (Ausbildung kostet
         //    25 pro Kopf); sie baut, wenn die Bank unter 200 sinkt. Gleiche
@@ -352,12 +491,19 @@ public sealed class EconomyAi : IAi
         }
         bool anyFoodGatherer = state.Units.Any(u => u.Kind == UnitKind.Villager
                                                     && u.Gathering is { Resource: Resource.Food });
-        if (!farmPending
+        // Jahreszeiten (JZ5): im Winter wird nicht gesät, und kurz davor lohnt kein Feld mehr -
+        // der Frost nähme das Getreide. Im Herbst legt die KI dafür mehr Felder für den Vorrat an.
+        bool sowingTime = state.CanSow && state.SecondsUntilWinter > FarmWinterCutoffSeconds;
+        if (sowingTime && state.Season == AoE.Core.World.Season.Autumn)
+            farmThreshold += WinterFoodReserve;
+        if (sowingTime
+            && !farmPending
             && state.Resources.Food < farmThreshold
-            && state.Resources.Wood >= 60)
+            && state.Resources.Wood >= 60
+            && NeedsFarm(state))
         {
             TryBuildNear(state, actions, workers, BuildingType.Farm, workersFor: 1,
-                         allowPool: !anyFoodGatherer, anchor: null);
+                         allowPool: !anyFoodGatherer || HungryWithPlenty(state) is not null, anchor: null);
         }
 
         // 3. Lagerräume — direkt an die Quelle, nicht am Stadtzentrum.
@@ -383,8 +529,9 @@ public sealed class EconomyAi : IAi
         }
 
         // 5. Schießstand — Bogenschützen; zweite Stufe nach der Kaserne.
-        //    Kosten: 175 Holz.
-        if (state.Resources.Wood >= 175
+        //    Kosten: 175 Holz. Erst ab der Feudalzeit (AgeRules).
+        if (AgeRules.IsUnlocked(BuildingType.ArcheryRange, state.Age)
+            && state.Resources.Wood >= 175
             && state.Buildings.Any(b => b.Type == BuildingType.Barracks && b.IsComplete)
             && !state.Buildings.Any(b => b.Type == BuildingType.ArcheryRange))
         {
@@ -407,12 +554,102 @@ public sealed class EconomyAi : IAi
             TryBuildNear(state, actions, workers, BuildingType.Market,
                          workersFor: 1, allowPool: true, anchor: null);
         }
+
+        // 7) Schmiede: erst mit einem fertigen eigenen Markt und reichlich Holz.
+        if (AgeRules.IsUnlocked(BuildingType.Blacksmith, state.Age)
+            && state.Resources.Wood >= 175
+            && state.Buildings.Any(b => b.Type == BuildingType.Market && b.IsComplete)
+            && !state.Buildings.Any(b => b.Type == BuildingType.Blacksmith))
+        {
+            TryBuildNear(state, actions, workers, BuildingType.Blacksmith,
+                         workersFor: 1, allowPool: true, anchor: null);
+        }
+
+        // 8) Universität: erst mit einer fertigen eigenen Schmiede und reichlich Holz.
+        if (AgeRules.IsUnlocked(BuildingType.University, state.Age)
+            && state.Resources.Wood >= 500
+            && state.Buildings.Any(b => b.Type == BuildingType.Blacksmith && b.IsComplete)
+            && !state.Buildings.Any(b => b.Type == BuildingType.University))
+        {
+            TryBuildNear(state, actions, workers, BuildingType.University,
+                         workersFor: 1, allowPool: true, anchor: null);
+        }
+
+        // 8b) Burg (F17), höchstens eine. VERTRAG: BuildingType.Castle ist im Zeitalter freigeschaltet,
+        //     Resources.Stone >= CastleStone, eine eigene Kaserne ist fertig, es stehen mindestens
+        //     Profile.TowerCount fertige Wachtürme (BuildingType.Tower), und es gibt noch keine eigene Burg
+        //     (auch keine Baustelle): TryBuildNear mit workersFor 3, allowPool true, anchor null.
+        if (AgeRules.IsUnlocked(BuildingType.Castle, state.Age)
+            && state.Resources.Stone >= CastleStone
+            && state.Buildings.Any(b => b.Type == BuildingType.Barracks && b.IsComplete)
+            && state.Buildings.Count(b => b.Type == BuildingType.Tower && b.IsComplete) >= Profile.TowerCount
+            && !state.Buildings.Any(b => b.Type == BuildingType.Castle))
+        {
+            TryBuildNear(state, actions, workers, BuildingType.Castle,
+                         workersFor: 3, allowPool: true, anchor: null);
+        }
+
+        // 9) Kloster (F16): ab der Ritterzeit, wenn die Armee Kaserne und Schießstand hat.
+        if (Profile.MonkTarget > 0
+            && AgeRules.IsUnlocked(BuildingType.Monastery, state.Age)
+            && state.Resources.Wood >= 175
+            && state.Buildings.Any(b => b.Type == BuildingType.ArcheryRange && b.IsComplete)
+            && !state.Buildings.Any(b => b.Type == BuildingType.Monastery))
+        {
+            TryBuildNear(state, actions, workers, BuildingType.Monastery,
+                         workersFor: 2, allowPool: true, anchor: null);
+        }
     }
 
     // ---------------------------------------------------------------------
     // Schritt 6: Markt (F8)
     // ---------------------------------------------------------------------
     private double _lastTradeTime = -1e9;
+
+    /// <summary>Ob die KI ein Stadtzentrum hat, aber keinen lebenden Dorfbewohner (eingereihte zählen nicht).</summary>
+    private static bool NoLivingVillagers(IWorldState state)
+        => state.TownCenter is not null
+           && !state.Units.Any(u => u.Kind == UnitKind.Villager && u.State != UnitStateKind.Dead);
+
+    /// <summary>
+    /// Notkauf (Bugliste 2026-12-19, 4: ohne Leute, mit Markt, 500 Holz und 500 Gold kaufte die KI keine
+    /// Nahrung - die Rücklage für das nächste Zeitalter hielt das Gold fest, und die Partie hing): Nahrung für
+    /// den nächsten Dorfbewohner, ohne Rücklage. Aufgerufen nur, wenn kein Dorfbewohner lebt und keiner
+    /// eingereiht ist.
+    /// VERTRAG: nichts, wenn state.Resources.Food &gt;= VillagerFoodCost, ohne eigenen fertigen Markt oder wenn
+    /// seit dem letzten Handel weniger als TradeIntervalSeconds vergangen sind. Reicht das Gold für ein Los
+    /// Nahrung (state.MarketBuyCost), kauft sie es. Sonst verkauft sie zuerst vom größeren Vorrat aus Holz und
+    /// Stein (bei Gleichstand Holz) needed = ceil((Kaufpreis - Gold) / MarketSellGain) Lose, eines mehr, wenn
+    /// der Vorrat reicht, weil der Kurs beim Verkaufen fällt; reicht der Vorrat nicht für needed Lose, handelt
+    /// sie nicht. Nach einem Handel gilt ctx.Time als Zeit des letzten Handels.
+    /// </summary>
+    private void BuyFoodForVillager(IWorldState state, IWorldActions actions, AiContext ctx)
+    {
+        var res = state.Resources;
+        if (res.Food >= VillagerFoodCost) return;
+        if (!state.Buildings.Any(b => b.Type == BuildingType.Market && b.IsComplete)) return;
+        if (ctx.Time - _lastTradeTime < TradeIntervalSeconds) return;
+
+        int cost = state.MarketBuyCost(Resource.Food);
+        int sold = 0;
+        var rich = res.Wood >= res.Stone ? Resource.Wood : Resource.Stone;
+        if (res.Gold < cost)
+        {
+            int stock = rich == Resource.Wood ? res.Wood : res.Stone;
+            int gain = state.MarketSellGain(rich);
+            if (gain <= 0) return;
+            int needed = (cost - res.Gold + gain - 1) / gain;
+            if (stock < needed * MarketPrices.LOT) return;
+            sold = Math.Min(needed + 1, stock / MarketPrices.LOT);
+            for (int i = 0; i < sold; i++)
+                actions.Trade(rich, buy: false);
+        }
+        actions.Trade(Resource.Food, buy: true);
+        _lastTradeTime = ctx.Time;
+        ctx.Log?.Invoke(sold > 0
+            ? $"markt: ohne Dorfbewohner - verkauft {sold * MarketPrices.LOT} {rich}, kauft {MarketPrices.LOT} Food"
+            : $"markt: ohne Dorfbewohner - kauft {MarketPrices.LOT} Food");
+    }
 
     /// <summary>
     /// Handel am eigenen Markt, wenn eine Ressource ausgeht (F8).
@@ -427,6 +664,10 @@ public sealed class EconomyAi : IAi
     ///   über Bedarf + TradeKeep übrig bleibt - nur, wenn danach noch mindestens so viel da ist
     ///   (Vorrat - 100 &gt;= Bedarf + TradeKeep). Bei Gleichstand gilt die Reihenfolge Nahrung,
     ///   Holz, Stein.
+    /// - Tausch, vor allem anderen: ist Nahrung oder Holz unter BarterBelow, von einem anderen Gut mehr als
+    ///   BarterSurplus übrig und das Gold für den Kauf nicht frei, verkauft die KI so viele Lose davon, wie der
+    ///   Kauf kostet (höchstens BarterMaxLots), und kauft im selben Zug ein Los - das Gold bleibt, wie es war.
+    /// - Bei einem Überschuss über BarterSurplus verkauft sie bis TradeGoldComfort statt TradeGoldLow.
     /// - Sonst kaufen: ist Nahrung oder Holz unter TradeStockLow (Nahrung zuerst) und bleibt
     ///   nach dem Kauf (state.MarketBuyCost) mindestens Bedarf(Gold) + TradeGoldKeep Gold, kauft
     ///   sie ein Los davon. Stein kauft sie nicht - sie braucht ihn für nichts.
@@ -453,8 +694,45 @@ public sealed class EconomyAi : IAi
             _ => 0,
         };
 
+        // Für das Lager auf einer anderen Insel fehlt Holz: kaufen, auch mit dem letzten Gold - ohne das Lager käme
+        // nie wieder Holz herein. Reicht das Gold nicht, erst Nahrung oder Stein verkaufen
+        if (state.CampWoodMissing)
+        {
+            bool buy = res.Gold >= state.MarketBuyCost(Resource.Wood);
+            var good = buy ? Resource.Wood : res.Food >= res.Stone ? Resource.Food : Resource.Stone;
+            if (buy || Stock(good) >= 2 * MarketPrices.LOT)
+            {
+                actions.Trade(good, buy);
+                _lastTradeTime = ctx.Time;
+                ctx.Log?.Invoke($"markt: {(buy ? "kauft" : "verkauft")} 100 {good} fürs Lager auf einer anderen Insel");
+                return;
+            }
+        }
+
+        // Großer Überschuss, aber Nahrung oder Holz fehlt: tauschen
+        int Surplus(Resource r) => Stock(r) - Need(r) - TradeKeep;
+        var rich = MarketPrices.Goods.MaxBy(Surplus);
+        bool plenty = Surplus(rich) >= BarterSurplus;
+        foreach (var good in new[] { Resource.Food, Resource.Wood })
+        {
+            if (!plenty || good == rich || Stock(good) >= BarterBelow)
+                continue;
+            int cost = state.MarketBuyCost(good), gain = state.MarketSellGain(rich);
+            if (gain <= 0 || res.Gold - cost >= Need(Resource.Gold) + TradeGoldKeep)
+                continue;   // das Gold ist frei: unten wird gekauft
+            int lots = (cost + gain - 1) / gain + 1;   // ein Los mehr, weil der Kurs beim Verkaufen fällt
+            if (lots > BarterMaxLots || Surplus(rich) < lots * MarketPrices.LOT)
+                continue;
+            for (int i = 0; i < lots; i++)
+                actions.Trade(rich, buy: false);
+            actions.Trade(good, buy: true);
+            _lastTradeTime = ctx.Time;
+            ctx.Log?.Invoke($"markt: tauscht {lots * MarketPrices.LOT} {rich} gegen {MarketPrices.LOT} {good}");
+            return;
+        }
+
         // Gold geht aus: das Gut mit dem größten Überschuss verkaufen
-        if (res.Gold < Math.Max(TradeGoldLow, Need(Resource.Gold)))
+        if (res.Gold < Math.Max(plenty ? TradeGoldComfort : TradeGoldLow, Need(Resource.Gold)))
         {
             Resource? best = null;
             int bestLeft = -1;
@@ -497,16 +775,23 @@ public sealed class EconomyAi : IAi
     /// oder ist das Lager schon da/im Bau, passiert nichts — ein Lager ohne
     /// zu speichernde Quelle wäre verschenktes Holz.
     /// </summary>
-    private static void PlanAnchored(IWorldState state, IWorldActions actions,
+    private void PlanAnchored(IWorldState state, IWorldActions actions,
         List<UnitSnapshot> workers, BuildingType type, int workersFor, bool allowPool)
     {
-        if (state.Buildings.Any(b => b.Type == type)) return;   // fertig ODER im Bau
+        // Bugliste 2026-12-20 (2): nicht nur ein Lager je Art - ein weiteres, wenn keines mehr eine Quelle hat
+        var own = state.Buildings.Where(b => b.Type == type).ToList();
+        if (own.Any(b => !b.IsComplete)) return;               // eines ist im Bau
+        if (own.Count >= MaxCampsPerType) return;
         Resource? res = AnchorResourceFor(type);
         if (res is null) return;
         if (state.Resources.Wood < 100) return;                 // Kosten des Lagers
+        foreach (var camp in own)
+            if (state.FindSource(res.Value, camp.X + camp.Width / 2, camp.Y + camp.Height / 2, CampReach) is not null)
+                return;                                         // ein Lager hat noch eine Quelle
 
         var tc = state.TownCenter!;
-        (int X, int Y)? anchor = state.FindSource(res.Value, tc.X + tc.Width / 2, tc.Y + tc.Height / 2, AnchorSearchRadius);
+        int radius = own.Count == 0 ? AnchorSearchRadius : FarAnchorRadius;
+        (int X, int Y)? anchor = state.FindSource(res.Value, tc.X + tc.Width / 2, tc.Y + tc.Height / 2, radius);
         if (anchor is null) return;   // nichts in der Nähe abzulegen → kein Lager
         if (!state.IsExplored(anchor.Value.X, anchor.Value.Y)) return;
 
@@ -536,11 +821,13 @@ public sealed class EconomyAi : IAi
     /// - Sonst (kein Ziel, Ziel erkundet oder unerreichbar) wählt er ein neues:
     ///   _scoutTarget = NextScoutTarget(state, scout); ist es nicht null,
     ///   actions.Move(scout.Id, X, Y). Ist es null, ist alles erkundet: kein Befehl.
+    /// - Ist es null oder hat er ScoutMaxFails Ziele in Folge verfehlt (_scoutFails), ist das Erkunden
+    ///   beendet: _scoutDone true, _scoutId und _scoutTarget null - er sammelt und baut wieder.
     /// </summary>
     private void RunScout(IWorldState state, IWorldActions actions, AiContext ctx)
     {
         var tc = state.TownCenter;
-        if (tc is null) return;
+        if (tc is null || _scoutDone) return;
 
         if (_scoutId is null)
         {
@@ -596,36 +883,72 @@ public sealed class EconomyAi : IAi
         {
             _scoutUnreachable.Add(stuck);
             _scoutTarget = null;
+            _scoutFails++;
         }
+        else if (_scoutTarget is not null)
+            _scoutFails = 0;   // das letzte Ziel ist erkundet
 
         // Sonst (kein Ziel, Ziel erkundet oder unerreichbar) wählt er ein
         // neues: die nächste Kachel im Nebel — die Lage des Gegners spielt
-        // keine Rolle. Gibt es keine, ist alles erkundet: kein Befehl.
-        _scoutTarget = NextScoutTarget(state, scout);
+        // keine Rolle. Gibt es keine oder kommt er nirgends mehr hin, ist das
+        // Erkunden beendet, und der Scout arbeitet wieder mit.
+        _scoutTarget = _scoutFails >= ScoutMaxFails ? null : NextScoutTarget(state, scout);
         if (_scoutTarget is { } next)
+        {
             actions.Move(scout.Id, next.X, next.Y);
+            return;
+        }
+        _scoutDone = true;
+        _scoutId = null;
     }
 
     /// <summary>
     /// Das nächste Erkundungsziel des Scouts (K8).
-    /// VERTRAG: unter allen Kacheln der Karte (x von 0 bis state.Width - 1, y von 0 bis
-    /// state.Height - 1), die noch im Nebel liegen (state.IsExplored false) und nicht in
-    /// _scoutUnreachable stehen, die dem Scout am nächsten: kleinstes
+    /// VERTRAG: gibt NearestFog im Heimquadrat - x von max(0, cx - ScoutHomeRadius) bis
+    /// min(state.Width - 1, cx + ScoutHomeRadius), y ebenso mit cy und state.Height, um die Mitte
+    /// des Stadtzentrums (cx = tc.X + tc.Width / 2, cy = tc.Y + tc.Height / 2) - eine Kachel, ist
+    /// sie das Ziel; sonst, oder ohne Stadtzentrum, NearestFog auf der ganzen Karte. Erst das
+    /// eigene Dorf, dann die Fremde (Bugliste 2026-12-22, Fehler 1). Das Heimquadrat gilt nur, solange
+    /// state.FindSource(Resource.Wood, cx, cy, ScoutHomeRadius) null oder eine Kachel im Nebel liefert;
+    /// ist sie erkundet, kennt die KI dort Holz: gleich NearestFog auf der ganzen Karte.
+    /// </summary>
+    private (int X, int Y)? NextScoutTarget(IWorldState state, UnitSnapshot scout)
+    {
+        if (state.TownCenter is { } tc)
+        {
+            int cx = tc.X + tc.Width / 2, cy = tc.Y + tc.Height / 2;
+            // Nur solange beim Dorf kein Holz bekannt ist - sonst fände der Scout das feindliche Dorf
+            // später, und Spartas erste Welle käme rund zwei Minuten später (Messung 2026-12-22)
+            if (state.FindSource(Resource.Wood, cx, cy, ScoutHomeRadius) is { } wood
+                && state.IsExplored(wood.X, wood.Y))
+                return NearestFog(state, scout, 0, 0, state.Width - 1, state.Height - 1);
+            var home = NearestFog(state, scout,
+                Math.Max(0, cx - ScoutHomeRadius), Math.Max(0, cy - ScoutHomeRadius),
+                Math.Min(state.Width - 1, cx + ScoutHomeRadius), Math.Min(state.Height - 1, cy + ScoutHomeRadius));
+            if (home is not null) return home;
+        }
+        return NearestFog(state, scout, 0, 0, state.Width - 1, state.Height - 1);
+    }
+
+    /// <summary>
+    /// Die nächste Nebelkachel im Rechteck x0 bis x1, y0 bis y1 (je einschließlich).
+    /// VERTRAG: unter allen Kacheln des Rechtecks, die noch im Nebel liegen (state.IsExplored
+    /// false) und nicht in _scoutUnreachable stehen, die dem Scout am nächsten: kleinstes
     /// (x - scout.X)² + (y - scout.Y)², bei Gleichstand die mit dem kleineren y, dann dem
     /// kleineren x. Null, wenn es keine gibt. Die Lage des Gegners spielt keine Rolle - so
     /// erkundet der Scout vom Dorf aus nach außen.
     /// </summary>
-    private (int X, int Y)? NextScoutTarget(IWorldState state, UnitSnapshot scout)
+    private (int X, int Y)? NearestFog(IWorldState state, UnitSnapshot scout, int x0, int y0, int x1, int y1)
     {
         (int X, int Y)? best = null;
         long bestDist = long.MaxValue;
-        // Alle Kacheln der Karte durchgehen: äußere Schleife über y, innere
+        // Alle Kacheln des Rechtecks durchgehen: äußere Schleife über y, innere
         // über x. Nur ein echt kleinerer Abstand ersetzt das bisher Beste —
         // bei Gleichstand bleibt die zuerst gefundene Kachel (kleineres y,
         // dann kleineres x).
-        for (int y = 0; y < state.Height; y++)
+        for (int y = y0; y <= y1; y++)
         {
-            for (int x = 0; x < state.Width; x++)
+            for (int x = x0; x <= x1; x++)
             {
                 if (state.IsExplored(x, y)) continue;          // nur Nebel
                 if (_scoutUnreachable.Contains((x, y))) continue; // schon gescheitert
@@ -772,52 +1095,6 @@ public sealed class EconomyAi : IAi
         _lastRaidTime = ctx.Time;
     }
 
-    /// <summary>
-    /// Verteidigung: <b>untätige</b> Dorfbewohner, die einen Feind sehen,
-    /// greifen ihn an — einen Dorfbewohner oder ein Gebäude — statt
-    /// tatenlos zu stehen. Dorfbewohner haben im AoE einen Angriff
-    /// (BaseAttack 3), der Screen lässt einen Befehl auf ein sichtbares
-    /// feindliches Ziel automatisch <see cref="IWorldActions.Attack"/> werden.
-    ///
-    /// Bewusst klein gehalten: nur in <see cref="DefenseRadius"/> und max.
-    /// <see cref="Profile.DefenseMax"/> Einheiten, und nur untätige (wer
-    /// sammelt, baut oder fährt als Scout bleibt bei seiner Aufgabe). Große
-    /// Scharen decken die Soldaten in <see cref="Raid"/> ab.
-    /// </summary>
-    private void Defense(IWorldState state, IWorldActions actions, AiContext ctx)
-    {
-        var enemies = state.VisibleEnemies().ToList();
-        if (enemies.Count == 0) return;
-
-        var villagers = state.Units
-            .Where(u => u.Kind == UnitKind.Villager
-                        && u.State == UnitStateKind.Idle
-                        && u.Gathering is null
-                        && u.BuildingId is null
-                        && u.Id != _scoutId)
-            .OrderBy(u => u.Id)
-            .ToList();
-
-        int sent = 0;
-        foreach (var v in villagers)
-        {
-            if (sent >= Profile.DefenseMax) break;
-
-            // Der in Reichweite nächstgelegene sichtbare Feind.
-            EnemyInfo best = enemies[0];
-            int bestDist = int.MaxValue;
-            foreach (var e in enemies)
-            {
-                int d = Math.Max(Math.Abs(e.X - v.X), Math.Abs(e.Y - v.Y));
-                if (d < bestDist) { bestDist = d; best = e; }
-            }
-            if (bestDist > DefenseRadius) continue;
-
-            actions.Attack(v.Id, best.X, best.Y);
-            sent++;
-        }
-    }
-
     // ---------------------------------------------------------------------
     // Verteidigung: „unter Angriff" erkennen und sofort zurückschlagen
     // ---------------------------------------------------------------------
@@ -849,7 +1126,8 @@ public sealed class EconomyAi : IAi
 
         int cx, cy;
         if (state.TownCenter is { } tc) { cx = tc.X + tc.Width / 2; cy = tc.Y + tc.Height / 2; }
-        else { var u0 = state.Units.FirstOrDefault(); cx = u0.X; cy = u0.Y; }
+        else if (state.Units.FirstOrDefault() is { } u0) { cx = u0.X; cy = u0.Y; }
+        else return false;   // ohne Stadtzentrum und Einheiten gibt es nichts zu verteidigen
 
         // Vor allen anderen Bedingungen: ein sichtbarer feindlicher Soldat
         // (kein Gebäude), der gerade etwas des Owners angreift (IsAttackingUs),
@@ -900,15 +1178,16 @@ public sealed class EconomyAi : IAi
     }
 
     /// <summary>
-    /// Sofortige Gegenwehr: alle ungebundenen eigenen Einheiten
-    /// (Dorfbewohner UND Soldaten, auch der Scout — im Ernstfall zählt
-    /// jeder) greifen die Bedrohung an, ohne Mindestgröße und ohne
-    /// Cooldown. Einheiten, die gerade laufen, zuschlagen oder sammeln
-    /// (Moving, Returning, Gathering), bleiben ihrem Ziel treu: ein
-    /// erneutes Befeehlen würde den Schlagtakt zurücksetzen.
-    /// Dorfbewohner haben im Kern BaseAttack > 0 und schlagen mit; der
-    /// Screen übersetzt <see cref="IWorldActions.Attack"/> in einen echten
-    /// Angriffszustand.
+    /// Sofortige Gegenwehr: alle ungebundenen eigenen <b>Soldaten</b> greifen die
+    /// Bedrohung an, ohne Mindestgröße und ohne Cooldown. Einheiten, die gerade
+    /// laufen, zuschlagen oder sammeln (Moving, Returning, Gathering), bleiben
+    /// ihrem Ziel treu: ein erneutes Befeehlen würde den Schlagtakt zurücksetzen.
+    ///
+    /// Eigene Dorfbewohner werden <b>nicht</b> mehr befohlen zu kämpfen (B2: sie
+    /// fliehen statt befohlen zu kämpfen — ein Befehl würde ihre Flucht zunichte
+    /// machen); sie arbeiten weiter oder fliehen von selbst. Der
+    /// <c>villagersOnly</c>-Schalter ist damit leer laufend erhalten: er heißt
+    /// „nur Dorfbewohner", und die sind ausgeschlossen.
     /// </summary>
     private void CounterAttack(IWorldState state, IWorldActions actions, EnemyInfo threat, AiContext ctx,
                                bool villagersOnly = false)
@@ -918,14 +1197,16 @@ public sealed class EconomyAi : IAi
 
         // Soldaten (kein Dorfbewohner) kommen in jedem Zustand außer Dead mit —
         // auch wenn sie gerade laufen (Moving): sie sind die eigentliche
-        // Gegenwehr. Dorfbewohner wie bisher nur, wenn sie Idle sind. Für alle
-        // gilt: nicht sammeln, nicht bauen und nicht schon im Kampf
+        // Gegenwehr. Dorfbewohner werden nicht mehr befohlen (B2: Flucht). Für
+        // alle gilt: nicht sammeln, nicht bauen und nicht schon im Kampf
         // (HasAttack) — ein neuer Befehl würde den Schlagtakt (2 s) zurücksetzen
-        // und den laufenden Angriff zerschlagen.
+        // und den laufenden Angriff zerschlagen. villagersOnly heißt: nur Dorfbewohner
+        // — die sind jetzt ausgeschlossen, also bleibt leer (die Soldaten führen
+        // bei Aufstellung Army.Tick).
         var free = state.Units.Where(u =>
             u.State != UnitStateKind.Dead
-            && (u.Kind != UnitKind.Villager || u.State == UnitStateKind.Idle)
-            && (!villagersOnly || u.Kind == UnitKind.Villager)
+            && u.Kind != UnitKind.Villager
+            && !villagersOnly
             && u.Gathering is null
             && u.BuildingId is null
             && !u.HasAttack).ToList();
@@ -938,10 +1219,19 @@ public sealed class EconomyAi : IAi
     /// Bogenschützen. Die KI reihst ein, solange <see cref="SoldierTarget"/>
     /// (im Feld plus in Produktion) noch nicht erreicht sind und die
     /// Bevölkerungsgrenze Platz lässt. Dorfbewohnerbildung bleibt die
-    /// Rücklage — Soldaten nur, wenn Pop und Rohstoffe übrig sind.
+    /// Rücklage — Soldaten nur, wenn Pop und Rohstoffe übrig sind. F2: zuerst wird das Lagebild
+    /// (_seen) aus den sichtbaren Feinden aufgefrischt, und jeder Wunsch geht über CounterChoice.For -
+    /// gegen gesehene Reiter Speerkämpfer, gegen Schützen Plänkler, ab der Ritterzeit Ritter.
+    /// F17: ohne gemischte Armee (Standard) bestellt er vor der Kaserne zusätzlich einen Schützen in der
+    /// fertigen eigenen Burg (ab Age.Castle), solange seine Schützen (Kind Archer, lebend und eingereiht)
+    /// weniger als Profile.SoldierTarget / 4 sind; danach geht es mit der Kaserne weiter wie bisher.
     /// </summary>
     private void TrainSoldiers(IWorldState state, IWorldActions actions, AiContext ctx)
     {
+        // F2: das Lagebild auffrischen, sobald gegnerische Soldaten zu sehen sind
+        var sight = EnemyPicture.Of(state.VisibleEnemies());
+        if (sight.Soldiers > 0)
+            _seen = sight;
         if (state.TownCenter is null) return;
         if (state.AgeTarget is not null) return;              // Aufstieg blockiert
         if (state.PopulationCount >= state.PopulationCapacity) return;
@@ -949,7 +1239,10 @@ public sealed class EconomyAi : IAi
         // Wie viele Soldaten stehen im Feld (alive, nicht Dorfbewohner)?
         int inField = state.Units.Count(u => u.Kind != UnitKind.Villager
                                              && u.State != UnitStateKind.Dead);
-        if (inField >= Profile.SoldierTarget) return;
+        // Bugliste 2026-12-20 (4): das Soll zählt die Warteschlange mit, sonst reiht die KI jede halbe
+        // Sekunde weiter ein, bis die ersten fertig sind (gemessen: 19 Milizen bei Soll 8)
+        int goal = SoldierGoal(state);
+        if (inField + QueuedArmy(state) >= goal) return;
 
         // Gemischte Armee nach Anteilen (Defense, Sparta); sonst wie bisher. Die gemischte Armee
         // zählt die Warteschlangen mit: sonst reiht die KI jede halbe Sekunde weiter Milizen ein,
@@ -958,23 +1251,72 @@ public sealed class EconomyAi : IAi
         if (Profile.ArcherPercent > 0 || Profile.CavalryPercent > 0 || Profile.SiegePercent > 0)
         {
             int queued = QueuedArmy(state);
-            if (inField + queued >= Profile.SoldierTarget) return;
+            if (inField + queued >= goal) return;
             TrainMixedArmy(state, actions);
             return;
         }
+
+        // F17: ohne gemischte Armee bildet die fertige eigene Burg zusätzlich Schützen aus,
+        // solange deren Bestand (im Feld plus eingereiht) unter einem Viertel des Solls liegt.
+        int archers = state.Units.Count(u => u.Kind == UnitKind.Archer
+                                             && u.State != UnitStateKind.Dead)
+                      + state.QueuedSoldiers(UnitKind.Archer);
+        if (archers < Profile.SoldierTarget / 4
+            && TrainingPlace(state, BuildingType.ArcheryRange, UnitKind.Archer) == BuildingType.Castle)
+            actions.TrainSoldier(BuildingType.Castle, UnitKind.Archer);
 
         // Kaserne zuerst (Milizen), dann Schießstand (Bogenschützen).
         var barracks = state.Buildings.FirstOrDefault(b =>
             b.Type == BuildingType.Barracks && b.IsComplete);
         if (barracks is not null)
         {
-            actions.TrainSoldier(BuildingType.Barracks, UnitKind.Militia);
+            actions.TrainSoldier(BuildingType.Barracks, CounterChoice.For(UnitKind.Militia, state.Age, _seen, state.Resources));
             return;
         }
         var range = state.Buildings.FirstOrDefault(b =>
             b.Type == BuildingType.ArcheryRange && b.IsComplete);
         if (range is not null)
-            actions.TrainSoldier(BuildingType.ArcheryRange, UnitKind.Archer);
+        {
+            var kind = CounterChoice.For(UnitKind.Archer, state.Age, _seen, state.Resources);
+            actions.TrainSoldier(TrainingPlace(state, BuildingType.ArcheryRange, kind), kind);
+        }
+    }
+
+    /// <summary>Ab so viel Stein baut der Computergegner seine Burg (F17); sie kostet 650.</summary>
+    public const int CastleStone = 650;
+
+    /// <summary>
+    /// Wo Schützen ausgebildet werden (F17).
+    /// VERTRAG: BuildingType.Castle, wenn kind UnitKind.Archer ist, state.Age mindestens Age.Castle und eine eigene
+    /// fertige Burg steht - dort heißt der Schütze Langbogenschütze. Sonst building unverändert (Plänkler
+    /// kommen immer aus dem Schießstand). Jeder TrainSoldier-Aufruf für den Schießstand geht hierdurch,
+    /// mit der Art, die CounterChoice.For schon gewählt hat.
+    /// </summary>
+    public static BuildingType TrainingPlace(IWorldState state, BuildingType building, UnitKind kind)
+        => kind == UnitKind.Archer
+           && state.Age >= Age.Castle
+           && state.Buildings.Any(b => b.Type == BuildingType.Castle && b.IsComplete)
+            ? BuildingType.Castle
+            : building;
+
+    /// <summary>So viel Gold muss für einen Mönch da sein: 100 kostet er, der Rest bleibt für den
+    /// nächsten Soldaten.</summary>
+    public const int MonkGold = 140;
+
+    /// <summary>
+    /// Mönche (F16): im fertigen Kloster, bis Profile.MonkTarget erreicht ist (lebende und eingereihte).
+    /// Die Armee geht vor: unter Profile.AgeUpArmy Soldaten, während eines Aufstiegs, an der
+    /// Bevölkerungsgrenze und unter <see cref="MonkGold"/> Gold keiner.
+    /// </summary>
+    private void TrainMonks(IWorldState state, IWorldActions actions)
+    {
+        if (state.Monks.Count + state.QueuedSoldiers(UnitKind.Monk) >= Profile.MonkTarget
+            || state.AgeTarget is not null || state.PopulationCount >= state.PopulationCapacity
+            || state.Resources.Gold < MonkGold
+            || !state.Buildings.Any(b => b.Type == BuildingType.Monastery && b.IsComplete)
+            || state.Units.Count(u => u.Kind != UnitKind.Villager && u.State != UnitStateKind.Dead) < Profile.AgeUpArmy)
+            return;
+        actions.TrainSoldier(BuildingType.Monastery, UnitKind.Monk);
     }
 
     /// <summary>
@@ -997,6 +1339,8 @@ public sealed class EconomyAi : IAi
     /// - Fehlbetrag eines Kandidaten (double): Anteil * (total + 1) / 100.0 - Bestand.
     /// - Jeder Kandidat mit Fehlbetrag größer 0 bekommt actions.TrainSoldier(Gebäude, Art), absteigend
     ///   nach Fehlbetrag, bei Gleichstand in der Kandidatenreihenfolge (stabil sortieren).
+    /// - F2: jeder Ausbildungswunsch geht als CounterChoice.For(Art, state.Age, _seen, state.Resources)
+    ///   hinaus - Speerkämpfer gegen Reiter, Plänkler gegen Schützen, ab der Ritterzeit Ritter.
     /// - Hat kein Kandidat einen Fehlbetrag größer 0, steht aber eine fertige eigene Kaserne, bildet
     ///   sie eine Miliz aus (actions.TrainSoldier(BuildingType.Barracks, UnitKind.Militia)) - aber nur,
     ///   solange melee unter dem Nahkampf-Anteil des Solls liegt: Aufrunden von
@@ -1023,13 +1367,17 @@ public sealed class EconomyAi : IAi
                                           && u.State != UnitStateKind.Dead)
                     + QueuedArmy(state);
 
+        // Kein Platz für die Werkstatt: der Anteil der Geräte geht an die Nahkämpfer
+        int siegeShare = _noSiegeSpot && !state.Buildings.Any(b => b.Type == BuildingType.SiegeWorkshop)
+            ? 0 : Profile.SiegePercent;
+        int meleeShare = 100 - Profile.ArcherPercent - Profile.CavalryPercent - siegeShare;
         var candidates = new List<(BuildingType Building, UnitKind Kind, int Share, int Have)>
         {
-            (BuildingType.Barracks,    UnitKind.Militia, 100 - Profile.ArcherPercent - Profile.CavalryPercent - Profile.SiegePercent, melee),
+            (BuildingType.Barracks,    UnitKind.Militia, meleeShare, melee),
             (BuildingType.ArcheryRange, UnitKind.Archer, Profile.ArcherPercent, archers),
             (BuildingType.Stable,      UnitKind.Cavalry, Profile.CavalryPercent, cavalry),
             // F15: Belagerungsgeräte (Sparta) — Katapulte aus der Werkstatt, ab der Ritterzeit
-            (BuildingType.SiegeWorkshop, UnitKind.Catapult, Profile.SiegePercent, siege),
+            (BuildingType.SiegeWorkshop, UnitKind.Catapult, siegeShare, siege),
         };
         candidates = candidates
             .Where(c => c.Share > 0
@@ -1051,7 +1399,10 @@ public sealed class EconomyAi : IAi
         if (ordered.Count > 0)
         {
             foreach (var x in ordered)
-                actions.TrainSoldier(x.c.Building, x.c.Kind);
+            {
+                var kind = CounterChoice.For(x.c.Kind, state.Age, _seen, state.Resources);
+                actions.TrainSoldier(TrainingPlace(state, x.c.Building, kind), kind);
+            }
             return;
         }
 
@@ -1063,11 +1414,10 @@ public sealed class EconomyAi : IAi
         // aufzusteigen (gemessen 2026-11-15: Sparta mit 25 % Nahkampf-Anteil = Deckel 5
         // < AgeUpArmy 6 - steckte 30 min in der Dunklen Zeit fest).
         int meleeCap = Math.Max(Profile.AgeUpArmy,
-                        ((100 - Profile.ArcherPercent - Profile.CavalryPercent - Profile.SiegePercent)
-                         * Profile.SoldierTarget + 99) / 100);
+                        (meleeShare * (total >= Profile.SoldierTarget ? SoldierGoal(state) : Profile.SoldierTarget) + 99) / 100);
         if (melee < meleeCap
             && state.Buildings.Any(b => b.Type == BuildingType.Barracks && b.IsComplete))
-            actions.TrainSoldier(BuildingType.Barracks, UnitKind.Militia);
+            actions.TrainSoldier(BuildingType.Barracks, CounterChoice.For(UnitKind.Militia, state.Age, _seen, state.Resources));
     }
 
     /// <summary>
@@ -1086,11 +1436,20 @@ public sealed class EconomyAi : IAi
     ///   BuildingType.Tower, workersFor: 2, allowPool: true, anchor: null); gelingt das, true.
     /// - Erst der Stall, dann der Turm; sonst false.
     /// </summary>
+    /// <summary>Das Soll an Soldaten: SoldierTarget, bei vollem Lager FullStoreSoldiers, wenn das mehr ist.</summary>
+    private int SoldierGoal(IWorldState state)
+        => state.Resources.Food >= AiProfile.FullFood && state.Resources.Wood >= AiProfile.FullWood
+            ? Math.Max(Profile.SoldierTarget, Profile.FullStoreSoldiers) : Profile.SoldierTarget;
+
     /// <summary>Alle eingereihten Soldaten (ohne Dorfbewohner).</summary>
     private static int QueuedArmy(IWorldState state)
         => state.QueuedSoldiers(UnitKind.Militia) + state.QueuedSoldiers(UnitKind.Spearman)
            + state.QueuedSoldiers(UnitKind.Archer) + state.QueuedSoldiers(UnitKind.Cavalry)
            + state.QueuedSoldiers(UnitKind.Catapult);
+
+    /// <summary>Für die Belagerungswerkstatt war beim letzten Versuch kein Platz (Bugliste 2026-12-23-2): dann bekommen
+    /// die Nahkämpfer den Anteil der Geräte, sonst bliebe die Armee für immer unter ihrem Soll.</summary>
+    private bool _noSiegeSpot;
 
     private bool PlanArmyBuildings(IWorldState state, IWorldActions actions, List<UnitSnapshot> workers)
     {
@@ -1114,7 +1473,11 @@ public sealed class EconomyAi : IAi
             && state.Buildings.Any(b => b.Type == BuildingType.Barracks && b.IsComplete)
             && !state.Buildings.Any(b => b.Type == BuildingType.SiegeWorkshop))
         {
-            if (TryBuildNear(state, actions, workers, BuildingType.SiegeWorkshop, workersFor: 2, allowPool: true, anchor: null))
+            // Wie beim Markt: ohne Platz mit Abstand darf sie an Häuser und Kasernen grenzen
+            _noSiegeSpot = !TryBuildNear(state, actions, workers, BuildingType.SiegeWorkshop, workersFor: 2, allowPool: true, anchor: null)
+                && !TryBuildNear(state, actions, workers, BuildingType.SiegeWorkshop, workersFor: 2, allowPool: true, anchor: null,
+                                 gapOnlyToDropOffs: true);
+            if (!_noSiegeSpot)
                 return true;
         }
 
@@ -1142,12 +1505,115 @@ public sealed class EconomyAi : IAi
     /// null, wird um das Stadtzentrum gebaut (Haus, Kaserne, Farm). True,
     /// wenn die Baustelle stand.
     /// </summary>
-    private static bool TryBuildNear(IWorldState state, IWorldActions actions,
+    /// <summary>Braucht die KI ein weiteres Feld? Nur so viele, wie ihre Bauern füllen (Nutzer 2026-12-23: „nur soviel
+    /// Farmen wie nötig“): auf jeder Feldkachel arbeitet einer, auf 3×3 Kacheln also neun. Die Zahl der Bauern ist der
+    /// Nahrungsanteil des Zeitalters an allen lebenden und eingereihten Dorfbewohnern, mindestens ein Feld.</summary>
+    private bool NeedsFarm(IWorldState state)
+    {
+        var weights = Profile.WarriorPeople ? WarriorWeightsFor(state.Age) : WeightsFor(state.Age);
+        int villagers = state.Units.Count(u => u.Kind == UnitKind.Villager && u.State != UnitStateKind.Dead)
+                        + state.VillagerTrainingCount;
+        double farmers = villagers * weights[Resource.Food] / weights.Values.Sum();
+        int size = BuildingRules.SizeOf(BuildingType.Farm);
+        int perFarm = size * size;
+        int farms = Math.Max(1, (int)Math.Ceiling(farmers / perFarm));
+        return state.FarmTiles < farms * perFarm;
+    }
+
+    /// <summary>Der freigehaltene Bauplatz (linke obere Kachel) für _spotFor, solange das Gebäude nicht steht.</summary>
+    private (int X, int Y)? _spot;
+
+    private BuildingType _spotFor = BuildingType.Market;
+    private double _nextSpotSearch;
+
+    /// <summary>Wofür ein Platz freizuhalten ist: zuerst der Markt, danach auf Inseln (eigener Hafen) die
+    /// Belagerungswerkstatt (Bugliste 2026-12-23-2); sonst null.</summary>
+    private BuildingType? NextReserved(IWorldState state)
+    {
+        if (!state.Buildings.Any(b => b.Type == BuildingType.Market))
+            return BuildingType.Market;
+        return Profile.SiegePercent > 0
+               && state.Buildings.Any(b => b.Type == BuildingType.Dock)
+               && !state.Buildings.Any(b => b.Type == BuildingType.SiegeWorkshop)
+            ? BuildingType.SiegeWorkshop : null;
+    }
+
+    /// <summary>Hält früh einen Platz für das nächste große Gebäude frei (NextReserved; Nutzer 2026-12-23): auf der Insel füllten Häuser und Felder
+    /// das Land, für 4×4 Kacheln war keiner mehr da. Steht dort nur gerade jemand, bleibt der Platz reserviert; erst ein
+    /// eigenes Gebäude darauf hebt ihn auf. Gesucht wird höchstens alle 10 s.</summary>
+    private void ReserveSpot(IWorldState state, AiContext ctx)
+    {
+        if (NextReserved(state) is not { } type)
+        {
+            _spot = null;
+            return;
+        }
+        if (type != _spotFor)
+        {
+            _spotFor = type;
+            _spot = null;
+            _nextSpotSearch = 0d;
+        }
+        int size = BuildingRules.SizeOf(type);
+        if (_spot is { } old)
+        {
+            if (!state.Buildings.Any(b => Overlaps(b, old.X, old.Y, size, 0)))
+                return;
+            _spot = null;
+        }
+        if (ctx.Time < _nextSpotSearch)
+            return;
+        _nextSpotSearch = ctx.Time + 10d;
+        var tc = state.TownCenter!;
+        int cx = tc.X + tc.Width / 2, cy = tc.Y + tc.Height / 2;
+        // Erst mit etwas Abstand zum Stadtzentrum, dort sollen Häuser und Felder hin
+        foreach (int r in Enumerable.Range(6, BuildSpotRadius - 5).Concat(new[] { 5, 4, 3 }))
+            for (int x = cx - r; x <= cx + r; x++)
+                for (int y = cy - r; y <= cy + r; y++)
+                {
+                    if (Math.Max(Math.Abs(x - cx), Math.Abs(y - cy)) != r
+                        || x < 0 || y < 0 || x + size > state.Width || y + size > state.Height
+                        || !state.IsExplored(x, y) || !state.CanPlace(type, x, y, size)
+                        || state.Buildings.Any(b => Overlaps(b, x, y, size, 1)))
+                        continue;
+                    _spot = (x, y);
+                    return;
+                }
+    }
+
+    /// <summary>Berührt das Gebäude die Fläche von size × size Kacheln ab (x, y), um gap Kacheln vergrößert?</summary>
+    private static bool Overlaps(BuildingSnapshot b, int x, int y, int size, int gap)
+        => x - gap < b.X + b.Width && x + size + gap > b.X
+           && y - gap < b.Y + b.Height && y + size + gap > b.Y;
+
+    /// <summary>Auf der Insel (eigener Hafen) kommt der Markt vor allem anderen: ohne ihn gibt es dort bald kein Gold
+    /// mehr. True = der Markt ist begonnen, oder die KI spart das Holz dafür. Findet sich kein Platz mit Abstand, darf
+    /// er an Häuser und Kasernen grenzen, nicht aber ans Stadtzentrum, an Lager oder den Hafen.</summary>
+    private bool HoldForMarket(IWorldState state, IWorldActions actions, List<UnitSnapshot> workers)
+    {
+        if (!AgeRules.IsUnlocked(BuildingType.Market, state.Age)
+            || !state.Buildings.Any(b => b.Type == BuildingType.Dock)
+            || state.Buildings.Any(b => b.Type == BuildingType.Market))
+            return false;
+        if (state.Resources.Wood < 175)
+            return true;
+        return TryBuildNear(state, actions, workers, BuildingType.Market, workersFor: 2, allowPool: true, anchor: null)
+            || TryBuildNear(state, actions, workers, BuildingType.Market, workersFor: 2, allowPool: true, anchor: null,
+                            gapOnlyToDropOffs: true);
+    }
+
+    private static bool IsDropOff(BuildingType type)
+        => type is BuildingType.TownCenter or BuildingType.Mill or BuildingType.LumberCamp
+            or BuildingType.MiningCamp or BuildingType.Dock;
+
+    private bool TryBuildNear(IWorldState state, IWorldActions actions,
         List<UnitSnapshot> workers, BuildingType type,
-        int workersFor, bool allowPool, (int X, int Y)? anchor)
+        int workersFor, bool allowPool, (int X, int Y)? anchor, bool gapOnlyToDropOffs = false)
     {
         int size = BuildingRules.SizeOf(type);
         var tc = state.TownCenter!;
+        // Einmal je Suche: jeder Zugriff auf state.Buildings baut alle Schnappschüsse neu
+        var buildings = state.Buildings;
 
         // Anker: die Quell-Kachel selbst (Gebäude 3×3 groß → der Ring
         // beginnt bei der Kachel direkt daneben) oder die Dorfmitte.
@@ -1191,21 +1657,27 @@ public sealed class EconomyAi : IAi
                     if (!state.IsExplored(x, y)) continue;
                     if (!state.CanPlace(type, x, y, size)) continue;
 
+                    // Den freigehaltenen Platz nicht zubauen, auch hier eine Kachel Abstand
+                    int kept = BuildingRules.SizeOf(_spotFor);
+                    if (type != _spotFor && _spot is { } spot
+                        && x - 1 < spot.X + kept && x + size + 1 > spot.X
+                        && y - 1 < spot.Y + kept && y + size + 1 > spot.Y)
+                        continue;
+
                     // Eine Kachel Abstand zu jedem eigenen Gebäude (auch
                     // Baustellen): die Grundfläche um eine Kachel vergrößert
                     // darf kein eigenes Gebäude berühren — sonst mauern Haus
                     // und Kaserne das Stadtzentrum ein, und die Sammler mit
                     // voller Last finden keinen Weg zur Abgabestelle.
-                    bool tooClose = state.Buildings.Any(b =>
-                        x - 1 < b.X + b.Width && x + size + 1 > b.X
-                        && y - 1 < b.Y + b.Height && y + size + 1 > b.Y);
+                    bool tooClose = buildings.Any(b =>
+                        (!gapOnlyToDropOffs || IsDropOff(b.Type)) && Overlaps(b, x, y, size, 1));
                     if (tooClose) continue;
 
                     // Arbeiter: zuerst die freien (in workers), dann — falls
                     // nicht genug und erlaubt — sammelnde aus dem Pool.
                     int n = workersFor;
                     var ids = new List<int>();
-                    foreach (var w in workers.Take(n))
+                    foreach (var w in workers.Where(w => OnSiteLand(state, w, x, y, size, size)).Take(n))
                         ids.Add(w.Id);
                     if (ids.Count < n && allowPool)
                     {
@@ -1213,7 +1685,8 @@ public sealed class EconomyAi : IAi
                         foreach (var u in state.Units
                                    .Where(u => u.Kind == UnitKind.Villager
                                                && u.Gathering is not null
-                                               && !freeIds.Contains(u.Id))
+                                               && !freeIds.Contains(u.Id)
+                                               && OnSiteLand(state, u, x, y, size, size))
                                    .OrderBy(u => u.Id))
                         {
                             if (ids.Count >= n) break;
@@ -1222,7 +1695,7 @@ public sealed class EconomyAi : IAi
                     }
                     if (ids.Count == 0) continue;
 
-                    workers.RemoveRange(0, Math.Min(workers.Count, ids.Count));
+                    workers.RemoveAll(w => ids.Contains(w.Id));
 
                     if (actions.Build(type, x, y, ids.ToArray()) is not null)
                         return true;
@@ -1236,6 +1709,13 @@ public sealed class EconomyAi : IAi
     // ---------------------------------------------------------------------
     // Schritt 1: Baustellen füllen
     // ---------------------------------------------------------------------
+    /// <summary>Steht der Dorfbewohner auf der Insel der Baustelle? Es genügt eine Ecke oder die Mitte - ein Hafen
+    /// steht halb im Wasser.</summary>
+    private static bool OnSiteLand(IWorldState state, UnitSnapshot u, int x, int y, int width, int height)
+        => state.SameLand(u.X, u.Y, x + width / 2, y + height / 2)
+           || state.SameLand(u.X, u.Y, x, y) || state.SameLand(u.X, u.Y, x + width - 1, y)
+           || state.SameLand(u.X, u.Y, x, y + height - 1) || state.SameLand(u.X, u.Y, x + width - 1, y + height - 1);
+
     private static void FillSites(IWorldState state, IWorldActions actions, List<UnitSnapshot> workers)
     {
         foreach (var site in state.Buildings.Where(b => !b.IsComplete).OrderBy(b => b.Id))
@@ -1244,11 +1724,14 @@ public sealed class EconomyAi : IAi
             int room = MaxWorkersPerSite - Math.Max(1, site.ActiveBuilders);
             if (room <= 0) continue;
 
-            while (room-- > 0 && workers.Count > 0)
+            while (room-- > 0)
             {
-                var worker = workers[0];
-                actions.AssignBuilder(worker.Id, site.Id);
-                workers.RemoveAt(0);   // die Einheit ist nicht mehr „frei"
+                // Nur wer zu Fuß hinkommt: ein Haus daheim band sonst in jedem Takt die Leute auf den anderen Inseln,
+                // die dort untätig stehen blieben (Partie 2026-12-25)
+                int i = workers.FindIndex(w => OnSiteLand(state, w, site.X, site.Y, site.Width, site.Height));
+                if (i < 0) break;
+                actions.AssignBuilder(workers[i].Id, site.Id);
+                workers.RemoveAt(i);   // die Einheit ist nicht mehr „frei"
             }
         }
     }
@@ -1301,14 +1784,93 @@ public sealed class EconomyAi : IAi
         return true;   // Holz für die Kaserne sparen
     }
 
-    private static void TrainIfPossible(IWorldState state, IWorldActions actions, AiContext ctx)
+    /// <summary>
+    /// Kampfvolk: das erste Holzfällerlager vor Farmen und allem Weiteren. true heißt, das Holz wird dafür gespart
+    /// und PlanBuilding plant in diesem Takt nichts weiter.
+    /// VERTRAG: false, wenn !Profile.WarriorPeople, schon ein Lager steht oder im Bau ist, weniger als
+    /// WarriorCampVillagers Dorfbewohner da sind oder kein Holz in AnchorSearchRadius bekannt ist. Sonst
+    /// PlanAnchored mit zwei Arbeitern (auch aus dem Sammelpool) und true genau dann, wenn das Holz nicht reicht.
+    /// </summary>
+    private bool HoldForCamp(IWorldState state, IWorldActions actions, List<UnitSnapshot> workers)
     {
+        if (!Profile.WarriorPeople || state.TownCenter is not { } tc) return false;
+        if (state.Buildings.Any(b => b.Type == BuildingType.LumberCamp)) return false;
+        if (state.Units.Count(u => u.Kind == UnitKind.Villager && u.State != UnitStateKind.Dead) < WarriorCampVillagers)
+            return false;
+        if (state.FindSource(Resource.Wood, tc.X + tc.Width / 2, tc.Y + tc.Height / 2, AnchorSearchRadius) is not { } wood
+            || !state.IsExplored(wood.X, wood.Y))
+            return false;
+        PlanAnchored(state, actions, workers, BuildingType.LumberCamp, workersFor: 2, allowPool: true);
+        return state.Resources.Wood < 100;
+    }
+
+    /// <summary>Stehen so viele Dorfbewohner untätig herum, bildet die KI keine weiteren aus (Bugliste 2026-12-23-2: auf
+    /// der leergesammelten Insel standen 100 herum, und jeder brauchte Platz in einem Haus).</summary>
+    public const int IdleVillagersStop = 10;
+
+    private void TrainIfPossible(IWorldState state, IWorldActions actions, AiContext ctx)
+    {
+        if (FreeWorkers(state, _scoutId).Count >= IdleVillagersStop) return;
         if (state.TownCenter is null) return;
         if (state.AgeTarget is not null) return;           // Aufstieg blockiert Ausbildung
         if (state.PopulationCount >= state.PopulationCapacity) return;
         if (state.VillagerTrainingCount >= MaxQueue) return;
         if (state.Resources.Food < VillagerFoodCost) return;
+        // Bugliste 2026-12-20 (0, 3): höchstens Profile.MaxVillagers Dorfbewohner, lebende und eingereihte
+        if (Profile.MaxVillagers > 0
+            && state.Units.Count(u => u.Kind == UnitKind.Villager && u.State != UnitStateKind.Dead)
+               + state.VillagerTrainingCount >= Profile.MaxVillagers)
+            return;
         actions.TrainVillager();
+    }
+
+    // ---------------------------------------------------------------------
+    // Hunger bei vollen Lagern
+    // ---------------------------------------------------------------------
+    /// <summary>Ab diesem Vorrat gibt ein Rohstoff bei Hunger Sammler an die Nahrung ab.</summary>
+    public const int HungerSurplus = 300;
+
+    /// <summary>So viele Sekunden liegen mindestens zwischen zwei Wechseln.</summary>
+    public const double HungerIntervalSeconds = 10d;
+
+    private double _nextHungerMove;
+
+    /// <summary>Reicht die Nahrung nicht einmal für einen Dorfbewohner, liegt aber von einem anderen Rohstoff mindestens
+    /// <see cref="HungerSurplus"/> da: der mit dem größten Vorrat, sonst null. Nur beim Kampfvolk (Sparta): Standard
+    /// würde davon spürbar stärker, und nur Sparta darf stark sein.</summary>
+    private Resource? HungryWithPlenty(IWorldState state)
+    {
+        if (!Profile.WarriorPeople) return null;
+        var res = state.Resources;
+        if (res.Food >= VillagerFoodCost) return null;
+        int most = Math.Max(res.Wood, Math.Max(res.Gold, res.Stone));
+        if (most < HungerSurplus) return null;
+        return res.Wood == most ? Resource.Wood : res.Gold == most ? Resource.Gold : Resource.Stone;
+    }
+
+    /// <summary>
+    /// Wer einmal sammelt, bleibt dabei - so hackten alle weiter Holz, während die Nahrung auf 0 stand und nichts mehr
+    /// ausgebildet wurde. Bei Hunger mit vollem Lager (<see cref="HungryWithPlenty"/>) wechselt deshalb höchstens alle
+    /// <see cref="HungerIntervalSeconds"/> ein Sammler zur Nahrung: zuerst einer vom reichlichsten Rohstoff, sonst von
+    /// einem anderen, bis drei Viertel aller Sammler Nahrung holen.
+    /// </summary>
+    private void RelieveHunger(IWorldState state, IWorldActions actions, AiContext ctx)
+    {
+        if (ctx.Time < _nextHungerMove || HungryWithPlenty(state) is not { } rich) return;
+        var gatherers = state.Units.Where(u => u.Kind == UnitKind.Villager && u.Id != _scoutId && u.Gathering is not null).ToList();
+        int farmers = gatherers.Count(u => u.Gathering!.Value.Resource == Resource.Food);
+        if (farmers * 4 >= gatherers.Count * 3) return;
+        foreach (var worker in gatherers.Where(u => u.Gathering!.Value.Resource != Resource.Food)
+                                        .OrderBy(u => u.Gathering!.Value.Resource == rich ? 0 : 1))
+        {
+            if (state.FindWorkSource(Resource.Food, worker.X, worker.Y, SourceSearchRadius) is not { } food
+                || !state.IsExplored(food.X, food.Y))
+                continue;
+            actions.Gather(worker.Id, food.X, food.Y);
+            _nextHungerMove = ctx.Time + HungerIntervalSeconds;
+            ctx.Log?.Invoke("hunger: ein Sammler wechselt zur Nahrung");
+            return;
+        }
     }
 
     // ---------------------------------------------------------------------
@@ -1331,8 +1893,8 @@ public sealed class EconomyAi : IAi
     {
         if (workers.Count == 0) return;
 
-        // Kampfvolk: in der Dunklen Zeit mehr Nahrung, kaum Gold
-        var weights = Profile.WarriorPeople && state.Age == Age.Dark ? W_DARK_WARRIOR : WeightsFor(state.Age);
+        // Kampfvolk: in der Dunklen Zeit mehr Nahrung, kaum Gold - danach mehr Gold
+        var weights = Profile.WarriorPeople ? WarriorWeightsFor(state.Age) : WeightsFor(state.Age);
         var order = PriorityOrder.Where(r => weights.ContainsKey(r)).ToList();
         if (order.Count == 0) return;
 
@@ -1352,23 +1914,65 @@ public sealed class EconomyAi : IAi
                 assigned[u.Gathering.Value.Resource] = n + 1;
         }
 
+        // Bugliste 2026-12-20 (2): Wer in seiner Nähe nichts findet, sucht rund um die eigenen fertigen Lager
+        // (Mühle: Nahrung, Holzfällerlager: Holz, Bergbaulager: Gold und Stein) - je Takt und Rohstoff nur einmal.
+        var amLager = new Dictionary<Resource, (int X, int Y)?>();
+        bool viele = workers.Count >= IdleVillagersStop;
+        (int X, int Y)? AmLager(Resource r)
+        {
+            if (amLager.TryGetValue(r, out var bekannt)) return bekannt;
+            var lager = r switch
+            {
+                Resource.Food => BuildingType.Mill,
+                Resource.Wood => BuildingType.LumberCamp,
+                _ => BuildingType.MiningCamp,
+            };
+            (int X, int Y)? gefunden = null;
+            foreach (var b in state.Buildings)
+            {
+                if (b.Type != lager || !b.IsComplete) continue;
+                gefunden = state.FindWorkSource(r, b.X + b.Width / 2, b.Y + b.Height / 2, SourceSearchRadius);
+                if (gefunden is not null) break;
+            }
+            if (gefunden is null && viele && state.TownCenter is { } tc)
+                gefunden = state.FindWorkSource(r, tc.X + tc.Width / 2, tc.Y + tc.Height / 2, WideSearchRadius);
+            amLager[r] = gefunden;
+            return gefunden;
+        }
+
+        // Die Quellen bei jedem Arbeiter - je Kachel und Takt nur einmal gesucht
+        var naehe = new Dictionary<(int X, int Y), Dictionary<Resource, (int X, int Y)?>>();
+        Dictionary<Resource, (int X, int Y)?> InDerNaehe(UnitSnapshot u)
+        {
+            if (!naehe.TryGetValue((u.X, u.Y), out var quellen))
+                naehe[(u.X, u.Y)] = quellen = order.ToDictionary(r => r, r => state.FindWorkSource(r, u.X, u.Y, SourceSearchRadius));
+            return quellen;
+        }
+
         while (workers.Count > 0)
         {
             // Für jeden freien Arbeiter die günstigste Option suchen
             // (kleinste Quote; bei Gleichstand die höhere Vorrang-Ressource —
             // deterministisch, ohne Zufall).
-            UnitSnapshot bestWorker = null;
+            UnitSnapshot? bestWorker = null;
             Resource bestRes = order[0];
             (int X, int Y) bestSrc = (0, 0);
             double bestRatio = double.MaxValue;
             int bestOrder = int.MaxValue;
+            bool bestLocal = false;
 
             foreach (var worker in workers)
             {
+                var quellen = InDerNaehe(worker);
+                // Wer auf einem Außenposten Arbeit hat, fährt nicht für einen anderen Rohstoff heim
+                bool bleibt = quellen.Values.Any(q => q is not null) && state.TownCenter is { } home
+                              && !state.SameLand(worker.X, worker.Y, home.X + home.Width / 2, home.Y + home.Height / 2);
                 foreach (var r in order)
                 {
-                    var src = state.FindSource(r, worker.X, worker.Y, SourceSearchRadius);
+                    var near = quellen[r];
+                    var src = near ?? (bleibt ? null : AmLager(r));
                     if (src is null) continue;
+                    bool local = near is not null;
                     // Die KI darf nur an Quellen arbeiten, die ihr Besitzer
                     // kennt — eine unerforschte Kachel ist für sie nicht
                     // gezielt nutzbar.
@@ -1376,11 +1980,15 @@ public sealed class EconomyAi : IAi
 
                     double ratio = assigned[r] / weights[r];
                     int ordinal = order.IndexOf(r);
+                    // Plan Inselerweiterung: bei gleichem Rohstoff zuerst, wer die Quelle in seiner Nähe hat -
+                    // sonst fährt einer vom Außenposten zum Nahrungsholen heim und ein anderer hinüber
                     if (ratio < bestRatio - 1e-9
-                        || (Math.Abs(ratio - bestRatio) <= 1e-9 && ordinal < bestOrder))
+                        || (Math.Abs(ratio - bestRatio) <= 1e-9 && ordinal < bestOrder)
+                        || (Math.Abs(ratio - bestRatio) <= 1e-9 && ordinal == bestOrder && local && !bestLocal))
                     {
                         bestRatio = ratio;
                         bestOrder = ordinal;
+                        bestLocal = local;
                         bestWorker = worker;
                         bestRes = r;
                         bestSrc = (src.Value.X, src.Value.Y);
@@ -1393,6 +2001,7 @@ public sealed class EconomyAi : IAi
             assigned[bestRes]++;
             actions.Gather(bestWorker.Id, bestSrc.X, bestSrc.Y);
             workers.Remove(bestWorker);
+            if (bestRes == Resource.Food) naehe.Clear();   // eine Feldkachel ist jetzt vergeben
         }
     }
 
@@ -1430,10 +2039,17 @@ public sealed class EconomyAi : IAi
             return;
         int inField = state.Units.Count(u => u.Kind != UnitKind.Villager
                                              && u.State != UnitStateKind.Dead);
-        if (inField < Profile.AgeUpArmy)
-            return;
-
+        // Partie auf Ägypten (2026-12-20): Seit das Soll die Warteschlange mitzählt, stehen oft nur wenige
+        // Soldaten im Feld und der Rest bezahlt in der Kaserne - die zählen für den Aufstieg mit, sonst
+        // bleibt die KI unter Druck für immer in ihrem Zeitalter.
         Age next = (Age)((int)state.Age + 1);
+        // Kampfvolk: mit reichlich Nahrung auch ohne Mindestarmee, sonst sitzt es unter Druck fest
+        bool rich = Profile.WarriorPeople && ctx.Time >= WarriorAgeUpSeconds
+                    && state.Resources.Food >= AgeRules.CostOf(next).GetValueOrDefault(Resource.Food) + WarriorAgeUpFood;
+        if (!rich && inField + QueuedArmy(state) < Profile.AgeUpArmy)
+            return;
+        // Bugliste 2026-12-20 (0): Defense und Standard frühestens ab der Minute ihrer Stufe
+        if (ctx.Time < Profile.EarliestAgeUpSeconds(next)) return;
         var cost = AgeRules.CostOf(next);
         if (!state.Resources.CanAfford(CostOf(cost))) return;
         // Nahrungspuffer: nach dem Kauf mindestens 100 übrig.
@@ -1443,6 +2059,19 @@ public sealed class EconomyAi : IAi
         if (state.Resources.Food < foodCost + 100) return;
 
         actions.AdvanceAge();
+    }
+
+    /// <summary>
+    /// Gibt höchstens eine Forschung je Takt in Auftrag: <see cref="ResearchChoice.Next"/>, wenn es eine gibt,
+    /// mit actions.Research; dazu eine Zeile im Protokoll (ctx.Log).
+    /// </summary>
+    private static void ResearchIfUseful(IWorldState state, IWorldActions actions, AiContext ctx)
+    {
+        var tech = ResearchChoice.Next(state);
+        if (tech is null) return;
+
+        actions.Research(tech.Value);
+        ctx.Log?.Invoke($"forscht: {tech}");
     }
 
     /// <summary>Kosten eines Aufstiegs aus dem AoE.Ressourcenvektor.</summary>

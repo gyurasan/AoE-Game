@@ -258,6 +258,10 @@ namespace AgeOfEvolutions.Core
         {
             base.Initialize();
 
+            // Bei Überlast höchstens drei Schritte je Bild nachholen (Standard wären 30): das Spiel läuft dann
+            // etwas langsamer, statt mit immer mehr Rechenschritten ganz stehen zu bleiben
+            MaxElapsedTime = TimeSpan.FromMilliseconds(50);
+
             // Load supported languages and set the default language.
             List<CultureInfo> cultures = LocalizationManager.GetSupportedCultures();
             var languages = new List<CultureInfo>();
@@ -267,6 +271,9 @@ namespace AgeOfEvolutions.Core
             }
             var selectedLanguage = languages[settingsManager.Settings.Language].Name;
             LocalizationManager.SetCulture(selectedLanguage);
+            // Sprache der Oberfläche (Hauptmenü „Sprache“): Deutsch, sonst Englisch
+            Lang.Current = settingsManager.Settings.UiLanguage == (int)UiLanguage.English
+                ? UiLanguage.English : UiLanguage.Deutsch;
 
             // Boot into the menu. The RTS mode is reachable from there, or directly
             // via the --rts command line switch (see below).
@@ -298,11 +305,25 @@ namespace AgeOfEvolutions.Core
                         _ => Data.MapSize.Standard,
                     }
                     : Data.MapSize.Standard;
-                var rts = new RTSGameplayScreen(size)
+                // --land europa|aegypten|wiking: die Landart (ohne Angabe Europa)
+                int l = Array.IndexOf(args, "--land");
+                var land = l >= 0 && l + 1 < args.Length
+                    ? args[l + 1] switch
+                    {
+                        "aegypten" => Data.MapStyle.Egypten,
+                        "wiking" => Data.MapStyle.Wiking,
+                        _ => Data.MapStyle.Europa,
+                    }
+                    : Data.MapStyle.Europa;
+                var rts = new RTSGameplayScreen(size, land)
                 {
                     // --both: beide Seiten von der KI — AI vs. AI, ohne Mensch.
                     BothSidesAi = args.Contains("--both")
                 };
+                // --tempo n: n Schritte je Bild (1 bis 10), zum Testen und für die Schnittstelle
+                int t = Array.IndexOf(args, "--tempo");
+                if (t >= 0 && t + 1 < args.Length && int.TryParse(args[t + 1], out int tempo))
+                    rts.Tempo = tempo;
                 screenManager.AddScreen(rts, null);
             }
             else
@@ -336,6 +357,9 @@ namespace AgeOfEvolutions.Core
                         try
                         {
                             _aiApi.Start();
+                            screenManager.RunWithoutFocus = true;
+                            // MonoGame schläft ohne Fokus sonst 20 ms je Durchlauf - das drückte auf 20 Bilder/s
+                            InactiveSleepTime = TimeSpan.Zero;
                             System.Diagnostics.Debug.WriteLine($"[AI-API] Aktiv: {_aiApi.Prefix}");
                         }
                         catch (Exception ex)

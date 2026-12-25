@@ -48,6 +48,8 @@ public sealed class AiBridge : IWorldState, IWorldActions
     private IEnumerable<Unit> OwnUnits => _screen.units.Where(u => u.OwnerId == Owner && !u.IsShip);
     private IEnumerable<Building> OwnBuildings => _screen.tileMap.Buildings.Where(b => b.OwnerId == Owner);
 
+    public bool CampWoodMissing => OwnerPlayer.Resources[Resource.Wood] < Outpost.WoodHold;
+
     public ResourceVector Resources
     {
         get
@@ -55,7 +57,7 @@ public sealed class AiBridge : IWorldState, IWorldActions
             var pool = OwnerPlayer.Resources;
             return new ResourceVector(
                 pool[Resource.Food],
-                pool[Resource.Wood],
+                Math.Max(0, pool[Resource.Wood] - Outpost.WoodHold),   // fürs Lager auf der anderen Insel zurückgelegt
                 pool[Resource.Gold],
                 pool[Resource.Stone]);
         }
@@ -82,9 +84,35 @@ public sealed class AiBridge : IWorldState, IWorldActions
 
     // Wer an Bord eines eigenen Transportschiffs ist, steht nicht in _screen.units - für die KI
     // bleibt er da (an der Stelle des Schiffs, unterwegs), sonst hielte die Armeeführung die Welle
-    // auf See für aufgerieben
-    public IReadOnlyList<UnitSnapshot> Units
-        => OwnUnits.Select(u => ToUnit(u)).Concat(Riders().Select(r => ToUnit(r.Rider, r.Ship))).ToList();
+    // auf See für aufgerieben. Mönche stehen für sich (Monks, F16): sie kämpfen nicht.
+    public IReadOnlyList<UnitSnapshot> Units => Snapshots(u => !HealRules.IsHealer(u.Core));
+
+    /// <summary>Alle eigenen Einheiten samt Mönchen - für die REST-Schnittstelle.</summary>
+    public IReadOnlyList<UnitSnapshot> UnitsWithMonks => Snapshots(_ => true);
+
+    private List<UnitSnapshot> Snapshots(Func<Unit, bool> wanted)
+        => OwnUnits.Where(wanted).Select(u => ToUnit(u))
+                   .Concat(Riders().Where(r => wanted(r.Rider)).Select(r => ToUnit(r.Rider, r.Ship))).ToList();
+
+    // Mönche und Reliquien (F16)
+    public IReadOnlyList<MonkSnapshot> Monks
+        => OwnUnits.Where(u => u.State != AoE.Core.Entities.UnitState.Dead && HealRules.IsHealer(u.Core)).Select(u =>
+        {
+            var grid = _screen.tileMap.WorldToGrid(u.Position);
+            return new MonkSnapshot
+            {
+                Id = u.NetId,
+                X = (int)grid.X,
+                Y = (int)grid.Y,
+                Idle = u.State is AoE.Core.Entities.UnitState.Idle or AoE.Core.Entities.UnitState.Guarding
+                       && u.BoardShip == null,
+                CarriesRelic = u.Relic != null,
+                FetchesRelic = u.RelicGoal is { } r ? (r.X, r.Y) : null,
+            };
+        }).ToList();
+
+    public IReadOnlyList<(int X, int Y)> KnownRelics
+        => _screen.tileMap.KnownRelics(Owner).Select(p => (p.X, p.Y)).ToList();
 
     /// <summary>Die Fahrgäste der eigenen Schiffe, je mit ihrem Schiff.</summary>
     private IEnumerable<(Unit Rider, Unit Ship)> Riders()
@@ -103,16 +131,94 @@ public sealed class AiBridge : IWorldState, IWorldActions
     }
 
     public IReadOnlyList<BuildingSnapshot> Buildings
-        => OwnBuildings.Select(ToBuilding).ToList();
+    {
+        get
+        {
+            // Bauarbeiter einmal für alle Gebäude zählen, nicht je Gebäude alle Einheiten
+            var builders = new Dictionary<Building, int>();
+            foreach (var u in OwnUnits)
+                if (u.BuildSite is { } site && IsBuilder(u))
+                    builders[site] = builders.GetValueOrDefault(site) + 1;
+            return OwnBuildings.Select(b => ToBuilding(b, builders.GetValueOrDefault(b))).ToList();
+        }
+    }
 
     public bool IsExplored(int x, int y) => _screen.tileMap.IsTileExplored(x, y, Owner);
+
+    // Jahreszeiten (JZ5): die KI sät nicht kurz vor dem Frost und legt im Herbst Vorrat an
+    public AoE.Core.World.Season Season => _screen.tileMap.Season;
+    public bool CanSow => _screen.tileMap.CanSow;
+    public double SecondsUntilWinter
+        => AoE.Core.World.SeasonRules.HasWinter(_screen.tileMap.Climate)
+            ? _screen.tileMap.Seasons.SecondsUntil(AoE.Core.World.Season.Winter, _screen.GameSeconds)
+            : double.PositiveInfinity;
+
+    public int FarmTiles
+    {
+        get
+        {
+            if (TownCenter is not { } tc)
+                return 0;
+            int cx = tc.X + tc.Width / 2, cy = tc.Y + tc.Height / 2;
+            int reach = EconomyAi.BuildSpotRadius + AoE.Core.Economy.BuildingRules.SizeOf(BuildingType.Farm);
+            int tiles = 0;
+            for (int x = cx - reach; x <= cx + reach; x++)
+                for (int y = cy - reach; y <= cy + reach; y++)
+                    if (_screen.tileMap.GetTile(x, y) is { Farm: true })
+                        tiles++;
+            return tiles;
+        }
+    }
+
+    public bool IceThaws => _screen.tileMap.LakeIceHolds && _screen.tileMap.Season == AoE.Core.World.Season.Spring;
+
+    public IReadOnlyList<(int UnitId, int X, int Y)> OnThawingIce
+    {
+        get
+        {
+            var result = new List<(int UnitId, int X, int Y)>();
+            if (!IceThaws)
+                return result;
+            var map = _screen.tileMap;
+            foreach (var u in OwnUnits)
+            {
+                var at = map.WorldToGrid(u.Position);
+                if (u.State != AoE.Core.Entities.UnitState.Dead && map.IsFreezingLake((int)at.X, (int)at.Y)
+                    && ShoreNear((int)at.X, (int)at.Y) is { } shore)
+                    result.Add((u.NetId, shore.X, shore.Y));
+            }
+            return result;
+        }
+    }
+
+    /// <summary>Die zu Fuß nächste begehbare Kachel, die nicht zum See gehört.</summary>
+    private Point? ShoreNear(int x, int y)
+    {
+        var map = _screen.tileMap;
+        var seen = new HashSet<Point> { new(x, y) };
+        var queue = new Queue<Point>(seen);
+        while (queue.Count > 0)
+        {
+            var p = queue.Dequeue();
+            if (!map.IsFreezingLake(p.X, p.Y))
+                return p;
+            foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
+            {
+                var n = new Point(p.X + dx, p.Y + dy);
+                if (map.IsWalkable(n.X, n.Y) && seen.Add(n))
+                    queue.Enqueue(n);
+            }
+        }
+        return null;
+    }
 
     public bool CanPlace(BuildingType type, int x, int y, int size)
     {
         if (!_screen.CanPlace(Owner, type, new Vector2(x, y)))
             return false;
         // Auf einer fremden Insel erreichen die Dorfbewohner die Baustelle nicht (Wiking-Karte)
-        if (TownCenter is { } tc && type != BuildingType.Dock)
+        if (type != BuildingType.Dock
+            && OwnBuildings.FirstOrDefault(b => b.Core.BuildingType == BuildingType.TownCenter) is { } tc)
             return _screen.tileMap.SameLand(x, y, tc.X + tc.Width / 2, tc.Y + tc.Height / 2);
         return true;
     }
@@ -128,6 +234,14 @@ public sealed class AiBridge : IWorldState, IWorldActions
 
     /// <summary>Der Fährdienst dieses Spielers (Hafen, Transportschiffe, Übersetzen).</summary>
     public AiFerry Ferry => _ferry ??= new AiFerry(_screen, Owner);
+
+    private AiOutpost? _outpost;
+
+    /// <summary>Die Außenposten dieses Spielers auf Inselkarten (AiOutpost, Plan Inselerweiterung).</summary>
+    public AiOutpost Outpost => _outpost ??= new AiOutpost(_screen, Ferry, Owner);
+
+    // Wartet auf die Fähre oder ist für einen Außenposten eingeteilt: für die KI unterwegs, ohne Sammelauftrag
+    private bool InTransit(Unit u) => (_ferry?.IsWaiting(u) ?? false) || (_outpost?.IsReserved(u) ?? false);
 
     // Liegt das Ziel auf einer anderen Insel, übernimmt der Fährdienst den Befehl; sonst fährt die
     // Einheit nicht (mehr) mit
@@ -147,6 +261,61 @@ public sealed class AiBridge : IWorldState, IWorldActions
     /// <summary>Begehbar nach dem Wissen des Owners (Nebel gilt als begehbar) - wie die
     /// Wegsuche der Laufbefehle (<see cref="TileMap.IsKnownWalkable"/>).</summary>
     public bool IsWalkable(int x, int y) => _screen.tileMap.IsKnownWalkable(x, y, Owner);
+
+    // Zu Fuß zusammenhängende Stücke, je Takt neu (NewTick)
+    private readonly List<HashSet<Point>> _reach = new();
+
+    /// <summary>Ein neuer Takt der KI: was zu Fuß zusammenhängt, wird neu berechnet.</summary>
+    public void NewTick() => _reach.Clear();
+
+    private HashSet<Point> Reach(Point from)
+    {
+        foreach (var known in _reach)
+            if (known.Contains(from)) return known;
+        var found = _screen.tileMap.WalkReach(from, int.MaxValue);
+        _reach.Add(found);
+        return found;
+    }
+
+    /// <summary>
+    /// VERTRAG: Der Ausgangspunkt ist (fromX, fromY), auf einer gesperrten Kachel (Gebäude) die nächste begehbare
+    /// höchstens drei Kacheln weit auf derselben Landmasse (LandRegionAround); ohne eine null. Ohne eigene fertige
+    /// Abgabestelle für den Rohstoff auf dieser Landmasse (FindNearestDropOff), deren Kachel von dort zu Fuß
+    /// erreichbar ist, null. Sonst die nächste Quelle wie FindSource, die der Besitzer kennt und die
+    /// selbst oder mit einer Nachbarkachel zu Fuß erreichbar ist.
+    /// </summary>
+    public (int X, int Y)? FindWorkSource(Resource resource, int fromX, int fromY, int maxDistance)
+    {
+        var map = _screen.tileMap;
+        var start = new Point(fromX, fromY);
+        if (!map.IsWalkable(fromX, fromY))
+        {
+            int region = map.LandRegionAround(fromX, fromY), bestDist = int.MaxValue;
+            for (int dx = -3; dx <= 3; dx++)
+                for (int dy = -3; dy <= 3; dy++)
+                {
+                    int d = dx * dx + dy * dy;
+                    if (d >= bestDist || !map.IsWalkable(fromX + dx, fromY + dy) || map.LandRegion(fromX + dx, fromY + dy) != region) continue;
+                    bestDist = d;
+                    start = new Point(fromX + dx, fromY + dy);
+                }
+            if (bestDist == int.MaxValue) return null;
+        }
+        var from = new Position(start.X, start.Y);
+        if (_screen.gatherWorld.FindNearestDropOff(from, Owner, resource) is not { } door) return null;
+        var reach = Reach(start);
+        if (!reach.Contains(new Point(door.X, door.Y))) return null;
+        bool Near(int x, int y)
+        {
+            if (!map.IsTileExplored(x, y, Owner)) return false;
+            for (int dx = -1; dx <= 1; dx++)
+                for (int dy = -1; dy <= 1; dy++)
+                    if (reach.Contains(new Point(x + dx, y + dy))) return true;
+            return false;
+        }
+        var pos = _screen.gatherWorld.FindNearestSource(from, resource, maxDistance, Near);
+        return pos is null ? null : (pos.Value.X, pos.Value.Y);
+    }
 
     public (int X, int Y)? FindSource(Resource resource, int fromX, int fromY, int maxDistance)
     {
@@ -189,7 +358,8 @@ public sealed class AiBridge : IWorldState, IWorldActions
             // Owners an — ihr Gebäude- oder Einheiten-Ziel gehört dem Owner.
             // Damit erkennt die KI einen Angriff auch fern vom Stadtzentrum.
             bool attackingUs = (u.AttackTarget is { } at && at.OwnerId == Owner)
-                             || (u.UnitTarget is { } ut && ut.OwnerId == Owner);
+                             || (u.UnitTarget is { } ut && ut.OwnerId == Owner)
+                             || (u.ConvertTarget is { } ct && ct.OwnerId == Owner);   // F16: bekehrt eine der Unseren
             visible.Add(new EnemyInfo(x, y, IsBuilding: false, Health: u.Health, IsAttackingUs: attackingUs,
                                       Kind: KindOf(u)));
         }
@@ -228,16 +398,35 @@ public sealed class AiBridge : IWorldState, IWorldActions
     public int MarketBuyCost(Resource good) => _screen.tileMap.Market.BuyCost(good);
     public int MarketSellGain(Resource good) => _screen.tileMap.Market.SellGain(good);
 
+    // Forschung (2026-12-18): was der Spieler gerade beginnen kann, und wie vielen Einheiten es hilft - auch denen an Bord
+    public bool CanResearch(AoE.Core.Economy.Tech tech) => _screen.ResearchSiteFor(Owner, tech) != null;
+
+    public int SoldiersImprovedBy(AoE.Core.Economy.Tech tech) =>
+        OwnUnits.Count(u => u.State != AoE.Core.Entities.UnitState.Dead
+            && AoE.Core.Economy.TechEffects.Affects(tech, u.Core))
+        + Riders().Count(r => r.Rider.State != AoE.Core.Entities.UnitState.Dead
+            && AoE.Core.Economy.TechEffects.Affects(tech, r.Rider.Core));
+
     // ------------------- IWorldActions -------------------
 
     public void Gather(int unitId, int x, int y)
     {
+        if (RiderOf(unitId) is { } rider)
+        {
+            // an Bord: nur das Ziel der Fahrt ändert sich (gilt beim nächsten Anlegen)
+            if (UseFerry) Ferry.Request(rider, x, y);
+            return;
+        }
         var u = UnitOf(unitId);
         if (u is null) return;
+        // Plan Inselerweiterung: liegt die Quelle auf einer anderen Insel, bringt der Fährdienst den Sammler
+        // hin; beim Absetzen wird daraus ein Sammelauftrag
+        if (Ferried(u, x, y)) return;
+
         // IssueCommand ist owner-generic: es prüft Nebel und Quelle aus Sicht
         // des Owners. Für ein Dorf (Quelle bekannt, sichtbar) wird es zu einem
         // Sammelauftrag; für einen Lauf ist es ein Bewegungsbefehl.
-        _screen.IssueCommand(Owner, new List<Unit> { u }, new Vector2(x, y));
+        _screen.IssueCommand(Owner, new List<Unit> { u }, new Vector2(x, y), board: false);
     }
 
     public void Move(int unitId, int x, int y)
@@ -253,7 +442,7 @@ public sealed class AiBridge : IWorldState, IWorldActions
         if (Ferried(u, x, y)) return;
         // Lauf = IssueCommand auf eine Kachel, die keine Quelle ist — der
         // Screen erkennt das selbst (tile.ResourceType ist null).
-        _screen.IssueCommand(Owner, new List<Unit> { u }, new Vector2(x, y));
+        _screen.IssueCommand(Owner, new List<Unit> { u }, new Vector2(x, y), board: false);
     }
 
     public int? Build(BuildingType type, int x, int y, int[] builderIds)
@@ -305,7 +494,7 @@ public sealed class AiBridge : IWorldState, IWorldActions
         var u = UnitOf(unitId);
         if (u is null) return;
         if (Ferried(u, x, y)) return;
-        _screen.IssueCommand(Owner, new List<Unit> { u }, new Vector2(x, y));
+        _screen.IssueCommand(Owner, new List<Unit> { u }, new Vector2(x, y), board: false);
         DebugLog?.Invoke($"Attack: Einheit {unitId} auf ({x},{y})");
     }
 
@@ -322,9 +511,14 @@ public sealed class AiBridge : IWorldState, IWorldActions
         {
             UnitKind.Militia  => Data.UnitType.Militia,
             UnitKind.Spearman => Data.UnitType.SpearMan,
+            // F17: Langbogenschütze kommt aus der Burg
+            UnitKind.Archer when building == BuildingType.Castle => Data.UnitType.Longbowman,
             UnitKind.Archer   => Data.UnitType.Archer,
             UnitKind.Cavalry  => Data.UnitType.Scout,
             UnitKind.Catapult => Data.UnitType.Catapult,   // F15: Katapult aus der Belagerungswerkstatt
+            UnitKind.Skirmisher => Data.UnitType.Skirmisher,   // F2: Plänkler aus dem Schießstand
+            UnitKind.Knight => Data.UnitType.Cavalry,          // F2: Ritter aus dem Stall (Ritterzeit)
+            UnitKind.Monk => Data.UnitType.Monk,               // F16: Mönch aus dem Kloster (Ritterzeit)
             _                 => null,
         };
         if (unitType is null) return;
@@ -339,6 +533,9 @@ public sealed class AiBridge : IWorldState, IWorldActions
 
     /// <summary>Ein Los am eigenen fertigen Markt handeln (F8); ohne Markt bleibt es still.</summary>
     public void Trade(Resource good, bool buy) => _screen.TradeForOwner(Owner, good, buy);
+
+    /// <summary>Eine Forschung im eigenen freien Gebäude beginnen; geht es nicht, bleibt es still.</summary>
+    public void Research(AoE.Core.Economy.Tech tech) => _screen.ResearchForOwner(Owner, tech);
 
     // ------------------- Snapshots -------------------
 
@@ -383,8 +580,10 @@ public sealed class AiBridge : IWorldState, IWorldActions
             Kind = KindOf(u),
             X = (int)grid.X,
             Y = (int)grid.Y,
-            State = FromState(u.State),
-            Gathering = gathering,
+            // Plan Inselerweiterung: wer auf die Fähre wartet, ist unterwegs - sonst schickt EconomyAi ihn
+            // jede halbe Sekunde woanders hin, und er fällt aus der Fahrt
+            State = InTransit(u) ? UnitStateKind.Moving : FromState(u.State),
+            Gathering = InTransit(u) ? null : gathering,
             BuildingId = u.BuildSite is { } s ? s.NetId : null,
             Health = u.Health,
             MaxHealth = u.MaxHealth,
@@ -397,7 +596,7 @@ public sealed class AiBridge : IWorldState, IWorldActions
     /// Die Art einer Einheit aus Sicht der KI, nach ihrer Kerneinheit: Dorfbewohner;
     /// Bogen- und Plänkler als Schützen (Archer); Späher, Ritter und Kamelreiter als
     /// Reiter (Cavalry); Speerkämpfer; Rammbock, Mangonel, Trebuchet als Belagerung
-    /// (Catapult); alles andere (Miliz und ihre Linie, Mönch) als Nahkämpfer (Militia).
+    /// (Catapult); Mönch (Monk, F16); alles andere (Miliz und ihre Linie) als Nahkämpfer (Militia).
     /// Bis 2026-11-07 war jeder Soldat „Miliz" - die KI konnte Schützen nicht von
     /// Nahkämpfern unterscheiden.
     /// </summary>
@@ -416,28 +615,29 @@ public sealed class AiBridge : IWorldState, IWorldActions
             or Data.UnitType.Paladin or Data.UnitType.ImperialCamel => UnitKind.Cavalry,
         Data.UnitType.SpearMan => UnitKind.Spearman,
         Data.UnitType.Ram or Data.UnitType.Catapult or Data.UnitType.Trebuchet => UnitKind.Catapult,
+        Data.UnitType.Monk => UnitKind.Monk,
         _ => UnitKind.Militia,
     };
 
     internal static UnitKind KindOf(Unit u) => u.Core switch
     {
         Villager => UnitKind.Villager,
-        AoE.Core.Entities.Archer or Skirmisher => UnitKind.Archer,
+        AoE.Core.Entities.Archer or Skirmisher or AoE.Core.Entities.Longbowman => UnitKind.Archer,
         Scout or Knight or CamelRider => UnitKind.Cavalry,
         SpearMan => UnitKind.Spearman,
         Ram or Mangonel or Trebuchet => UnitKind.Catapult,
+        Monk => UnitKind.Monk,
         _ => UnitKind.Militia,
     };
 
-    private BuildingSnapshot ToBuilding(Building b)
-    {
-        int active = 0;
-        foreach (var u in OwnUnits)
-            if (u.BuildSite == b
-                && (u.State == AoE.Core.Entities.UnitState.Building
-                    || u.State == AoE.Core.Entities.UnitState.Moving))
-                active++;
+    private static bool IsBuilder(Unit u)
+        => u.State is AoE.Core.Entities.UnitState.Building or AoE.Core.Entities.UnitState.Moving;
 
+    private BuildingSnapshot ToBuilding(Building b)
+        => ToBuilding(b, OwnUnits.Count(u => u.BuildSite == b && IsBuilder(u)));
+
+    private static BuildingSnapshot ToBuilding(Building b, int active)
+    {
         return new BuildingSnapshot
         {
             Id = b.NetId,

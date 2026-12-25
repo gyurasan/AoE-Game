@@ -24,11 +24,22 @@ public sealed class SoundBoard
     /// </summary>
     public const double MIN_GAP = 0.07;
 
-    /// <summary>Lautstärke der Weltgeräusche; die Angriffswarnung bleibt voll.</summary>
+    /// <summary>
+    /// Lautstärke der Weltgeräusche bei der Standardeinstellung (60 %). Die „FX Lautstärke“ ist das
+    /// Maximum aller Geräusche (Nutzer 2026-12-16: „das maximum der Lautstärke für Geräusche die
+    /// Dorfbewohner und soldaten etc machen“): Play spielt mit volume (höchstens 1) mal MasterVolume.
+    /// </summary>
     public const float VOLUME = 0.6f;
 
     /// <summary>
-    /// Gesamtlautstärke (Menü-Option „Sound"): jede abgespielte Lautstärke
+    /// Lautstärke eines Menüklangs bei der Einstellung „FX Lautstärke“ in Prozent: 0 bis 100 % geradlinig
+    /// auf 0 bis 1 (Nutzer 2026-12-16: „lässt sich zwar im Menü umstellen, hat aber scheinbar keine
+    /// Wirkung“ - der Klick spielte immer voll).
+    /// </summary>
+    public static float EffectVolume(int soundVolumePercent) => Math.Clamp(soundVolumePercent, 0, 100) / 100f;
+
+    /// <summary>
+    /// Gesamtlautstärke (Menü-Option „FX Lautstärke“): jede abgespielte Lautstärke
     /// wird vom Caller noch multipliziert mit diesem Faktor. Default ist
     /// <see cref="VOLUME"/> = bisheriges Verhalten; der Spielbildschirm setzt es
     /// pro Spiel aus den Einstellungen.

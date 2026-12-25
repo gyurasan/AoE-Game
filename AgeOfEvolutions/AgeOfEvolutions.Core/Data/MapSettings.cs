@@ -62,6 +62,14 @@ public class MapSettings
     /// <summary>Seen auf der Karte (Min/Max, inclusive).</summary>
     public int LakesMin { get; set; } = 2;
     public int LakesMax { get; set; } = 4;
+    /// <summary>Faktor auf den Seeradius (gewürfelt 3 bis 5 Kacheln); Europa 1,4, Ägypten 2.</summary>
+    public float LakeScale { get; set; } = 1f;
+
+    /// <summary>
+    /// Seeradius auf der Europa-Karte (Nutzer 2026-12-13: „die seen in Europa etwa um 40% jeweils
+    /// grösser machen“, „die sind normalerweise recht klein“): 4,2 bis 7 statt 3 bis 5 Kacheln.
+    /// </summary>
+    public const float EUROPA_LAKE_SCALE = 1.4f;
 
     // --- Wiking: Inseln (nur im Stil Wiking wirksam) ---------------------
     /// <summary>Zusätzliche Inseln auf der Wiking-Karte (Min/Max, inclusive) —
@@ -162,7 +170,9 @@ public class MapSettings
     public float BoarWanderSecondsMax { get; set; } = 5.0f;
     public int BoarWanderRadius { get; set; } = 1;
     /// <summary>Lebenspunkte, Schaden je Biss und Sekunden zwischen zwei Bissen des Wildschweins (F11).</summary>
-    public int BoarHealth { get; set; } = 60;
+    // 30 statt 60 (Nutzer 2026-12-17: „die Wildschweine sind übrigens zu stark. Hier sollten sie nur
+    // halb so resistent gegen angriffe sein“) - ein Dorfbewohner erlegt es mit 10 statt 20 Schlägen
+    public int BoarHealth { get; set; } = 30;
     public int BoarDamage { get; set; } = 5;
     public float BoarReloadSeconds { get; set; } = 2.0f;
     /// <summary>
@@ -184,6 +194,27 @@ public class MapSettings
     /// </summary>
     public int DeerFleeRadiusTiles { get; set; } = 6;
     public float DeerFleeStepSeconds { get; set; } = 1.1f;
+
+    // --- Leoparden (LE, nur Ägypten) --------------------------------------
+    // Nutzer 2026-12-22: „und stadt wölfe gibt es da leoparden“. Einzelgänger auf Wiese und Sand, so viele
+    // wie sonst Wolfsrudel; Lebenspunkte, Biss und Wandertakt wie der Wolf (WolfHealth, WolfDamage, ...).
+    /// <summary>Leoparden auf der Karte (Min/Max, inclusive).</summary>
+    public int LeopardsMin { get; set; } = 0;
+    public int LeopardsMax { get; set; } = 0;
+
+    // --- Rinder (RI, nur Ägypten) -----------------------------------------
+    // Nutzer 2026-12-22: „Zudem gibt es keine Wildschweine in Egypten“, „nein machen wir lieber Rinder
+    // und ja die laufen weg wie rehe dann“. So viele Gruppen und so viel Nahrung wie die Wildschweine,
+    // Lebenspunkte, Flucht und Wandertakt wie das Reh. Ohne ForStyle(Egypten) gibt es keine.
+    /// <summary>Rindergruppen auf der Karte und Rinder je Gruppe (Min/Max, inclusive).</summary>
+    public int CattleGroupsMin { get; set; } = 0;
+    public int CattleGroupsMax { get; set; } = 0;
+    public int CattlePerGroupMin { get; set; } = 1;
+    public int CattlePerGroupMax { get; set; } = 3;
+    /// <summary>Nahrung und Lebenspunkte je Rind.</summary>
+    public int CattleFood { get; set; } = 300;
+    public int CattleHealth { get; set; } = 40;
+
     /// <summary>
     /// Nahrung, die ein erlegtes Stück Wild (Reh, Wildschwein, Bär) je Sekunde verliert
     /// (F11: Fleisch verdirbt) - die Sammelmannschaft muss groß genug sein.
@@ -216,6 +247,39 @@ public class MapSettings
     public float BearWanderSecondsMax { get; set; } = 12.0f;
     public float WolfWanderSecondsMin { get; set; } = 4.0f;
     public float WolfWanderSecondsMax { get; set; } = 9.0f;
+
+    // --- Wüstentiere auf Ägypten: Krokodile und Schlangen (WT) -----------
+    // Nutzer 2026-12-21: „auf der Egypten Karte machen bären und wölfe keinen sinn. Hier müssten
+    // wir Tiere wie Krokodile verwenden und Schlangen verwenden". Das Krokodil lebt am Oasenufer
+    // und ist stark wie der Bär, die Schlange liegt im Sand und beißt schwach wie der Wolf. Ohne
+    // ForStyle(Egypten) gibt es keine (Gruppen 0).
+    /// <summary>Krokodile auf der Karte - Einzelgänger am Oasenufer - und Krokodile je Gruppe (Min/Max, inclusive).</summary>
+    public int CrocodileGroupsMin { get; set; } = 0;
+    public int CrocodileGroupsMax { get; set; } = 0;
+    public int CrocodilesPerGroupMin { get; set; } = 1;
+    public int CrocodilesPerGroupMax { get; set; } = 1;
+    /// <summary>Schlangengruppen auf der Karte und Schlangen je Gruppe: allein oder zu zweit (Min/Max, inclusive).</summary>
+    public int SnakeGroupsMin { get; set; } = 0;
+    public int SnakeGroupsMax { get; set; } = 0;
+    public int SnakesPerGroupMin { get; set; } = 1;
+    public int SnakesPerGroupMax { get; set; } = 2;
+    /// <summary>Nahrung eines erlegten Krokodils, wie beim Bären. Eine erlegte Schlange verschwindet.</summary>
+    public int CrocodileFood { get; set; } = 400;
+    /// <summary>Lebenspunkte, Schaden je Biss und Sekunden zwischen zwei Bissen des Krokodils (wie der Bär).</summary>
+    public int CrocodileHealth { get; set; } = 80;
+    public int CrocodileDamage { get; set; } = 6;
+    public float CrocodileReloadSeconds { get; set; } = 2.0f;
+    /// <summary>Lebenspunkte, Schaden je Biss und Sekunden zwischen zwei Bissen der Schlange (wie der Wolf).</summary>
+    public int SnakeHealth { get; set; } = 20;
+    public int SnakeDamage { get; set; } = 3;
+    public float SnakeReloadSeconds { get; set; } = 1.5f;
+    /// <summary>Sekunden bis Krokodil und Schlange weiterziehen (Min/Max) - wie Bär und Wolf.</summary>
+    public float CrocodileWanderSecondsMin { get; set; } = 6.0f;
+    public float CrocodileWanderSecondsMax { get; set; } = 12.0f;
+    public float SnakeWanderSecondsMin { get; set; } = 4.0f;
+    public float SnakeWanderSecondsMax { get; set; } = 9.0f;
+    /// <summary>So weit (Kacheln, Chebyshev) entfernt sich ein Krokodil höchstens vom Wasser - beim Aufstellen und beim Wandern.</summary>
+    public int CrocodileWaterTiles { get; set; } = 3;
     /// <summary>
     /// Kacheln, die ein Raubtier mindestens von jedem Gebäude entfernt bleibt: Chebyshev-Abstand
     /// seiner Kachel zur nächsten Kachel eines Gebäudes (auch Baustellen, beide Spieler).
@@ -296,11 +360,17 @@ public class MapSettings
     /// <summary>Höchstens so viele Inseln insgesamt auf der größten Karte (World).</summary>
     public const int WIKING_ISLANDS_MAX_WORLD = 12;
 
+    /// <summary>Seeradius auf der Ägypten-Karte (Nutzer 2026-12-23: „die Oasen bitte doppelt so gross machen“).</summary>
+    public const float EGYPT_LAKE_SCALE = 2f;
+
     public static MapSettings ForStyle(MapStyle style, MapSize size)
     {
         var s = ForSize(size);
         switch (style)
         {
+            case MapStyle.Europa:
+                s.LakeScale = EUROPA_LAKE_SCALE;
+                break;
             case MapStyle.Egypten:
                 s.WoodClustersMin = Math.Max(2, s.WoodClustersMin / 3);
                 s.WoodClustersMax = Math.Max(3, s.WoodClustersMax / 3);
@@ -312,11 +382,36 @@ public class MapSettings
                 // seltsam).
                 s.LakesMin = Math.Max(1, s.LakesMin / 2);
                 s.LakesMax = Math.Max(2, s.LakesMax / 2);
+                s.LakeScale = EGYPT_LAKE_SCALE;
                 s.FishChance = 0f;
                 s.SheepHerdsMin = Math.Max(1, (int)Math.Ceiling(s.SheepHerdsMin * 1.5f));
                 s.SheepHerdsMax = Math.Max(1, (int)Math.Ceiling(s.SheepHerdsMax * 1.5f));
+                // Wüstentiere (WT, Nutzer 2026-12-21: „auf der Egypten Karte machen bären und wölfe
+                // keinen sinn"): Krokodile statt Bären - so viele Gruppen wie sonst Bären, am Oasenufer -
+                // und Schlangen statt Wolfsrudeln: allein oder zu zweit, dafür anderthalbmal so viele
+                // Gruppen, damit etwa so viele Bisse drohen wie von den Wölfen.
+                s.CrocodileGroupsMin = s.BearGroupsMin;
+                s.CrocodileGroupsMax = s.BearGroupsMax;
+                s.SnakeGroupsMin = (int)MathF.Ceiling(s.WolfPacksMin * 1.5f);
+                s.SnakeGroupsMax = (int)MathF.Ceiling(s.WolfPacksMax * 1.5f);
+                s.BearGroupsMin = 0;
+                s.BearGroupsMax = 0;
+                // Leoparden statt Wölfe (LE, Nutzer 2026-12-22): je Rudel ein Einzelgänger
+                s.LeopardsMin = s.WolfPacksMin;
+                s.LeopardsMax = s.WolfPacksMax;
+                s.WolfPacksMin = 0;
+                s.WolfPacksMax = 0;
+                // Rinder statt Wildschweine (RI, Nutzer 2026-12-22)
+                s.CattleGroupsMin = s.BoarGroupsMin;
+                s.CattleGroupsMax = s.BoarGroupsMax;
+                s.BoarGroupsMin = 0;
+                s.BoarGroupsMax = 0;
                 break;
             case MapStyle.Wiking:
+                // Keine Bären auf den Inseln (Nutzer 2026-12-21: „auch auf der Wikinger Karte kann man
+                // Bären weglassen"); die Wolfsrudel bleiben.
+                s.BearGroupsMin = 0;
+                s.BearGroupsMax = 0;
                 s.LakesMin = 0;
                 s.LakesMax = 0;
                 s.FishChance = 0.35f;

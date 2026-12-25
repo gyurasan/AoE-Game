@@ -1,3 +1,4 @@
+using AgeOfEvolutions.Core.Localization;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -112,7 +113,7 @@ public partial class RTSGameplayScreen
             return false;
 
         ToggleSiegeDeploy(0, devices);
-        ShowHudMessage(devices[0].Deploying ? "Der Tribok baut auf" : "Der Tribok fährt zusammen");
+        ShowHudMessage(devices[0].Deploying ? Lang.T("Der Tribok baut auf") : Lang.T("Der Tribok fährt zusammen"));
         return true;
     }
 
@@ -397,14 +398,14 @@ public partial class RTSGameplayScreen
                     foreach (var (res, amt) in quote.Value.Cost)
                         if (owner.Resources[res] < amt)
                             fehlt.Add($"{amt} {ResourceName(res)}");
-                    Notify($"Zur Reparatur fehlen: {string.Join(" + ", fehlt)}");
+                    Notify(Lang.F("Zur Reparatur fehlen: {0}", string.Join(" + ", fehlt)));
                 }
                 return false;
             }
             _deviceRepairs[device] =
                 new AoE.Core.Economy.Repair(quote.Value.Seconds, device.MaxHealth - device.Health);
             if (ownerId == 0)
-                Notify($"{device.Name} wird repariert ({CostText(quote.Value.Cost)})");
+                Notify(Lang.F("{0} wird repariert ({1})", Lang.T(device.Name), CostText(quote.Value.Cost)));
         }
 
         foreach (var u in workers ?? new List<Unit>())

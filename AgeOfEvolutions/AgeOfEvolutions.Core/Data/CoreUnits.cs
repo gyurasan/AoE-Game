@@ -37,7 +37,7 @@ public static class CoreUnits
 
             // Fernkampf
             UnitType.Archer => new Archer(ownerId, at),
-            UnitType.Longbowman => new Archer(ownerId, at),
+            UnitType.Longbowman => new Longbowman(ownerId, at),
             UnitType.CavalryArcher => new Archer(ownerId, at),
             UnitType.Skirmisher => new Skirmisher(ownerId, at),
 
@@ -56,6 +56,7 @@ public static class CoreUnits
             // Schiffe
             UnitType.TransportShip => new TransportShip(ownerId, at),
             UnitType.WarShip => new WarShip(ownerId, at),
+            UnitType.FishingBoat => new FishingBoat(ownerId, at),
 
             _ => new Villager(ownerId, at),
         };
@@ -73,6 +74,15 @@ public static class CoreUnits
         UnitType.Trebuchet => "Trebuchet",
         _ => "other",
     });
+
+    /// <summary>
+    /// Traglast eines Sammelauftrags (GatherJob.Capacity) für den Typ: das Fischerboot trägt
+    /// FishingBoat.CARRY_CAPACITY, alle anderen (Dorfbewohner) GatherJob.CARRY_CAPACITY. Der
+    /// Spielstand speichert sie nicht - sie folgt beim Laden aus dem Typ.
+    /// </summary>
+    public static int CarryCapacity(UnitType type) => type == UnitType.FishingBoat
+        ? FishingBoat.CARRY_CAPACITY
+        : AoE.Core.Economy.GatherJob.CARRY_CAPACITY;
 
     /// <summary>
     /// Anzeigename auf Deutsch. Den führt das Spiel selbst, weil die
@@ -101,6 +111,7 @@ public static class CoreUnits
         UnitType.Monk => "Mönch",
         UnitType.TransportShip => "Transportschiff",
         UnitType.WarShip => "Kriegsschiff",
+        UnitType.FishingBoat => "Fischerboot",
         _ => type.ToString(),
     };
 
@@ -119,7 +130,7 @@ public static class CoreUnits
         UnitType.Scout or UnitType.Cavalry or UnitType.Paladin or UnitType.CamelRider
             or UnitType.ImperialCamel => UnitCategory.Cavalry,
         UnitType.Ram or UnitType.Catapult or UnitType.Trebuchet => UnitCategory.Siege,
-        UnitType.TransportShip or UnitType.WarShip => UnitCategory.Ship,
+        UnitType.TransportShip or UnitType.WarShip or UnitType.FishingBoat => UnitCategory.Ship,
         _ => UnitCategory.Worker,
     };
 }

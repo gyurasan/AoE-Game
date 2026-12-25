@@ -185,6 +185,39 @@ public sealed class Archer : UnitEntity
 }
 
 /// <summary>
+/// Langbogenschütze (F17), nur aus der Burg: schießt weiter als jeder andere Schütze.
+/// VERTRAG: 35 Lebenspunkte, Angriff 6, Reichweite 6, Sicht 7, Speed UnitSpeeds.Foot; State nach dem
+/// Erzeugen UnitState.Guarding. Im Konter-System (DamageCalculator) zählt "Longbowman" als
+/// UnitClass.Archer. Er gehört nicht zur Aufstiegslinie der Bogenschützen (Crossbowman, HeavyCrossbowman).
+/// </summary>
+public sealed class Longbowman : UnitEntity
+{
+    public override string Type => "Longbowman";
+
+    public Longbowman(int ownerId, Position position)
+        : base(ownerId, position, CreateStats())
+    {
+        State = UnitState.Guarding;
+    }
+
+    private const int BASE_HP = 35;
+    private const int BASE_ATTACK = 6;
+    
+    private static UnitStats CreateStats()
+    {
+        var stats = new UnitStats
+        {
+            HitPoints = BASE_HP,
+            BaseAttack = BASE_ATTACK,
+            Range = 6,
+            Speed = UnitSpeeds.Foot,
+            VisionRange = 7
+        };
+        return stats;
+    }
+}
+
+/// <summary>
 /// Skirmisher
 /// </summary>
 public sealed class Skirmisher : UnitEntity
@@ -384,20 +417,22 @@ public sealed class Trebuchet : UnitEntity
 }
 
 /// <summary>
-/// Mönch
+/// Mönch (F16): ohne Angriff - er heilt (<see cref="AoE.Core.Combat.HealRules"/>), bekehrt
+/// (<see cref="AoE.Core.Combat.MonkRules"/>) und trägt Reliquien. Er sieht weiter als er bekehrt
+/// (10 gegen 9 Kacheln), damit er sein Ziel sieht, bevor es in Reichweite ist.
 /// </summary>
 public sealed class Monk : UnitEntity
 {
     public override string Type => "Monk";
-    
+
     private const int BASE_HP = 30;
-    
-    public Monk(int ownerId, Position position) 
+
+    public Monk(int ownerId, Position position)
         : base(ownerId, position, CreateStats())
     {
         State = UnitState.Idle;
     }
-    
+
     private static UnitStats CreateStats()
     {
         var stats = new UnitStats
@@ -405,7 +440,7 @@ public sealed class Monk : UnitEntity
             HitPoints = BASE_HP,
             Range = 0,
             Speed = UnitSpeeds.Foot,
-            VisionRange = 4
+            VisionRange = 10
         };
         return stats;
     }
@@ -477,6 +512,48 @@ public sealed class WarShip : UnitEntity
         };
         // Schiffe versenken Schiffe: Bonus gegen Schiffe wie die Galeere gegen Boote
         stats.AddAttackBonus(UnitClass.Ship, 4);
+        return stats;
+    }
+}
+
+/// <summary>
+/// Fischerboot (Hafen, ab der Dunklen Zeit; Nutzer 2026-12-16: „wurden die fischer boote schon
+/// realisiert“ → „bitte dann gleich Einbauen“): fährt nur auf Wasser zu einem Fischschwarm, fängt
+/// dort und bringt den Fang zum eigenen Hafen. Kein Angriff. Werte nach dem Fischerboot aus AoE II
+/// (60 Lebenspunkte, Traglast 15, rund 0,5 Nahrung je Sekunde, etwas langsamer als die Fähre).
+/// </summary>
+public sealed class FishingBoat : UnitEntity
+{
+    public override string Type => "FishingBoat";
+
+    /// <summary>So viel Fisch trägt das Boot, bevor es zum Hafen fährt (AoE II: 15).</summary>
+    public const int CARRY_CAPACITY = 15;
+
+    /// <summary>
+    /// Fangtempo im Verhältnis zum Dorfbewohner (GatherJob.RateOf(Food) = 0,33 je Sekunde):
+    /// 1,5-mal so schnell, also rund 0,5 Nahrung je Sekunde wie in AoE II.
+    /// </summary>
+    public const float GATHER_FACTOR = 1.5f;
+
+    private const int BASE_HP = 60;
+
+    public FishingBoat(int ownerId, Position position)
+        : base(ownerId, position, CreateStats())
+    {
+        State = UnitState.Idle;
+    }
+
+    private static UnitStats CreateStats()
+    {
+        var stats = new UnitStats
+        {
+            HitPoints = BASE_HP,
+            BaseAttack = 0,
+            BaseArmor = 0,
+            Range = 0,
+            Speed = 1.4f,
+            VisionRange = 5
+        };
         return stats;
     }
 }

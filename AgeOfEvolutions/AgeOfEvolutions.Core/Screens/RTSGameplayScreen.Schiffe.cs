@@ -1,3 +1,4 @@
+using AgeOfEvolutions.Core.Localization;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -7,6 +8,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using UnitState = AoE.Core.Entities.UnitState;
 using CoreTransportShip = AoE.Core.Entities.TransportShip;
+using Resource = AoE.Core.Entities.Resource;
 
 namespace AgeOfEvolutions.Core.Screens;
 
@@ -45,6 +47,8 @@ public partial class RTSGameplayScreen
     {
         (UnitType.TransportShip, "Einheiten/transportschiff", 64f, 0.97f),
         (UnitType.WarShip, "Einheiten/kriegsschiff", 72f, 0.79f),
+        // Fischerboot (2026-12-16): kleiner als die Fähre, gut eine Kachel lang
+        (UnitType.FishingBoat, "Einheiten/fischerboot", 44f, 0.86f),
     };
     private readonly Dictionary<(UnitType Unit, int Owner), Texture2D> _shipSprites = new();
 
@@ -110,7 +114,7 @@ public partial class RTSGameplayScreen
             && Vector2.Distance(foe.Position, unit.TargetPosition) > tileMap.TileSize)
         {
             unit.TargetPosition = foe.Position;
-            var replanned = PathToStand(unit, AttackStandPoint(unit, foe));
+            var replanned = PathToAttack(unit, foe);
             if (replanned.Count > 0)
                 unit.Path = replanned;
         }
@@ -159,11 +163,20 @@ public partial class RTSGameplayScreen
         int index = 0;
         foreach (var ship in ships)
         {
+            // Ein Fischerboot behält seinen Fang, wenn es wieder auf Fisch geschickt wird
+            int caught = ship.Job is { Resource: Resource.Food } old ? old.Carrying : 0;
             ship.Job = null;
             ship.BuildSite = null;
             foreach (var u in units)
                 if (u.BoardShip == ship)
                     u.BoardShip = null;
+
+            // Fischerboot auf einen erkundeten Fischschwarm: es fängt dort (RTSGameplayScreen.Fischerboote)
+            if (ship.Type == UnitType.FishingBoat && FishSourceAt(gridPos, ship.OwnerId) is { } fish)
+            {
+                StartFishing(ship, fish, caught);
+                continue;
+            }
 
             if (land && ship.Passengers.Count > 0)
             {
@@ -263,11 +276,11 @@ public partial class RTSGameplayScreen
         if (boarders.Count == 0)
         {
             if (ship.OwnerId == 0)
-                Notify(SHIP_NO_SHORE_MESSAGE);
+                Notify(Lang.T(SHIP_NO_SHORE_MESSAGE));
             return;
         }
         if (boarders.Count < walkers.Count && ship.OwnerId == 0)
-            Notify(SHIP_NO_WALK_MESSAGE);
+            Notify(Lang.T(SHIP_NO_WALK_MESSAGE));
 
         // Das Schiff fährt an die Stelle, an der die meisten Einheiten warten
         (Point Water, Point Land) gewaehlt = spots[boarders[0]];
@@ -325,8 +338,9 @@ public partial class RTSGameplayScreen
     ///   untätig fern von ihrem Treffpunkt, gibt sie auf (BoardShip null).
     /// - Passagiere fahren mit (Position = Lage des Schiffs).
     /// - Ein Schiff mit UnloadAt und Passagieren, das höchstens UNLOAD_REACH_TILES Kacheln von
-    ///   der Landkachel entfernt ist, setzt ab (Unload). Ist es untätig und weiter weg, gibt es
-    ///   das Absetzen auf (UnloadAt null).
+    ///   der Landkachel entfernt ist, setzt ab (Unload). Liegt es untätig, reicht UNLOAD_REACH_TILES + 1 (ein
+    ///   anderes Schiff drängt es beim Anlegen ab). Ist es untätig und weiter weg, gibt es das Absetzen auf
+    ///   (UnloadAt null).
     /// </summary>
     private void UpdateShips()
     {
@@ -349,7 +363,7 @@ public partial class RTSGameplayScreen
                 {
                     u.BoardShip = null;
                     if (u.OwnerId == 0)
-                        Notify(SHIP_NO_WALK_MESSAGE);
+                        Notify(Lang.T(SHIP_NO_WALK_MESSAGE));
                 }
             }
             if (!u.IsShip)
@@ -360,7 +374,8 @@ public partial class RTSGameplayScreen
             {
                 if (u.Passengers.Count == 0)
                     u.UnloadAt = null;
-                else if (Vector2.Distance(u.Position, GridToWorld(new Vector2(landing.X, landing.Y))) <= UNLOAD_REACH_TILES * ts)
+                else if (Vector2.Distance(u.Position, GridToWorld(new Vector2(landing.X, landing.Y)))
+                         <= (u.State == UnitState.Idle ? UNLOAD_REACH_TILES + 1f : UNLOAD_REACH_TILES) * ts)
                     (unloading ??= new()).Add(u);
                 else if (u.State == UnitState.Idle)
                     u.UnloadAt = null;
@@ -381,7 +396,7 @@ public partial class RTSGameplayScreen
                 Board(walker, ship);
             }
             if (full)
-                Notify(SHIP_FULL_MESSAGE);
+                Notify(Lang.T(SHIP_FULL_MESSAGE));
         }
         if (unloading != null)
             foreach (var ship in unloading)
@@ -404,7 +419,6 @@ public partial class RTSGameplayScreen
         walker.Path.Clear();
         walker.State = UnitState.Idle;
         walker.Position = ship.Position;
-        walker.IsSelected = false;
         units.Remove(walker);
         // Auswahl und Gangbild lassen ihn los (Bildschirm)
         Emit(new SimEvent.UnitBoarded(walker, ship));
@@ -451,7 +465,7 @@ public partial class RTSGameplayScreen
         if (goal != new Vector2(landing.X, landing.Y)
             && tileMap.IsWalkable((int)goal.X, (int)goal.Y)
             && tileMap.SameLand((int)goal.X, (int)goal.Y, landing.X, landing.Y))
-            IssueCommand(ship.OwnerId, landed, goal);
+            IssueCommand(ship.OwnerId, landed, goal, board: false);   // sonst stiegen sie gleich wieder ein
     }
 
     /// <summary>
@@ -470,10 +484,13 @@ public partial class RTSGameplayScreen
         {
             p.State = UnitState.Dead;
             owner.RemoveUnit(p);
+            // Ein Mönch an Bord hatte eine Reliquie: sie treibt ans nächste Ufer (F16)
+            if (p.Relic != null)
+                tileMap.DropRelic(p.Relic, ship.Position);
         }
         ship.Passengers.Clear();
         if (ship.OwnerId == 0)
-            Notify($"{CoreUnits.GermanName(ship.Type)} versenkt - {drowned} Einheiten ertrunken");
+            Notify(Lang.F("{0} versenkt - {1} Einheiten ertrunken", Lang.T(CoreUnits.GermanName(ship.Type)), drowned));
     }
 
     /// <summary>

@@ -20,8 +20,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _cs import melde  # noqa: E402
 
 EXE = {
-    "gl": Path("AgeOfEvolutions/AgeOfEvolutions.DesktopGL/bin/Debug/net10.0/AgeOfEvolutions.exe"),
-    "dx": Path("AgeOfEvolutions/AgeOfEvolutions.WindowsDX/bin/Debug/net10.0-windows/AgeOfEvolutions.exe"),
+    "gl": Path("AgeOfEvolutions/AgeOfEvolutions.DesktopGL/bin/Debug/net11.0/AgeOfEvolutions.exe"),
+    "dx": Path("AgeOfEvolutions/AgeOfEvolutions.WindowsDX/bin/Debug/net11.0-windows/AgeOfEvolutions.exe"),
 }
 LAUFZEIT = 10
 

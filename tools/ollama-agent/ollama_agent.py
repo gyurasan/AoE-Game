@@ -130,7 +130,7 @@ TOOL_SPEC = [
 ]
 
 SYSTEM_PROMPT = """Du bist ein praeziser C#/.NET-Entwickler-Agent in einem MonoGame-Projekt
-(Age-of-Empires-Klon, .NET 10). Du arbeitest genau eine eng umrissene Aufgabe ab.
+(Age-of-Empires-Klon, .NET 11). Du arbeitest genau eine eng umrissene Aufgabe ab.
 
 Regeln:
 - Arbeite ausschliesslich mit den Werkzeugen. Gib niemals Code in der Chat-Antwort aus.
@@ -371,7 +371,7 @@ class Sandbox:
 
         # Zeilenenden und BOM der Vorgaengerdatei beibehalten - sonst rauscht
         # der halbe Diff durch reine Encoding-Aenderungen.
-        bom, newline = "", "\r\n"
+        bom, newline = "", "\n"   # neue Dateien mit LF wie im Repo (.gitattributes: eol=lf)
         if path.is_file():
             original = path.read_bytes()
             bom = "﻿" if original.startswith(b"\xef\xbb\xbf") else ""

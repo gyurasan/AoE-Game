@@ -5,6 +5,8 @@ verwendet werden". Die Lautstärke-Formel und das Verhalten ohne Datei prüfen d
 MenuMusicTests in tests/AoE.Tests. Hier steht, was die nicht sehen: das Lied ist in der
 Content-Pipeline und für beide Plattformen gebaut, die Vertragsrümpfe sind gefüllt, der
 BackgroundScreen bindet ein - und beim echten Start läuft das Lied (Logzeile im Spiel-Log).
+Seit 2026-12-16 spielt die Menümusik in festem Pegel: die Einstellung heißt „FX Lautstärke“ und
+gilt nur für Geräusche (MenuMusic.Volume(fade), BackgroundScreen ohne SoundVolumePercent).
 
   py mm_menumusik.py musik         MM1: MenuMusic (Volume, Start, SetVolume, Stop) + Content
   py mm_menumusik.py einbindung    MM2: BackgroundScreen (LoadContent, Update, UnloadContent)
@@ -28,8 +30,8 @@ CORE = Path("AgeOfEvolutions/AgeOfEvolutions.Core")
 CONTENT = CORE / "Content"
 MUSIC = CORE / "Audio/MenuMusic.cs"
 BACKGROUND = CORE / "Screens/BackgroundScreen.cs"
-GL = Path("AgeOfEvolutions/AgeOfEvolutions.DesktopGL/bin/Debug/net10.0")
-DX = Path("AgeOfEvolutions/AgeOfEvolutions.WindowsDX/bin/Debug/net10.0-windows")
+GL = Path("AgeOfEvolutions/AgeOfEvolutions.DesktopGL/bin/Debug/net11.0")
+DX = Path("AgeOfEvolutions/AgeOfEvolutions.WindowsDX/bin/Debug/net11.0-windows")
 LAUFZEIT = 10
 DAUER = 219  # Sekunden, ffprobe: 00:03:39.60
 
@@ -70,8 +72,10 @@ if "musik" in teile:
     musik = lies(MUSIC)
     gefuellt(musik, "MenuMusic", ["Volume", "Start", "SetVolume", "Stop"])
     vol = ohne_kommentare(methode(musik, "Volume"))
-    if vol.count("Math.Clamp") < 2 or "LEVEL" not in vol:
-        fehler.append("MenuMusic.Volume: zweimal Math.Clamp (Prozent, Blende) und LEVEL erwartet")
+    if "Math.Clamp" not in vol or "LEVEL" not in vol:
+        fehler.append("MenuMusic.Volume: Math.Clamp (Blende) und LEVEL erwartet")
+    if re.search(r"\bVolume\s*\(\s*int", musik):
+        fehler.append("MenuMusic.Volume nimmt wieder einen Prozentwert - die FX Lautstärke gilt nur für Geräusche")
     start = ohne_kommentare(methode(musik, "Start"))
     for muster, was in ((r"Load\s*<\s*Song\s*>\s*\(\s*ASSET", "content.Load<Song>(ASSET)"),
                         (r"MediaPlayer\.IsRepeating\s*=\s*true", "MediaPlayer.IsRepeating = true"),
@@ -89,17 +93,16 @@ if "musik" in teile:
 
 if "einbindung" in teile:
     bild = lies(BACKGROUND)
-    gefuellt(bild, "BackgroundScreen", ["SoundVolumePercent"])
     laden = ohne_kommentare(methode(bild, "LoadContent"))
-    if not re.search(r"settingsManager\s*=\s*ScreenManager\.Game\.Services\.GetService\s*<\s*SettingsManager\s*<\s*AgeOfEvolutionsSettings\s*>\s*>\s*\(\s*\)", laden):
-        fehler.append("BackgroundScreen.LoadContent holt settingsManager nicht per GetService")
-    if not re.search(r"music\.Start\s*\(\s*content\s*,\s*MenuMusic\.Volume\s*\(\s*SoundVolumePercent\s*\(\s*\)\s*,\s*TransitionAlpha\s*\)\s*\)", laden):
-        fehler.append("BackgroundScreen.LoadContent: music.Start(content, MenuMusic.Volume(SoundVolumePercent(), TransitionAlpha)) fehlt")
+    if "SoundVolume" in ohne_kommentare(bild):
+        fehler.append("BackgroundScreen liest die FX Lautstärke - die gilt nur für Geräusche, nicht für die Menümusik")
+    if not re.search(r"music\.Start\s*\(\s*content\s*,\s*MenuMusic\.Volume\s*\(\s*TransitionAlpha\s*\)\s*\)", laden):
+        fehler.append("BackgroundScreen.LoadContent: music.Start(content, MenuMusic.Volume(TransitionAlpha)) fehlt")
     elif laden.find("music.Start") < laden.find("content = new ContentManager"):
         fehler.append("BackgroundScreen.LoadContent: music.Start vor dem Anlegen des ContentManagers")
     upd = ohne_kommentare(methode(bild, "Update"))
-    if not re.search(r"music\.SetVolume\s*\(\s*MenuMusic\.Volume\s*\(\s*SoundVolumePercent\s*\(\s*\)\s*,\s*TransitionAlpha\s*\)\s*\)", upd):
-        fehler.append("BackgroundScreen.Update: music.SetVolume(MenuMusic.Volume(SoundVolumePercent(), TransitionAlpha)) fehlt")
+    if not re.search(r"music\.SetVolume\s*\(\s*MenuMusic\.Volume\s*\(\s*TransitionAlpha\s*\)\s*\)", upd):
+        fehler.append("BackgroundScreen.Update: music.SetVolume(MenuMusic.Volume(TransitionAlpha)) fehlt")
     elif upd.find("music.SetVolume") < upd.find("base.Update"):
         fehler.append("BackgroundScreen.Update: SetVolume vor base.Update - die Blende wäre ein Bild alt")
     ent = ohne_kommentare(methode(bild, "UnloadContent"))

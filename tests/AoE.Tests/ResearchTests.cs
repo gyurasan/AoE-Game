@@ -39,6 +39,25 @@ public class ResearchTests
     [InlineData(Tech.Fletching, BuildingType.Blacksmith, Age.Feudal, 30f, "Befiederte Pfeile")]
     [InlineData(Tech.ScaleMailArmor, BuildingType.Blacksmith, Age.Feudal, 40f, "Schuppenpanzer")]
     [InlineData(Tech.Masonry, BuildingType.University, Age.Castle, 50f, "Maurerkunst")]
+    [InlineData(Tech.ManAtArms, BuildingType.Barracks, Age.Feudal, 40f, "Krieger")]
+    [InlineData(Tech.Swordsman, BuildingType.Barracks, Age.Castle, 45f, "Schwertkämpfer")]
+    [InlineData(Tech.LongSwordsman, BuildingType.Barracks, Age.Imperial, 75f, "Langschwertkämpfer")]
+    [InlineData(Tech.Crossbowman, BuildingType.ArcheryRange, Age.Castle, 35f, "Armbrustschütze")]
+    [InlineData(Tech.EliteSkirmisher, BuildingType.ArcheryRange, Age.Castle, 50f, "Elite-Plänkler")]
+    [InlineData(Tech.HeavyCrossbowman, BuildingType.ArcheryRange, Age.Imperial, 50f, "Schwerer Armbrustschütze")]
+    [InlineData(Tech.Pikeman, BuildingType.Barracks, Age.Castle, 35f, "Pikenier")]
+    [InlineData(Tech.Halberdier, BuildingType.Barracks, Age.Imperial, 50f, "Hellebardier")]
+    [InlineData(Tech.LightCavalry, BuildingType.Stable, Age.Castle, 45f, "Leichte Kavallerie")]
+    [InlineData(Tech.Cavalier, BuildingType.Stable, Age.Imperial, 80f, "Kavalier")]
+    [InlineData(Tech.Paladin, BuildingType.Stable, Age.Imperial, 170f, "Paladin")]
+    [InlineData(Tech.Faith, BuildingType.Monastery, Age.Castle, 60f, "Glaube")]
+    [InlineData(Tech.HerbalMedicine, BuildingType.Monastery, Age.Castle, 35f, "Heilkunde")]
+    [InlineData(Tech.Sanctity, BuildingType.Monastery, Age.Castle, 60f, "Heiligkeit")]
+    [InlineData(Tech.Architecture, BuildingType.University, Age.Imperial, 70f, "Baukunst")]
+    [InlineData(Tech.TreadmillCrane, BuildingType.University, Age.Castle, 50f, "Tretkran")]
+    [InlineData(Tech.Chemistry, BuildingType.University, Age.Imperial, 100f, "Chemie")]
+    [InlineData(Tech.SiegeEngineers, BuildingType.University, Age.Imperial, 45f, "Belagerungsingenieure")]
+    [InlineData(Tech.Conscription, BuildingType.Castle, Age.Imperial, 60f, "Wehrpflicht")]
     public void Tabelle_Gebaeude_Zeitalter_Dauer_Name(Tech tech, BuildingType gebaeude, Age ab, float sekunden, string name)
     {
         Assert.Equal(gebaeude, TechRules.BuildingOf(tech));
@@ -56,6 +75,25 @@ public class ResearchTests
     [InlineData(Tech.Fletching, 100, 0, 50, 0)]
     [InlineData(Tech.ScaleMailArmor, 100, 0, 0, 0)]
     [InlineData(Tech.Masonry, 0, 175, 0, 150)]
+    [InlineData(Tech.ManAtArms, 100, 0, 40, 0)]
+    [InlineData(Tech.Swordsman, 200, 0, 65, 0)]
+    [InlineData(Tech.LongSwordsman, 300, 0, 100, 0)]
+    [InlineData(Tech.Crossbowman, 175, 0, 100, 0)]
+    [InlineData(Tech.EliteSkirmisher, 0, 230, 130, 0)]
+    [InlineData(Tech.HeavyCrossbowman, 450, 0, 350, 0)]
+    [InlineData(Tech.Pikeman, 160, 0, 90, 0)]
+    [InlineData(Tech.Halberdier, 300, 0, 600, 0)]
+    [InlineData(Tech.LightCavalry, 150, 0, 50, 0)]
+    [InlineData(Tech.Cavalier, 300, 0, 300, 0)]
+    [InlineData(Tech.Paladin, 1300, 0, 750, 0)]
+    [InlineData(Tech.Faith, 300, 0, 250, 0)]
+    [InlineData(Tech.HerbalMedicine, 0, 0, 150, 0)]
+    [InlineData(Tech.Sanctity, 0, 0, 120, 0)]
+    [InlineData(Tech.Architecture, 300, 200, 0, 0)]
+    [InlineData(Tech.TreadmillCrane, 300, 200, 0, 0)]
+    [InlineData(Tech.Chemistry, 300, 0, 200, 0)]
+    [InlineData(Tech.SiegeEngineers, 500, 600, 0, 0)]
+    [InlineData(Tech.Conscription, 150, 0, 150, 0)]
     public void Tabelle_Kosten_nur_die_genannten_Rohstoffe(Tech tech, int nahrung, int holz, int gold, int stein)
     {
         var soll = new Dictionary<Resource, int>();
@@ -87,6 +125,25 @@ public class ResearchTests
             [Tech.Fletching] = "Bogenschützen Angriff +1, Reichweite +1",
             [Tech.ScaleMailArmor] = "Infanterie Rüstung +1",
             [Tech.Masonry] = "Gebäude +10 % LP, Rüstung +1",
+            [Tech.ManAtArms] = "Miliz wird Krieger: +5 LP, Angriff +2",
+            [Tech.Swordsman] = "Krieger werden Schwertkämpfer: +10 LP, Angriff +3",
+            [Tech.LongSwordsman] = "Schwertkämpfer werden Langschwertkämpfer: +5 LP, Angriff +2",
+            [Tech.Crossbowman] = "Bogenschützen werden Armbrustschützen: +10 LP, Angriff +1, Reichweite +1",
+            [Tech.EliteSkirmisher] = "Plänkler werden Elite-Plänkler: +10 LP, Angriff +1, Reichweite +1",
+            [Tech.HeavyCrossbowman] = "Armbrustschützen werden Schwere Armbrustschützen: +10 LP, Angriff +1",
+            [Tech.Pikeman] = "Speerkämpfer werden Pikeniere: +10 LP, Angriff +1, gegen Reiter +7",
+            [Tech.Halberdier] = "Pikeniere werden Hellebardiere: +5 LP, Angriff +2, gegen Reiter +4",
+            [Tech.LightCavalry] = "Späher werden Leichte Kavallerie: +15 LP, Angriff +4",
+            [Tech.Cavalier] = "Ritter werden Kavaliere: +20 LP, Angriff +2",
+            [Tech.Paladin] = "Kavaliere werden Paladine: +40 LP, Angriff +2, Rüstung gegen Pfeile +1",
+            [Tech.Faith] = "eigene Einheiten 50 % schwerer zu bekehren",
+            [Tech.HerbalMedicine] = "Mönche heilen doppelt so schnell",
+            [Tech.Sanctity] = "Mönche +15 LP",
+            [Tech.Architecture] = "Gebäude +10 % LP, Rüstung +1",
+            [Tech.TreadmillCrane] = "Dorfbewohner bauen 20 % schneller",
+            [Tech.Chemistry] = "Schützen Angriff +1, schießende Gebäude Angriff +2",
+            [Tech.SiegeEngineers] = "Katapult und Tribok Reichweite +1, Belagerung gegen Gebäude +20 %",
+            [Tech.Conscription] = "Soldaten 33 % schneller ausgebildet",
         };
         foreach (var tech in Enum.GetValues<Tech>())
         {
@@ -100,9 +157,14 @@ public class ResearchTests
     {
         Assert.Equal(new[] { Tech.Forging, Tech.Fletching, Tech.ScaleMailArmor }, TechRules.In(BuildingType.Blacksmith));
         Assert.Equal(new[] { Tech.Loom }, TechRules.In(BuildingType.TownCenter));
-        Assert.Equal(new[] { Tech.Masonry }, TechRules.In(BuildingType.University));
+        Assert.Equal(new[] { Tech.Masonry, Tech.Architecture, Tech.TreadmillCrane, Tech.Chemistry, Tech.SiegeEngineers },
+                     TechRules.In(BuildingType.University));
+        Assert.Equal(new[] { Tech.Conscription }, TechRules.In(BuildingType.Castle));
+        Assert.Equal(new[] { Tech.Faith, Tech.HerbalMedicine, Tech.Sanctity }, TechRules.In(BuildingType.Monastery));
         Assert.Empty(TechRules.In(BuildingType.House));
-        Assert.Empty(TechRules.In(BuildingType.Barracks));
+        Assert.Equal(new[] { Tech.ManAtArms, Tech.Swordsman, Tech.LongSwordsman, Tech.Pikeman, Tech.Halberdier }, TechRules.In(BuildingType.Barracks));
+        Assert.Equal(new[] { Tech.Crossbowman, Tech.EliteSkirmisher, Tech.HeavyCrossbowman }, TechRules.In(BuildingType.ArcheryRange));
+        Assert.Equal(new[] { Tech.LightCavalry, Tech.Cavalier, Tech.Paladin }, TechRules.In(BuildingType.Stable));
     }
 
     [Fact]

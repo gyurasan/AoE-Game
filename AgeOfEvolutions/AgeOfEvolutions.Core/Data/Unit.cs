@@ -47,7 +47,8 @@ public enum UnitType
 
     // Schiffe (Hafen) - am Ende, damit gespeicherte Zahlenwerte gleich bleiben
     TransportShip,
-    WarShip
+    WarShip,
+    FishingBoat
 }
 
 /// <summary>
@@ -131,6 +132,16 @@ public class Unit
     public Unit UnitTarget { get; set; }
 
     /// <summary>
+    /// Das Einheitenziel, das der Besitzer zuletzt gesehen hat, und wo (<see cref="ChaseSeenAt"/>) - verschwindet
+    /// ein befohlenes Ziel im Nebel, läuft die Einheit nur bis dorthin (Bugliste 2026-12-19, 10;
+    /// RTSGameplayScreen.ChasePoint). Nicht im Spielstand: nach dem Laden gibt sie ein unsichtbares Ziel auf.
+    /// </summary>
+    public Unit ChaseSeenTarget { get; set; }
+
+    /// <summary>Siehe <see cref="ChaseSeenTarget"/>.</summary>
+    public Vector2 ChaseSeenAt { get; set; }
+
+    /// <summary>
     /// Das UnitTarget hat die Einheit von selbst gewählt (Auto-Antwort, Sichtkontakt -
     /// Nutzer 2026-11-01), nicht auf Befehl: verliert ihr Besitzer das Ziel aus der Sicht,
     /// gibt sie die Verfolgung auf. Jeder Angriffsbefehl (AttackUnit) setzt es zurück.
@@ -145,6 +156,9 @@ public class Unit
 
     /// <summary>Sekunden seit dem letzten Schlag; ein Schlag alle BuildingCombat.RELOAD_SECONDS.</summary>
     public float AttackTimer { get; set; }
+
+    /// <summary>Sekunden, bis die Einheit ihren Weg zu einem laufenden Ziel wieder neu plant (StepAlongPath).</summary>
+    public float ReplanTimer { get; set; }
 
     /// <summary>
     /// Der Sammelauftrag, zu dem der Dorfbewohner nach seiner Flucht zurückkehrt (B2,
@@ -163,8 +177,12 @@ public class Unit
 
     // --- Schiffe (Wiking-Karte, Nutzer 2026-11-07) ---------------------------
 
-    /// <summary>Ein Schiff fährt nur auf Wasser (Transport- und Kriegsschiff aus dem Hafen).</summary>
-    public bool IsShip => Type is UnitType.TransportShip or UnitType.WarShip;
+    /// <summary>Ein Schiff fährt nur auf Wasser (Transport-, Kriegsschiff und Fischerboot aus dem Hafen).</summary>
+    public bool IsShip => IsShipType(Type);
+
+    /// <summary>Ob der Typ ein Schiff ist: Transportschiff, Kriegsschiff, Fischerboot.</summary>
+    public static bool IsShipType(UnitType type)
+        => type is UnitType.TransportShip or UnitType.WarShip or UnitType.FishingBoat;
 
     private List<Unit> _passengers;
 
@@ -199,6 +217,40 @@ public class Unit
     /// </summary>
     public Unit RepairTarget { get; set; }
 
+    /// <summary>
+    /// Mönch (F16): die eigene verwundete Einheit, die er heilt (State Healing) oder zu der
+    /// er unterwegs ist (State Moving), oder null. Im Spielstand als Index wie UnitTarget.
+    /// </summary>
+    public Unit HealTarget { get; set; }
+
+    /// <summary>Mönch (F16): der Bruchteil eines Lebenspunkts, der beim Heilen noch aussteht
+    /// (AoE.Core.Combat.HealRules.Tick); bewusst nicht im Spielstand.</summary>
+    public float HealCarry { get; set; }
+
+    /// <summary>
+    /// Mönch (F16): die feindliche Einheit, die er bekehrt (State Converting) oder zu der er unterwegs
+    /// ist (State Moving), oder null. Im Spielstand als Index wie UnitTarget. Hat er sie von selbst
+    /// gewählt, ist <see cref="AutoTarget"/> gesetzt - dann läuft er ihr nicht nach.
+    /// </summary>
+    public Unit ConvertTarget { get; set; }
+
+    /// <summary>Mönch (F16): Sekunden, die er sein <see cref="ConvertTarget"/> schon bekehrt.</summary>
+    public float ConvertTime { get; set; }
+
+    /// <summary>Mönch (F16): so viele Sekunden braucht diese Bekehrung (MonkRules.ConversionSeconds,
+    /// beim Auftrag gewürfelt).</summary>
+    public float ConvertNeed { get; set; }
+
+    /// <summary>Mönch (F16): Sekunden, bis er sich von der letzten Bekehrung erholt hat; solange sie
+    /// größer als 0 sind, bekehrt er nicht.</summary>
+    public float RestTimer { get; set; }
+
+    /// <summary>Mönch (F16): die Reliquie, die er trägt, oder null. Mit ihr heilt und bekehrt er nicht.</summary>
+    public Relic Relic { get; set; }
+
+    /// <summary>Mönch (F16): die Reliquie am Boden, die er holen geht (State Moving), oder null.</summary>
+    public Relic RelicGoal { get; set; }
+
     /// <summary>Landeinheit: das eigene Schiff, zu dem sie läuft, um einzusteigen, oder null.</summary>
     public Unit BoardShip { get; set; }
 
@@ -224,6 +276,18 @@ public class Unit
         SetupUnitStats();
     }
     
+    /// <summary>
+    /// Die Einheit wechselt die Seite (F16, Bekehrung): neuer Besitzer und eine frische Kerneinheit ohne
+    /// Forschungen - die des neuen Besitzers trägt der Aufrufer auf (TechEffects.ApplyAll), wie bei einer
+    /// neuen Einheit und wie nach dem Laden. Danach steht sie untätig und mit vollen Lebenspunkten da;
+    /// auch die setzt der Aufrufer.
+    /// </summary>
+    public void ChangeOwner(int ownerId)
+    {
+        OwnerId = ownerId;
+        SetupUnitStats();
+    }
+
     /// <summary>
     /// Legt die Core-Einheit an. Die Kampfwerte kommen damit aus AoE.Core;
     /// hier bleiben nur Anzeigename und Rolle, die das Spiel selbst führt.

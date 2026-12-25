@@ -33,6 +33,13 @@ public sealed record AiProfile
     /// aufhört, neue auszubilden (im Feld plus in Produktion).</summary>
     public int SoldierTarget { get; init; }
 
+    /// <summary>So viele Soldaten hält die KI, wenn das Lager voll ist (Nahrung ab <see cref="FullFood"/>, Holz ab
+    /// <see cref="FullWood"/>). 0: es bleibt bei <see cref="SoldierTarget"/>. Nur „This is Sparta“ (Nutzer 2026-12-25).</summary>
+    public int FullStoreSoldiers { get; init; }
+
+    /// <summary>Ab so viel Nahrung und Holz gilt das Lager als voll.</summary>
+    public const int FullFood = 2000, FullWood = 1000;
+
     /// <summary>Mindestgröße einer Angriffsgruppe: unter dieser Zahl zieht
     /// die KI bei einem <b>fernen</b> Feind nicht los. Ein Angriff auf die
     /// eigene Basis (<see cref="HomeDefenseRadius"/>) ist davon ausgenommen
@@ -88,6 +95,11 @@ public sealed record AiProfile
     /// Nahrung, kaum auf Gold.</summary>
     public bool WarriorPeople { get; init; }
 
+    /// <summary>Belagerung durchhalten (This is Sparta, Nutzer 2026-12-23: „mach Sparta stärker“): einzelne Verteidiger
+    /// halten nicht mehr die ganze Welle vom Gebäude ab (<see cref="ArmyCommander.SiegeDefenders"/>), und ab
+    /// <see cref="ArmyCommander.TownCenterWave"/> Soldaten zieht sie direkt zum Dorfzentrum.</summary>
+    public bool SiegeFocus { get; init; }
+
     /// <summary>Anteil der Bogenschützen an der Armee in Prozent (Schießstand,
     /// ab der Feudalzeit). 0: wie bisher nur Milizen, solange eine Kaserne steht.</summary>
     public int ArcherPercent { get; init; }
@@ -105,10 +117,39 @@ public sealed record AiProfile
     /// <summary>So viele Wachtürme baut die KI ab der Feudalzeit am Dorf.</summary>
     public int TowerCount { get; init; }
 
+    /// <summary>So viele Mönche hält die KI ab der Ritterzeit (F16): sie baut dafür ein Kloster, holt
+    /// Reliquien und lässt die Mönche die Armee begleiten (<see cref="MonkCommander"/>). Sie zählen nicht
+    /// zum <see cref="SoldierTarget"/>. 0: kein Kloster.</summary>
+    public int MonkTarget { get; init; }
+
     /// <summary>So viele Soldaten müssen im Feld stehen, bevor die KI ins nächste Zeitalter
     /// aufsteigt (dazu eine fertige Kaserne). Bis 2026-11-07 war das
     /// <see cref="RaidMinSoldiers"/> - Defense greift nie an und käme so nie aus der Dunklen Zeit.</summary>
     public int AgeUpArmy { get; init; } = 5;
+
+    /// <summary>Höchstens so viele Dorfbewohner (lebende plus eingereihte); 0: keine Grenze. Bugliste
+    /// 2026-12-20: die KI füllte sonst die ganze Bevölkerung mit Dorfbewohnern, und nur „This is Sparta“
+    /// darf so stark sein.</summary>
+    public int MaxVillagers { get; init; }
+
+    /// <summary>Frühestens ab dieser Spielminute steigt die KI in die Feudalzeit auf; 0: sofort.</summary>
+    public int FeudalMinute { get; init; }
+
+    /// <summary>Frühestens ab dieser Spielminute in die Ritterzeit; 0: sofort.</summary>
+    public int CastleMinute { get; init; }
+
+    /// <summary>Frühestens ab dieser Spielminute in die Imperialzeit; 0: sofort.</summary>
+    public int ImperialMinute { get; init; }
+
+    /// <summary>Spielsekunde, ab der der Aufstieg in <paramref name="next"/> erlaubt ist: Feudal
+    /// FeudalMinute * 60, Castle CastleMinute * 60, Imperial ImperialMinute * 60, sonst 0.</summary>
+    public int EarliestAgeUpSeconds(AoE.Core.Economy.Age next) => next switch
+    {
+        AoE.Core.Economy.Age.Feudal => FeudalMinute * 60,
+        AoE.Core.Economy.Age.Castle => CastleMinute * 60,
+        AoE.Core.Economy.Age.Imperial => ImperialMinute * 60,
+        _ => 0,
+    };
 
     // -------------------------------------------------------------------
     // Die drei Stufen des Menüs, dazu das Testprofil.
@@ -131,6 +172,11 @@ public sealed record AiProfile
         ArcherPercent     = 40,
         CavalryPercent    = 0,
         TowerCount        = 2,
+        MonkTarget        = 2,
+        MaxVillagers      = 40,
+        FeudalMinute      = 14,
+        CastleMinute      = 26,
+        ImperialMinute    = 40,
     };
 
     /// <summary>Normal: ausbalanciert — Angriffswellen wie bisher (die Default-KI).</summary>
@@ -143,6 +189,11 @@ public sealed record AiProfile
         RaidCooldownSeconds = 8,
         DefenseMax        = 4,
         HomeDefenseRadius = 10,
+        MonkTarget        = 2,
+        MaxVillagers      = 50,
+        FeudalMinute      = 12,
+        CastleMinute      = 22,
+        ImperialMinute    = 34,
     };
 
     /// <summary>This is Sparta: große gemischte Armee (25 % Nahkampf, 35 % Bogen,
@@ -160,6 +211,7 @@ public sealed record AiProfile
     {
         HouseHeadroom     = 5,
         SoldierTarget     = 30,
+        FullStoreSoldiers = 50,
         RaidMinSoldiers   = 4,   // Kampfvolk: die erste Welle überfällt den Gegner in der Dunklen Zeit
         AgeUpArmy         = 6,
         HomeGuard         = 1,   // das Dorf bleibt nie leer; bei Gefahr ruft HomeRecall die Welle
@@ -175,6 +227,9 @@ public sealed record AiProfile
         AimedScouting     = true,
         ForceCheck        = true,
         WarriorPeople     = true,
+        SiegeFocus        = true,
+        MonkTarget        = 3,
+        MaxVillagers      = 100,
     };
 
     /// <summary>

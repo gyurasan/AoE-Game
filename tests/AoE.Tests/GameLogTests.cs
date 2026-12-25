@@ -19,7 +19,7 @@ public class GameLogTests
     {
         // Erst werfen: eine nie geworfene Exception hat in .NET noch keinen
         // Stacktrace (wird erst beim Throw erfasst).
-        Exception ex = null;
+        Exception? ex = null;
         try { throw new InvalidOperationException("Prüf-Fehler 42"); }
         catch (Exception e) { ex = e; }
         GameLog.Error(ex, "Test-Kontext");

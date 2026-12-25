@@ -26,6 +26,9 @@ public sealed class TileMapGatherWorld : IGatherWorld
         // damit nicht mehr als Sammelziel.
         if (tile.Food.MustBeKilled() && tile.Animal is not { Slaughtered: true })
             return 0;
+        // JZ3: Beerenbüsche tragen im Winter nicht - der Vorrat bleibt bis zum Frühling
+        if (tile.Food == FoodSource.Berries && !_map.BerriesBear)
+            return 0;
         return tile.ResourceAmount;
     }
 
@@ -36,6 +39,8 @@ public sealed class TileMapGatherWorld : IGatherWorld
             return 0;
         if (tile.Food.MustBeKilled() && tile.Animal is not { Slaughtered: true })
             return 0;   // F11: lebendes Wild lässt sich nicht ernten
+        if (tile.Food == FoodSource.Berries && !_map.BerriesBear)
+            return 0;   // JZ3: im Winter keine Beeren
 
         int taken = Math.Min(amount, tile.ResourceAmount);
         tile.ResourceAmount -= taken;
@@ -93,6 +98,10 @@ public sealed class TileMapGatherWorld : IGatherWorld
     /// Dorfbewohner gebissen und flöhe wieder.
     /// </summary>
     public CorePosition? FindNearestSource(CorePosition from, Resource resource, int maxDistance)
+        => FindNearestSource(from, resource, maxDistance, null);
+
+    /// <summary>Wie oben, nur Kacheln, die <paramref name="accept"/> zulässt (null: alle).</summary>
+    public CorePosition? FindNearestSource(CorePosition from, Resource resource, int maxDistance, System.Func<int, int, bool> accept)
     {
         CorePosition? best = null;
         double bestDistance = (double)maxDistance * maxDistance;
@@ -120,6 +129,8 @@ public sealed class TileMapGatherWorld : IGatherWorld
                     continue;
                 // In Bissweite eines Raubtiers arbeitet niemand
                 if (_map.InPredatorDanger(x, y))
+                    continue;
+                if (accept != null && !accept(x, y))
                     continue;
 
                 best = cell;

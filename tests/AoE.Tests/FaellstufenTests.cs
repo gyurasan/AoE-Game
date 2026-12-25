@@ -94,10 +94,34 @@ public class FaellstufenTests
         foreach (var t in wald)
         {
             Assert.Equal(t.ResourceAmount, t.ResourceStart);
-            Assert.InRange(t.ResourceStart, DataMap.WOOD_AMOUNT, DataMap.WOOD_AMOUNT * 3 / 2);
+            // Einzelbaum 100; im lockeren Waldklumpen 160 bis zur Hälfte mehr
+            if (t.ResourceStart != DataMap.WOOD_AMOUNT)
+                Assert.InRange(t.ResourceStart, DataMap.FOREST_AMOUNT, DataMap.FOREST_AMOUNT * 3 / 2);
             Assert.Equal(DataTile.TREE_STANDING, t.TreeStage(0, 2));
             Assert.Equal(DataTile.TREE_STANDING, t.TreeStage(1, 2));
         }
+    }
+
+    /// <summary>Nutzer 2026-12-23: „die Bäume würde ich etwa 80% weiter ausseinander stehen lassen“. Vorher standen zwei
+    /// Bäume je Waldkachel; 1,8-facher Abstand heißt 2 / 1,8² = 0,62 Bäume je Kachel.</summary>
+    [Fact]
+    public void BaeumeImWaldStehen80ProzentWeiterAuseinander()
+    {
+        var baeume = new System.Collections.Generic.List<(float X, float Y)>();
+        for (int x = 0; x < 100; x++)
+            for (int y = 0; y < 100; y++)
+                if (DataMap.TreePoint(x, y) is { } p)
+                {
+                    Assert.InRange(p.X, 0.2f, 0.8f);
+                    Assert.InRange(p.Y, 0.2f, 0.8f);
+                    Assert.Equal(p, DataMap.TreePoint(x, y));
+                    baeume.Add((x + p.X, y + p.Y));
+                }
+        double faktor = System.Math.Sqrt(2.0 / (baeume.Count / 10000.0));
+        Assert.InRange(faktor, 1.75, 1.85);
+        // Keine zwei Bäume dicht beieinander (vorher im Mittel 20 von 32 Welteinheiten = 0,64 Kacheln)
+        double eng = baeume.Min(a => baeume.Where(b => b != a).Min(b => System.Math.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y))));
+        Assert.True(eng > 0.75, $"engster Abstand {eng:0.00} Kacheln");
     }
 
     [Fact]

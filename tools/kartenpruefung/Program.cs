@@ -1,6 +1,6 @@
 // Kartenprüfung: erzeugt viele Karten und prüft Regeln des Kartengenerators.
 //
-//   dotnet run --project tools/kartenpruefung -- rohstoffe start wild groessen beeren
+//   dotnet run --project tools/kartenpruefung -- rohstoffe start wild groessen beeren seen
 //
 // Jede genannte Regelgruppe wird geprüft; ohne Angabe nur die Statistik.
 // Exit-Code 1, sobald eine Regel auf irgendeiner Karte verletzt ist – damit
@@ -235,6 +235,55 @@ if (gruppen.Contains("groessen"))
             if (relativ < 0.5 || relativ > 1.6)
                 verstoesse.Add($"{MapSizes.Name(groesse)}: {arten[a].Name} {relativ:P0} so dicht wie auf der Standardkarte (erwartet 50 bis 160 % - die festen Startvorräte zählen auf der kleinen Karte mehr)");
         }
+}
+
+// Seen in Europa (Nutzer 2026-12-13: „die seen in Europa etwa um 40% jeweils grösser machen“):
+// derselbe Generator mit und ohne MapSettings.LakeScale auf der Standardkarte. Ein See ist ein
+// zusammenhängendes Gewässer ab 12 Kacheln, das den Kartenrand nicht berührt; 40 % mehr Radius
+// heißt etwa doppelte Fläche (gemessen: Mittel 44 → 95 Kacheln).
+if (gruppen.Contains("seen"))
+{
+    const int PROBEN = 40;
+    int seite = MapSizes.Side(MapSize.Standard);
+    double Mittel(MapSettings einstellung)
+    {
+        var groessen = new List<int>();
+        for (int k = 0; k < PROBEN; k++)
+        {
+            var map = new TileMap(seite, seite, 32, einstellung, MapStyle.Europa);
+            var besucht = new bool[seite, seite];
+            for (int sx = 0; sx < seite; sx++)
+                for (int sy = 0; sy < seite; sy++)
+                {
+                    if (besucht[sx, sy] || map.GetTile(sx, sy).Type != TileType.Water) continue;
+                    int n = 0;
+                    bool rand = false;
+                    var schlange = new Queue<(int X, int Y)>();
+                    schlange.Enqueue((sx, sy));
+                    besucht[sx, sy] = true;
+                    while (schlange.Count > 0)
+                    {
+                        var (x, y) = schlange.Dequeue();
+                        n++;
+                        rand |= x == 0 || y == 0 || x == seite - 1 || y == seite - 1;
+                        foreach (var (nx, ny) in new[] { (x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1) })
+                            if (nx >= 0 && ny >= 0 && nx < seite && ny < seite && !besucht[nx, ny]
+                                && map.GetTile(nx, ny).Type == TileType.Water)
+                            {
+                                besucht[nx, ny] = true;
+                                schlange.Enqueue((nx, ny));
+                            }
+                    }
+                    if (!rand && n >= 12) groessen.Add(n);
+                }
+        }
+        return groessen.Count > 0 ? groessen.Average() : 0;
+    }
+    double vorher = Mittel(MapSettings.ForSize(MapSize.Standard));
+    double europa = Mittel(MapSettings.ForStyle(MapStyle.Europa, MapSize.Standard));
+    Console.WriteLine($"  Seen (Standardkarte): ohne Faktor im Mittel {vorher:0} Kacheln, Europa {europa:0} Kacheln ({europa / vorher:0.00}-fach)");
+    if (europa < vorher * 1.6 || europa > vorher * 2.6)
+        verstoesse.Add($"Seen in Europa im Mittel {europa:0} Kacheln, ohne Faktor {vorher:0} - erwartet etwa die doppelte Fläche (1,6- bis 2,6-fach)");
 }
 
 if (verstoesse.Count > 0)

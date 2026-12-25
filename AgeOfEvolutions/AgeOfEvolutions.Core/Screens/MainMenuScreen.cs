@@ -1,6 +1,7 @@
 using System;
 using AgeOfEvolutions.Core.Data;
 using AgeOfEvolutions.Core.Inputs;
+using AgeOfEvolutions.Core.Localization;
 using AgeOfEvolutions.Core.Settings;
 using AgeOfEvolutions.Core.Update;
 using AgeOfEvolutions.Screens;
@@ -24,7 +25,8 @@ public class MainMenuScreen : GameScreen
     // Entwurfshöhe der Maße unten; UiScale rechnet sie auf das Fenster um
     private const float DESIGN_HEIGHT = 1080f;
     private const int PANEL_WIDTH = 560, PANEL_TOP = 170;
-    private const int ENTRY_WIDTH = 440, ENTRY_HEIGHT = 64, ENTRY_STEP = 84, ENTRY_TOP = 330;
+    // Neun Einträge (mit „Sprache“ und „Update“) passen samt Versionszeile über den Fußtext
+    private const int ENTRY_WIDTH = 440, ENTRY_HEIGHT = 60, ENTRY_STEP = 74, ENTRY_TOP = 296;
 
     Texture2D menuButton;
     SoundEffect soundButton;
@@ -34,13 +36,14 @@ public class MainMenuScreen : GameScreen
     // „Update" erscheint nur, wenn ein neueres Release vorliegt (RefreshUpdateEntry)
     readonly (string Text, bool Enabled)[] menuOptions =
     {
-        ("Neues Spiel", true),
-        ("Karte", true),
-        ("KI", true),
-        ("Land", true),
-        ("Spiel laden", false),
-        ("Einstellungen", true),
-        ("Beenden", true),
+        (Lang.N("Neues Spiel"), true),
+        (Lang.N("Karte"), true),
+        (Lang.N("Land"), true),
+        (Lang.N("Anzeige"), true),
+        (Lang.N("Sprache"), true),
+        (Lang.N("Spiel laden"), false),
+        (Lang.N("Einstellungen"), true),
+        (Lang.N("Beenden"), true),
         ("Update", false),
     };
     int selectedIndex = 0;
@@ -51,28 +54,38 @@ public class MainMenuScreen : GameScreen
     MapSize mapSize = MapSize.Standard;
     SettingsManager<AgeOfEvolutionsSettings> settingsManager;
 
-    // Die KI-Stufe (Nutzer 2026-11-07: „im Menü unter die wählbare Weltgröße“) direkt
-    // unter der Karte: jede Wahl wechselt Defense, Normal, This is Sparta im Kreis und
-    // speichert sie in den Einstellungen (AiDifficulty) - vorher stand sie dort im
-    // Untermenü „Einstellungen“
-    private const int AI_ENTRY = 2;
-    int aiLevel = 1;
+    // Die KI-Stufe stand vom 2026-11-07 bis 2026-12-13 hier unter der Karte; seitdem
+    // wieder in „Einstellungen“ (Nutzer: „Hier müsstest du KI in die Einstellungen
+    // verschieben“).
 
     // Der Landeintrag (Nutzer 2026-11-07: „unter KI typ zur Auswahl“): jede Wahl
     // wechselt Europa, Ägypten, Wiking im Kreis und speichert sie in den
     // Einstellungen (MapStyle). „Neues Spiel“ baut die Karte in diesem Stil.
-    private const int LAND_ENTRY = 3;
+    private const int LAND_ENTRY = 2;
     MapStyle land = MapStyle.Europa;
 
+    // Anzeige (Nutzer 2026-12-13: „Display Mode würde ich aber nicht unter Einstellungen
+    // sondern direkt im Hauptmenu“): jede Wahl schaltet zwischen Vollbild und Fenster um
+    // und speichert es (FullScreen). Der Text zeigt, wie das Spiel gerade läuft
+    // (gdm.IsFullScreen nach dem Umschalten) - nie den gespeicherten Wert allein.
+    private const int DISPLAY_ENTRY = 3;
+    bool fullScreen;
+
+    // Sprache (Nutzer 2026-12-13: „Im Hauptfenster sollte die Sprache auswählbar angezeigt
+    // werden. Deutsch (default) und Englisch“): jede Wahl wechselt die Sprache der Oberfläche
+    // (Lang.Current) und speichert sie (UiLanguage). Der Eintrag heißt in seiner Sprache
+    // „Sprache: Deutsch“ bzw. „Language: English“.
+    private const int LANGUAGE_ENTRY = 4;
+
     // „Spiel laden": öffnet die Liste aller Spielstände (LoadGameScreen)
-    private const int LOAD_ENTRY = 4;
-    private const int SETTINGS_ENTRY = 5, EXIT_ENTRY = 6;
+    private const int LOAD_ENTRY = 5;
+    private const int SETTINGS_ENTRY = 6, EXIT_ENTRY = 7;
 
     // Update (Nutzer 2026-10-18, Aussehen 2026-10-20: „nicht wie die anderen
     // menüs“): ein gewöhnlicher Menüeintrag unter „Beenden“, nur sichtbar, wenn
     // GitHubs neueste Version neuer ist; darunter eine kleine Zeile mit der
     // Version dieser Installation (UpdateService.VersionLine)
-    private const int UPDATE_ENTRY = 7;
+    private const int UPDATE_ENTRY = 8;
     readonly UpdateService updater = new UpdateService();
     bool updateEntryVisible;
     // Nach dem Update (Phase Done) beendet sich diese Version genau einmal
@@ -117,11 +130,12 @@ public class MainMenuScreen : GameScreen
                 settingsManager.Settings.MapSizeVersion = 1;
             }
             mapSize = (MapSize)roh;
-            // Ältere Dateien kennen noch Stufe 3 (Extrem) - das ist heute This is Sparta
-            aiLevel = Math.Clamp(settingsManager.Settings.AiDifficulty, 0, GameplayOptions.AiNames.Length - 1);
             // Die zuletzt gewählte Landart; Dateien ohne das Feld lesen als Europa ein
             land = (MapStyle)Math.Clamp(settingsManager.Settings.MapStyle, 0, 2);
         }
+
+        // Die Anzeige, wie das Spiel gerade läuft
+        fullScreen = ScreenManager.Game.Services.GetService<GraphicsDeviceManager>()?.IsFullScreen ?? false;
 
         // „Spiel laden" nur, wenn es einen Spielstand gibt
         RefreshLoadEntry();
@@ -179,7 +193,7 @@ public class MainMenuScreen : GameScreen
         if (selected != selectedIndex)
         {
             selectedIndex = selected;
-            soundButton?.Play();
+            PlayClick();
         }
         if (activate)
         {
@@ -196,6 +210,14 @@ public class MainMenuScreen : GameScreen
             HandleMenuSelect();
     }
 
+    /// <summary>Der Menüklick in der „FX Lautstärke“ (vorher immer voll).</summary>
+    private void PlayClick()
+    {
+        int percent = settingsManager?.Settings?.SoundVolume ?? 60;
+        try { soundButton?.Play(Core.Audio.SoundBoard.EffectVolume(percent), 0f, 0f); }
+        catch { /* kein Audiogerät */ }
+    }
+
     private static bool WasPressed(KeyboardState current, KeyboardState previous, Keys key)
     {
         return current.IsKeyDown(key) && previous.IsKeyUp(key);
@@ -207,7 +229,7 @@ public class MainMenuScreen : GameScreen
         do
             selectedIndex = (selectedIndex + step + menuOptions.Length) % menuOptions.Length;
         while (!EntryEnabled(selectedIndex));
-        soundButton?.Play();
+        PlayClick();
     }
 
     /// <summary>
@@ -259,20 +281,19 @@ public class MainMenuScreen : GameScreen
 
     private static float UiScale(int height) => height / DESIGN_HEIGHT;
 
-    /// <summary>Text eines Eintrags; Karte, KI und Land nennen die gewählte Größe, Stufe und Landart.</summary>
+    /// <summary>Text eines Eintrags; Karte, Land und Anzeige nennen die gewählte Größe, Landart und Darstellung.</summary>
     private string EntryText(int index) => index switch
     {
-        MAP_ENTRY => $"Karte: {MapSizes.Name(mapSize)}",
-        AI_ENTRY => $"KI: {GameplayOptions.AiName(aiLevel)}",
-        LAND_ENTRY => $"Land: {MapStyles.Name(land)}",
-        _ => menuOptions[index].Text,
+        MAP_ENTRY => Lang.F("Karte: {0}", Lang.T(MapSizes.Name(mapSize))),
+        LAND_ENTRY => Lang.F("Land: {0}", Lang.T(MapStyles.Name(land))),
+        DISPLAY_ENTRY => Lang.F("Anzeige: {0}", fullScreen ? Lang.T("Vollbild") : Lang.T("Fenster")),
+        LANGUAGE_ENTRY => Lang.MenuEntry,
+        UPDATE_ENTRY => menuOptions[index].Text,   // kommt schon übersetzt aus dem UpdateService
+        _ => Lang.T(menuOptions[index].Text),
     };
 
     /// <summary>Die nächste Kartengröße im Wechsel Standard, Kontinent, World.</summary>
     private static MapSize NextMapSize(MapSize size) => (MapSize)(((int)size + 1) % 3);
-
-    /// <summary>Die nächste KI-Stufe im Wechsel Defense, Normal, This is Sparta.</summary>
-    private static int NextAiLevel(int level) => (level + 1) % GameplayOptions.AiNames.Length;
 
     /// <summary>Die nächste Landart im Wechsel Europa, Ägypten, Wiking.</summary>
     private static MapStyle NextLand(MapStyle style) => (MapStyle)(((int)style + 1) % 3);
@@ -334,7 +355,7 @@ public class MainMenuScreen : GameScreen
     {
         if (!EntryEnabled(selectedIndex))
             return;
-        soundButton?.Play();
+        PlayClick();
 
         switch (selectedIndex)
         {
@@ -350,19 +371,22 @@ public class MainMenuScreen : GameScreen
                     settingsManager.Save();
                 }
                 break;
-            case AI_ENTRY: // KI-Stufe wechseln und merken
-                aiLevel = NextAiLevel(aiLevel);
-                if (settingsManager != null)
-                {
-                    settingsManager.Settings.AiDifficulty = aiLevel;
-                    settingsManager.Save();
-                }
-                break;
             case LAND_ENTRY: // Landart wechseln und merken
                 land = NextLand(land);
                 if (settingsManager != null)
                 {
                     settingsManager.Settings.MapStyle = (int)land;
+                    settingsManager.Save();
+                }
+                break;
+            case DISPLAY_ENTRY: // Vollbild und Fenster umschalten und merken
+                ToggleDisplay();
+                break;
+            case LANGUAGE_ENTRY: // Deutsch und Englisch umschalten und merken
+                Lang.Current = Lang.IsEnglish ? UiLanguage.Deutsch : UiLanguage.English;
+                if (settingsManager != null)
+                {
+                    settingsManager.Settings.UiLanguage = (int)Lang.Current;
                     settingsManager.Save();
                 }
                 break;
@@ -382,6 +406,24 @@ public class MainMenuScreen : GameScreen
     }
 
     /// <summary>
+    /// Vollbild und Fenster umschalten: über das Spiel, nicht direkt am GraphicsDeviceManager -
+    /// das Spiel stellt beim Verlassen des Vollbilds die Fenstergröße wieder her. Danach zeigt
+    /// der Eintrag den echten Zustand und die Einstellungen merken ihn für den nächsten Start.
+    /// </summary>
+    private void ToggleDisplay()
+    {
+        if (ScreenManager?.Game is not AgeOfEvolutionsGame game)
+            return;
+        game.ToggleFullScreen();
+        fullScreen = game.Services.GetService<GraphicsDeviceManager>()?.IsFullScreen ?? !fullScreen;
+        if (settingsManager != null)
+        {
+            settingsManager.Settings.FullScreen = fullScreen;
+            settingsManager.Save();
+        }
+    }
+
+    /// <summary>
     /// Schaltet „Spiel laden" frei, wenn es Spielstände gibt, sonst sperrt es den Eintrag.
     /// LoadContent ruft sie auf; tools/spielablauf (Gruppe menue) prüft sie ohne Grafik.
     /// VERTRAG: menuOptions[LOAD_ENTRY] = ("Spiel laden", SaveGameStore.ListSaves().Count > 0);
@@ -390,7 +432,7 @@ public class MainMenuScreen : GameScreen
     /// </summary>
     private void RefreshLoadEntry()
     {
-        menuOptions[LOAD_ENTRY] = ("Spiel laden", SaveGameStore.ListSaves().Count > 0);
+        menuOptions[LOAD_ENTRY] = (Lang.N("Spiel laden"), SaveGameStore.ListSaves().Count > 0);
         if (selectedIndex == LOAD_ENTRY && !menuOptions[LOAD_ENTRY].Enabled)
             selectedIndex = 0;
     }
@@ -444,7 +486,7 @@ public class MainMenuScreen : GameScreen
             var color = !enabled && !updateRunning ? new Color(120, 110, 95)
                       : selected ? new Color(255, 215, 0)
                                  : Color.LightGray;
-            // Lange Texte („KI: This is Sparta“) werden kleiner, statt über die Platte zu ragen
+            // Lange Texte (z. B. „Karte: Kontinent“) werden kleiner, statt über die Platte zu ragen
             float textHeight = 40 * ui;
             float room = plate.Width - 32 * ui;
             float textWidth = MenuStyle.TextWidth(ScreenManager, text, textHeight);
@@ -474,7 +516,7 @@ public class MainMenuScreen : GameScreen
         DrawCentered(spriteBatch, line, versionRect.Center.ToVector2(), lineHeight,
                      new Color(196, 184, 160), alpha, shadow);
 
-        DrawCentered(spriteBatch, "Maus oder Pfeiltasten: wählen   Klick oder Enter: starten",
+        DrawCentered(spriteBatch, Lang.T("Maus oder Pfeiltasten: wählen   Klick oder Enter: starten"),
                      new Vector2(width / 2f, height - 36 * ui), 24 * ui, new Color(220, 210, 190), alpha, shadow);
 
         spriteBatch.End();

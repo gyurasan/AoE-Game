@@ -64,3 +64,72 @@ Kurze Einspieler (3–8 s), falls Budget bleibt:
 - **Angriff mit sofortigem Einstieg:** höchstens 1–2 s Intro. Er kann jederzeit einsetzen und wieder enden.
 - **Gleich laut:** alle Stücke etwa −16 LUFS, Spitzen höchstens −1 dB. Das Main Theme ist recht laut gemastert (im Mittel −17,5 dB, Spitzen −2,3 dB); die neuen Stücke sollten daneben nicht springen.
 - **Dateinamen** wie in den Tabellen, damit sich die Stücke ohne Rätselraten einbauen lassen.
+
+## Quellen — eingebaute frei verfügbare Stücke
+
+Stand: 2026-12-13. Statt der bestellten Stücke sind zuerst **frei verfügbare**
+Stücke eingebaut: alle von **OpenGameArt**, alle **CC0 / gemeinfrei** (ohne
+Namensnennung nutzbar; die Urheber stehen hier trotzdem als Quelle). Sie liegen
+in `AgeOfEvolutions/AgeOfEvolutions.Core/Content/Sounds/`, sind in
+`AgeOfEvolutions.mgcb` eingetragen und laufen über `GameMusic`
+(`AgeOfEvolutions.Core/Audio/GameMusic.cs`): das Standardstück der laufenden
+Zeitalter je Karte, das Angriffsstück, solange man getroffen wird, und der
+Sieg-/Niederlage-Einspieler zum Spielende. Das Hauptmenü behält das Haupt-Thema
+(`MenuMusic`).
+
+Verarbeitet mit `ffmpeg`: auf **−16 LUFS** gebracht, Spitzen auf **−1 dB**
+begrenzt, **MP3 192 kbit/s, 44,1 kHz, Stereo** (wie oben gefordert).
+
+### Europa — RandomMind (CC0)
+
+| Datei | Stück | Quelle |
+|---|---|---|
+| `Europa_1_Dunkel.mp3` | Medieval: The Bard's Tale | <https://opengameart.org/content/medieval-the-bards-tale> |
+| `Europa_2_Feudal.mp3` | Medieval: Minstrel Dance | <https://opengameart.org/content/medieval-minstrel-dance> |
+| `Europa_3_Ritter.mp3` | Medieval: King's Feast | <https://opengameart.org/content/medieval-kings-feast> |
+| `Europa_4_Imperial.mp3` | Medieval: Rejoicing | <https://opengameart.org/content/medieval-rejoicing> |
+| `Angriff_Europa.mp3` | Medieval: Battle | <https://opengameart.org/content/medieval-battle> |
+| `Einspieler_Sieg.mp3` | Medieval: Victory Theme | <https://opengameart.org/content/medieval-victory-theme> |
+| `Einspieler_Niederlage.mp3` | Medieval: Defeat Theme | <https://opengameart.org/content/medieval-defeat-theme> |
+
+### Wiking — Eldritch Grim / nightm4re (CC0)
+
+| Datei | Stück | Quelle |
+|---|---|---|
+| `Wiking_1_Dunkel.mp3` | Vikings at Shore (Viking Tales) | <https://opengameart.org/content/viking-tales> |
+| `Wiking_2_Feudal.mp3` | Ditty at the Viking Camp (Viking Tales) | <https://opengameart.org/content/viking-tales> |
+| `Wiking_3_Ritter.mp3` | Viking March (nightm4re) | <https://opengameart.org/content/viking-march> |
+| `Wiking_4_Imperial.mp3` | The March of Devils Dome | <https://opengameart.org/content/the-march-of-devils-dome> |
+| `Angriff_Wiking.mp3` | Something Approaches (Viking Tales) | <https://opengameart.org/content/viking-tales> |
+
+### Ägypten — PolygonDan / Dizzy Crow (CC0)
+
+| Datei | Stück | Quelle |
+|---|---|---|
+| `Aegypten_1_Dunkel.mp3` | Desert Mystic | <https://opengameart.org/content/desertmystic-dynastic-egyptian-theme-cc0> |
+| `Aegypten_2_Feudal.mp3` | Desert Mystic2 | <https://opengameart.org/content/desertmystic-dynastic-egyptian-theme-cc0> |
+| `Aegypten_3_Ritter.mp3` | Desert Mystic3 | <https://opengameart.org/content/desertmystic-dynastic-egyptian-theme-cc0> |
+| `Aegypten_4_Imperial.mp3` | Negev Desert Loop (Desert calmness and fighting) | <https://opengameart.org/content/desert-calmness-and-fighting-orchestral-141> |
+| `Angriff_Aegypten.mp3` | Negev Fight Loop | <https://opengameart.org/content/desert-calmness-and-fighting-orchestral-141> |
+
+### Anmerkungen (ehrlich)
+
+- **Vollständige Fassung** eingebaut (12 Standard + 3 Angriff + 2 Einspieler),
+  nicht die „Kleinere Fassung". `Einspieler_Aufstieg.mp3` fehlt: dafür gab es
+  keine passende freie Quelle; der Aufstieg wird weiterhin über die HUD-Meldung
+  „… erreicht" angezeigt.
+- **Längen:** Die gefundenen freien Stücke sind kürzer als die bestellten
+  3–5 Minuten. Europa 1:42–2:38, Wiking 0:29–2:14, Ägypten 0:40–0:56. Sie
+  laufen in Dauerschleife (`MediaPlayer.IsRepeating`), damit füllt sich die
+  Zeit; wer die langen Bestellungen nachliefert, kann die Dateien 1:1 ersetzen.
+- **Ägypten:**Die drei Dunkle/Feudal/Ritter-Stücke sind Variationen **eines**
+  Themas (Desert Mystic 1–3). `Aegypten_4_Imperial` (Negev Desert Loop) ist ein
+  **Notbehelf** — ein ruhiges orchestrales Stück, nicht das „volle Orchester mit
+  orientalischen Skalen" der Liste. Passende freie Imperialzeit-Stücke gab es
+  kaum; wer bessere findet, ersetzt die Datei.
+- **Angriffs-Intro:** Die Angriffsmusik soll mit ≤ 1–2 s Einstieg setzen.
+  `Angriff_Europa` (Battle) und die Negev-Loops setzen sofort ein;
+  `Angriff_Wiking` (Something Approaches) baut sich kurz auf.
+- **Lizenz:** Alles CC0 — keine Namensnennung nötig, kommerziell nutzbar, ohne
+  Weitergabe-Pflicht. Die Quelle steht hier trotzdem, damit sich herausfinden
+  lässt, woher die Stücke kommen.

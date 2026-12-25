@@ -257,5 +257,13 @@
    {"huefte": [255, 570], "knie": [235, 760], "knoechel": [245, 810], "zehe": [275, 836], "knick": "hinten", "saum": 585, "versatz": 0.0, "ferse_x": -10},
    {"huefte": [555, 660], "knie": [545, 805], "knoechel": [552, 940], "zehe": [585, 985], "saum": 675, "versatz": 0.25, "ferse_x": -12}
   ]
+ },
+ "schwerer_armbrustschuetze": {
+  "bild": "schuetzen/schwerer_armbrustschuetze_stand_b_23311.png",
+  "saum": 653, "breite": 62, "schritt": 190,
+  "beine": [
+   {"huefte": [378, 615], "knie": [335, 760], "knoechel": [290, 880], "zehe": [350, 930]},
+   {"huefte": [470, 640], "knie": [495, 775], "knoechel": [550, 915], "zehe": [655, 918]}
+  ]
  }
 }

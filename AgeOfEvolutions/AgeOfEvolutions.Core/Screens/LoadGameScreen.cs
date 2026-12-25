@@ -1,3 +1,4 @@
+using AgeOfEvolutions.Core.Localization;
 using System;
 using AgeOfEvolutions.Core.Data;
 using AgeOfEvolutions.Core.Screens;
@@ -7,7 +8,7 @@ namespace AgeOfEvolutions.Screens;
 
 /// <summary>
 /// „Spiel laden“ als Liste: ein Eintrag je Spielstand (neuester zuerst, Text ist
-/// <see cref="SaveSlot.Label"/> - Speicherzeit, Zeitalter, Spieldauer), darunter
+/// <see cref="SaveSlot.Label"/> - Speicherzeit, Karte, Zeitalter, Spieldauer), darunter
 /// „Zurück“. Die Löschtaste (Entf / Y) auf einem Platz löst sein Löschen aus -
 /// nach Ja/Nein-Bestätigung (<see cref="SaveGameStore.DeleteSlot"/>), und die Liste
 /// baut sich frisch auf.
@@ -27,7 +28,7 @@ internal class LoadGameScreen : MenuScreen
     /// ohnehin nur, wenn es mindestens einen Stand gibt).
     /// </summary>
     public LoadGameScreen()
-        : base("Spiel laden")
+        : base(Lang.T("Spiel laden"))
     {
         BaueEintraege();
     }
@@ -48,7 +49,7 @@ internal class LoadGameScreen : MenuScreen
             MenuEntries.Add(eintrag);
         }
 
-        MenuEntry zurueck = new MenuEntry("Zurück");
+        MenuEntry zurueck = new MenuEntry(Lang.T("Zurück"));
         zurueck.Selected += OnCancel;
         MenuEntries.Add(zurueck);
     }
@@ -74,7 +75,7 @@ internal class LoadGameScreen : MenuScreen
     private void FragLoeschen(string label, string filePath, PlayerIndex playerIndex)
     {
         MessageBoxScreen frag = new MessageBoxScreen(
-            "Spielstand löschen?\n" + label + "\nDies lässt sich nicht rückgängig machen.");
+            Lang.T("Spielstand löschen?") + "\n" + label + "\n" + Lang.T("Dies lässt sich nicht rückgängig machen."));
         frag.Accepted += (sender, e) => LoeschePlatz(filePath, e.PlayerIndex);
         ScreenManager.AddScreen(frag, playerIndex);
     }
@@ -92,12 +93,12 @@ internal class LoadGameScreen : MenuScreen
         {
             SaveGameStore.DeleteSlot(filePath);
             NeuAufbauen();
-            ScreenManager.AddScreen(new MessageBoxScreen("Spielstand gelöscht", false, TimeSpan.FromSeconds(1.5), true),
+            ScreenManager.AddScreen(new MessageBoxScreen(Lang.T("Spielstand gelöscht"), false, TimeSpan.FromSeconds(1.5), true),
                                     playerIndex);
         }
         catch (Exception ex)
         {
-            ScreenManager.AddScreen(new MessageBoxScreen("Löschen fehlgeschlagen: " + ex.Message, false,
+            ScreenManager.AddScreen(new MessageBoxScreen(Lang.T("Löschen fehlgeschlagen: ") + ex.Message, false,
                                                          TimeSpan.FromSeconds(3), true), playerIndex);
         }
     }
@@ -122,7 +123,7 @@ internal class LoadGameScreen : MenuScreen
         }
         catch (Exception ex)
         {
-            ScreenManager.AddScreen(new MessageBoxScreen("Spielstand nicht lesbar: " + ex.Message, false,
+            ScreenManager.AddScreen(new MessageBoxScreen(Lang.T("Spielstand nicht lesbar: ") + ex.Message, false,
                                                          TimeSpan.FromSeconds(3), true), ControllingPlayer);
         }
     }

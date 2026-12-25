@@ -199,6 +199,17 @@ public sealed class ArmyCommander
     /// <summary>Ein Geplänkel gibt es erst ab dieser Wellengröße - eine kleine Welle kämpft geschlossen.</summary>
     public const int SkirmishMinWave = 6;
 
+    /// <summary>Belagerung durchhalten (<see cref="AiProfile.SiegeFocus"/>): bis zu einem Feind je so vielen
+    /// Wellensoldaten (mindestens <see cref="SkirmishMax"/>) unterbricht die Belagerung nicht (gemessen 2026-12-23:
+    /// ein einzelner Verteidiger holte alle paar Sekunden 25 Soldaten vom Gebäude).</summary>
+    public const int SiegeSkirmishShare = 6;
+
+    /// <summary>So viele Soldaten kümmern sich dann je Feind um ihn, der Rest schlägt weiter auf das Ziel ein.</summary>
+    public const int SiegeDefenders = 3;
+
+    /// <summary>Ab so vielen Wellensoldaten ist das bekannte Dorfzentrum das Ziel (<see cref="AiProfile.SiegeFocus"/>).</summary>
+    public const int TownCenterWave = 22;
+
     /// <summary>Leine der Welle: ein Wellensoldat, der weiter als so viele Kacheln von seinem Platz kämpft,
     /// wird zurückgerufen.</summary>
     public const int WaveLeash = 10;
@@ -400,7 +411,12 @@ public sealed class ArmyCommander
         // Nachschub (This is Sparta): läuft eine Welle, stoßen neue Soldaten zu ihr, statt daheim zu warten
         if (_profile.Reinforce && intruders.Count == 0 && strays.Count == 0
             && Phase is ArmyPhase.March or ArmyPhase.Engage or ArmyPhase.Siege)
+        {
             Reinforce(state, ctx, reserve);
+            // der Nachschub steht schon in der Startstärke - er zählt auch bei den Lebenden (Partie 2026-12-25:
+            // „14 Soldaten stoßen zur Welle“ und im selben Takt Rückzug, „nur noch 7 von 31“)
+            waveAlive = soldiers.Count(u => _wave.Contains(u.Id));
+        }
 
         if (Phase != ArmyPhase.Gather && waveUnits.Count > 0)
             RunWave(state, actions, ctx, waveUnits, waveAlive, visible, home);
@@ -545,15 +561,33 @@ public sealed class ArmyCommander
                         && wave.Count >= SkirmishMinWave;
         // Kräftevergleich (This is Sparta): ist die Abwehr bei der Welle klar stärker, weicht sie aus, statt sich
         // aufzureiben, und die nächste Welle meidet das Ziel eine Weile (gemessen 2026-11-27: kleine Wellen der
-        // Dunklen Zeit liefen am Stadtzentrum in 8 Milizen und verloren 4 von 5)
-        if (_profile.ForceCheck && near.Count > 0 && Phase != ArmyPhase.Engage && Outmatched(wave, near))
+        // Dunklen Zeit liefen am Stadtzentrum in 8 Milizen und verloren 4 von 5). Bewehrte Gebäude bei der Welle
+        // (Wachturm, Stadtzentrum, Burg) zählen als Teil der Abwehr mit, damit die Welle nicht in eine bewehrte
+        // Position geschickt wird, wo sie zerschellt - die Turmleine (KK3) hält sie zusätzlich aus ihrem Feuer
+        // fern. Das Wellenziel selbst zählt nicht mit: die Welle greift es an.
+        // Für den Kräftevergleich zählen auch Feinde im Feuer der Turmleine. Die Leine
+        // verhindert nur deren Verfolgung; sie darf die reale Abwehr nicht kleiner rechnen.
+        var engaged = visible.Where(e => !e.IsBuilding
+            && (e.Kind != UnitKind.Villager || e.IsAttackingUs)
+            && wave.Any(u => Cheb(u.X, u.Y, e.X, e.Y) <= (e.IsAttackingUs ? EngageRadius + 4 : EngageRadius)))
+            .ToList();
+        List<EnemyInfo> defense = _profile.ForceCheck
+            ? engaged.Concat(visible.Where(e => e.IsBuilding && e.IsArmed
+                && (Target is null || (e.X, e.Y) != Target.Value)
+                && wave.Any(u => Cheb(u.X, u.Y, e.X, e.Y) <= EngageRadius))).ToList()
+            : near;
+        if (_profile.ForceCheck && engaged.Count > 0 && Phase != ArmyPhase.Engage && Outmatched(wave, defense))
         {
             if (Target is { } avoid) _avoided[avoid] = now;
             Phase = ArmyPhase.Retreat;
-            ctx.Log?.Invoke($"AUSWEICHEN: Abwehr {Strength(near):0} gegen Welle {Strength(wave):0}, zurück");
+            ctx.Log?.Invoke($"AUSWEICHEN: Abwehr {Strength(defense):0} gegen Welle {Strength(wave):0}, zurück");
             return;
         }
-        if (near.Count > 0 && !skirmish)
+        // Belagerung durchhalten: wenige Verteidiger übernehmen einzelne Soldaten
+        bool siegeSkirmish = _profile.SiegeFocus && Phase == ArmyPhase.Siege && near.Count > 0
+                             && wave.Count >= SkirmishMinWave
+                             && near.Count <= Math.Max(SkirmishMax, wave.Count / SiegeSkirmishShare);
+        if (near.Count > 0 && !skirmish && !siegeSkirmish)
         {
             if (Phase != ArmyPhase.Engage)
                 ctx.Log?.Invoke($"KAMPF: {near.Count} Feinde bei der Welle");
@@ -600,7 +634,8 @@ public sealed class ArmyCommander
 
         if (Phase == ArmyPhase.Siege)
         {
-            Siege(actions, wave, visible, target);
+            var busy = siegeSkirmish ? DefendSiege(actions, wave, near) : new HashSet<int>();
+            Siege(actions, wave.Where(u => !busy.Contains(u.Id)).ToList(), visible, target);
             return;
         }
 
@@ -666,6 +701,23 @@ public sealed class ArmyCommander
         }
     }
 
+    /// <summary>Wenige Verteidiger bei der Belagerung: je Feind die SiegeDefenders nächsten Soldaten (kein
+    /// Katapult, keiner doppelt). Den Befehl bekommt, wer nichts angreift oder sich wehren muss
+    /// (<see cref="DefendsItself"/>); die anderen behalten ihren Schlagtakt. Liefert ihre Ids.</summary>
+    private static HashSet<int> DefendSiege(IWorldActions actions, List<UnitSnapshot> wave, List<EnemyInfo> enemies)
+    {
+        var busy = new HashSet<int>();
+        foreach (var e in enemies)
+            foreach (var u in wave.Where(u => u.Kind != UnitKind.Catapult && !busy.Contains(u.Id))
+                                  .OrderBy(u => Cheb(u.X, u.Y, e.X, e.Y)).ThenBy(u => u.Id)
+                                  .Take(SiegeDefenders).ToList())
+            {
+                busy.Add(u.Id);
+                if (!u.HasAttack || DefendsItself(u, enemies)) actions.Attack(u.Id, e.X, e.Y);
+            }
+        return busy;
+    }
+
     /// <summary>Geplänkel beim Marsch: ohne Reiter im Angriff greifen die zwei nächsten Nahkämpfer je Feind
     /// an, Schützen schießen auf Feinde in <see cref="ArcherReach"/> (ohne nachzurücken). Liefert die Ids,
     /// die in diesem Takt einen Angriffsbefehl bekamen oder schon kämpfen - sie marschieren nicht mit.</summary>
@@ -701,11 +753,13 @@ public sealed class ArmyCommander
     /// Überfahrt (Wiking-Karte): das Ziel liegt auf einer anderen Insel als der Anker.
     /// VERTRAG:
     /// - Beim ersten Takt: Phase Cross, Uhr ab jetzt, kein Brückenkopf; Meldung „ÜBERFAHRT“.
-    /// - Drüben ist, wer mit dem Ziel auf derselben Landmasse steht (IWorldState.SameLand) - wer an
-    ///   Bord ist, steht auf keiner.
+    /// - Drüben ist, wer mit dem Ziel auf derselben Landmasse steht (IWorldState.SameLand), und zwar auf
+    ///   einer begehbaren Kachel. Wer beim Anlegen noch an Bord ist, zählt nicht: Sein Platz ist Wasser, und
+    ///   zu einem Brückenkopf im Wasser fährt der Fährdienst niemanden (Partie 2026-12-25).
     /// - Ist niemand drüben: alle bekommen einen Laufbefehl auf den Brückenkopf (vor der ersten Landung
     ///   aufs Ziel) - den übernimmt der Fährdienst des Spiels. Nach CrossGiveUpSeconds ohne Landung
     ///   endet die Welle.
+    /// - Ist CrossGiveUpSeconds nach Beginn wieder niemand drüben (alle gefallen), endet die Welle ebenso.
     /// - Sonst ist der Brückenkopf der Platz des Gelandeten, der der Mitte der Gelandeten am nächsten
     ///   steht (einmal gewählt, bleibt er, solange er drüben liegt). Die Gelandeten stellen sich dort in
     ///   Aufstellung mit Blick zum Ziel auf, die anderen fahren dorthin nach.
@@ -723,16 +777,16 @@ public sealed class ArmyCommander
             _beachhead = null;
             ctx.Log?.Invoke($"ÜBERFAHRT: {wave.Count} Soldaten setzen nach ({target.X},{target.Y}) über");
         }
-        var landed = wave.Where(u => state.SameLand(u.X, u.Y, target.X, target.Y)).ToList();
+        var landed = wave.Where(u => state.IsWalkable(u.X, u.Y) && state.SameLand(u.X, u.Y, target.X, target.Y)).ToList();
         if (_beachhead is { } old && !state.SameLand(old.X, old.Y, target.X, target.Y))
             _beachhead = null;
+        if (landed.Count == 0 && now - _crossSince >= CrossGiveUpSeconds)
+        {
+            EndWave(ctx, "keine Überfahrt");
+            return;
+        }
         if (landed.Count == 0 && _beachhead is null)
         {
-            if (now - _crossSince >= CrossGiveUpSeconds)
-            {
-                EndWave(ctx, "keine Überfahrt");
-                return;
-            }
             foreach (var u in wave)
                 MoveTo(actions, u, target, now);
             return;
@@ -969,7 +1023,7 @@ public sealed class ArmyCommander
             var mid = Centroid(riders);
             EnemyInfo? Pick() =>
                 enemies.Where(e => Cheb(mid.X, mid.Y, e.X, e.Y) <= ChargeRange && !Guarded(e, enemies))
-                       .OrderBy(e => e.Kind is UnitKind.Archer or UnitKind.Catapult ? 0
+                       .OrderBy(e => e.Kind is UnitKind.Archer or UnitKind.Catapult or UnitKind.Monk ? 0
                                    : e.Kind == UnitKind.Villager ? 1 : 2)
                        .ThenBy(e => Cheb(mid.X, mid.Y, e.X, e.Y))
                        .Select(e => (EnemyInfo?)e).FirstOrDefault();
@@ -1263,7 +1317,14 @@ public sealed class ArmyCommander
     /// außerhalb der Schussweite bewehrter Gebäude (<see cref="ArmedCover"/>), sonst das nächste
     /// unbewehrte, sonst das nächste bewehrte (Wachturm, Stadtzentrum) - wie die Wellen seit F1.</summary>
     private (int X, int Y)? Objective((int X, int Y) from)
-        => _profile.EconomyTargets ? EconomicBuilding(from) : NearestBuilding(from);
+    {
+        // eine große Welle zieht direkt zum Dorfzentrum (This is Sparta)
+        if (_profile.SiegeFocus && _wave.Count >= TownCenterWave)
+            foreach (var e in _knownBuildings.Values)
+                if (e.IsTownCenter && !Avoided(e))
+                    return (e.X, e.Y);
+        return _profile.EconomyTargets ? EconomicBuilding(from) : NearestBuilding(from);
+    }
 
     private (int X, int Y)? NearestBuilding((int X, int Y) from)
     {
@@ -1336,7 +1397,8 @@ public sealed class ArmyCommander
     /// <summary>
     /// Kampfwert je Lebenspunkt einer Art (Kräftevergleich): grob der Schaden, den sie austeilt.
     /// VERTRAG: UnitKind.Villager 0.5, UnitKind.Militia 4, UnitKind.Spearman 3, UnitKind.Archer 4,
-    /// UnitKind.Cavalry 3, UnitKind.Catapult 2, alles andere (auch null) 3 - als switch-Ausdruck.
+    /// UnitKind.Cavalry 3, UnitKind.Catapult 2, UnitKind.Monk 2 (kämpft nicht, bekehrt aber), alles andere
+    /// (auch null) 3 - als switch-Ausdruck.
     /// </summary>
     private static double Power(UnitKind? kind)
     {
@@ -1348,18 +1410,19 @@ public sealed class ArmyCommander
             UnitKind.Archer => 4,
             UnitKind.Cavalry => 3,
             UnitKind.Catapult => 2,
+            UnitKind.Monk => 2,
             _ => 3
         };
     }
 
     /// <summary>
-    /// Kampfkraft feindlicher Einheiten.
-    /// VERTRAG: Summe über alle e aus enemies mit !e.IsBuilding von Math.Max(1, e.Health) * Power(e.Kind);
-    /// Gebäude zählen nicht.
+    /// Kampfkraft feindlicher Einheiten und bewehrter Gebäude.
+    /// VERTRAG: Summe über alle e aus enemies mit !e.IsBuilding || e.IsArmed von Math.Max(1, e.Health) * Power(e.Kind);
+    /// unbewehrte Gebäude zählen nicht.
     /// </summary>
     private static double Strength(IEnumerable<EnemyInfo> enemies)
     {
-        return enemies.Where(e => !e.IsBuilding).Sum(e => Math.Max(1, e.Health) * Power(e.Kind));
+        return enemies.Where(e => !e.IsBuilding || e.IsArmed).Sum(e => Math.Max(1, e.Health) * Power(e.Kind));
     }
 
     /// <summary>

@@ -18,7 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _cs import melde  # noqa: E402
 from _bild import lies_bmp  # noqa: E402
 
-EXE = Path("AgeOfEvolutions/AgeOfEvolutions.DesktopGL/bin/Debug/net10.0/AgeOfEvolutions.exe").resolve()
+EXE = Path("AgeOfEvolutions/AgeOfEvolutions.DesktopGL/bin/Debug/net11.0/AgeOfEvolutions.exe").resolve()
 FENSTER = Path(__file__).resolve().parent / "_fenster.ps1"
 LEISTE = 200            # HUD_BOTTOM_HEIGHT
 GRUND = (94, 76, 48)    # Farbe der unteren Leiste

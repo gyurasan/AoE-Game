@@ -4,12 +4,231 @@
 
 ## Wiederaufnahme — hier weitermachen
 
+**Branch `feature/netzwerkspiel` auf den Stand von `main` gebracht** (2026-12-25) — Nutzer: „Danach müssen wir den branch feature/netzwerkspiel mit main aktualisieren“.
+**Zusammengeführt:** `main` hatte `RTSGameplayScreen.cs` und `tools/spielablauf` in Teildateien zerlegt; die Ereignisse des Branches sitzen jetzt in `RTSGameplayScreen.Ereignisse.cs` und an den neuen Stellen. Meldungen bleiben übersetzt (`Notify(Lang.T(…))`). `DamageTaken` kennt den Tierbiss, `PredatorFell` die Tierart. Die NetId gilt jetzt auch in der HTTP-Schnittstelle (`AiApiServer`). `--seed=N` und `saat=N` sind in spielablauf dasselbe.
+**Prüfung:** `dotnet test` 1392/1392, alle 120 Gruppen grün (saat=500), `land` ok, DesktopGL 0 Fehler. `stufen 30 sparta defense karten 3 seed 100` rot („Normal hat in keinem von 6 Spielen angegriffen“): Streuung – auf 28 gemeinsamen Partien greift Normal in 9 an, auf `main` in 10. Nicht im Spiel mit Fenster gespielt.
+
 **Netzwerkspiel, Etappe 1 „Simulation herauslösen“: Ereignisse, NetId, Vorbereitung des Umzugs (1a, 1e)** (2026-12-06, Branch `feature/netzwerkspiel`) — Wunsch: „ok, kannst du hier weitermachen“ (nach dem Entwurf `docs/superpowers/specs/2026-11-28-netzwerkspiel-design.md`). Plan mit Fortschritt: `docs/superpowers/plans/2026-12-06-etappe1-simulation.md`.
 **1a Ereignisse:** `Simulation/SimEvent.cs` (Meldung, Klang, Treffer, Einsturz, Einheit weg/an Bord, Geschoss, Raubtier gefallen, Gebäude gesetzt, Spielende). Die Regelmethoden melden mit `Emit`/`Notify`, statt Leiste, Klang, Auswahl, Pfeile oder `GameOverScreen` selbst anzufassen; `PresentSimEvents` stellt dar (nach der Eingabe und am Ende jedes `Update`), `PresentStep` altert vorher die Effekte (Pfeilzeitpunkt wie bisher).
 **1e NetId (vorgezogen):** `Unit`/`Building`/`WildAnimal.NetId`, fortlaufend ab 1 aus `TileMap`, im Spielstand (`NextNetId`, alte Stände und doppelte Nummern repariert `RepairNetIds`); `AiBridge` verweist über die NetId statt über `Guid.GetHashCode()`. Nebenwirkung: KI-Spiele mit festem Seed sind jetzt Zeichen für Zeichen wiederholbar (vorher sortierte die KI nach Zufalls-Hashes).
 **Vorbereitung 1b:** `CaptureWorld`/`RestoreWorldState` (Weltteil des Spielstands), Aufstellung je Spieler (`FormationOf`/`SetFormation` – vorher marschierte auch die KI in der Wahl des Menschen), Tribok-Regel `ToggleSiegeDeploy(owner, devices)` getrennt von der Taste S. Werkzeuge: `tools/spielablauf/SpielTyp.cs` (Reflexion mit Rückfall auf `GameSimulation`, auch in `ai-pruefung` eingebunden; behoben: stilles Überspringen fehlender Methoden in `ai-pruefung` und `Welt`), Schalter `--seed=N` in spielablauf, `seed N` und `wiking` in `ai-pruefung land`.
 Abnahme: `dotnet test` 794/794 (neu `NetIdTests`) · Build DesktopGL und WindowsDX 0 Fehler, 0 Warnungen · Startprobe gl und dx · alle spielablauf-Gruppen gegen HEAD auf festen Karten (24 + 16 + 8 + 12 Seeds): Ausgabe gleich bis auf die Schlagzahl von `arbeitsklang` (±1; Schlagphase hängt an `unit.GetHashCode()`), Rotzahlen je Gruppe identisch · `ai-pruefung`: grund 0/4, entwicklung 1/4, gegenwehr 0/6 (HEAD 0/6), land Wiking auf 40 gemeinsamen Seeds 4 rot (HEAD 5) · alle 11 echten Spielstände laden mit eindeutigen NetIds (Probe im Scratchpad, nur lesend).
 **Weiter:** 1b – Umzug von Zustand und Regeln in `GameSimulation` per Skript (im Scratchpad erprobt: 210 Mitglieder, rund 4.800 Zeilen; vorher `Products`/`BuildMenu` in Regeln und Tasten trennen), dann 1c (`Step`, KI an der Simulation), 1d (Befehle als Daten), 1f (Werkzeuge direkt, `dt = 0,05`).
+
+**Untätige Dorfbewohner der KI auf Wiking, mehr Soldaten für Sparta bei vollem Lager (UD1–UD6, lokale KI)** (2026-12-25) — Nutzer: „1 kann vorerst bleiben. 2. bei This is Sparta ja, sonst nein. 3 ja bitte danach angehen“. Einzelheiten in `errors/bugliste-2026-12-25.md`.
+**Sparta:** ab 2000 Nahrung und 1000 Holz bis 50 statt 30 Soldaten (`AiProfile.FullStoreSoldiers`, `EconomyAi.SoldierGoal`). Stadtzentrum bleibt bei 500 LP.
+**Baustellen:** nur Leute derselben Insel bauen mit (`OnSiteLand`); ein Haus daheim band sonst die Leute drüben in jedem Takt.
+**Außenposten:** 100 Holz fürs Lager werden zurückgelegt (`AiOutpost.WoodHold`), notfalls am Markt gekauft (`CampWoodMissing`).
+**Quellen:** die KI wählt nur, was zu Fuß erreichbar ist und auf der Insel abgeliefert werden kann (`FindWorkSource`); ist die Kachel neben der Quelle versperrt, geht es von einer anderen aus (auch für den Spieler).
+**Prüfung:** neu `InselArbeitTests` und Gruppe `sammelorte` (vorher rot); `dotnet test` 1387/1387, alle 120 Gruppen grün (saat=500), `land` und `stufen 30 sparta defense karten 3 seed 100` ok. Sparta gegen Standard auf Wiking (je 20 Partien) im Rahmen der Streuung unverändert. Nicht im Spiel mit Fenster gespielt.
+**Als Nächstes:** Branch `feature/netzwerkspiel` auf den Stand von `main` bringen.
+
+**Bugliste 2026-12-25 abgearbeitet: Wiking-Überfahrt, Absetzen, Tempo (BW1–BW7, lokale KI)** (2026-12-25) — Nutzer: „ok, dann kannst du an der Abarbeitung der bugliste weitermachen“. Einzelheiten in `errors/bugliste-2026-12-25.md`.
+**Armee (`ArmyCommander.cs`):** Brückenkopf nur auf begehbarer Kachel, Überfahrt endet nach 300 s ohne Leute drüben, Nachschub zählt sofort zu den Lebenden.
+**Schiffe:** untätig abgedrängte Transporter setzen trotzdem ab (`UpdateShips`); 2 bis 5 Transporter nach Armeegröße (`AiFerry.TransportsFor`); ein Hafen im Wasser als Ziel zählt zu seinem Ufer (`TileMap.LandBeside`); KI-Befehle und Absetzen lassen niemanden wieder einsteigen (`IssueCommand`, `board: false`).
+**Schnittstelle:** Tempo bis `MAX_TEMPO` auch im laufenden Spiel.
+**Prüfung:** neu `UeberfahrtTests`, `aussenposten` Teile 5 bis 7, `api` Tempo (vorher rot); `dotnet test` 1375/1375; 118 von 119 Gruppen grün (saat=500), `api` einmal rot, danach 8 von 8 grün. Im Spiel greift die KI auf Wiking bis Minute 58 an. Sparta gegen Normal auf Europa unverändert (je 22 Partien, Druck 323±20 s alt, 283±29 s neu).
+**Offen:** schwankende Prüfung `aussenposten` (siehe Bugliste).
+
+**Zweites Stadtzentrum, Frühlingsernte, Niederlage ohne Soldaten, Tempo 10 (ZF1–ZF7, lokale KI)** (2026-12-25) — Nutzer zur Bugliste: „3 nein machen wir nicht. Tempo über 8 für Testing ist ok. 2. müssen wir Anpassen ja. und 1 bitte ja auch fixen“ (zu 3 nachgefragt: Regel ändern).
+**Stadtzentrum:** ab der Ritterzeit baubar (`Z`), auch mehrere. Aufgestiegen wird im Hauptzentrum (`TownCenterOf`: das erste fertige), die anderen bilden weiter aus (`IsAdvancing`). Abreißen geht, solange ein anderes fertig ist (`CanDemolish`). Verloren ist erst, wer keins mehr hat. Der Computergegner baut keins.
+**Niederlage:** Soldaten und Mönche zählen nicht mehr, nur ein Weg zu neuen Dorfbewohnern (Ausbildung, Nahrung, Markt, Reliquie, Fischerboot mit Hafen).
+**Frühling:** erfrorene Felder tragen 30 s nach Frühlingsbeginn statt nach 100 s (`FARM_SPRING_SECONDS`, `CropGrowth`).
+**`speichern` wackelte:** kein Ladefehler. Die Raubtiere würfeln in beiden Vergleichswelten verschieden, ein Biss in nur einer davon sah wie ein Fehler aus. Die Prüfung läuft jetzt ohne Raubtiere, saat=100 grün.
+**Prüfung:** `dotnet test` 1366/1366, Spielablauf alle 119 Gruppen (saat=500) grün, neu `zweites_zentrum`; `ai-pruefung stufen 30 sparta defense karten 3 seed 100` und `land` ok. **Im Spiel gespielt** (4 Partien, alle Karten): `errors/bugliste-2026-12-25.md`.
+
+**Spielstand zeigte Europa statt Wiking (VLA1, VLA2, lokale KI)** (2026-12-25) — Nutzer: „Der Speicher Eintrag zeigt karte Europa ist aber Viking“.
+**Ursache:** Bis zum 2026-12-23 ging die Landart beim Laden verloren, der nächste Speichervorgang schrieb Europa. Solche Stände blieben danach falsch. **Jetzt** erkennen Liste und Laden die Landart am Boden (`LandartErkennung`: über 45 % Wasser Wiking, über 25 % Sand Ägypten), wenn im Stand Europa steht. Alte Dateien bleiben unverändert, beim nächsten Speichern steht die richtige Landart darin.
+**Prüfung:** `dotnet test` 1357/1357, Spielablauf `abriss menue jahreszeit kloster_spielstand` grün; `speichern` wackelt auf einzelnen Karten (saat=100) auf dem alten Stand genauso. Alle 11 echten Spielstände richtig benannt.
+**Offen:** nichts (`speichern` siehe oben).
+
+**Abriss gibt die Hälfte zurück (AR1–AR3, lokale KI)** (2026-12-25) — Nutzer: „wird ein gebäude abgerissen kommt die hälfte der resourcen zurück die für den Aufbau gebraucht werden“.
+**Jetzt** (`DemolishBuilding`): ein fertiges Gebäude erstattet die Hälfte der Baukosten, abgerundet. Eine Baustelle erstattet den verbauten Teil halb und den Rest ganz (0 % gebaut: alles, kurz vor fertig: die Hälfte). Laufende Ausbildung kommt wie bisher voll zurück; Schaden am Gebäude mindert nichts.
+**Prüfung:** `dotnet test` 1353/1353, Spielablauf `abriss leiste fenster neubauten auswahl mauerzug tuerweg gebaeudewege bauen weiterbauen` grün. **Offen:** Hinweistext der Taste im Bild ansehen.
+
+**Verbundene Mauern, Rest der Bugliste (REST1–REST3, MB1, MB2, HU1–HU3, lokale KI)** (2026-12-24) — Nutzer: „ja“ zu den Fehlern 2 bis 6 und den Mauerbildern. Kam nach der Veröffentlichung von 0.5.0, steckt also erst in der nächsten Version.
+**Mauerbilder:** 112 Bilder (Palisade 4, Steinmauer 3 Zeitalter, je 16 Nachbarmasken) aus `tools/bilder/mauern_blender.py` (Blender, 3D) und `mauern_fertig.py`, im Content unter `Gebaeude/<zeitalter>/mauer/`. `RTSGameplayScreen.Mauerbild.cs` wählt das Bild nach den eigenen Nachbarmauern (N=1, O=2, S=4, W=8); beide Mauerarten und Baustellen verbinden sich, fremde nicht. Ägypten nutzt weiter die europäischen Mauern.
+**Fehler:** Endtext nennt bei der Sackgasse den wahren Grund; das Zeitalter gilt beim Bauen auch für KI und Schnittstelle; Mönche gehen zum Heilen um Hindernisse (`PathToMonkStand`); ein Tierbiss zeigt nur noch den Kreis auf der Minikarte, kein roter Alarm und keine Angriffsmusik; weitere Lager der KI bis 60 statt 40 Kacheln vom Stadtzentrum.
+**Dabei gefunden:** Ohne den verbotenen frühen Schießstand blieb Sparta auf einzelnen Karten bei 7 Dorfbewohnern stehen (Nahrung 0, Holz bis 1960), weil niemand die Arbeit wechselt. Jetzt wechselt bei Hunger und über 300 von einem anderen Rohstoff alle 10 s ein Sammler zur Nahrung (`RelieveHunger`), nur bei Sparta: für alle wurde Standard zu stark.
+**Messung** (`stufen 40 sparta`, 96 feste Karten, alt → neu): Dorfzentren von Standard gefallen 16 → 11, von Sparta 0 → 0, Sparta ohne Feudalzeit 1 → 0, größte Armee Standard 8,1 → 8,1, Sparta 26,7 → 27,9. Untätige KI-Dorfbewohner (12 Partien, 45 min) Ägypten 0,8 → 0,8 %, Wiking 1,6 → 1,0 %.
+**Prüfung:** `dotnet test` 1349/1349, `spielablauf` 110 Gruppen; rot nur Wackler, die auf dem alten Stand genauso ausfallen (`anlegen`, `blick`, `forschung`, `sichtkontakt`, `speichern`). Fotos im Spiel.
+**Offen:** Einzelne Partien enden mit untätigen KI-Leuten (Ägypten einmal 23 ab Minute 44, Wiking bis 12). Entschieden und umgesetzt am 2026-12-25: zweites Stadtzentrum, Ernte im Frühling; Verfolgung durch den Nebel seit 2026-12-24 behoben.
+
+**Mauern ziehen, Gruppen mit Umschalt entfernen (MZ1, MZ2, GR7, lokale KI)** (2026-12-23) — Nutzer: „mit den ersten klick und dann halten den Start definieren und dort wo ich die maus los lasse das ende“, „statt dessen mit shift und die Gruppe wählen wird sie aus der liste der Gruppe entfernt“.
+**Mauern** (`RTSGameplayScreen.Mauerzug.cs`): Palisade und Steinmauer mit gedrückter linker Taste ziehen, Loslassen baut. Die Stücke teilen immer eine ganze Seite, auch schräg. Vorschau grün/gelb (Rohstoffe fehlen)/rot (kein Platz), Stückzahl und Kosten in der Leiste. Wald, Wasser und Gebäude auf der Linie werden ausgelassen; reichen die Rohstoffe nicht, entstehen die ersten Stücke. Wo eigene Einheiten oder Tiere stehen, wird bis zu 60 s lang nachgesetzt, Untätige gehen beiseite. Ein Klick setzt weiter ein Stück, Rechtsklick bricht ab, über der Leiste loslassen baut nichts.
+**Gruppen:** Umschalt + Zifferntaste oder Umschalt + Klick auf die Gruppentaste (`RemoveGroup`, `CommandButton.ShiftAction`). Taste D und der Knopf „Entfernen“ sind weg, D ist wieder nur der Hafen.
+**Prüfung:** `dotnet test` 1342/1342, `spielablauf` 110 Gruppen, neu `mauerzug` (24 Karten); rot nur `update`, `updatehilfen` (schon vorher) und der Wackler `kampfklang`. Foto in einer Partie, die Maus dabei im Code nachgestellt.
+**Mauerbilder:** seit 2026-12-24 verbunden, siehe oben.
+
+**This is Sparta stärker (SPS1 bis SPS3)** (2026-12-23) — Nutzer: „ja, mach Sparta stärker und lass Standard bei 8“. Nur Sparta geändert, Schalter `WarriorPeople` und neu `SiegeFocus`.
+**Befund:** ab der Feudalzeit über 1000 Nahrung, aber unter 60 Gold; Holzlager erst nach 25-35 min; das Dorf blieb bei 10 Dorfbewohnern stehen, solange die Armee zu klein war; ohne Soldaten kein Aufstieg trotz 1750 Nahrung; ein einzelner Verteidiger holte die ganze Welle (25) alle paar Sekunden vom Gebäude.
+**Änderungen:** Sammler ab Feudal 30/35/35/0, Ritterzeit 30/30/35/5 (Nahrung/Holz/Gold/Stein); `WarriorVillagerFloor` 10 → 16; `HoldForCamp` ab 14 Dorfbewohnern; ab Minute 15 Aufstieg ohne Mindestarmee, wenn 200 Nahrung übrig bleiben; `DefendSiege` (höchstens 3 Soldaten je Verteidiger, der Rest belagert weiter); ab 22 Soldaten zieht die Welle zum Dorfzentrum.
+**Messung** (`ai-pruefung stufen 40 sparta`, 32 feste Karten, alt → neu): Dorfzentren von Standard gefallen 0 → 11, getötete Dorfbewohner 10,4 → 16,8, eigene tote Dorfbewohner 8,8 → 7,2, Feudalzeit 24,4 → 20,0 min, erste Welle unter 10 min 28 → 26 von 32 (Median 6,5 → 7,9 min). Ägypten (16 Karten): 0 → 1, eigenes Dorfzentrum verloren 2 → 0. Wiking: etwas mehr Druck, kein Dorfzentrum. Verworfen: Soll 40 statt 30 (schwächer), Markt früher (kein Gewinn), Untergrenze 20 (erste Welle zu spät).
+**Prüfung:** `dotnet test` 1316/1316 (7 neue Fälle), `spielablauf` konterki kiforschung klosterki bauen grün. Messen in der Release-Fassung (`dotnet build -c Release`) ist rund siebenmal schneller.
+**Offen:** Sparta bricht Defense weiter nicht; Spielgefühl gegen einen Menschen nicht angesehen.
+
+**Ägyptisches Volk im Spiel, Buglisten abgearbeitet** (2026-12-23) — Nutzer: „nach den Bildern kannst du die Bugliste abarbeiten“.
+**Bilder:** 554 Bilder in Blau und Rot unter `Einheiten/aegypten`, in der mgcb. Gruppen in dieser Reihenfolge übernehmen: `aeg_stand`, `aeg_folgen`, `aeg_arbeit`, `aeg_nachmalen` (117 nachgemalt), `aeg_rest` (14, strengere Haltung mit `cn` 0,8 und Stärke 0,78, weil Kopf oder Stiel sonst neben die Maske gerieten). Abnahme `checks/aeg_kleidung_spiel.py --figuren 48` grün, in einer Partie gesehen.
+**Fehler (BX1 bis BX9, lokale KI):** Späher arbeitet wieder, graue Linien, Musik nach dem Sieg, Wiking-Startinseln, Wildbestand, leises Laden; Einzelheiten in `errors/bugliste-2026-12-22.md` und `-2.md`. `dotnet test` 1309/1309 (dreimal), 20 Gruppen `spielablauf` grün, sichtbare Partie auf Ägypten: Sieg nach 23,7 Minuten, kein `ERROR`.
+**Offen:** Bildrate im Winter (nicht mehr aufgetreten, Ursache unbekannt). „Standard“ bleibt bei 8 Soldaten (Nutzer, 2026-12-23).
+
+**Holzfäller hören nicht mehr auf (HF1), Rinder und Leoparden auf Ägypten (RI1-RI6, LE1-LE4)** (2026-12-22) — Meldungen des Nutzers aus der eigenen Partie, Einzelheiten am Ende von `errors/bugliste-2026-12-22.md`. HF1 in `RTSGameplayScreen.Auftraege.cs` (`FollowJob`), Abnahme `spielablauf holzwechsel`. Rinder statt Wildschweine (300 Nahrung, fliehen wie Rehe, greifen nie an), Leoparden statt Wölfe (Nutzer: „und stadt wölfe gibt es da leoparden“; Werte wie der Wolf, Einzelgänger). Bilder eingebaut (je 8 Laufbilder, Leopard 8 Angriffsbilder, Rindfleisch in vier Stufen; Schritt RI7), im Spiel angesehen. Testpartie auf Ägypten: `errors/bugliste-2026-12-22-2.md`. **Offen:** die Punkte dort und der ab und zu rote Wiking-Test (Bugliste 2026-12-22).
+
+**KI findet auf Ägypten ihr Holz, Probe der ägyptischen Einheiten** (2026-12-22) — Bugliste 2026-12-22 Fehler 1; Nutzer: „die gebäude sind zwar egyptisch aber die Soldaten und dorfbewohner sehen nicht so aus“; gewählt: alle Menschen (Dorfbewohner, Fuß- und Reitersoldaten, Mönche; Belagerung und Schiffe bleiben), 4 Stufen (Leinenschurz → Kopftuch → farbige Kleidung → Gold und Schmuck), erst der KI-Fehler.
+**KI (KS1, KS1b, KS2, lokale KI):** Der Start-Palmenhain liegt knapp außerhalb der Startsicht, der Späher lief am Kartenrand entlang. Jetzt erkundet er zuerst das Heimquadrat (16 Kacheln, `EconomyAi.ScoutHomeRadius`), solange die KI dort kein Holz kennt. `ai-pruefung land`: Ägypten 40-57 statt meist 15-24 Einwohner nach 18 min. Stufen geprüft (Sparta wie vorher, Defense greift nie an; Normal beginnt seinen Druck etwas früher, richtet etwa gleich viel an). Details und Zahlen in der Bugliste. `dotnet test` 1279/1279. **Offen:** `land` prüft kein Wachstum (Mindestbevölkerung fehlt); ein Wiking-Lauf von 8 ohne Transportschiff (Ursache nicht belegt).
+**Einheiten (AE1):** Probe in Gruppe `aeg_einheiten_probe` (Rezepte `tools/bilder/aegypten_einheiten_rezepte.py`, Abnahme `checks/aeg_einheiten.py`), umgekleidet wie die Winterkleidung (Vorlage und Figurmaske aus `jahreszeiten_vorlagen.py`), 11 Bilder zu je rund 90 s. Befund: Dorfbewohner erst bei Stärke 0,85 ägyptisch (0,62 behält Strohhut und Hose), Zeitalter bei 0,75 gut, Miliz schon bei 0,62, Mönch bei 0,75 noch braun. Arbeitsbilder: beim Umkleiden wandert die Haltung - für sie stattdessen die Puppe aus `arbeit.py` mit ägyptischem Standbild und Rumpf, dann `arbeit_malen.py` (Canny-ControlNet hält die Pose). Geh- und Schlagbilder aus `gang.py`/`schlag.py` vom ägyptischen Standbild (Gelenke bleiben, die Haltung ist gleich). Laden im Spiel wie die Winterkleidung: je Figur ganz oder gar nicht (`WinterClothes.CompleteSet`, `LoadQuiet`). Nutzer: Aussehen „So weiter“, Bugliste 5 „Knappheit lassen“.
+**Im Spiel (AE2, AE3):** `EgyptClothes.EgyptAsset` (`src/AoE.Core/World/EgyptClothes.cs`, Tests `AegyptenKleidungTests`): Einheiten/x wird Einheiten/aegypten/x. `LoadEgyptClothes` (`RTSGameplayScreen.AegyptenKleidung.cs`, vor `LoadWinterClothes`) tauscht auf Ägypten Dorfbewohner, Soldaten und den Mönch mit Reliquie, je Figur ganz oder gar nicht, still geladen, und schreibt „Ägyptische Kleidung: N Figuren“ ins Protokoll. Abnahme im echten Spiel `checks/aeg_kleidung_spiel.py [--figuren N]` (Ägypten und Europa, kein „Asset fehlt: Einheiten/aegypten“); mit einem Platzhaltersatz im Build geprüft: 4 Figuren. Erwartet nach der Serie: 48 (8 Dorfbewohner, 19 Soldatenstufen × 2, 2 Mönche mit Reliquie). Kamelreiter und berittener Schütze nutzt das Spiel nicht, sie werden trotzdem mitgemalt.
+**Serie, Weg geändert:** Die Rohbilder für Puppe, `gang.py` und `schlag.py` (ausgabe/einheiten, soldaten, werkzeuge, arbeit) liegen nur auf dem Windows-Rechner. Darum wird jedes Bild aus Content umgekleidet, mit Canny-ControlNet (InstantX Union, jetzt auch auf dem Mac in `models/controlnet`): CN 0,5 hält die Haltung (Holz 2 ohne den Klotz auf der Schulter, Miliz-Hieb mit Schwert und Schild an derselben Stelle), CN 0,7 hielt auch die Hosenbeine. Einzeln umgekleidete Laufbilder flackerten (Ärmel, Schurzlänge), darum bei Geh- und Schlagbildern: was dem verschobenen europäischen Standbild gleicht (beim Gehen der Rumpf, beim Schlagen die Beine), kommt vom ägyptischen Standbild, nur der Rest wird gemalt. 30 Schritte und 880 Punkte Figurhöhe sehen so gut aus wie 50 Schritte groß; ComfyUI mit `--gpu-only --cache-classic` (sonst Textencoder auf der CPU und Modelle bei jeder Anfrage neu geladen): rund 33 s statt 190 s je Bild.
+**Werkzeuge (AE4-AE7, lokale KI):** `qwen_image.py` Feld `cn` und `--weiter` (Abnahme `checks/aeg_cn.py`); `tools/bilder/aegypten_folgen.py` baut Vorlage und Maske der Folgenbilder (`checks/aeg_folgen.py`); `tools/bilder/aegypten_einheiten_serie.py` schreibt die Gruppen `aeg_stand` (26), `aeg_folgen` (360), `aeg_arbeit` (168), Ablauf im Kopf des Skripts (`checks/aeg_serie.py`); `tools/bilder/mgcb_eintragen.py <ordner>` trägt fehlende PNG in die mgcb ein (`checks/aeg_mgcb.py`).
+**Standbilder gewählt (AE8, AE9):** 26 Figuren mit je 2 Seeds. Die 6 Fernkämpfer (Plänkler, Elite-Plänkler, Bogen-, Langbogen-, Armbrust-, schwerer Armbrustschütze) behielten bei 0,62 Steppwams und Stiefel, weil die Rezepte „quilted/padded“ sagten: neue Rezepte (Schurz, Schärpe, Halskragen, Sandalen), Stärke 0,8, Seeds ab 24620.
+**Folgenbilder nach der Probe (AE10, AE11):** Der erste Laufzyklus zeigte Treppen am Schurzsaum, Geisterbeine und beim Späher keinen Speerschaft; der Paladin verlor das waagrechte Schwert. Jetzt in `aegypten_folgen.py`: Maske weich hochgezogen, Standbild läuft in der Maske weich aus (`UEBERGANG`), nur im Umriss des Folgenbilds (`UMRISS`), Maske endet knapp außerhalb dieses Umrisses, Öffnen mit Rekonstruktion (dünne Teile am breiten bleiben), `SCHLIESSEN`. Schlagbilder mit `CN_SCHLAG` 0,85 (bei 0,7 noch kein Schwert), Gehbilder 0,5.
+**Offen:** Serie fertig malen (gestartet 2026-12-22, rund 7 bis 8 Stunden), Zyklen ansehen, übernehmen, mgcb, Spielprobe mit `--figuren 48`, Sichtprüfung. Die 188 „Asset fehlt“ beim Laden kommen vom ägyptischen Gebäudesatz (fehlende Zeitalter laden laut) und vom Zählen der Arbeitsbilder (Bild 7 fehlt immer).
+
+**Sichtbare Partie auf Ägypten, Bugliste, Skill `play-aoe` mit Mac-Helfern** (2026-12-22) — Nutzer: „kannst du das spiel spielen für tests so das ich es sehe“, „danach würde ich gerne einen skill erstellen play-aoe“, „genau für das Spiel laufen lassen und auf Fehler prüfen“.
+**Partie:** Skript-Spieler gegen KI Standard, Ägypten, Tempo 4, Sieg nach 35,3 Spielminuten, kein Absturz. Bugliste `errors/bugliste-2026-12-22.md`. Wichtigster Fehler: Die KI findet auf Ägypten kaum Holz und wächst nicht (`ai-pruefung land`, 18 min: Bevölkerung 10/25 gegen 56/43 auf Europa). Ursache wahrscheinlich `EconomyAi.cs:1525-1529`: Es zählt nur die nächste Quelle, und die ist oft noch im Nebel. Außerdem: kurzer Bildrateneinbruch im Winter, dünne Linien im Sand, Spielmusik nach dem Sieg. Zu entscheiden: Holzknappheit auf Ägypten.
+**Skill:** `.claude/skills/play-aoe/SKILL.md` (starten, beobachten, umsteuern, Fehlalarme, Gegenprobe, Bugliste). Neue Mac-Helfer in `tools/partie/mac/` von der lokalen KI (PA1-PA5, PA2b, PA5b): `start_mac.sh`, `spieler_mac.py`, `blick.sh`, `foto.sh`, `fenster.swift`. Abnahme `checks/play_aoe.py spieler|fenster|foto|blick|start|starten`, alle grün; `starten` startet das Spiel wirklich kurz auf Port 8095. `docs/KI-Partie.md` „Auf dem Mac“ neu.
+**Agent (PA0):** `write_file` legte neue Dateien mit CRLF an, Shell-Skripte liefen damit nicht. Jetzt gilt LF wie in `.gitattributes`, bestehende Dateien behalten ihre Zeilenenden (`checks/neue_datei_lf.py`). Die abgelehnten PA3 bis PA5 sind nur in LF umgewandelt und unverändert übernommen. `tools/bilder/schlangenanim.py` (WT8) hat noch CRLF, Git stellt das beim Einchecken um.
+**Nächstes (Wunsch des Nutzers):** „die gebäude sind zwar egyptisch aber die Soldaten und dorfbewohner sehen nicht so aus. Diese müssen wir wohl für die Karte neue generieren“. Auf Ägypten gibt es keinen Winter (`Seasons.cs:327`), also je Zeitalter 102 Dorfbewohnerbilder statt 186. Dazu rund 33 Soldatentypen mit je 34 Bildern. Werkzeuge: `gang.py`, `schlag.py`, `arbeit.py`.
+
+**Ägypten: Krokodile und Schlangen, ägyptische Gebäude mit Pyramide, Abriss-Taste** (2026-12-21) — Nutzer: „auf der Egypten Karte machen bären und wölfe keinen sinn. Hier müssten wir Tiere wie Krokodile verwenden und Schlangen verwenden“, „auch auf der Wikinger Karte kann man Bären weglassen“, „in Egypt als Wunder eine Pyramide … und die Gebäude mehr nach egypten aussehen“, „wenn ein Dorfbewohner ein gebäude anfäng und nicht fertig stellt, muss es auch wieder abgerissen werden können“; gewählt: Krokodil am Wasser, Schlange in der Wüste, 4 Zeitalter, Knopf zu den Tasten.
+**Tiere (WT1–WT9):** `FoodSource.Crocodile` (höchstens 3 Kacheln vom Wasser, stark wie der Bär, lässt Fleisch mit Abbaustufen) und `FoodSource.Snake` (im Sand, allein oder zu zweit, beißt schwach wie der Wolf, verschwindet erlegt). Ägypten ohne Bären und Wölfe, Wiking ohne Bären. Bilder: je zwei Krokodile (`tieranim.py`, Skelett in `tieranim.json`) und Schlangen (neues Werkzeug `tools/bilder/schlangenanim.py`: Bild spaltenweise gebogen, Werte in `schlangenanim.json`), je 8 Lauf- und 8 Angriffsphasen; Schritt Krokodil 4,5, Schlange 11,2.
+**Gebäude (AG1, AG2, AD1, AD2):** auf Ägypten `Gebaeude/aegypten/<zeitalter>/<name>` vor dem europäischen Bild (fehlt eins, gilt das ägyptische des Zeitalters davor): Lehmziegel, Lehm mit Kalkstein, Sandstein im Tempelstil, weißer Kalkstein mit Granit und Gold; die Mühle ist ein Kornspeicher ohne Windrad, das Wunder eine Pyramide. Mauern und Hafen bleiben europäisch. 48 Bilder (blau/rot), Rezepte und gewählte Seeds in `tools/bilder/aegypten_rezepte.py`; Fahnentuch gemessen, Türmitte abgelesen (`tools/ollama-agent/vorbereitet/aegypten/daten.py`).
+**Abriss-Taste (AB1–AB3):** eigenes Gebäude oder Baustelle ausgewählt (nie das Stadtzentrum): Taste „Abriss“ mit Symbol, wirkt wie Entf/Rücktaste - die Baustelle gibt den nicht verbauten Teil zurück, ein fertiges Gebäude nichts.
+**Prüfung:** `dotnet test` 1274/1274 (neu `WuestentiereTests`), Spielablauf `raubtiere raubtieranim abriss tuerweg gebaeudewege land` grün, `tuer` 2 von 3 grün (bekannter Wackler, läuft auf Europa); Abnahmen `checks/schlangenanim.py`, `checks/aegypten_daten.py`. Im Spiel (Ägypten, `--api`) laden alle neuen Bilder ohne „Asset fehlt“. **Offen:** Sichtprüfung im Bild (der Bildschirm war gesperrt, alle Fotos schwarz); die Hornviper hat im Bissbild einen etwas goldeneren Kopf; einige Gebäude stehen auf einer kleinen Sandfläche.
+
+**Burg und Universität mit eigenen Funktionen (F17), sieben Korrekturen am Kloster und an der Niederlage** (2026-12-20) — Nutzer: „Frage zu Burg und Universität, was für Funktionen können diese haben. Aktuell macht die Burg das gleiche wie auch schon ein anderes Gebäude“ → Vorschlag → „ja, erst die sieben Fehler, dann Burg und Universität“; zur Chemie: „dann reicht +1“, „oder +2“ (Schützen +1, schießende Gebäude +2).
+**Jetzt:** Burg `Q` Langbogenschütze (35 Holz + 40 Gold, 18 s, 35 LP, Angriff 6, Reichweite 6, Ritterzeit), `W` Tribok (nur noch hier), `E` Wehrpflicht (Kaserne, Schießstand, Stall, Burg 33 % schneller). Universität `Q` Maurerkunst → Baukunst, `W` Tretkran (bauen 20 % schneller), `E` Chemie, `R` Belagerungsingenieure. Werkstatt nur noch Rammbock und Katapult. Der Computergegner baut höchstens eine Burg (650 Stein, fertige Kaserne und Wachtürme), holt dort Langbogenschützen und forscht Wehrpflicht, Tretkran, Baukunst nach den Forschungen der Armee.
+**Korrekturen:** Niederlage zählt laufende und bezahlbare Ausbildung sowie Markt mit Reliquie (Bugliste 3 und 13); Mönche finden zum Bekehren einen Weg um Hindernisse; Reliquienträger weichen auf das nächste erreichbare Kloster aus; Reliquien fallen nie auf unerreichbares Land; Bekehrte fliehen nicht mehr vor den neuen Gefährten.
+**Bilder (lokal, Qwen auf dem Mac):** fünf Symbole und acht Schussbilder `langbogenschuetze_schlag1` bis `8`, blau/rot. Gemalt über dem kleiner gesetzten Spielbild (Gruppe `schuetzen`, `hoehe` 780), damit der ganze Langbogen auf die Leinwand passt.
+**Lokale KI:** FR1 bis FR5, KB1 bis KB6, SB1 bis SB3 mit `nemochonk-nano:latest`, zwei Agenten zugleich auf einem eigenen Ollama-Server (61,7 → zusammen 106,8 Token/s). Die große `RTSGameplayScreen.cs` darf der Agent nicht lesen, sonst vergisst er den Auftrag: Suchtexte und Signaturen gehören in den Auftrag. Bei fünf der 14 Aufträge war der abgelehnte Code richtig, der Fehler lag in der Abnahme (falsche Argumente, wacklige Prüfungen).
+**Prüfung:** neu `BurgUniversitaetTests`, Gruppen `burg`, `universitaet`, `niederlage_nachschub`, `bekehren_weg`, `traeger_weg`, `reliquie_fall`, `flucht_bekehrt`; `dotnet test` 1201/1201. Neu `saat=N` für `tools/spielablauf`: feste Karten. Damit alle 100 Gruppen auf altem und neuem Stand verglichen, keine Verschlechterung. KI gegen KI, 36 Partien: 46 von 72 Seiten bauen eine Burg (vorher keine), meist um die 34. bis 45. Minute. Sparta gegen Normal auf 96 Karten: Sparta verliert 16-mal (vorher 17-mal). Fotos aus dem echten Spiel.
+**Offen:** Das Heilen (`HealUnit`, `HandleHeal`) hat denselben Wegfehler wie vorher das Bekehren. Rote Gruppen mit `saat=100`, auch vor diesen Änderungen: Anlegen eines Schiffs, `sichtkontakt`, Holzfällerlager, Türen. Wehrturm/Bergfried und Einheiten im Gebäude sind nicht gebaut. Der Skript-Spieler in `tools/partie` läuft nur unter Windows.
+
+**Parallel.For prüfen** (2026-12-20) — Nutzer: „es gibt viele stellen wo zwei for schleifen erstellt worden sind … kann man da Teilweise nicht auch Parallel.For verwenden. Prüfe das bei gelegenheit“, „ja nur dort wo es sinn macht“. 74 Doppelschleifen in Spiel und Regeln. Nicht in Frage kommen Zeichnen über den SpriteBatch, die Kartenerzeugung mit fester Saat und kleine Schleifen. Übrig bleiben gut zehn reine Rechnungen, zum Beispiel `BlurFog`, `UpdateGroundMemory`, `RegrowCrop`, `RoadDrawData`, `BakeShadowMask` und `AutumnOverlay`. Erst messen, was davon je Bild Zeit kostet, dann nur dort umbauen (lokale KI).
+
+**Refactoring: Dateien über 250 Zeilen aufteilen** (2026-12-20) — Nutzer: „Klassen (bzw Dateien) mit mehr als 250 Zeilen sollten wenn möglich aufgeteilt werden“. Plan in `docs/Refactoring-Dateigroessen.md`, Teil 1 von drei Agenten der lokalen KI ausgearbeitet. **Umgesetzt:** das Werkzeug `tools/zerlegen` (von `nemochonk-nano`) Schritt 1, `spielablauf/Program.cs` von 12.107 auf 455 Zeilen, dazu 60 Dateien nach Thema, und Schritt 2, `RTSGameplayScreen.cs` von 11.084 auf 191 Zeilen, dazu 70 neue Teildateien; Builds, Tests, Ablaufgruppen und Fotos aus dem Spiel wie vorher. **Offen:** nach dem Commit Schritt 3 (`TileMap.cs`), 4 (Spielregeln), 1b (Tabelle statt `if`-Kette) und 1c (zwei Kommentare an der falschen Funktion). Weiter mit `tools/ollama-agent/vorbereitet/refactoring/LIESMICH.md`.
+
+**Inselerweiterung der KI gebaut** (geplant 2026-12-20, umgesetzt 2026-12-23) — Nutzer: „bei den Vikinger ist ein hafen sehr wichtig um zu neuen resourcen zu kommen und den gegner zu finden“, „Nächstes die Inselerweiterung für die KI planen“. Plan in `docs/Plan-Inselerweiterung.md`: Sammeln über die Fähre, Wartende gelten als unterwegs, neuer Dienst `AiOutpost` (Expedition mit 4 Dorfbewohnern, Lager auf der nächsten erkundeten Insel, wenn die Heiminsel einen Rohstoff nicht mehr hat), reine Planung `OutpostPlanner` in AoE.Core; Aufträge IE1–IE5. **Fertig:** IE1–IE6, Gruppe `aussenposten` in `tools/spielablauf`. „Standard“ bleibt so stark wie jetzt (Nutzer: „Standard lassen wir mal so“).
+
+**Ägypten mit Oasen wie die Wiking-Inseln geplant** (2026-12-20) — Nutzer: „Stellen wo es Wasser hat, gibt es Palmen“, „Stellen ums Wasser herum etwas grösser mit gras und Palmen, In der Wüsste dann Steine und Gold. Allerdings etwas weniger als bisher“. Plan in `docs/Plan-Aegypten-Oasen.md`: Oasen so viele wie Wiking-Inseln, grüner Rand 4 statt 2 Kacheln, Palmen nur an Oasen, Startoase, Stein und Gold nur in der Wüste und 25 % weniger (Ausgangswerte gemessen); Aufträge OA1–OA3, Abnahme `kartenpruefung oasen`. **Offen:** Freigabe und zwei Fragen an den Nutzer (Startoase, Anzahl der Oasen).
+
+**Bugliste aus der Partie gegen „Standard“** (2026-12-20) — `errors/bugliste-2026-12-20.md`. Vorgabe des Nutzers: nur „This is Sparta“ darf so stark sein, Defense verteidigt nur. **Umgesetzt** von der lokalen KI (drei Agenten, Aufträge BL0a–BL5, F18a/b): Drossel je Stufe (höchstens 40/50/100 Dorfbewohner, frühester Aufstieg Defense 14/26/40, Standard 12/22/34 min, Sparta ohne), neue Einheiten nicht mehr in zugebauter Tasche (`SpawnSearch`), weitere Lager, wenn das alte keine Quelle mehr hat (höchstens 4 je Art, bis 40 Kacheln), Soll zählt die Warteschlange, Skript-Spieler kennt den Langbogenschützen, **Abriss** (F18: Entf/Rücktaste, Erstattung des nicht verbauten Teils, nie das Stadtzentrum). Abnahme: `dotnet test` 1232 grün, `spielablauf tasche abriss forschung` grün, `ai-pruefung stufen`: Defense greift nie an, Sparta gegen Normal jetzt klar überlegen (vorher umgekehrt). Nachgezogen BL6: eingereihte Soldaten zählen für den Aufstieg (sonst saß „Standard“ unter Druck in der Dunklen Zeit fest). Partien auf Ägypten (2×) und Wiking gespielt: keine Ausnahmen, Aufstieg von „Standard“ genau zu den Mindestzeiten. **Offen:** (9) die KI holt auf der Wiking-Karte keine Rohstoffe von anderen Inseln - Nutzer: „bei den Vikinger ist ein hafen sehr wichtig um zu neuen resourcen zu kommen und den gegner zu finden“; (10) „Standard“ verliert jetzt nach 20-24 min gegen den Skript-Spieler, Stärke zu entscheiden; (11) Skript-Spieler ohne Hafen; Werkzeugpunkte 6 und 7.
+
+**Bugliste aus zwei Partien gegen die Spiel-KI abarbeiten** (2026-12-19) — 22 Punkte mit Beleg und Codestelle in `errors/bugliste-2026-12-19.md`, am Code noch nichts geändert. Zuerst: KI schichtet Sammler nie um und baut Felder, ohne freie zu zählen (1, 2), Niederlage trotz laufender Ausbildung (3), Herbst-Ruckeln (5).
+**Neu dazu:** `tools/partie` (Skript spielt Seite 0 über die Schnittstelle) und `docs/KI-Partie.md` (wie man eine solche Partie startet und was zu beachten ist).
+
+**Niederlage: Dead-End-Regel (0 Dorf + 0 Soldat + kein Nachschub)** (2026-12-19) — Nutzer, beim Zuschauen einer Partie gegen „This is Sparta": „Wenn es keine Dorfbewohner gibt und auch nicht mehr genug Nahrung um neuen auszubilden hat man das Spiel logischerweise verloren. Man kann ja nix mehr machen!" + „beachte aber, wenn ein Marktplatz vorhanden ist und andere Rohstoffe mit denen man wieder Essen tauschen kann, kann man auch wieder Dorfbewohner ausbilden."
+**Davor:** verloren wurde nur ohne Stadtzentrum — ein Spiel mit 0 Dorfbewohnern, 0 Soldaten und 15 Nahrung lief so lange weiter, bis der Feind das (intakte) TC abriss; der Spieler konnte in der Zwischenzeit nichts mehr tun. **Jetzt:** `DefeatRule(units, buildings, ownerId, resources, market)` zählt zusätzlich die eigenen Dorfbewohner und Soldaten und prüft den Nachschub. Ein Spieler ist auch dann geschlagen, wenn weder Dorf noch Soldat lebt und kein neuer Dorfbewohner herstellbar ist — weder direkt (Nahrung < 25) noch über den Markt (kein fertiger Markt, oder nach Verkauf von ⌊Holz/100⌋ + ⌊Stein/100⌋ Los(n) reicht das Gold nicht für ein Los Nahrung). Damit endet eine Partie, in der wirklich nichts mehr zu tun ist, sofort.
+**Code:** `RTSGameplayScreen.DefeatRule` (neue Parameter `ResourcePool`, `MarketPrices`), `CheckDefeat` übergibt `playerX.Resources` + `tileMap.Market`; `tools/spielablauf` Niederlage-Gruppe prüft den Dead-End-Zweig (Nahrung 0 ⇒ verloren, Nahrung wieder ⇒ weiter).
+**Prüfung:** `dotnet build` (0 Fehler) · `dotnet test` 1173/1173 · `tools/spielablauf -- niederlage` (3 Karten grün, inkl. neuem Dead-End-Szenario).
+
+**Kloster fertig: Bekehren, Reliquien, Forschungen im Spiel (F16, KL2 bis KL6)** (2026-12-19) — Nutzer: „kannst du damit weitermachen: … Bekehren/Reliquien sind Kernregeln mit Tests, aber noch nicht im Spiel eingebaut (UI, KI, Bilder folgen)“.
+**Jetzt:** Linksklick mit Mönchen auf einen Feind bekehrt ihn (9 Kacheln, 4 bis 10 s, danach 30 s Erholung), auf eine Reliquie holt sie; der Träger geht von selbst ins nächste eigene Kloster, jede Reliquie bringt dort 30 Gold je Minute und fällt zu Boden, wenn Träger, Schiff oder Kloster verloren gehen. Forschungen `W` Glaube, `E` Heilkunde, `R` Heiligkeit. Der Mönch segnet beim Heilen und Bekehren und trägt die Reliquie im Arm; goldene Kreuze über dem Bekehrten, goldener Erholungsbalken, Reliquien auf der Minikarte, Infozeile für Kloster und Mönch. Der Computergegner baut in der Ritterzeit ein Kloster, bildet zwei Mönche aus (Sparta drei), holt Reliquien, danach begleiten sie die Armee. Spielstand und HTTP-Schnittstelle kennen alles, alte Stände laden ohne Reliquien.
+**Code:** `RTSGameplayScreen.Bekehren.cs`, `.Reliquien.cs`, `.KlosterBilder.cs`, `Data/Relic.cs`, `TileMap.Reliquien.cs`, `src/AoE.Core/Ai/MonkCommander.cs`.
+**Entscheidungen:** (1) Bekehrte bekommen den Forschungsstand des neuen Besitzers und zählen auch über die Bevölkerungsgrenze hinaus. (2) Von selbst bekehrt ein Mönch nur Soldaten, Dorfbewohner nur auf Befehl. (3) Reliquien kennt man wie Gras und Wege nur vom letzten Anblick (`TileMap.KnownRelics`): im Nebel verrät nichts, dass sie geholt wurden. (4) Soldaten wehren sich gegen einen bekehrenden Mönch schon aus 9 Kacheln, sonst stünde sein Opfer wehrlos da. (5) Statt eines Rings um das Ziel steigen goldene Kreuze auf. (6) Die Symbole Heilkunde und Heiligkeit sind aus vorhandenen Bildern zusammengesetzt, nicht gemalt.
+**Prüfung:** Spielablauf-Gruppen `bekehren`, `reliquien`, `kloster_spielstand`, `kloster_ki`, `kloster_bild` (mit `kloster` je 8 Läufe auf 3 Karten grün; `kloster` wackelt nicht mehr, das Feld wird jetzt geebnet); 23 eingebaute Fehler, alle erkannt; `ai-pruefung -- kloster` (Normal gegen Sparta ab der Ritterzeit, 4 Karten: beide bauen, heilen, bekehren, sammeln); `MonkCommanderTests`, `ReliquienKarteTests`, `dotnet test` 1173/1173; Fotos der Szene.
+**Offen:** Reliquien-Sieg (F9); KI-Mönche fahren nicht mit der Fähre; beim Bekehren erklingt nichts Eigenes. Vorbestehende Wackler, auch auf 0855012 gemessen: `hover` (Baum am Kartenrand), `forschung`, `kampfklang`, `reparatur`, `beschuss`, `sichtkontakt`; `update` ist dort fest rot (5 Zeilen). `ai-pruefung -- stufen … seed` wiederholt sich auf derselben Saat nicht.
+
+**Gemaltes Bild für Sieg und Niederlage** (2026-12-19) — Nutzer: „Wenn jemand gewonnen hat, hätte ich noch gern ein generiertes Bild das es schön ilustriert“. Zwei Bilder lokal mit Qwen-Image (`bilder.json`: `endbild`, 1664×928, Stil wie das Menübild): `Backgrounds/sieg.png` (Feldherr und jubelndes Heer vor der eroberten Burg, Seed 61003) und `Backgrounds/niederlage.png` (zerrissenes blaues Banner vor dem brennenden Dorf, rote Banner auf dem Hügel, Seed 61021). `GameOverScreen` (Auftrag EB1, lokale KI) zeigt sie fensterfüllend und blendet in 1,5 s ein, Schrift in Menüschrift auf weichem Schatten; fehlt ein Bild, bleibt die alte Abdunklung. Dabei behoben: der Hinweis „Enter oder Klick“ versprach einen Klick, der nichts tat. Jetzt schließt ein Klick beim Loslassen, aber nur, wenn er nach dem Einblenden begonnen hat. Prüfgruppe `tools/spielablauf endbild`; beide Bildschirme im echten Fenster am Ende eines Spielstands gesehen, den Klick nur in der Prüfgruppe. Verworfen: drei Varianten „Siegeszug durchs Dorf“ (Uniformen aus dem 19. Jahrhundert) und zwei von drei Burgbildern (Himmel als eigenes Bild darübergesetzt).
+
+**Partie über die HTTP-Schnittstelle, volle Bevölkerung, gefundene Fehler** (2026-12-18) — Nutzer: „kannst du die Seite eines Spielers übernemen und gegen die KI spielen … Gleichzeitig ob das game via API wie gewünscht steuerbar ist“, „auch mit maximaler Anzehl Dorfbewohner und Einheiten Testen“, „bitte auch die Wikinger Karte Testen“.
+**Ergebnis:** durchspielbar. Ein Skript hat als Spieler 0 im echten Fenster bei doppeltem Tempo gegen „Normal“ gewonnen (21,4 Spielminuten, Aufstiege bei 4,0 / 8,9 / 16,6 min, Angriff ab 20,4 min); Siegbildschirm, Siegmusik, Protokoll ohne Fehler. Der Gegner hatte am Ende 85 Dorfbewohner, 2100 Nahrung, 2200 Holz, 210 Gold und keinen Soldaten. Danach bei dreifachem Tempo auch gegen „This is Sparta“ (18,0 min) und „Defense“ (20,2 min) gewonnen; beide hatten am Ende nur noch 1 und 2 Milizen.
+**Wiking-Karte:** gegen „Normal“ in 21,3 min gewonnen: Hafen, Seeerkundung mit dem Transportschiff, acht Überfahrten mit fünf Schiffen, Sturm auf das Stadtzentrum. 950 erzeugte Karten in den drei wählbaren Größen: auf jeder Startinsel Holz, Stein und Gold. Der bekannte Wackler `HafenSchiffeTests.Kleine_Wiking_Startinseln…` (9 von 40 Läufen rot) betrifft nur die 32er-Testkarte (10 von 400 Karten), die im Menü nicht wählbar ist.
+**Schnittstelle neu** (`AiApiServer`, `RTSGameplayScreen.Api.cs`, README „Über die Schnittstelle spielen“): vorher scheiterten schon die dokumentierten Beispiele an der Groß- und Kleinschreibung, jeder Befehl meldete Erfolg, und ohne Fensterfokus stand das Spiel. Jetzt: Befehle laufen im Spiel-Faden und melden das echte Ergebnis (200/400/409/503), dazu Soldaten, Angriff, Forschung, Markt, Gruppen, Befehlslisten, Kamera, Tempo (`--tempo n`), `/map`, `/place`, Gegner, Messwerte. Für die Wiking-Karte: Schiffe und Besatzung in `/state` (`ships`, `enemyShips`, `aboard`, `boarding`), Schalter `--land europa|aegypten|wiking`, und `/place` nennt nur Plätze, die ein Dorfbewohner zu Fuß erreicht.
+**Gefundene und behobene Spielfehler:** (1) Ein fliehender Dorfbewohner, der stirbt, lief mit 0 Lebenspunkten ewig weiter (`UpdateFlee` setzte den Toten auf „läuft“). (2) Derselbe Angriffsbefehl noch einmal begann den Schlag von vorn: wer schnell klickte, machte keinen Schaden. (3) War der Standplatz neben dem Gegner versperrt, verwarf der Soldat den Angriff und stand untätig (`PathToAttack`). (4) Jeder Angreifer plante beim Laufen in jedem Bild einen ganzen Weg (93 % der Rechenzeit; 400 gegen 400 lief mit 1-2 Bildern je Sekunde) - jetzt erst prüfen, dann planen, höchstens alle 0,2 bis 0,34 s (`ReplanDue`). (5) Bei Überlast holte das Spiel bis zu 30 Schritte je Bild nach und blieb stehen - jetzt höchstens drei (`MaxElapsedTime`). (6) Die KI verteilte alle freien Dorfbewohner in einem Takt (200 Untätige: 2,5 s Stillstand) - jetzt höchstens 20 je Takt.
+**Messung** (Rechenzeit je Schritt, Debug-Bau, `spielablauf -- leistung`, `VOLL_POP`): Schlacht 200 gegen 200 vorher 5,2, jetzt 0,9 ms; Alltag mit 400 je Seite vorher 17,7, jetzt rund 4-5 ms (Release rund 1 ms); im Fenster 400 gegen 400 vorher 1-2, jetzt 29-56 Bilder je Sekunde; 200 gegen 200 beim Marsch vorher 17-20, jetzt durchgehend 54-60 (je Seite zur Hälfte Dorfbewohner und Soldaten).
+**Forschung des Computergegners:** 100 Partien Sparta gegen Normal (beide forschen, nur einer, keiner): kein Nachteil durch die Forschung erkennbar, die Regel bleibt.
+**Lokale KI:** A1 bis A9 mit `qwen4:35b-a3b-mlx-8bit`; A2 (Server, rund 900 Zeilen) brauchte sieben Läufe, meist wegen ungenauer Namen im Auftrag. Einen Fehler aus A1 (Wertetyp mit `null` verglichen) fand die Abnahme.
+**Prüfung:** neue Gruppen `api`, `apischiffe`, `standplatz`, `kampfbefehl`, `leistung`; `VieleUntaetigeTests`; `dotnet test` 1070/1070; `angriff`, `formation`, `kampfbild`, `verteidigung`, `zielen`, `schlag`, `schuss`, `jagd`, `raubflucht`, `hafen`, `konter`, `soldaten`, `kiforschung` grün.
+**Offen:** Der Computergegner bleibt schwach: im Mittel Feudalzeit erst nach 22 Minuten (16 KI-Partien), am Ende Vorräte ohne Soldaten - er könnte überschüssige Nahrung und Holz am Markt verkaufen oder Speerkämpfer und Plänkler (ohne Gold) ausbilden. Auf der Wiking-Karte fällt KI gegen KI oft gar nichts: in 3 von 4 Partien über 60 Minuten kein Gebäude zerstört, obwohl Soldaten übersetzen, dabei bis zu 43 000 Rohstoffe gehortet (Europa und Ägypten: je 1 von 4). Startet das Spiel, während der Bildschirm schläft, bleibt das Fenster auch danach schwarz. Mehr als zwei Parteien gibt es nicht (siehe „Spielmodi“ unten).
+
+**Computergegner forscht, übrige Aufstiegslinien, fehlende Bilder (F2, F14)** (2026-12-18) — Nutzer: „punkt 1 würde ich gerne noch die Fehlenden Bildern generieren. Also alles in Punkt 1 ohne Gesperrte Einheiten Anzeige“.
+**Jetzt:** Die KI forscht ab der Feudalzeit (`ResearchChoice`: erst Wirtschaft, dann die Forschung, die den meisten eigenen Soldaten hilft, Rücklage für den nächsten Aufstieg) und baut dafür Schmiede und Universität. Neu sind Pikenier, Hellebardier, Leichte Kavallerie, Kavalier, Paladin und der Schwere Armbrustschütze (50 statt 40 LP, weil die Ritterzeit-Stufe die 40 schon hat) samt Bildern; Plänkler und Elite-Plänkler werfen sichtbar.
+**Prüfung:** Gruppen `kiforschung`, `einheitenlinien`, `schuetzenlinie`; `ForschungKiTests`, `UnitLinesTests`. `forschung` wackelt weiterhin, auch ohne diese Änderungen (je 15 Läufe: 7 rot vorher, 8 jetzt).
+**Offen:** Husar (keine Bilder), gesperrte Einheiten grau in der Leiste (zurückgestellt), Schussbilder für den Langbogenschützen.
+
+**Schützen-Linien: Armbrustschütze und Elite-Plänkler (F14, Teil 2)** (2026-12-18) — Nutzer: „gut das ist der weg für die Miliz. Wie sieht das aus führ die Bogenschützen“ → Vorschlag Ritterzeit-Stufen plus Schussbilder → „ja“.
+**Jetzt:** im Schießstand ab der Ritterzeit, zwei unabhängige Forschungen: `E` Armbrustschütze (175 Nahrung + 100 Gold, 35 s; 40 LP / 5 Angriff / Reichweite 5 / Sicht 6 statt 30/4/4/5) und `R` Elite-Plänkler (230 Holz + 130 Gold, 50 s; 40/3/5/6 statt 30/2/4/5, dazu Angriff gegen Schützen und Rüstung gegen Pfeile je +1). Kosten, Dauer und Werte aus den Daten des aoe2techtree (AoE II DE), nur die Lebenspunkte sind höher: 40 statt 35 (Nutzer: „statt 35 würde ich da 40 LP machen jeweils“). `MilitiaLine` ist jetzt `UnitLine` (`Militia`, `Archer`, `Skirmisher`), im Spiel genügt je Linie eine Zeile in `UnitLines` (`RTSGameplayScreen.Einheitenlinien.cs`).
+**Bilder (lokal, Qwen auf dem Mac):** acht Schussbilder `armbrustschuetze_schlag1` bis `8`, blau/rot, 175×191, samt mgcb; das Symbol neu gemalt, weil das alte eher einen Bogen zeigte. Die Rohbilder vom Windows-Rechner fehlen auf dem Mac, deshalb ist über dem vergrößerten Spielbild gemalt (Gruppe `schuetzen` in `bilder.json`, Vorlage aus `jahreszeiten_vorlagen.py schuetzen`): Kopf, Köcher und Beine blieben stehen. `schlag.py` kann dafür je Phase ein anderes Standbild (`bild`: Armbrust ohne Bolzen), Rückstoß (`versatz`) und einen festen `zuschnitt`.
+**Lokale KI:** SL0 (`schlag.py`, 96 s), SL1 (Kern, 20 s) und SL2 (Spiel, 11 s) mit `qwen4:35b-a3b-mlx-8bit`. SL2 brauchte drei Läufe mit demselben Auftrag, die Ablehnungen kamen von zwei Fehlern in der eigenen Abnahme (falscher Name des Wachturms im Test). SL3 (40 statt 35 LP, 5 s) einmal abgelehnt, weil der bekannte Wackler `HafenSchiffeTests.Kleine_Wiking_Startinseln…` rot war (auf HEAD 11 von 60 Läufen).
+**Prüfung:** neu `ArcherLineTests` und Spielablauf-Gruppe `schuetzenlinie` (12 Läufe auf je 3 Karten grün), `checks/sl0_schlag.py` (ohne neue Angaben Pixel für Pixel wie vorher) · `dotnet test` 1015/1015 · `milizlinie`, `soldaten`, `konter`, `konterki`, `typauswahl`, `warteschlange`, `schuss`, `schlag`, `laden`, `speichern`, `werkstatt`, `hafen`, `fischerboot`, `kloster` grün · neun Gegenproben mit eingebauten Fehlern, alle erkannt · im echten Spiel fotografiert: beide Farben, beide Richtungen, Leiste mit den neuen Symbolen.
+**Offen** (Forschung der KI, Wurfbilder und der Schwere Armbrustschütze sind erledigt, siehe oben): der Langbogenschütze bleibt für die Burg der Briten zurückgestellt.
+
+**Miliz-Linie: Krieger, Schwertkämpfer, Langschwertkämpfer (F14, Teil 1)** (2026-12-18) — Frage: „Miliz und Speerkämpfer kann man die in der selben Epoche ausbilden?“ → Bestandsaufnahme: die Startzeitalter stimmen (Miliz Dunkle Zeit, Speerkämpfer Feudalzeit), aber die Miliz blieb bis zur Imperialzeit dieselbe → „In AoE II wird sie in der Feudalzeit zum Krieger und später zum Schwertkämpfer ... das würde ich auch gerne ähnlich machen“.
+**Jetzt:** Taste `E` in der Kaserne forscht die nächste Stufe, Kosten und Dauer nach AoE II: Krieger (Feudalzeit, 100 Nahrung + 40 Gold, 40 s, 45 LP / 6 Angriff), Schwertkämpfer (Ritterzeit, 200 + 65, 45 s, 55/9), Langschwertkämpfer (Imperialzeit, 300 + 100, 75 s, 60/11); die Miliz hat 40/4. Neu `TechRules.PrerequisiteOf` - `TechProgress.CanStart` verlangt den Vorgänger. Die Einheit bleibt `UnitType.Militia`; `MilitiaLine.StageOf` liest die Stufe aus dem Forschungsstand ihres Spielers, danach richten sich Bild (`FigureOf`, Schlüssel jetzt Einheit + Stufe + Spieler), Name (`UnitName`) und Symbol. Alte Spielstände laden unverändert, geladene Einheiten bekommen ihre Stufe über `TechEffects.ApplyAll`.
+**Entscheidungen:** (1) Der Schlag gegen Reiter bleibt in jeder Stufe bei 14 (Speerkämpfer 16): der Schadensrechner zählt den Grundangriff gegen Reiter doppelt, sonst träfe schon der Krieger Reiter härter als der Speer; der Ritter schlägt jede Stufe im Zweikampf (Nutzer 2026-10-18). (2) Bilder und Symbole von Miliz und Krieger sind getauscht: `krieger_*` (Fell, Mütze) sieht schwächer aus als `miliz_*` (Helm, Brustpanzer), der Aufstieg hätte wie ein Abstieg ausgesehen.
+**Lokale KI:** ML1 (Kern, 19 s) und ML2 (Spiel, 20 s) mit `qwen4:35b-a3b-mlx-8bit`. Beide brauchten einen zweiten Lauf, beide Male lag es an der Vorgabe bzw. Abnahme: ML1 an einer missverständlichen Angabe zu `CurrentHp`, ML2 an einer Prüfung, die ein Angriff auf die Testmiliz störte, und an der wackelnden Gruppe `forschung`.
+**Prüfung:** neu `MilitiaLineTests` und Spielablauf-Gruppe `milizlinie` (3 Karten) · `dotnet test` 999/999 · `soldaten`, `konter`, `konterki`, `typauswahl`, `warteschlange`, `werkstatt`, `laden`, `speichern` grün · fünf Gegenproben mit eingebauten Fehlern, alle erkannt · echtes Spiel 25 s gestartet, alle Miliz-Bilder geladen. Nicht geprüft: das Bild im laufenden Gefecht.
+**Offen** (der Computergegner forscht inzwischen, siehe oben): gesperrte Einheiten sind in der Leiste unsichtbar statt grau mit „Erst ab der …“; `forschung` wackelt unabhängig davon (je 40 Läufe: vorher 17 rot, jetzt 21, gleiche Fehlerarten - Testeinheiten sterben vor der Forschung).
+
+**Testkorrektur für die KI-Verteidigung und den Kräftevergleich** (2026-12-18): Die sechs roten Unit-Tests waren behoben; drei veraltete Dorfbewohner-Tests erwarteten noch Angriffsbefehle, obwohl die KI Dorfbewohner bewusst nicht zum Kämpfen schickt. Die Armeetests wurden an die neue Stärke- und Heimverteidigungslogik angepasst. In `ArmyCommander` zählt der Kräftevergleich nun auch bewehrte Gebäude und Feinde im Feuer der Turmleine mit, damit die Leine die reale Abwehr nicht künstlich verkleinert. Neu ist `ArmyCommanderStaerkeTests`; die Szenarien mit Zusatzgebäuden liegen außerhalb des Heimverteidigungsradius. Verifiziert: `dotnet test AgeOfEvolutions.slnx --nologo` 976/976 grün, Solution-Build 0 Fehler und 0 Warnungen, `git diff --check` ohne Befund. Commit und Release bleiben beim Nutzer.
+
+**Die KI bildet Speerkämpfer, Plänkler und Ritter aus (F2)** (2026-12-17) — Nutzer: „ok, mach weiter“ (offener F2-Punkt: die KI bildet die Konter-Einheiten nicht aus).
+**Jetzt:** `EconomyAi` merkt sich das zuletzt gesehene feindliche Heer (`_seen`, ein `EnemyPicture` aus `VisibleEnemies()` ohne Dorfbewohner und Gebäude; ohne Soldaten im Blick gilt das alte Bild weiter). Jeder Ausbildungswunsch geht über `CounterChoice.For` (neu, `src/AoE.Core/Ai/CounterChoice.cs`): Miliz → Speerkämpfer ab der Feudalzeit, wenn mindestens 2 Reiter und ein Drittel des Bilds Reiter sind; Bogenschütze → Plänkler ebenso bei Schützen; Späher → Ritter ab der Ritterzeit, wenn 60 Nahrung und 75 Gold da sind. Die Rollen und Anteile der Stufen bleiben. `UnitKind` hat dafür `Skirmisher` und `Knight` (nur als Wunsch; im Lagebild zählen sie als Archer/Cavalry), `AiBridge.TrainSoldier` setzt sie auf `UnitType.Skirmisher` und `UnitType.Cavalry`. Normal bildet nur in der Kaserne aus (den Schießstand nur ohne Kaserne) und hat keinen Stall - dort wirkt praktisch nur der Speerkämpfer.
+**Lokale KI:** KI1 (Regel, neue Datei aus dem Vertrag) 53 s, KI2 (9 vorgegebene Ersetzungen in `EconomyAi` und `AiBridge`) 27 s, beide mit `qwen4:35b-a3b-mlx-8bit` beim ersten Versuch angenommen; Diffs genau wie vorgegeben.
+**Prüfung:** neu `CounterChoiceTests`, `KonterKiTests` (Normal und Sparta, Feudal und Ritterzeit, Gedächtnis, Gold knapp, Miliz-Rückfall) und Spielablauf-Gruppe `konterki` (echte Brücke; die KI sieht drei Ritter des Spielers und bildet Speerkämpfer, ohne Reiter Milizen), vorher an genau diesen Stellen rot · `dotnet test` 974/974 · `konterki`, `konter`, `soldaten`, `markt`, `verteidigung`, `warteschlange`, `werkstatt`, `formation`, `autoantwort`, `sichtkontakt` grün · `tools/ai-pruefung stufen 30 sparta karten 2 seed 100` neu und auf HEAD: gleiche Bilanz (Normal greift in beiden nicht selbst an); die Partien sind auch auf HEAD mit gleicher Saat nicht wiederholbar (zwei Läufe gehen ab Minute 2 auseinander), ein Stärkevergleich mit 2 Spielen ist daher Rauschen. In diesen Partien kam kein Konter zum Zug: Normal zeigt nur Milizen, Spartas Heer hat knapp unter einem Drittel Reiter. Nicht im laufenden Spiel angesehen.
+**Offen:** `kloster` wackelt auch auf HEAD (je 3 Läufe: neu 0/2/4, HEAD 0/5/0 Verstöße - mal heilt der Mönch den 14 Kacheln entfernten Bogenschützen nach Klick nicht, mal folgt er der weggehenden Miliz nicht); `_seen` wird nicht gespeichert, nach dem Laden kontert die KI erst wieder, wenn sie Soldaten sieht; die Anteile richten sich nicht nach dem Gegner (F2: „KI stellt ihre Wellen nach dem zusammen, was sie vom Gegner sieht“).
+
+**Wildschwein halb so widerstandsfähig** (2026-12-17) — Nutzer: „die Wildschweine sind übrigens zu stark. Hier sollten sie nur halb so resistent gegen angriffe sein“.
+**Jetzt:** `MapSettings.BoarHealth` 30 statt 60 (Rüstung hat das Wildschwein keine, also halbe Lebenspunkte = halb so viele Treffer); Biss (5, bei Dorfbewohnern höchstens 1), Verfolgung und 300 Nahrung bleiben. `SaveGameMapper.Restore` begrenzt die Lebenspunkte geladener Tiere auf `PredatorMaxHealth` ihrer Art - alte Spielstände mit 60er-Wildschweinen laden sie mit 30, verwundete behalten ihre.
+**Lokale KI:** WS1 mit `qwen4:35b-a3b-mlx-8bit`, 18 s, 4 Züge, beim ersten Versuch angenommen; Diff genau wie vorgegeben.
+**Prüfung:** neu `WildschweinStaerkeTests` (30 auf jeder Karte und Größe, 10 Dorfbewohner-Schläge, alter Spielstand 60 → 30, verwundet 12 bleibt, Wolf unberührt) und in der Gruppe `jagd` „Wildschwein allein erlegt“, beide vorher rot (60 LP, 20 Schläge) · `dotnet test` 958/958 · `jagd`, `raubtiere`, `raubflucht`, `wild` zweimal auf je 3 Karten grün: 10 Schläge in 22 s, Jäger behält 14/25 LP. Nicht im laufenden Spiel angesehen.
+
+**Konter-Einheiten: Speerkämpfer, Plänkler, Ritter (F2)** (2026-12-17) — Frage „was ist noch offen?“ → Vorschlag F2, weil die Bilder schon da waren → „ja“.
+**Jetzt:** Taste `W` bildet in der Kaserne den Speerkämpfer (35 Nahrung + 25 Holz, 22 s), im Schießstand den Plänkler (25 Nahrung + 35 Holz, 22 s), beide ab der Feudalzeit, und im Stall ab der Ritterzeit den Ritter (60 Nahrung + 75 Gold, 30 s) aus; `Q` bleibt Miliz, Bogenschütze, Späher. Drei Einträge in `Products`, `NameIcons` und `SoldierSprites` (Ritter Maßstab 1,4; Speer und Ritter mit Stoß-/Schlagbildern, der Plänkler wirft aus dem Stand). Kampfwerte unverändert aus AoE.Core, wie 2026-10-18 abgestimmt (ein Ritter schlägt einen Speerkämpfer allein; Speer trifft den Ritter mit 16 je Stoß, die Miliz mit 14).
+**Lokale KI:** KO1 mit `qwen4:35b-a3b-mlx-8bit`, 94 s, 6 Züge, beim ersten Versuch angenommen (ein Fehlgriff mit leerem Pfad wurde von der Freigabeliste abgewiesen); Diff genau die 12 verlangten Zeilen. Claude: Prüfgruppe `konter` (`tools/spielablauf/Konter.cs`), `checks/ko1_konter.py`, Aufgabe, Durchsicht.
+**Prüfung:** Abnahme vorher rot (54 Verstöße: Tasten, Kosten, Bilder, Symbole; die Kämpfe schon grün) · Build 0 Fehler · `dotnet test` 955/955 · `konter` auf 9 Karten grün (Plänkler schlägt Bogenschützen mit 26/30 LP, Ritter schlägt Bogenschützen und Miliz, drei Speere fällen den Ritter in 7 s ohne Verlust, vorher gesperrt, Laden) - ein früher Fehlschlag kam von gegnerischen Dorfbewohnern neben dem Kampfplatz, die Prüfung räumt ihn jetzt leer · 24 Nachbargruppen grün bis auf drei, die schon vorher wackeln, gemessen im Vergleich HEAD gegen HEAD+KO1: `kampfklang` je 4 von 6 Läufen rot, `speichern` je 3 von 8, `forschung` auch auf HEAD rot (Schmiedekunst, Doppelaxt). Nicht geprüft: das Bild im laufenden Spiel.
+**Offen:** die KI bildet die drei nicht aus (`AiBridge` setzt `UnitKind.Cavalry` auf den Späher); die wackelnden Gruppen `kampfklang`, `speichern`, `forschung` haben keine Ursache gefunden bekommen.
+
+**Mönche im Kloster heilen (F16, Teil 1)** (2026-12-17) — Frage: „haben alle gebäude bis auf Weltwunder auch einen Sinn. Zum Beispiel kloster haben mönche die Heilen, oder Schmide das Pfeile weiterentwickeln kann“ → Bestandsaufnahme: nur Kloster und Wunder ohne Wirkung (Universität, Burg, Stall dünn) → „ja“ zum Heilen. Dazu: „für Programmieraufgaben bitte immer lokale ki verwenden. Du überwachst dann nur!“ (Modelle: `qwen4:35b-a3b-mlx-8bit` oder `qwen3.8:27b-q8_0`).
+**Jetzt:** Kloster Taste Q ab der Ritterzeit: Mönch (100 Gold, 51 s; Kern `Monk`, 30 HP, kein Angriff). Regeln in `src/AoE.Core/Combat/HealRules.cs`: Reichweite 4 Kacheln, 1 LP/s (mehrere Mönche addieren sich), untätige Mönche suchen bis 6 Kacheln im Takt von 1 s; nur eigene, lebende, verwundete Einheiten, nicht sich selbst, keine Belagerungsgeräte, Schiffe, Gebäude. Spiel: `RTSGameplayScreen.Kloster.cs` (HealUnit, HealStandPoint 2 Kacheln vor dem Patienten, HandleHeal, AutoHeal, grüne aufsteigende Kreuze über dem Patienten), Zustand `UnitState.Healing`, `Unit.HealTarget`/`HealCarry`, Blick zum Patienten. Mit ausgewählten Mönchen ist der Linksklick auf eine eigene Verwundete ein Heilauftrag statt der Auswahl (wie das Transportschiff, B2); jeder Befehl über IssueCommand beendet das Heilen; der Mönch folgt dem Patienten. Spielstand: `UnitSave.HealTarget` (Index wie UnitTarget). Bilder: vorhandene `Einheiten/moench` (Stand + 8 Lauf; die 2 Schlagbilder bleiben ungenutzt), `Icons/moench`.
+**Lokale KI:** Verträge, Tests, Prüfgruppe und Einbindung von Claude (die Einbindung noch vor der Anweisung „immer lokale KI“); die Rümpfe von `qwen3.8:27b-q8_0` über `tools/ollama-agent`: MO1 (HealRules, 39 s) und MO2 (HandleHeal, AutoHeal, 37 s), beide auf Anhieb angenommen. Auf dem Mac fehlt `py` für die Abnahmen: beim Aufruf ein Shim `py` → `python3` vorn in den PATH.
+**Prüfung:** Abnahmen zuerst gegen die leeren Rümpfe rot (26 Tests, Gruppe `kloster` mit NotImplementedException) · Build DesktopGL 0 Fehler, 0 Warnungen · `dotnet test` 955/955 (neu `HealRulesTests`, 26) · neue Spielablauf-Gruppe `kloster` auf 3 Karten grün (Ausbildung 51 s, von selbst +10 LP in 10 s, Klick auf eine Miliz 10 Kacheln weg: nach 7 s am Patienten, folgt ihr 7 Kacheln, Rammbock/Gegner/sich selbst bleiben, Laufbefehl beendet, Laden mitten im Heilen, kämpft nicht) · 21 Nachbargruppen grün (soldaten, werkstatt, linksklick, zielen, verteidigung, sichtkontakt, kampfbild, formation, typauswahl, hover, speichern, fischerboot, hafen, schiffsklick, flucht, angriff, reparatur, raubtiere, warteschlange, leiste, auswahl) · Strukturprüfungen: dieselben 48 alten rot wie auf HEAD, neu `mo2_kloster.py` grün. Nicht geprüft: das Bild im laufenden Spiel (Kreuze, Mönchsfigur).
+**Offen** (inzwischen erledigt, siehe oben): Bekehren und Glaube, Reliquien (F16), die KI bildet keine Mönche aus.
+
+**FX Lautstärke wirkt jetzt, Musik getrennt** (2026-12-16) — Meldung: „Die Sound (nicht die Musik) lässt sich zwar im Menü umstellen, hat aber scheinbar keine Wirkung“, dann: „Musik im Spiel hat eine eigene Einstellung … Du musst unter Lautstärke das ändern. Und umbenennen in FX Lautstärke“ und „Lautstärke FX ist dann das Maximum der Lautstärke für Geräusche die Dorfbewohner und Soldaten etc machen. Musik ändert nur die Musiklautstärke“.
+**Ursachen:** (1) Das Spiel las „Lautstärke“ und „Musik im Spiel“ nur beim Laden (`ApplyStoredGameSettings`), über Pause → Einstellungen geändert, wirkte nichts bis zum nächsten Spiel. (2) Die Musik hing an der Lautstärke: die Menümusik ganz (`MenuMusic.Volume(SoundVolume, …)`), die Spielmusik als Faktor (`GameVolume(SoundVolume, MusicVolume, …)`) - im Menü änderte die Lautstärke hörbar nur die Musik. (3) Menüklick und Angriffswarnung spielten immer voll.
+**Jetzt:** Option „FX Lautstärke“ (Feld bleibt `SoundVolume`, gespeicherte Einstellungen gelten; englisch „FX Volume“) = Maximum aller Geräusche: Weltgeräusche `MasterVolume` (mal Lage und Zoom, beide höchstens 1), Menüklick `SoundBoard.EffectVolume`, Angriffswarnung genau die FX Lautstärke; beim Umstellen eine Hörprobe in den Einstellungen. Musik: `MenuMusic.Volume(fade)` fest auf `LEVEL` 0,36 (= vorher bei der Standardeinstellung 60 % × 0,6, mit Standardwerten klingt alles wie bisher), Spielmusik `GameVolume(MusicVolume, fade)` allein nach „Musik im Spiel“. `RTSGameplayScreen.FollowVolumeSettings` übernimmt beide Werte in jedem Bild über den gemerkten Einstellungsdienst, vor `IsActive` - also auch unter Pause und Einstellungen. Alle anderen Einstellungen gelten weiter ab dem nächsten Spiel.
+**Prüfung:** Build DesktopGL 0 Fehler, 0 Warnungen · `dotnet test` 926/926 (`MenuMusicTests` auf den festen Pegel umgestellt, `LautstaerkeTests` für den Klick) · neue Spielablauf-Gruppe `lautstaerke`: FX 0-100 % sofort in den Weltgeräuschen, Musik bleibt dabei gleich, „Musik im Spiel“ 0-100 % sofort in der Musik, Geräusche bleiben, Lage und Zoom nie über 1, ohne Dienst unverändert, im IL von Update vor `IsActive`; Mutanten (Aufruf nach `IsActive`, MasterVolume nicht gesetzt, Musik an FX gekoppelt) gefangen · `menue` (Optionsname „FX Lautstärke“), `klangbrett zoomklang angriffsort kampfklang` grün, `arbeitsklang` wackelt im Testaufbau (Holzfäller kämpft, auch auf HEAD rot) · `checks/mm_menumusik.py einbindung` an den festen Pegel angepasst und grün. **Offen:** gehört hat es niemand - Hörprobe und Pegel im Spiel prüfen; die Menümusik hat keinen eigenen Regler mehr.
+
+**Fischerboot, Sandsorten, Winter-Arbeitsbilder** (2026-12-16) — Wunsch: „wurden die fischer boote schon realisiert“ (nein: nur Dorfbewohner angelten vom Ufer), „kannst du sonst noch die restlichen fehlenden bilder generieren“, dann „bitte dann gleich Einbauen und Testen“.
+**Fischerboot:** neue Einheit `FishingBoat` (Kern `src/AoE.Core/Entities/UnitTypes.cs`: 60 HP, kein Angriff, Tempo 1,4, Sicht 5, Schiffsklasse; Traglast 15, fängt 1,5-mal so schnell wie ein Dorfbewohner, also 15 Fisch in 30 s). `GatherJob` hat jetzt eine Traglast je Auftrag (`Capacity`, Konstruktor und `FromState` mit `capacity`, Standard 10) - der Spielstand bleibt gleich, beim Laden folgt sie aus dem Typ (`CoreUnits.CarryCapacity`). Am Hafen Taste E (75 Holz, 40 s, ab der Dunklen Zeit). Eigene Sammelwelt `Data/BoatGatherWorld.cs`: nur Fischkacheln im selben Gewässer (Suche 16 Kacheln), Abgabe nur am eigenen fertigen Hafen auf einer befahrbaren Randkachel. `RTSGameplayScreen.Fischerboote.cs`: Fahrt mit `FindShipPath`, Fangplatz auf oder neben dem Schwarm (frei bevorzugt), nach leerem Schwarm der nächste; frisch ausgebildet fährt es selbst zum nächsten Schwarm; Linksklick mit Boot auf einen erkundeten Schwarm schickt es dorthin (`CommandShips`, der Fang an Bord bleibt). KI (`AiFerry`): nach den Transportschiffen bis zu 3 Fischerboote, wenn vom Hafen aus Fisch erreichbar ist; untätige Boote schickt sie alle 5 s fischen. Bilder: `Einheiten/fischerboot_blau/_rot` (Seed 13021), `Icons/fischerboot` (13231).
+**Sandsorten:** `Boden/sand_duene` (Seed 13311) und `Boden/sand_kies` (13322) mischt `Boden.fx` fleckweise in den Sand (`SandVariety`, `DuneTexture`, `GravelTexture`): von den Bildern zählt nur die Zeichnung (geteilt durch ihre mittlere Farbe), die Farbe bleibt die des Sandbilds; Ränder mit mittlerem und feinem Rauschen ausgefranst. Fehlt eines der Bilder, bleibt der Sand wie vorher. ps_3_0 übersetzt noch.
+**Winter-Arbeitsbilder:** alle 168 Rohbilder der Gruppe `jz_winterkleidung_arbeit` gemalt und freigestellt, übernommen (`_winter_blau`/`_winter_rot`, 336 Dateien) und in der mgcb. **Im Spiel noch unsichtbar:** `WinterClothes` zieht eine Figur erst um, wenn auch Stand- und Gehbilder im Winterkleid da sind - die brauchen die Rohbilder vom Windows-Rechner.
+**Nebenbei:** `tools/spielablauf` baute seit a807c01 nicht (CS8803: `SpeicherEinstellungen` stand als Typ zwischen den Anweisungen) - jetzt eigene Datei `SpeicherEinstellungen.cs`.
+**Prüfung:** Build DesktopGL 0 Fehler, 0 Warnungen (336 Winterbilder übersetzt, alle so groß wie ihr Sommerbild); WindowsDX-Code 0 Fehler, `Boden.fx` für Windows (ps_4_0, jetzt 12 Texturen) dort noch zu prüfen · Startprobe `--rts` ohne neue Warnung · `dotnet test` 926/926 (neu `FischerbootTests`, 8) · neue Spielablauf-Gruppe `fischerboot` (Wiking-Testkarte: Taste und Kosten, 40 s Ausbildung, selbst zum Fisch, Linksklick auf einen Schwarm 6-9 Kacheln weg, nie an Land, 15 Fisch in rund 30 s, Abgabe genau 15 am Hafen, zurück zum Schwarm, Speichern/Laden mit Traglast 15, nächster Schwarm, Landklick löscht den Auftrag, KI bildet aus und bringt Nahrung) in 15 Läufen grün; Mutanten (kein schnelleres Fangen, Traglast 10, kein Auslaufen nach der Ausbildung) gefangen. Alle 84 Gruppen neu gegen HEAD: rot nur Wackler, die auf HEAD genauso fallen (`anlegen`, `tuer`, `bauen`, `kampfklang`, `land`, `update`, `updatehilfen`; `reparatur` einmal im Parallellauf, danach 3 von 3 grün). `speichern` wackelt auf beiden Ständen: Nach dem Laden laufen die Holzfäller manchmal anders als im Original. Ohne festen Seed war HEAD in 6 von 45 Läufen rot, neu in 14 von 44 (im letzten Durchgang 2 zu 3 von 15). Mit festem `TileMap.TestSeed` verhalten sich beide auf 40 Karten Lauf für Lauf gleich, nur Seed 17 ist auf beiden rot (je 12 Verstöße). Direkt nach dem Laden stimmen alle Einheiten überein. Vermutete Ursache: Die Karte bekommt beim Laden einen neuen Zufallsgenerator (Schafe, Wild) - offen.. Fotos aus einer Scratchpad-Kopie: drei Boote fischen vor dem Hafen (Traglast 11/15, +45 Nahrung), Ägypten mit und ohne Dünen und Kies.
+
+**README-Bilder und deutsche Menütexte** (2026-12-13) — Wunsch: „das readme mit den Bildern aktualisieren. Da hier die Jahreszeiten nicht zu sehen sind“ und „Unter Einstellung steht noch settings. Hier bitte alles auf Deutsch.“ Neu `docs/bilder/jahreszeiten.jpg` (dieselbe Siedlung in allen vier Jahreszeiten, im Spiel aufgenommen mit Foto-Patch in einer Scratchpad-Kopie), `hauptmenue.jpg` neu (Anzeige statt KI); README-Texte zu Jahreszeiten, ziehendem Nebel, Musik im Spiel und KI unter „Einstellungen“. Einstellungen, Ja/Nein-Fenster und Ladebildschirm deutsch statt der englischen Vorlagentexte. Danach („im readme nach dem Menü das Bild zu einem Herbst Bild austauschen“): `spielszene.jpg` neu als Herbstszene (Langhaus ausgewählt und bildet aus, Ernte an der Mühle, Haus im Bau, Gold, Laub, Rehe, Bären, Wildschweine, Wolf), Bildunterschrift neu.
+**Als Nächstes:** Sprachwahl im Hauptmenü (Deutsch Standard, Englisch) - Wunsch „Im Hauptfenster sollte die Sprache auswählbar angezeigt werden. Deutsch (default) und Englisch“; geplant: Übersetzungstabelle mit Deutsch als Schlüssel (`Lang.T`), rund 230 Textstellen, Namen erst bei der Anzeige übersetzen (sie sind auch Kennungen, z. B. `b.Type == "Mühle"`).
+
+**Menü umgebaut, Musik im Spiel** (2026-12-13) — Wunsch: „KI in die Einstellungen verschieben. Kamera pan, Verbands Abstand und Kampfabstand kannst du rausnehmen (auf 0.5 lassen). Display Mode … direkt im Hauptmenu. Dann … Neben Lautstärke, Musiklautstärke einfügen. Ich würde gerne die Menü Musik (solange die andere Musik nicht vertig ist) auch im Spiel laufen lassen. Aber per default mit 50% der Menü Lautstärke.“
+**Umgesetzt:** Hauptmenü: Neues Spiel, Karte, Land, Anzeige (Vollbild/Fenster, zeigt den echten Zustand und merkt ihn), Spiel laden, Einstellungen, Beenden (+ Update). Einstellungen: Lautstärke, Musik im Spiel (Prozent der Menümusik, Standard 50), KI, Startkapital, Bevölkerungsgrenze, Einheiten-Tempo, Sammeln, Produktion, Jahreszeiten. Kampf- und Verbands-Abstand fest 0,5 Kachel, Kamera fest 800 px/s; die drei Felder sind aus den Einstellungen entfernt (alte Dateien laden trotzdem). Im Spiel startet `RTSGameplayScreen` das Haupt-Thema neu, blendet in 3 s ein und mit dem Verlassen aus (`MenuMusic.GameVolume`).
+**Prüfung:** xUnit 886/886 (neu: GameVolume, Standard 50 und alte Einstellungsdatei); spielablauf `menue update` grün (Hauptmenü-Positionen, Anzeigeeintrag, Einstellungsseite mit Musik und KI); Start mit `--rts`: Log „Menümusik: Sounds/MainTheme läuft“.
+**Als Nächstes:** eigene Spielmusik je Karte und Zeitalter (docs/Musikliste.md) ersetzt das Haupt-Thema im Spiel.
+
+**Nebel des Krieges als ziehender Nebel** (2026-12-13) — Wunsch: „Der "Nebel des Krieges" oder halt der Teil der Grossen Karte der Schwarz ist, können wir den Teil als animierten Nebel darstellen?“ Danach: „nein ich dachte wirklich an animierten Nebel. Dieser ist Statisch“, „der Nebel ist normalerweise heller“, „sieht irgendwie nicht wirklich Voluminös aus“, „eventuell sollte es etwas mehr nach rauch ausshen“ → Rauchschleier probiert, „nein das sieht schlechter aus“ → zurück zur Fassung mit Volumen.
+**Umgesetzt:** `Content/Effects/Nebel.fx` (in der mgcb) über der Nebelmaske in `DrawFog`: nie Entdecktes deckend unter hellem Nebel aus drei weichen Schichten, die verschieden schnell mit dem Wind ziehen (0,4 bis 0,8 Kacheln je s - „30% langsamer“; Schwaden 1,7-mal so groß und weich - „Nebel grösser und weicher“, dann „leicht verkleinern“, „noch etwas weicher“: Rauschen weichgezeichnet, Licht, Fetzen und Kante sanfter: eigenes Rauschen nur aus groben Oktaven, sanfteres Licht; `TEMPO` und `GROESSE` im Shader) und dabei die Form ändern; die Dichte als Höhe beleuchtet (Licht oben links, Täler dunkler), helle Fetzen obenauf mit Schatten, die Nebelbank wirft Schatten aufs sichtbare Land, die Kante franst aus und zieht mit. Bekanntes, nicht Sichtbares bleibt um `FOG_DARKEN` (0,43) abgedunkelt, darüber treiben dünne Fetzen. Die Maske hat jetzt zwei Kanäle (r nie entdeckt, g nicht sichtbar); ohne den Shader zeichnet `DrawFog` das Schwarz wie früher.
+**Prüfung:** DesktopGL-Build ohne Warnungen; Fotos (Scratchpad-Kopie mit `FOTO_NEBEL=1`, Folgen im Abstand von 2 s) zeigen Bewegung und Volumen. Die Windows-Fassung (fxc, ps_4_0) ist auf dem Mac nicht übersetzbar - dort zuerst prüfen.
+**Als Nächstes:** Urteil des Nutzers im Spiel; Minikarte zeigt Unentdecktes weiter schwarz.
+
+
+**Jahreszeiten im Spiel (Block J, JZ0–JZ9), Bilder teils noch in Arbeit** (2026-12-13) — Wunsch: „ich würde noch gerne jahreszeiten einbauen. Heisst wärend dem spiel ändert sich die jahres Zeit und im winter können keine Felder Bestellt werden. Auch die Farben der Bäume und wiesen ändert sich und es fählt schnee.“ Entscheidungen in Block J (20 min je Jahr, der Winter davon 4 min - „mache den Winter 20% Kürzer“, Frühling, Sommer, Herbst je 5:20 min -, Frost vernichtet die Ernte, Ägypten nur Farben, Schnee bremst, Seen frieren zu, Beeren ruhen, im Menü abschalt- und einstellbar).
+**Umgesetzt:** Jahresuhr und Regeln in `src/AoE.Core/World/Seasons.cs` (rein aus `GameSeconds`, `SeasonLook` für das Bild), Frost/Saat/Beeren in `TileMap.Jahreszeiten.cs`, Einstellung und Spielstand (`YearSeconds`, 0 = aus), Computergegner (Herbstvorrat +300 Nahrung, keine Farm ab 90 s vor dem Winter). Bild in `RTSGameplayScreen.Jahreszeiten.cs` und `Effects/Jahreszeit.fx` (zweiter Bodendurchgang, weil `Boden.fx` schon an der Grenze ist): Tönung, Laubstreu, Schnee, Matsch auf Pfaden, Eis auf Seen (`FreezingLakeTiles`: nicht am Kartenrand, höchstens 1200 Kacheln); Herbstfarben je Baumart und Schneeauflagen auf der CPU (`SeasonSprites`); kahle Laubbäume mit Schnee, Nadelbäume mit Schneehaube, Schnee auf Dächern und Haufen; Flocken und Laubfall mit dem Wind; Anzeige oben („Winter · Frühling in 1:40“, orange kurz vor dem Frost).
+**Bilder (lokal, ComfyUI auf dem Mac, bf16, rund 3 min je Bild):** die 5 kahlen Laubbäume (Ausbesserung über dem Sommerbild, Vorlage und Maske aus `tools/bilder/jahreszeiten_vorlagen.py`) und ihre liegenden Kronen (`faellen.py`) sowie die 3 kahlen Beerenbüsche sind übernommen und eingetragen. dürre Winterbüschel, `Boden/eis`, `Boden/laub` und die 4 Symbole sind ebenfalls übernommen; `Boden/schneematsch` (zweite Fassung, Klumpen und Pfützen ohne Richtung) ebenfalls.
+**Nachgebessert nach den Fotos:** Jedes neue Spiel begann verschneit, mit kahlen Bäumen und eine Minute lang gebremsten Einheiten (der Frühling ließ den Schnee eines Winters schmelzen, den es nie gab) - jetzt folgt der erste Frühling auf keinen Winter (`SeasonClock.FirstSpring`). Die Bäume treiben erst aus, wenn der Schnee weg ist (60 s Schmelze, dann 60 s Austrieb). Seen frieren mitten im Winter ganz zu (vorher blieben tiefe Stellen als Löcher offen). Grasbüschel sind schon bei 40 % Schnee weg (vorher grüne Tupfen im halben Schnee). Flocken und Laub treiben mit dem Wind und den Böen. Schnee auch auf Stein- und Goldhaufen; Dächer mit tieferer Kappe. Erfrorenes Getreide steht noch 8 s grau-braun. Winter 20 % kürzer (`SeasonClock.WINTER_SHARE` 0,2, `LengthOf`/`StartOf`; die Jahreslänge bleibt, wie eingestellt). Felder: nur im Winter nicht, in allen anderen Jahreszeiten schon - über zwei Jahre an jedem Jahreszeitbeginn, in der Mitte und am Ende geprüft (Taste und `PlaceBuildingFor`).
+**Neu gewünscht:** „soldaten und dorfbewohner müssen sich natürlich den witterungen entsprechend kleiden“ — Entscheidung: erst eine Probe. `jz_winterkleidung_probe` (10 Figuren aus allen Zeitaltern, laufend und arbeitend, dazu Miliz, Bogenschütze, Späher, Pikenier; je 2 Seeds) und `jz_gebaeude_probe` (3 Gebäude: die berechnete Schneekappe liegt nur am Umriss, die sichtbare Dachfläche bleibt Stroh oder Ziegel). Nach der Abnahme alle rund 550 Figurenbilder (etwa ein Tag Grafikkarte).
+**Prüfung:** `JahreszeitenTests` 71/71 (neu: erster Frühling, Austrieb nach der Schmelze, tiefe Schneekappe, Winter 20 % kürzer, Felder nur im Winter nicht - sekundengenau für 12, 20 und 40 min), `EconomyAiTests` mit 3 neuen Fällen, `GameSettingsTests` mit dem Menüeintrag; alle Tests 867/867 (der bekannte Wackler `HafenSchiffeTests.Kleine_Wiking_Startinseln_tragen_Holz_Stein_und_Gold` fällt auf HEAD wie neu etwa 1 von 10 aus). Spielablauf `jahreszeit` auf 3 Karten grün, dazu See und Wetter, erfrorenes Getreide und der Weg der Einstellung ins Spiel; Mutanten (Seerand-Prüfung weg, Dauerschneefall, kein Merken vor dem Frost, Einstellung ignoriert, keine Felder im Sommer) gefangen. `ai-pruefung entwicklung 40 --jahreszeiten` übersteht zwei Winter mit allen drei Stufen (Normal, Defense, Sparta). Alle 84 Spielablauf-Gruppen: 14 Fehler, alle schon vorher da oder Wackler (`Updatehilfen` auf dem Mac auch auf HEAD rot; `Spielstand` auf HEAD und neu je 2 von 8). Fotos je Jahreszeit (Europa, Ägypten) aus einer Scratchpad-Kopie mit Foto-Patch.
+**Eis trägt** (2026-12-13) — Wunsch: „wenn der See gefroren ist können die Dorfbewohner darüber laufen nehm ich an. Sonst bitte auch noch gleich machen. Bleibt er dort wenns taut stirbt er einfach“ (vorher war das Eis nur Bild). Ab `TileMap.ICE_HOLDS` (Eisdecke 0,5, im Standardjahr 40 s nach Winterbeginn) sind die Kacheln der zufrierenden Seen (`FreezingLakeTiles`) begehbar, die Wegsuche geht darüber, Schiffe darauf frieren fest (`IsNavigable`); 40 s nach Frühlingsbeginn bricht das Eis: jede Landeinheit auf dem See ertrinkt (beide Seiten), die Leiste meldet es; bei Frühlingsbeginn warnt sie, wenn eigene Einheiten auf dem Eis stehen. Ein Spielstand aus dem Winter lädt mit tragendem Eis. Meer, große Gewässer und Ägypten frieren nicht. Prüfung: Spielablauf `jahreszeit` (`EisTraegt`, Europa auf 3 Karten, Ägypten) grün, Mutant (kein Ertrinken) gefangen; Tests 886/886.
+**Größere Seen in Europa, Warnungen behoben** (2026-12-13) — Wunsch: „die seen in Europa etwa um 40% jeweils grösser machen“, „die sind normalerweise recht klein“, „und bei gelegenheit die Warnungen fixen“. `MapSettings.LakeScale` (Europa `EUROPA_LAKE_SCALE` 1,4, sonst 1): Seeradius 4,2 bis 7 statt 3 bis 5 Kacheln, gemessen etwa doppelte Fläche (Mittel 44 → 95 Kacheln, Wasser 3,4 → 6,3 % der Standardkarte, keiner über `LAKE_MAX_TILES`); Ägypten und Wiking unverändert, Prüfwerkzeuge mit `MapSettings.Default` auch. Prüfung: `SeenTests`, `kartenpruefung seen` (neu, Mutant Faktor 1 gefangen). Warnungen: Testprojekt 21 → 0 (null-Annotationen dort, wo die Doku null erlaubt: `IWorldState.TownCenter`, `LocatePredator`, `RestoreExplored`, `Deserialize`; `null!` in Tests, die absichtlich null übergeben; `Assert.DoesNotContain` statt `Assert.Empty(...Where)`), dazu zwei alte in `EconomyAi` (ohne Stadtzentrum und Einheiten keine Bedrohung statt NullReferenceException) und 7 in `ai-pruefung` (`Nullable annotations`, unbenutztes `Get`). Alle Projekte ohne Zwischenstände gebaut: 0 Warnungen. Der Wackler `Kleine_Wiking_Startinseln_tragen_Holz_Stein_und_Gold` fällt auf HEAD und neu gleich oft aus (je 4 von 40).
+**Winterkleidung:** Probe abgenommen („looks good“). Im Spiel verdrahtet: `WinterClothes` in `SeasonSprites.cs` (Name `_winter` vor der Farbe, Umziehen je Einheit zwischen 25 % und 75 % Schnee, eine Figur wechselt nur mit allen Bildern), `LoadWinterClothes`/`DressedForWeather` in `RTSGameplayScreen.Jahreszeiten.cs`; mit einem eingefärbten Testsatz im Foto geprüft. Die 168 Arbeitsbilder werden gemalt (Gruppe `jz_winterkleidung_arbeit`, ein Seed je Zeitalter und Arbeit). Stand-, Geh- und Schlagbilder brauchen die Rohbilder aus `tools/bilder/ausgabe` (einheiten, soldaten, gang, schlag) vom Windows-Rechner - sie sind nicht im Git.
+**Als Nächstes:** Rohbilder vom Windows-Rechner holen, dann Winter-Standbilder malen und `gang.py`/`schlag.py` darauf; Gebäude zweiter Versuch (nur Dach neu malen); restliche `jz_*`-Bilder sichten, übernehmen und in die mgcb; danach die Fotos je Jahreszeit (Europa, Wiking, Ägypten) für `docs/bilder/jahreszeiten.png`.
+
+**Weltgeräusche nach dem Zoom: ganz nah voll, ganz fern 5 % (ZL1)** (2026-12-06) — Wunsch: „zoomt man in die karte sollte die Lautstärke entsprechend lauter werden, zoomt man raus soll sie wieder leiser werden. Die aktuelle Lautstärke sollte nur wenn man ganz rein zoomt so stark sein wie jetzt überall. Zoomt man ganz raus hört man nur noch 10% der lautstärke“, gleich danach: „5% statt 10% wären besser“.
+**Umsetzung** (`RTSGameplayScreen.cs`): `EmitSound` multipliziert die Lautstärke aus `SoundMix` mit `ZoomLoudness(cameraZoom, MinZoom, MaxZoom)` = `SOUND_ZOOM_FAR` 0,05 + 0,95 · t, t = ln(zoom / MinZoom) / ln(MaxZoom / MinZoom), auf 0 bis 1 begrenzt. Logarithmisch, weil jede Mausrad-Rastung den Zoom um den festen Faktor `ZOOM_STEP` 1,12 ändert: so macht jede der 18 Rastungen gleich viel (+0,052) lauter. Beim Startzoom (1 · ZoomScale, ein Drittel des Wegs) klingt die Welt mit 37 % der bisherigen Lautstärke. Gilt für alle Fenstergrößen (beide Grenzen wachsen mit `ZoomScale`). Die Angriffswarnung und die Menümusik bleiben unberührt; die Lautstärke-Option wirkt wie bisher obendrauf.
+**Lokale KI:** Rumpf und Einbindung schrieb qwen3.8:27b im Scratchpad-Spiegel im ersten Lauf (22 s), gleich meiner Referenz; von Hand entfernt: zwei doppelte Kommentarzeilen nach dem Einbau.
+**Prüfung:** neue Spielablauf-Gruppe `zoomklang` (13 Rechenfälle samt Grenzen, Zoom 0, vertauschten Grenzen und ZoomScale 2,5; gleicher Zuwachs je Rastung; im Bildschirm ganz hinein-/herausgezoomt genau 1 bzw. 0,05 bei 768 und 2707 px Höhe; alle Erwartungen folgen aus dem Sollwert `FERN`) und Strukturprüfung `checks/zl1_zoomklang.py` (EmitSound wendet den Faktor einmal nach `SoundMix` und vor dem Abspielen an, Angriffswarnung ohne). Mutantenlauf vorab (noch mit 10 %): 8 von 8 rot.
+Abnahme: Build DesktopGL und WindowsDX 0 Fehler, 0 Warnungen · `dotnet test` 789/789 · `spielablauf -- zoomklang klangbrett zoom arbeitsklang` grün, `kampfklang` wackelt vorbestehend (zusätzliche Treffergeräusche bei Bogen/Miliz: mit ZL1 3 von 5 Läufen rot, auf HEAD 3 von 6 – ZL1 ändert nur die Lautstärke nach dem Geräuschprotokoll) · `zl1_zoomklang.py` · Startprobe gl und dx.
+**Offen:** im Spiel anhören — ob 5 % ganz fern und 37 % beim Startzoom so passen.
 
 **Dorfbewohner arbeiten mit beiden Armen: sieben Arbeitsbewegungen je Zeitalter (AR1)** (2026-11-27) — Wunsch: „was mich immer noch sehr nervt ist, das die Dorfbewohner ihre Arme sich nicht bewegen sondern nur das werkzeug. Das ist unrealistisch. Hier bitte maximal mühe geben … Er bewegt sich ja anders wenn er steine oder gold abbaut als wenn getreide abgebaut wird oder holz gehackt“.
 **Bilder** (neues Werkzeug `tools/bilder/arbeit.py`, Einstellungen `arbeit.json`): je Zeitalter ein Rumpf ohne Arme (`vorfuellen.py` mit neuem Feld `vorfuellen_hintergrund` + `qwen_image.py`, Einträge `dorfbewohner_*ohne_arme`, gewählt 4061/4361/4461/4561, Reste per `rumpf_schnitt`/`rumpf_flicken` entfernt). Der Oberkörper beugt sich weich in der Hüfte, Ober- und Unterarm aus dem hängenden Arm des Standbilds folgen per Zwei-Knochen-IK dem Werkzeug; Schlüsselbilder mit Hermite-Kurven, `aufprall` (beschleunigt, harter Halt) und `ruhe`. Sieben Arbeiten à 12 Bilder: `holz` (Axt über die Schulter, Hieb waagerecht in Hüfthöhe), `abbau` (Spitzhacke über den Kopf, steil in den Boden), `ernte` (tief gebeugt, Halmbündel in der freien Hand, Sichel), `schlachten` (wie Ernte ohne Halme – Schaf und Wild), `pfluecken` (beide Hände abwechselnd mit Beeren), `bauen` (kurze Hammerschläge, `vorn_bilder` 5 und 11: der Hammer verschwand im Durchschwung hinter dem Kopf), `angeln` (Angel mit beiden Händen, Schnur). Leinwand je Arbeit für alle Zeitalter gleich, symmetrisch um die Figurenmitte, Füße an der Unterkante, Maßstab des Standbilds. 672 PNG `Content/Einheiten/[feudal|ritter|imperial/]dorfbewohner_<arbeit>{1..12}_{blau,rot}.png` + mgcb, Katalog `bilder.json` Gruppe `arbeit`.
@@ -289,8 +508,8 @@ Abnahme: Build AgeOfEvolutions.Core + DesktopGL + WindowsDX 0 Fehler, 0 Warnunge
 
 **Auswahl-Filter: gemischte Auswahl filtert pro Einheitenart** (2026-10-18) — Wunsch: „Was noch ein Problem ist. Wähle ich verschiedene Leute aus, z. B. Soldaten, Dorfbewohner und Bogenschützen, kann ich keine Gruppe selectieren. Hier müssen unten, wo die Buttons sind, Buttons angezeigt werden pro Typ — ein Button für Dorfbewohner, einer für Bogenschützen und einer für Soldaten, damit man in der Gruppe z. B. nur die Soldaten auswählen kann. Die Buttons sollen in einer NEUEN Button-Gruppe angezeigt werden, wenn mehr als nur eine Art ausgewählt ist“.
 
-Wenn die Auswahl zwei oder mehr Einheitenarten mischt, legt `LayoutButtons` (RTSGameplayScreen) unter den Befehlstasten eine eigene Reihe an: eine Taste pro Art (Label=Name=GermanName — Dorfbewohner, Miliz, Bogenschütze, Späher haben ein Icon aus `NameIcons`, alles andere eine Text-Taste), Reihe auf `screenBounds.Height - 6 - size` (unterste Zeile, passt auch mit Builder-Zeilen). Der Klick ruft `SelectOnlyType(typ)`: die aktuelle Auswahl wird auf genau diese Art gefiltert (IsSelected für alle synchron, übrige Einheiten bleiben auf der Karte, Einheiten außerhalb der Auswahl — auch derselben Art — bleiben unberührt). Auswahl mit genau einer Art zeigt die Reihe NICHT (Regel `selectedTypes.Count >= 2`). Der Layout-Cache kennt die Art-Menge als neuen Zustand (`_buttonsLayoutSelectionTypes`, Distinct der Auswahl) — Auswahlwechsel löst das Re-Layout im nächsten Draw aus; bestellte Reihenfolge der Tasten = Enum-Reihenfolge der Art. Neue spielablauf-Gruppe `typauswahl`.
-Abnahme: `dotnet test` **412/412** · `tools/spielablauf typauswahl` (neu; gemischte Auswahl 2 Dorfbewohner + Miliz + Bogenschütze → eine Taste je Art; Klick auf „Bogenschütze“ → Auswahl genau dieser Bogenschützen, IsSelected synchron, fremder Bogenschütze unberührt; danach keine Filter-Reihe mehr; zwei Dorfbewohner → keine Reihe) auf 3 Karten grün · `tools/spielablauf typauswahl leiste zeitalter neubauten auswahl linksklick ziele soldaten bewegen autoantwort kampfbild niederschlag pfeile verteidigung` auf 3 Karten grün (EXIT=0, keine Verletzungen).
+Wenn die Auswahl zwei oder mehr Einheitenarten mischt, legt `LayoutButtons` (RTSGameplayScreen) unter den Befehlstasten eine eigene Reihe an: eine Taste pro Art (Label=Kürzel 1-9, 0; Name=GermanName — Dorfbewohner, Miliz, Bogenschütze, Späher haben ein Icon aus `NameIcons`, alles andere eine Text-Taste), Reihe auf `screenBounds.Height - 6 - size` (unterste Zeile, passt auch mit Builder-Zeilen). `CommandButton.Hotkey` trägt das sichtbare Kürzel; `HandleRtsInput` verwendet dieselbe `FilterKeys`-Reihenfolge (D1-D9, D0), nur bei einem neuen Tastendruck. Der Klick ruft `SelectOnlyType(typ)`: die aktuelle Auswahl wird auf genau diese Art gefiltert (IsSelected für alle synchron, übrige Einheiten bleiben auf der Karte, Einheiten außerhalb der Auswahl — auch derselben Art — bleiben unberührt). Auswahl mit genau einer Art zeigt die Reihe NICHT (Regel `selectedTypes.Count >= 2`). Der Layout-Cache kennt die Art-Menge als neuen Zustand (`_buttonsLayoutSelectionTypes`, Distinct der Auswahl) — Auswahlwechsel löst das Re-Layout im nächsten Draw aus; bestellte Reihenfolge der Tasten = Enum-Reihenfolge der Art. Neue spielablauf-Gruppe `typauswahl`.
+Abnahme (Tastenkürzel am 2026-12-18 ergänzt): `dotnet build AgeOfEvolutions.slnx --no-restore` 0 Fehler/0 Warnungen · `dotnet test tests/AoE.Tests/AoE.Tests.csproj --no-restore --no-build` **978/978** · `tools/spielablauf typauswahl leiste zeitalter neubauten auswahl linksklick ziele soldaten bewegen autoantwort kampfbild niederschlag pfeile verteidigung formation` (15 Gruppen) auf 3 Karten grün; zuvor rot geprüft: Kürzel fehlten als Names und `D3` filterte nicht. Neu sichtbar 1-3 für Dorfbewohner/Miliz/Bogenschütze, `D3` und Klick filtert auf genau den Bogenschützen; Klick-IsSelected und fremde Einheit bleiben synchron. Ursprüngliche Abnahme: `dotnet test` **412/412** · `tools/spielablauf typauswahl`.
 
 **Kampf: Nahkampf erreicht höchstens 1 Kachel, Reiter stärker als Infanterie** (2026-10-18) — Wunsch: „kampf simulation ist noch nicht optimal. Die soldaten müssen näher ran als die Bogenschützen. Teilsweise konnte aber der soldaten den bogenschützen verletzen obwohl er mehr als 1 Kachel entfernt war. Zudem sind die berittenen Soldaten nicht stark genug. Normalerweise sollten die [Reiter] stärker als die Soldaten zu Fuß sein“.
 
@@ -1792,16 +2011,33 @@ Stand: ausbildbar sind nur Dorfbewohner, Miliz, Bogenschütze und Späher (`Prod
 Ausbildung und ohne Bilder. Ohne sie läuft das Konter-Dreieck der Spec ins Leere, und die
 goldfreien Einheiten fürs Endspiel fehlen.
 
-- [ ] Werte und Boni in AoE.Core: Speerkämpfer +15 gegen Kavallerie, Plänkler +3 gegen
-      Bogenschützen, Ritter 100 LP / 10 Angriff / 2/2 Rüstung (Richtwerte der Spec)
-- [ ] Ausbildung: Kaserne Speerkämpfer (Feudal), Schießstand Plänkler (Feudal), Stall Ritter (Ritterzeit)
+- [x] Werte und Boni in AoE.Core - bleiben, wie der Nutzer sie 2026-10-18 abgestimmt hat (Ritter
+      120 LP / 12 Angriff, Speer +10 gegen Reiter: ein Ritter schlägt einen Speerkämpfer allein,
+      drei Speere fällen ihn; Plänkler +3 gegen und +3 Rüstung gegen Bogenschützen), nicht die
+      Richtwerte der Spec (Speer +15, Ritter 100/10, 2/2 Rüstung) *(`CounterTriangleTests`)*
+- [x] Ausbildung mit Taste W: Kaserne Speerkämpfer (35 Nahrung + 25 Holz, 22 s, Feudal), Schießstand
+      Plänkler (25 Nahrung + 35 Holz, 22 s, Feudal), Stall Ritter (60 Nahrung + 75 Gold, 30 s,
+      Ritterzeit); Bilder in `SoldierSprites` (Ritter 1,4), Symbole in `NameIcons`
+      *(2026-12-17: Aufgabe KO1 der lokalen KI, `qwen4:35b-a3b-mlx-8bit`, 94 s; Spielablauf `konter`)*
 - [x] Bilder je Spielerfarbe und Zeitalter: Stand, Lauf, Schlag (Qwen-Image, `tools/bilder`, Seitenansicht)
       — `Einheiten/speerkaempfer`, `plaenkler`, `ritter` (je Stand + 8 Lauf, Speer und Ritter + 8 Schlag);
-      ein Aussehen je Einheit wie bei Miliz und Bogenschütze, der Plänkler schießt aus dem Standbild.
-      Noch nicht in `SoldierSprites` eingetragen (Maßstab Ritter 1,4)
+      ein Aussehen je Einheit wie bei Miliz und Bogenschütze; Wurfbilder des Plänklers seit 2026-12-18.
+      Seit 2026-12-17 in `SoldierSprites` (Maßstab Ritter 1,4)
 - [ ] KI stellt ihre Wellen nach dem zusammen, was sie vom Gegner sieht
-- [ ] Abnahme: Kampfgruppen in `tools/spielablauf` - Speer schlägt Ritter, Plänkler schlägt Bogen,
-      Miliz schlägt Speer
+- [ ] Bewegungen des Plänklers im Kampf anpassen (Hinweis des Nutzers 2026-12-17; was genau nicht
+      stimmt, ist noch nicht beschrieben - vor der Arbeit nachfragen). Zur Lage: seit 2026-12-18 holt er
+      beim Wurf aus (`plaenkler_schlag1` bis `8`, ebenso der Elite-Plänkler) - ob der Hinweis damit
+      erledigt ist, entscheidet der Nutzer
+- [x] Abnahme: Gruppe `konter` in `tools/spielablauf` - Plänkler schlägt Bogenschützen, Ritter schlägt
+      Bogenschützen und Miliz, Speer trifft Reiter am härtesten, drei Speere fällen einen Ritter.
+      „Miliz schlägt Speer“ ist mit den Werten von 2026-10-18 knapp (12 gegen 14 Schläge) und
+      deshalb nicht verlangt
+- [x] KI bildet Speerkämpfer, Plänkler und Ritter aus: jeder Ausbildungswunsch der `EconomyAi` geht über
+      `CounterChoice.For` - gegen gesehene Reiter (mindestens 2 und ein Drittel des zuletzt gesehenen Heers)
+      ab der Feudalzeit Speerkämpfer statt Miliz, gegen Schützen ebenso Plänkler statt Bogenschütze, ab der
+      Ritterzeit Ritter statt Späher, wenn 60 Nahrung und 75 Gold da sind; `AiBridge` kennt `UnitKind.Skirmisher`
+      und `Knight` *(2026-12-17: Aufgaben KI1 und KI2 der lokalen KI, `qwen4:35b-a3b-mlx-8bit`; `CounterChoiceTests`,
+      `KonterKiTests`, Spielablauf `konterki`)*
 
 ### F3 · Aufstieg braucht zwei Gebäude des laufenden Zeitalters [R]
 
@@ -1825,7 +2061,7 @@ Stand: Rechteck-Auswahl und Leerlauf-Taste gibt es; Strg+Zahl und Doppelklick fe
 Stand: von den Wirtschaftsforschungen der Spec gibt es Webstuhl, Pferdekummet, Doppelaxt und
 Goldbergbau. Es fehlen Schubkarre und Handkarren (Stadtzentrum: schneller laufen und arbeiten,
 mehr tragen), Schwerer Pflug und Fruchtwechsel (Mühle, Farmertrag stufenweise), Bogensäge,
-Goldschacht sowie Steinbergbau. Die KI forscht gar nicht - `IWorldActions` hat keine Forschung.
+Goldschacht sowie Steinbergbau. Die KI forscht seit 2026-12-18 (`ResearchChoice`).
 
 - [ ] `Tech`, `TechRules` (Kosten, Dauer, Zeitalter, Gebäude, Vorgänger) und `TechEffects` mit Tests
 - [ ] Tasten im jeweiligen Gebäude, Symbole (Qwen, wie die vorhandenen `Icons/`)
@@ -1874,6 +2110,10 @@ ist (`DefeatRule`). Das Wunder ist ab der Imperialzeit baubar, hat aber keine Wi
 - [ ] „Aufgeben" im Pausenmenü
 - [ ] Entscheidung: bleibt „Stadtzentrum weg = verloren", oder wie in der Spec erst, wenn
       keine Gebäude und Einheiten mehr stehen
+- [x] **Hübscherer Sieg- und Niederlagebildschirm** (Nutzer 2026-12-18): je ein lokal gemaltes Bild
+      für Sieg und Niederlage *(2026-12-19, `GameOverScreen`, Spielablauf `endbild`)*
+- [ ] Vorschlag dazu: Auswertung der Partie auf dem Endbildschirm (Dauer, Zeitalter beider Seiten,
+      Gefallene, zerstörte Gebäude, gesammelte Rohstoffe)
 
 ### F10 · Garnison [X]
 
@@ -1895,6 +2135,9 @@ beißen zurück und folgen ihren Angreifern, und Aas verdirbt (2026-11-04, Grupp
 - [x] Wildschwein greift den Jäger an (Raubtier-Logik aus RT) und lässt sich zum Stadtzentrum
       locken: Biß in Reichweite, 6 s lange Verfolgung des Angreifers (8 Kacheln weit, Gebäude
       halten es nicht auf)
+- [x] Wildschwein halb so widerstandsfähig: 30 statt 60 Lebenspunkte, ein Dorfbewohner erlegt es
+      allein mit 10 Schlägen *(2026-12-17, Nutzer: „die Wildschweine sind übrigens zu stark“;
+      Aufgabe WS1 der lokalen KI; `WildschweinStaerkeTests`, Spielablauf `jagd`)*
 - [x] Erlegtes Wild verliert langsam Nahrung (0,4 je Sekunde, Aasstufen 75/50/25 wie R2);
       Schafe und Kaninchen verderben nicht
 - [x] Bilder (2026-11-04): `Tiere/reh_flucht1`, `_flucht2` (Sprung, eigene Leinwand im Maßstab
@@ -1946,9 +2189,25 @@ vorhandenen Einheiten. Bilder je Stufe (Qwen). Weitere Linien nach F2.
 - [x] Bilder der F2-Linien (2026-10-23): Pikenier, Hellebardier, Elite-Plänkler, Kavalier, Paladin in
       `Content/Einheiten` (je Stand + 8 Lauf, außer Elite-Plänkler + 8 Schlag, blau/rot, 154 Bilder)
 - [x] Bilder Krieger, Schwertkämpfer, Langschwertkämpfer (2026-11-07): je Stand + 8 Lauf + 8 Schlag,
-      blau/rot, 102 Bilder in `Content/Einheiten` samt mgcb, noch nicht in `SoldierSprites`
-- [ ] Bilder der übrigen alten Linien: Armbrustschütze, Leichte Kavallerie
-- [ ] Forschung, Werte, Namen; Tausch des Bilds in `SoldierSprites` je Stufe (Schlüssel heute nur Einheit + Spieler)
+      blau/rot, 102 Bilder in `Content/Einheiten` samt mgcb
+- [x] Miliz-Linie (2026-12-18): Krieger, Schwertkämpfer, Langschwertkämpfer mit `E` in der Kaserne -
+      Forschung mit Vorgänger, Werte, Name, Bild und Symbol je Stufe *(Aufgaben ML1 und ML2 der lokalen KI;
+      `MilitiaLineTests`, Spielablauf `milizlinie`)*
+- [x] Der Computergegner forscht (2026-12-18): ab der Feudalzeit Wirtschaft, dann was den meisten Soldaten
+      hilft, auch die Linien *(Aufgaben KF1 und KF2 der lokalen KI; `ResearchChoice`, `ForschungKiTests`,
+      Spielablauf `kiforschung`)*
+- [x] Übrige Linien (2026-12-18): Pikenier und Hellebardier mit `R` in der Kaserne, Leichte Kavallerie mit `E`
+      sowie Kavalier und Paladin mit `R` im Stall, Schwerer Armbrustschütze mit `E` im Schießstand *(Aufgaben
+      SL4 und SL5; `UnitLinesTests`, Spielablauf `einheitenlinien`)*
+- [x] Wurfbilder Plänkler und Elite-Plänkler, alle Bilder des Schweren Armbrustschützen (2026-12-18)
+- [ ] Husar (dritte Stufe des Spähers, Imperialzeit): hat noch keine Bilder
+- [ ] Gesperrte Einheiten in der Leiste grau mit „Erst ab der …“ zeigen (zurückgestellt, Nutzer 2026-12-18)
+- [x] Bilder Armbrustschütze, Langbogenschütze (je Stand + 8 Lauf) und Leichte Kavallerie (dazu 8 Schlag),
+      blau/rot, seit 2026-11-17 in `Content/Einheiten` samt mgcb
+- [x] Schützen-Linien (2026-12-18): Armbrustschütze mit `E`, Elite-Plänkler mit `R` im Schießstand ab der
+      Ritterzeit *(Aufgaben SL0 bis SL3 der lokalen KI; `ArcherLineTests`, Spielablauf `schuetzenlinie`)*
+- [x] Schussbilder Armbrustschütze (2026-12-18): 8 Phasen, blau/rot; Symbol neu
+- [x] Schussbilder für den Langbogenschützen (2026-12-20): 8 Phasen, blau/rot
 
 ### F15 · Belagerung: Rammbock, Mangonel, Trebuchet [X]
 
@@ -1957,7 +2216,7 @@ die Burg den Tribok; die Geräte haben Bilder und werfen Steine, kämpfen aber n
 Einheiten.
 
 - [x] Ausbildung: Werkstatt `Q` Rammbock 160 Holz + 75 Gold 36 s, `W` Katapult 160 Holz + 135 Gold
-      46 s (Ritterzeit), `E` Tribok 200 Holz + 200 Gold 50 s (Imperialzeit), Burg `Q` Tribok;
+      46 s (Ritterzeit); Tribok 200 Holz + 200 Gold 50 s (Imperialzeit), seit F17 nur Burg `W`;
       Prüfung `tools/spielablauf werkstatt`
 - [ ] Rammbock: +125 gegen Gebäude, gegen Einheiten fast nichts, hohe Fernkampf-Rüstung
 - [ ] Mangonel: Flächenschaden mit Mindestreichweite; Trebuchet (Imperialzeit, auch Burg):
@@ -1969,18 +2228,60 @@ Einheiten.
 
 ### F16 · Kloster: Mönche, Bekehrung, Reliquien [X]
 
-Spec zählt das zu „bewusst nicht nötig fürs Grundgerüst" - das Kloster ist aber schon baubar
-und tut nichts.
+Spec zählt das zu „bewusst nicht nötig fürs Grundgerüst" - das Kloster war aber schon baubar
+und tat nichts. Seit 2026-12-17 bildet es Mönche aus, die heilen.
 
-- [ ] Mönch heilt eigene Einheiten und bekehrt fremde (Zeit, Zufall, Reichweite; Gebäude und
-      Belagerung immun); Forschung Glaube
-- [ ] Reliquien auf der Karte; ein Mönch trägt sie ins Kloster, jede bringt laufend Gold;
-      danach Reliquien-Sieg zu F9
+- [x] Mönch im Kloster (Taste Q, Ritterzeit, 100 Gold, 51 s) heilt eigene Verwundete: Reichweite 4,
+      1 LP/s, von selbst bis 6 Kacheln, auf Linksklick gezielt, folgt dem Patienten; keine Geräte,
+      Schiffe, Gebäude, nicht sich selbst *(2026-12-17: `HealRules`, `RTSGameplayScreen.Kloster.cs`,
+      `HealRulesTests`, Spielablauf `kloster`; Rümpfe von der lokalen KI, Aufgaben MO1/MO2)*
+- [x] Mönch bekehrt fremde Einheiten (Zeit, Zufall, Reichweite 9; Gebäude und Belagerung immun);
+      Forschung Glaube *(2026-12-19)*
+- [x] KI bildet Mönche aus und lässt ihre Armee heilen *(2026-12-19)*
+- [x] Reliquien auf der Karte; ein Mönch trägt sie ins Kloster, jede bringt laufend Gold
+      *(2026-12-19)*; der Reliquien-Sieg gehört zu F9
+
+Nutzer 2026-12-06: „wofür kann ein Kloster gebaut werden. Hier muss noch ein Sinn dazu“ - gewählt:
+alle vier Teile (Mönch heilt, Reliquien bringen Gold, Mönch bekehrt, Forschungen).
+
+Abgleich 2026-12-19 (Nutzer: „wir übernehmen das aus github“): Heilen allein über `HealRules`
+(MO1/MO2), Heilkunde als `HealRules.HpPerSecond`; Bekehren bis 9 Kacheln, Mönch sieht 10.
+
+Plan (Werte sind begründete Annahmen, im Spiel nachjustieren):
+
+- [x] **KL1 Regeln** (`src/AoE.Core/Combat/MonkRules.cs`, `Economy/Relics.cs`, `Research.cs`, Tests):
+      Mönch 100 Gold, 51 s, Ritterzeit, Sicht 10. Heilen nach `HealRules` (Heilkunde 2 LP/s).
+      Bekehren bis 9 Kacheln, Dauer gleichverteilt
+      4–10 s (Ziel mit Glaube ×1,5); danach 30 s Erholung; nicht bekehrbar: Gebäude, Belagerung,
+      Schiffe, Mönche. Reliquien je Karte: Standard 5, Kontinent 7, World 10, Test 2; ≥ 15 Kacheln von
+      beiden Startplätzen, ≥ 8 untereinander, Abstandsunterschied zu den Startplätzen ≤ 20 %;
+      0,5 Gold/s je Reliquie im Kloster. Forschungen im Kloster: Glaube (W, 300 Nahrung + 250 Gold,
+      60 s), Heilkunde (E, 150 Gold, 35 s), Heiligkeit (R, 120 Gold, 60 s, Mönche +15 LP).
+- [x] **KL2 Einbau** (`RTSGameplayScreen.Kloster.cs`, `.Bekehren.cs`, `.Reliquien.cs`): Heilkunde ins Heilen (`HealRules.Tick` mit
+      `HpPerSecond`); Befehl auf
+      Feindeinheit = Bekehren (Soldaten der Auswahl greifen an); untätige Mönche heilen Verwundete
+      und bekehren Feinde in Reichweite von selbst; Besitzerwechsel samt Bevölkerung, Auswahl,
+      Zielen; Klick auf Reliquie = aufheben, dann von selbst ins nächste eigene Kloster; Reliquie
+      fällt beim Tod des Trägers und beim Fall des Klosters; Gold je Reliquie; Bauplatz nicht auf
+      einer Reliquie.
+- [x] **KL3 Bilder** (`RTSGameplayScreen.KlosterBilder.cs`): Mönch (Stand, Lauf, Segensgeste beim Heilen/Bekehren, mit Reliquie im Arm),
+      Reliquie am Boden und auf der Minikarte, goldene Kreuze über dem Bekehrungsziel (statt Ring), Funken beim Heilen,
+      Glaubensbalken, Leiste des Klosters (Reliquien, Gold je Minute), Symbole Heilkunde/Heiligkeit.
+- [x] **KL4 Spielstand**: Reliquien (Kachel, Träger, Kloster), Erholung der Mönche.
+- [x] **KL5 Computergegner** (`MonkCommander`): Kloster in der Ritterzeit, Mönche je Stufe, Reliquien einsammeln,
+      Mönche begleiten die Armee; Mönche zählen nicht als Soldaten.
+- [x] **KL6 Prüfung**: Spielablauf-Gruppen `kloster`, `bekehren`, `reliquien`, `kloster_spielstand`,
+      `kloster_ki`, `kloster_bild`; KI gegen KI (`ai-pruefung -- kloster`); Fotos.
+- [ ] Später: Reliquien-Sieg zu F9
 
 ### F17 · Burg mit eigener Einheit [X]
 
-Stand: Burg baubar (650 Stein), nur Sicht. Ohne Zivilisationen eine feste Burg-Einheit
-(`UnitType.Longbowman` gibt es schon), dazu Pfeile aus F1 und Trebuchet aus F15.
+Stand 2026-12-20: Die Burg schießt (F1) und hat eigene Aufgaben.
+
+- [x] Langbogenschütze `Q` (Ritterzeit), Tribok `W` nur noch in der Burg, Wehrpflicht `E` (Imperialzeit)
+- [x] Universität: Baukunst nach der Maurerkunst, Tretkran, Chemie, Belagerungsingenieure
+- [x] Der Computergegner baut und nutzt die Burg; Prüfung `tools/spielablauf burg universitaet`
+- [ ] Später: Wehrturm und Bergfried, Einheiten in Burg und Turm unterbringen
 
 ### F18 · Farm neu bestellen kostet Holz [R] - Entscheidung des Nutzers
 
@@ -2009,7 +2310,218 @@ vorbestellte Warteschlange in der Mühle wie in AoE II DE.
 
 ---
 
+# Block J — Jahreszeiten (Plan 2026-12-13)
+
+Wunsch: „ich würde noch gerne jahreszeiten einbauen. Heisst wärend dem spiel ändert sich die jahres
+Zeit und im winter können keine Felder Bestellt werden. Auch die Farben der Bäume und wiesen ändert
+sich und es fählt schnee.“ Dazu: „die Bilder wie immer bitte lokal generieren und wenn nötig die
+tools installieren“.
+
+**Entscheidungen des Nutzers (2026-12-13):**
+- Ein Jahr dauert **20 min**, also 5 min je Jahreszeit (Frühling, Sommer, Herbst, Winter). Das Spiel
+  beginnt im Frühling.
+- **Frost vernichtet die Ernte:** Bei Winterbeginn ist alles stehende Getreide verloren. Im Winter
+  wird nicht gesät: keine neuen Farmen, kein Nachwachsen. Ab dem Frühling wachsen die Felder wieder.
+- **Ägypten:** nur Farben, kein Schnee; Felder gehen dort das ganze Jahr.
+- **Dazu im Winter** (Europa, Wiking): Schnee bremst Einheiten, Seen frieren zu (nur Bild), Beeren
+  tragen nicht.
+- **In den Einstellungen** sind die Jahreszeiten abschaltbar und einstellbar.
+
+**Reihenfolge:** Die Spielregeln (JZ1–JZ5) brauchen keine Bilder und gehen zuerst. JZ0 (Bildwerkzeuge
+auf dem Mac) läuft daneben. Danach JZ6 (Boden), JZ8 (Bilder), JZ7 (Bäume und Gebäude), JZ9
+(Schneefall, Anzeige).
+
+### JZ0 · Bildwerkzeuge auf dem Mac einrichten [L]
+
+Stand: Die Bilderzeugung lief bisher nur unter Windows (`D:\Apps\ComfyUI`, RTX 5090, fp8-Modelle).
+Auf dem Mac Studio (Apple M5 Ultra, 96 GB gemeinsamer Speicher) gibt es noch kein ComfyUI; Ollama ist
+da (`qwen4:35b-a3b-dflash2-nvfp4`, 36 GB).
+
+- [x] ComfyUI aus Git unter `~/Apps/ComfyUI`, eigene venv (Python 3.12 über Homebrew), PyTorch mit
+      MPS; Startskript `tools/bilder/comfyui_mac.sh`
+- [x] Modelle in **bf16 statt fp8** (MPS rechnet kein float8): Qwen-Image-2512, Text-Encoder
+      `qwen_2.5_vl_7b`, `qwen_image_vae`, BiRefNet für `LoadBackgroundRemovalModel`/`RemoveBackground`
+      (prüfen, ob Kern-ComfyUI oder Zusatzknoten). Rund 60 GB Download
+- [x] `qwen_image.py`: Modellnamen je Plattform oder über Umgebungsvariable statt fest (`MODELL`,
+      `TEXT_ENCODER`); Aufruf mit `python3` statt `py`
+- [x] `uebernehmen.ps1`: PowerShell 7 (`brew install powershell`), Windows-Pfade ersetzen;
+      `naht.py` und Co. mit dem Python der ComfyUI-venv (numpy, Pillow). Umgesetzt als Python-Port
+      `tools/bilder/uebernehmen.py` (dazu `ausschnitt` für Ausbesserungen); kein PowerShell nötig
+- [x] Speicherregel wie unter Windows: nie Ollama und ComfyUI zugleich (`ollama stop` vorher)
+- [ ] Abnahme: ein Bild der Gruppe `gras` und ein freigestelltes Sprite erzeugen und übernehmen,
+      Zeit je Bild messen; Mac-Abschnitt in `docs/Bilder-erzeugen.md`. Stand: freigestellte Sprites
+      laufen (kahle Bäume übernommen), rund 3 min je Bild bei 50 Schritten; der Mac-Abschnitt in
+      `docs/Bilder-erzeugen.md` steht. Offen: ein kachelbares Bild (`jz_boden` läuft)
+- Hinweis: Dieselben Seeds ergeben auf MPS/bf16 nicht dieselben Bilder wie unter Windows/fp8. Die
+  vorhandenen Bilder bleiben, neue Bilder werden auf dem Mac neu ausgesucht und ihre Seeds eingetragen.
+
+### JZ1 · Jahresuhr in AoE.Core [R]
+
+- [x] `src/AoE.Core/World/Seasons.cs`: `Season` (Frühling, Sommer, Herbst, Winter) und `SeasonClock`
+      (Jahreslänge, 0 = aus), rein aus der Spielzeit (`GameSeconds`): aktuelle Jahreszeit, Anteil
+      0–1, Sekunden bis zur nächsten. Kein eigener Zustand, darum nichts zusätzlich zu speichern
+- [x] Winter 20 % kürzer als ein Viertel (Nutzer 2026-12-13): `WINTER_SHARE` 0,2, die anderen drei
+      teilen sich den Rest; `LengthOf`, `StartOf`; Übergänge höchstens ein Drittel des Winters
+- [x] Weiche Übergänge als Kurven: `SnowCover` (in den ersten 60 s des Winters von 0 auf 1, in den
+      ersten 60 s des Frühlings zurück), `AutumnColour` (Laub färbt sich über die erste Hälfte des
+      Herbsts), `LeafLoss` (letztes Drittel Herbst), `SpringGreen`
+- [x] `SeasonRules` je Kartenstil: `CanSow`, `FrostAtWinterStart`, `BerriesBear`,
+      `SnowSpeedFactor` (0,85), `HasSnow`; Ägypten nur Farben
+- [x] Tests `SeasonTests` (Grenzen, aus, Jahreswechsel, Ägypten)
+
+### JZ2 · Einstellung und Spielstand [L]
+
+- [x] Einstellungen (`SettingsScreen`, `GameplayOptions`): „Jahreszeiten: 20 min / 12 min / 40 min /
+      aus“, Standard 20 min
+- [x] Spielstand: `YearSeconds`, wobei 0 = aus gilt. So laden ältere Stände ohne Jahreszeiten
+      unverändert. Ein neues Spiel übernimmt die Einstellung, ein geladener Stand behält seine eigene
+- [x] `tools/spielablauf` (Gruppen `menue`, `update`) an den neuen Eintrag anpassen. Nicht nötig: der
+      Eintrag steht im Einstellungsmenü, nicht im Hauptmenü; `menue` und `update` bleiben grün.
+      Geprüft sind dafür der Eintrag selbst (`GameSettingsTests`: Standard 20, Stufen, Blättern,
+      Beschriftung, alte Einstellungsdatei behält den Standard), sein Weg in den Spielbildschirm
+      (`Einstellung` in der Gruppe `jahreszeit`, Mutant gefangen) und der Spielstand (Laden mitten
+      im Winter)
+
+### JZ3 · Felder, Frost und Beeren [X]
+
+- [x] Winterbeginn (Europa, Wiking): Frost. Jede Feldkachel verliert ihr stehendes Getreide
+      (`ResourceAmount` 0), Meldung „Frost – die Ernte ist erfroren“. Bauern suchen wie bei einer
+      leeren Quelle die nächste Nahrung oder werden untätig
+- [x] Winter: `RegrowCrop` ruht; Farm im Baumenü gesperrt mit Hinweis „Im Winter wird nicht gesät –
+      Frühling in m:ss“. Eine Farm, die im Winter fertig wird, bleibt bis zum Frühling brach
+- [x] Frühling: Die Felder wachsen ab Frühlingsbeginn nach (`FARM_REGROW_SECONDS`). F18 (Neubestellung
+      kostet Holz) bleibt eine eigene Entscheidung
+- [x] Beeren: Im Winter sind sie keine Quelle (`TileMapGatherWorld`), der Vorrat bleibt; ab dem
+      Frühling wieder sammelbar
+- [x] Ägypten: keine dieser Regeln
+- [x] Prüfung: Spielablauf-Gruppe `jahreszeit` (Frost, Sperre, Nachwachsen, Beeren, Laden mitten im
+      Winter, Ägypten unberührt)
+
+### JZ4 · Schnee bremst [R]
+
+- [x] Einheiten auf verschneitem Boden laufen um bis zu 15 % langsamer (`SnowSpeedFactor` ×
+      `SnowCover`). Nicht auf Trampelpfaden und Wegen, nicht Schiffe; ein Verband wartet wie heute
+      auf die langsamste Einheit
+- [x] Prüfung: dieselbe Strecke im Sommer, im Winter und auf dem Weg messen (`SchneeBremst` in der
+      Spielablauf-Gruppe `jahreszeit`, 12 Wiesenkacheln; dazu `SeasonRules.SpeedFactor` in
+      `JahreszeitenTests`: 0, halb, voll, Weg, Ägypten)
+
+### JZ5 · Computergegner kennt die Jahreszeit [X]
+
+- [x] `IWorldState`: Jahreszeit und Sekunden bis zum Winter
+- [x] Herbst: Nahrung für den Winter vorhalten (Schwelle für neue Felder anheben), Felder vor dem Frost
+      abernten; ab 60 s vor dem Winter keine neue Farm
+- [x] Winter: Bauern auf Jagd, Fisch, Holz und Gold; Beeren meiden. Frühling: Felder wieder nutzen
+      (über die Welt: Beeren und Felder liefern im Winter nichts, die KI sucht wie bei leeren Quellen)
+- [x] Prüfung: `tools/ai-pruefung` über zwei Jahre, alle drei Stufen. Stand: `entwicklung 40
+      --jahreszeiten` (Standardprofil) übersteht zwei Winter auf allen drei Karten; Defense und
+      Sparta mit `--profil defense|sparta` ebenso (Defense nach 40 min überall Imperialzeit,
+      Sparta Ritter- oder Imperialzeit mit 29–30 Soldaten; Sparta ist bei Minute 20 auf zwei
+      Karten noch in der Dunklen Zeit - laut `AiProfile.Sparta` kommt es auch ohne
+      Jahreszeiten erst um Minute 23 in die Feudalzeit). Kein Stillstand im Winter (vor
+      allem bei Sparta: Milizgrenze und Aufstieg), dazu Tests in `EconomyAiTests`
+
+### JZ6 · Boden im Wechsel der Jahreszeiten [X]
+
+- [x] `Boden.fx`: Tönung des Grases je Jahreszeit (Frühling saftig hell, Sommer wie heute, Herbst
+      gelber mit mehr trockenem Gras, Winter braun unter dem Schnee); Laubstreu unter Bäumen im Herbst
+      (`live.g` Wald)
+- [x] Schneedecke nach `SnowCover` mit Rauschen: erst Flecken, dann geschlossen; unter Kronen weniger;
+      Trampelpfade bleiben als dunkler Matsch sichtbar; schmilzt im Frühling fleckig weg; Strand dünn
+      verschneit
+- [x] Seen frieren zu (nur Bild): Eis im Flachen und an den Ufern, tiefes Wasser bleibt offen, kein
+      Schaum, Fischschwärme unter dem Eis gedämpft. Schiffe und Wegfindung bleiben unverändert
+- [x] Ägypten: Sommer dürr (mehr `erde_trocken`), Winter grüner, kein Schnee, kein Eis
+- [x] Minimap folgt der Jahreszeit; Acker und Weizen (`Weizen.fx`) verschneit, erfrorenes Getreide
+      wird vor dem Verschwinden kurz grau-braun (`FrostWither`: 1,5 s bis grau-braun, ab 2 s schwindend,
+      nach 8 s weg; geprüft in der Gruppe `jahreszeit`, Mutant ohne Merken vor dem Frost gefangen)
+- [ ] Texturen: `Boden/schnee` (vorhanden aus F19, auf Eignung prüfen), neu `Boden/eis`, `Boden/laub`,
+      `Boden/schneematsch`
+- Risiko: Der Bodenshader ist schon groß (Befehlsgrenze von ps_3_0 unter OpenGL). Wird er zu groß,
+  kommen Schnee und Eis in einen zweiten Durchgang.
+
+### JZ7 · Bäume, Büsche und Gebäude im Wechsel [X]
+
+- [x] Laubbäume (`laubbaum`, `laubbaum2`, `buschbaum`, `buche`, `birke`): im Frühling hellgrün; im
+      Herbst gelb, orange und rot, jeder Baum mit eigenem Takt und Ton aus seinem Look; Ende Herbst
+      fallen die Blätter (Überblendung aufs kahle Bild); im Winter kahl mit Schnee auf den Ästen
+- [x] Nadelbäume (`nadelbaum`, `nadelbaum2`, `kiefer`): Schneehaube im Winter. Palmen bleiben
+- [x] Fällstufen: `gefaellt` bekommt eine kahle Fassung, Stämme und Stumpf nur Schnee
+- [x] Grasbüschel im Herbst gelb, im Winter verschneit; Beerenbüsche im Winter kahl (dazu dürre Büschel `Gras/bueschel_winter*` von Blattfall bis Austrieb)
+- [x] Gebäude, Stein- und Goldhaufen, Zäune: Schneekappe an den Oberkanten (`SeasonSprites.SnowOverlay`,
+      Tiefe je Art: Bäume 1, Haufen 1,6, Dächer 3,2 Welteinheiten). Trägt auf Dächern nur am Umriss,
+      die sichtbare Dachfläche bleibt frei; Probe mit gemalten Winterbildern: `jz_gebaeude_probe`
+- [ ] Winterkleidung der Figuren (Nutzer 2026-12-13: „soldaten und dorfbewohner müssen sich
+      natürlich den witterungen entsprechend kleiden“). Entscheidung: erst eine Probe
+      (`jz_winterkleidung_probe`, 10 Figuren), nach der Abnahme alle rund 550 Figurenbilder als
+      `<bild>_winter` (Inpainting über dem Sommerbild, Figurmaske aus `jahreszeiten_vorlagen.py`).
+      Das Spiel blendet im Winter (Europa, Wiking) auf die Winterbilder über
+- Technik: ein Sprite-Effekt `Jahreszeit.fx` (Laubfärbung nach Farbton, Schneekappe an Oberkanten).
+  Bäume, Gebäude und Figuren stehen in einer sortierten Tiefenschicht (`DrawUnits`). Deshalb gehen
+  die Steuerwerte über die Vertexfarbe statt über einen Effektwechsel je Sprite. Trägt die
+  Schneekappe auf Dächern nicht, werden Winterbilder für Stadtzentrum und Haus nachgemalt.
+
+### JZ8 · Bilder, lokal mit Qwen-Image (nach JZ0) [R]
+
+Neue Gruppe `jahreszeiten` in `bilder.json`. Fehlt ein Bild, bleibt das Sommerbild (`LoadOptional`).
+
+- [x] 5 kahle Laubbäume `<baum>_kahl`, als Ausbesserung (`vorlage` + `maske`) über dem Sommerbild,
+      damit Stamm, Größe und Fuß gleich bleiben
+- [x] 5 kahle Fällstufen, als `<baum>_kahl_gefaellt` aus `faellen.py` (nur die liegende Krone;
+      Stamm und Stumpf bleiben)
+- [ ] Boden, kachelbar: `eis`, `laub` (übernommen; Laubbild 3-mal dichter, `LEAF_TEX_REPEAT`), `schneematsch` (erste Fassung mit Fahrspuren verworfen, zweite ohne Richtung übernommen)
+- [x] `beerenbusch_kahl` (zu den drei Beerenbüschen), `bueschel_winter`, `bueschel_winter2`
+- [x] 4 Symbole: `fruehling`, `sommer`, `herbst`, `winter`
+- [ ] Nur falls die Farbverschiebung flach wirkt: 5 Herbstbäume als eigene Bilder
+- Zusammen rund 20 Bilder, dazu 5 optionale; alle in die mgcb eintragen.
+
+### JZ9 · Schneefall, fallendes Laub, Anzeige [R]
+
+- [x] Schneeflocken über der Welt und unter den Leisten. Zu Winterbeginn dicht, danach in Schauern;
+      sie treiben mit `Wind.Direction` und den Böen und werden beim Herauszoomen kleiner
+- [x] Herbst: Blätter lösen sich von sichtbaren Laubbäumen (umgesetzt als Laubfall über dem ganzen
+      Bild im späten Herbst, nicht an einzelne Bäume gebunden)
+- [x] Anzeige oben in der Leiste: Symbol der Jahreszeit und Zeit bis zur nächsten („Winter in 0:45“).
+      Sie ist nötig, weil der Frost sonst ohne Vorwarnung die Ernte nimmt
+- [ ] Prüfung: Fotos je Jahreszeit auf Europa, Wiking und Ägypten (`docs/bilder/jahreszeiten.png`)
+
+---
+
 # Block D — Doku
+
+### W23 · Wünsche vom 2026-12-23: Felder, Markt, Gruppenauswahl [X]
+- [x] KI baut nur so viele Felder, wie ihre Bauern füllen, neun je Feld (`EconomyAi.NeedsFarm`,
+      `IWorldState.FarmTiles`). Gemessen nach 40 min: rund 3 Felder statt bis zu 40.
+- [x] KI tauscht großen Überschuss am Markt gegen fehlende Nahrung oder Holz (`BarterBelow`, `BarterSurplus`), alle Stufen.
+- [x] Marktplatz früh freihalten (`ReserveMarketSpot`), auf Inseln Markt zuerst (`HoldForMarket`).
+- [x] Gruppenauswahl: Gruppe gelb, nächster Befehl nur für sie, danach wieder alle (`SelectOnlyType`,
+      `RestoreSelection`; Gruppe `typauswahl` in `tools/spielablauf`).
+- [x] Feldbilder je Karte, für Europa und Wikinger auch verschneit (`tools/bilder`, Gruppe `felder_karten`).
+- [x] Obere Leiste je Karte verziert (LZ2): Borte und Wappen für Europa, Ägypten, Wiking (`tools/bilder/leiste_zuschnitt.py`
+      aus den Gruppen `leiste_borte`, `leiste_wappen`); der Hinweis steht neben, im schmalen Fenster unter dem Wappen.
+- [x] Feuer in den ägyptischen Schmieden (SF1).
+- [x] Stein- und Goldhaufen (HG1, HG2): Goldadern schimmern, Lichtblitze, Splitter und Staub beim Abbau, kein Gras auf Haufen.
+- [x] Auswahl (GA1–GA3): D nimmt die gewählte (gelbe) Gruppe aus der Auswahl, Umschalt nimmt weitere Einheiten dazu.
+- [x] Stein und Gold neu und sehr realistisch (Bildgruppe `haufen`, 384 statt 160 Punkte breit, mit Abbaustufen).
+- [x] Flotte und Inseleroberung fest im Skript-Spieler (tools/partie/flotte.py, FL1–FL5).
+- [x] Geladene Spielstände behalten ihre Landart - auf Ägypten lag nach dem Laden Schnee (LS1).
+- [x] Siegesbild neu: Bogenschützen halten gespannte Bögen mit einer Hand (Nutzer 2026-12-23).
+
+### W24 · Buglisten vom 2026-12-23 abgearbeitet [X]
+- [x] Armee wächst auch ohne Belagerungswerkstatt, deren Platz wird auf Inseln früh freigehalten (BU1, BU2).
+- [x] Keine neuen Dorfbewohner, solange zehn untätig sind (BU3); ohne Gold Speerkämpfer statt Miliz (BU4).
+- [x] Die KI verlässt das tauende Eis (`IAiWorld.OnThawingIce`, BU5, BU6; Abnahme in `jahreszeit`).
+- [x] Beladenes Transportschiff fährt auch beim Klick auf ein feindliches Gebäude (BU7, Abnahme in `schiffsklick`).
+- [x] Angriffsleiste durchsichtig rot statt rosa (BU8); keine Dreiecke auf breiten Wegen, alle Wegstufen (BU9).
+- [x] Winterwald: ein Zeichenaufruf je Schicht statt je Streifen (BU10), 21,5 → 10,4 ms im selben Bild.
+- [x] Inselerweiterung (IE2–IE6), siehe oben.
+- [x] Bildrate (FP1–FP4): Nebelmaske nur bei neuer Sicht, Tierflucht günstiger, kein Schlaf ohne Fokus, Testpartien mit Release.
+- [x] Bäume 80 % weiter auseinander (BA1, BA2): `TileMap.TreePoint`, ein Baum je Waldkachel, 62 % der Kacheln, 160 statt 100
+      Holz - das Holz je Wald bleibt gleich. Gilt für neue Karten; alte Spielstände behalten ihre Waldkacheln.
+- [x] Oasen in Ägypten doppelt so groß (OA1): `EGYPT_LAKE_SCALE`, Ufersaum 4 statt 2 Kacheln.
+- [x] Transportschiffe der KI bleiben nicht mehr mit Leuten an Bord liegen (`AiFerry.SailStranded`, BU11, Abnahme in
+      `aussenposten`); Außenposten probiert bis zu acht Quellen, bevor er eine Insel sperrt (BU12).
+- [ ] Sind die bekannten Rohstoffe aufgebraucht (spät, Ägypten und Wikinger), stehen weiter Dorfbewohner untätig herum.
 
 ### D1 · `docs/PROJEKT_STRUKTUR.md` reparieren [R]
 
