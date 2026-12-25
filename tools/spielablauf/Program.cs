@@ -449,6 +449,8 @@ for (int karte = 1; karte <= KARTEN; karte++)
     // Plan Inselerweiterung: die KI holt auf der Wiking-Karte Rohstoffe von anderen Inseln
     if (gruppen.Contains("aussenposten"))
         Pruefe($"Karte {karte}, Außenposten", () => Aussenposten.Pruefen(karte, verstoesse));
+    if (gruppen.Contains("sammelorte"))    // Partie 2026-12-25: Dorfbewohner der KI untätig auf Wiking
+        Pruefe($"Karte {karte}, Sammelorte", () => Sammelorte.Pruefen(karte, verstoesse));
     if (gruppen.Contains("holzwechsel"))   // Nutzer 2026-12-22: Holzfäller hören einfach auf
         Pruefe($"Karte {karte}, Holzwechsel", () => Holzwechsel.Pruefen(karte, verstoesse));
     if (gruppen.Contains("zweites_zentrum"))

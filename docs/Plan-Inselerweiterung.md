@@ -72,7 +72,8 @@ alles zutrifft:
 - Es gibt noch keinen lebenden Außenposten für den Rohstoff. Ein Außenposten ist ein eigenes Lager der passenden
   Art (Holz → Holzfällerlager, Gold und Stein → Bergbaulager) auf einer anderen Insel. Er zählt nur, wenn er im Bau
   ist oder in 10 Kacheln noch eine Quelle hat.
-- Die Kosten des Lagers sind bezahlbar.
+- Die Kosten des Lagers sind bezahlbar. Sonst legt die Wirtschaft seit 2026-12-25 das Holz dafür zurück (`WoodHold`) und kauft es
+  notfalls am Markt.
 
 **Ziel.** Die Quellkachel des Rohstoffs, die
 - der Spieler schon erkundet hat (`IsTileExplored`),

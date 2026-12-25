@@ -98,6 +98,10 @@ public sealed class TileMapGatherWorld : IGatherWorld
     /// Dorfbewohner gebissen und flöhe wieder.
     /// </summary>
     public CorePosition? FindNearestSource(CorePosition from, Resource resource, int maxDistance)
+        => FindNearestSource(from, resource, maxDistance, null);
+
+    /// <summary>Wie oben, nur Kacheln, die <paramref name="accept"/> zulässt (null: alle).</summary>
+    public CorePosition? FindNearestSource(CorePosition from, Resource resource, int maxDistance, System.Func<int, int, bool> accept)
     {
         CorePosition? best = null;
         double bestDistance = (double)maxDistance * maxDistance;
@@ -125,6 +129,8 @@ public sealed class TileMapGatherWorld : IGatherWorld
                     continue;
                 // In Bissweite eines Raubtiers arbeitet niemand
                 if (_map.InPredatorDanger(x, y))
+                    continue;
+                if (accept != null && !accept(x, y))
                     continue;
 
                 best = cell;

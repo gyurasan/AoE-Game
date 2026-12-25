@@ -109,6 +109,10 @@ public sealed class EconomyAi : IAi
     /// <summary>Radius für die Quellensuche (Kacheln).</summary>
     public const int SourceSearchRadius = 16;
 
+    /// <summary>Umkreis (Kacheln) um das Stadtzentrum, in dem ab IdleVillagersStop Untätigen gesucht wird, wenn
+    /// weder bei ihnen noch an einem Lager etwas zu holen ist.</summary>
+    public const int WideSearchRadius = 40;
+
     /// <summary>Heimquadrat des Scouts (Kacheln, Chebyshev um die Mitte des Stadtzentrums): solange
     /// darin noch Nebel liegt und die KI dort kein Holz kennt, erkundet er nur dort (Bugliste
     /// 2026-12-22, Fehler 1: der Start-Palmenhain auf Ägypten liegt knapp außerhalb der Startsicht).</summary>
@@ -690,6 +694,21 @@ public sealed class EconomyAi : IAi
             _ => 0,
         };
 
+        // Für das Lager auf einer anderen Insel fehlt Holz: kaufen, auch mit dem letzten Gold - ohne das Lager käme
+        // nie wieder Holz herein. Reicht das Gold nicht, erst Nahrung oder Stein verkaufen
+        if (state.CampWoodMissing)
+        {
+            bool buy = res.Gold >= state.MarketBuyCost(Resource.Wood);
+            var good = buy ? Resource.Wood : res.Food >= res.Stone ? Resource.Food : Resource.Stone;
+            if (buy || Stock(good) >= 2 * MarketPrices.LOT)
+            {
+                actions.Trade(good, buy);
+                _lastTradeTime = ctx.Time;
+                ctx.Log?.Invoke($"markt: {(buy ? "kauft" : "verkauft")} 100 {good} fürs Lager auf einer anderen Insel");
+                return;
+            }
+        }
+
         // Großer Überschuss, aber Nahrung oder Holz fehlt: tauschen
         int Surplus(Resource r) => Stock(r) - Need(r) - TradeKeep;
         var rich = MarketPrices.Goods.MaxBy(Surplus);
@@ -1222,7 +1241,8 @@ public sealed class EconomyAi : IAi
                                              && u.State != UnitStateKind.Dead);
         // Bugliste 2026-12-20 (4): das Soll zählt die Warteschlange mit, sonst reiht die KI jede halbe
         // Sekunde weiter ein, bis die ersten fertig sind (gemessen: 19 Milizen bei Soll 8)
-        if (inField + QueuedArmy(state) >= Profile.SoldierTarget) return;
+        int goal = SoldierGoal(state);
+        if (inField + QueuedArmy(state) >= goal) return;
 
         // Gemischte Armee nach Anteilen (Defense, Sparta); sonst wie bisher. Die gemischte Armee
         // zählt die Warteschlangen mit: sonst reiht die KI jede halbe Sekunde weiter Milizen ein,
@@ -1231,7 +1251,7 @@ public sealed class EconomyAi : IAi
         if (Profile.ArcherPercent > 0 || Profile.CavalryPercent > 0 || Profile.SiegePercent > 0)
         {
             int queued = QueuedArmy(state);
-            if (inField + queued >= Profile.SoldierTarget) return;
+            if (inField + queued >= goal) return;
             TrainMixedArmy(state, actions);
             return;
         }
@@ -1394,7 +1414,7 @@ public sealed class EconomyAi : IAi
         // aufzusteigen (gemessen 2026-11-15: Sparta mit 25 % Nahkampf-Anteil = Deckel 5
         // < AgeUpArmy 6 - steckte 30 min in der Dunklen Zeit fest).
         int meleeCap = Math.Max(Profile.AgeUpArmy,
-                        (meleeShare * Profile.SoldierTarget + 99) / 100);
+                        (meleeShare * (total >= Profile.SoldierTarget ? SoldierGoal(state) : Profile.SoldierTarget) + 99) / 100);
         if (melee < meleeCap
             && state.Buildings.Any(b => b.Type == BuildingType.Barracks && b.IsComplete))
             actions.TrainSoldier(BuildingType.Barracks, CounterChoice.For(UnitKind.Militia, state.Age, _seen, state.Resources));
@@ -1416,6 +1436,11 @@ public sealed class EconomyAi : IAi
     ///   BuildingType.Tower, workersFor: 2, allowPool: true, anchor: null); gelingt das, true.
     /// - Erst der Stall, dann der Turm; sonst false.
     /// </summary>
+    /// <summary>Das Soll an Soldaten: SoldierTarget, bei vollem Lager FullStoreSoldiers, wenn das mehr ist.</summary>
+    private int SoldierGoal(IWorldState state)
+        => state.Resources.Food >= AiProfile.FullFood && state.Resources.Wood >= AiProfile.FullWood
+            ? Math.Max(Profile.SoldierTarget, Profile.FullStoreSoldiers) : Profile.SoldierTarget;
+
     /// <summary>Alle eingereihten Soldaten (ohne Dorfbewohner).</summary>
     private static int QueuedArmy(IWorldState state)
         => state.QueuedSoldiers(UnitKind.Militia) + state.QueuedSoldiers(UnitKind.Spearman)
@@ -1652,7 +1677,7 @@ public sealed class EconomyAi : IAi
                     // nicht genug und erlaubt — sammelnde aus dem Pool.
                     int n = workersFor;
                     var ids = new List<int>();
-                    foreach (var w in workers.Take(n))
+                    foreach (var w in workers.Where(w => OnSiteLand(state, w, x, y, size, size)).Take(n))
                         ids.Add(w.Id);
                     if (ids.Count < n && allowPool)
                     {
@@ -1660,7 +1685,8 @@ public sealed class EconomyAi : IAi
                         foreach (var u in state.Units
                                    .Where(u => u.Kind == UnitKind.Villager
                                                && u.Gathering is not null
-                                               && !freeIds.Contains(u.Id))
+                                               && !freeIds.Contains(u.Id)
+                                               && OnSiteLand(state, u, x, y, size, size))
                                    .OrderBy(u => u.Id))
                         {
                             if (ids.Count >= n) break;
@@ -1669,7 +1695,7 @@ public sealed class EconomyAi : IAi
                     }
                     if (ids.Count == 0) continue;
 
-                    workers.RemoveRange(0, Math.Min(workers.Count, ids.Count));
+                    workers.RemoveAll(w => ids.Contains(w.Id));
 
                     if (actions.Build(type, x, y, ids.ToArray()) is not null)
                         return true;
@@ -1683,6 +1709,13 @@ public sealed class EconomyAi : IAi
     // ---------------------------------------------------------------------
     // Schritt 1: Baustellen füllen
     // ---------------------------------------------------------------------
+    /// <summary>Steht der Dorfbewohner auf der Insel der Baustelle? Es genügt eine Ecke oder die Mitte - ein Hafen
+    /// steht halb im Wasser.</summary>
+    private static bool OnSiteLand(IWorldState state, UnitSnapshot u, int x, int y, int width, int height)
+        => state.SameLand(u.X, u.Y, x + width / 2, y + height / 2)
+           || state.SameLand(u.X, u.Y, x, y) || state.SameLand(u.X, u.Y, x + width - 1, y)
+           || state.SameLand(u.X, u.Y, x, y + height - 1) || state.SameLand(u.X, u.Y, x + width - 1, y + height - 1);
+
     private static void FillSites(IWorldState state, IWorldActions actions, List<UnitSnapshot> workers)
     {
         foreach (var site in state.Buildings.Where(b => !b.IsComplete).OrderBy(b => b.Id))
@@ -1691,11 +1724,14 @@ public sealed class EconomyAi : IAi
             int room = MaxWorkersPerSite - Math.Max(1, site.ActiveBuilders);
             if (room <= 0) continue;
 
-            while (room-- > 0 && workers.Count > 0)
+            while (room-- > 0)
             {
-                var worker = workers[0];
-                actions.AssignBuilder(worker.Id, site.Id);
-                workers.RemoveAt(0);   // die Einheit ist nicht mehr „frei"
+                // Nur wer zu Fuß hinkommt: ein Haus daheim band sonst in jedem Takt die Leute auf den anderen Inseln,
+                // die dort untätig stehen blieben (Partie 2026-12-25)
+                int i = workers.FindIndex(w => OnSiteLand(state, w, site.X, site.Y, site.Width, site.Height));
+                if (i < 0) break;
+                actions.AssignBuilder(workers[i].Id, site.Id);
+                workers.RemoveAt(i);   // die Einheit ist nicht mehr „frei"
             }
         }
     }
@@ -1827,7 +1863,7 @@ public sealed class EconomyAi : IAi
         foreach (var worker in gatherers.Where(u => u.Gathering!.Value.Resource != Resource.Food)
                                         .OrderBy(u => u.Gathering!.Value.Resource == rich ? 0 : 1))
         {
-            if (state.FindSource(Resource.Food, worker.X, worker.Y, SourceSearchRadius) is not { } food
+            if (state.FindWorkSource(Resource.Food, worker.X, worker.Y, SourceSearchRadius) is not { } food
                 || !state.IsExplored(food.X, food.Y))
                 continue;
             actions.Gather(worker.Id, food.X, food.Y);
@@ -1881,6 +1917,7 @@ public sealed class EconomyAi : IAi
         // Bugliste 2026-12-20 (2): Wer in seiner Nähe nichts findet, sucht rund um die eigenen fertigen Lager
         // (Mühle: Nahrung, Holzfällerlager: Holz, Bergbaulager: Gold und Stein) - je Takt und Rohstoff nur einmal.
         var amLager = new Dictionary<Resource, (int X, int Y)?>();
+        bool viele = workers.Count >= IdleVillagersStop;
         (int X, int Y)? AmLager(Resource r)
         {
             if (amLager.TryGetValue(r, out var bekannt)) return bekannt;
@@ -1894,11 +1931,22 @@ public sealed class EconomyAi : IAi
             foreach (var b in state.Buildings)
             {
                 if (b.Type != lager || !b.IsComplete) continue;
-                gefunden = state.FindSource(r, b.X + b.Width / 2, b.Y + b.Height / 2, SourceSearchRadius);
+                gefunden = state.FindWorkSource(r, b.X + b.Width / 2, b.Y + b.Height / 2, SourceSearchRadius);
                 if (gefunden is not null) break;
             }
+            if (gefunden is null && viele && state.TownCenter is { } tc)
+                gefunden = state.FindWorkSource(r, tc.X + tc.Width / 2, tc.Y + tc.Height / 2, WideSearchRadius);
             amLager[r] = gefunden;
             return gefunden;
+        }
+
+        // Die Quellen bei jedem Arbeiter - je Kachel und Takt nur einmal gesucht
+        var naehe = new Dictionary<(int X, int Y), Dictionary<Resource, (int X, int Y)?>>();
+        Dictionary<Resource, (int X, int Y)?> InDerNaehe(UnitSnapshot u)
+        {
+            if (!naehe.TryGetValue((u.X, u.Y), out var quellen))
+                naehe[(u.X, u.Y)] = quellen = order.ToDictionary(r => r, r => state.FindWorkSource(r, u.X, u.Y, SourceSearchRadius));
+            return quellen;
         }
 
         while (workers.Count > 0)
@@ -1915,10 +1963,14 @@ public sealed class EconomyAi : IAi
 
             foreach (var worker in workers)
             {
+                var quellen = InDerNaehe(worker);
+                // Wer auf einem Außenposten Arbeit hat, fährt nicht für einen anderen Rohstoff heim
+                bool bleibt = quellen.Values.Any(q => q is not null) && state.TownCenter is { } home
+                              && !state.SameLand(worker.X, worker.Y, home.X + home.Width / 2, home.Y + home.Height / 2);
                 foreach (var r in order)
                 {
-                    var near = state.FindSource(r, worker.X, worker.Y, SourceSearchRadius);
-                    var src = near ?? AmLager(r);
+                    var near = quellen[r];
+                    var src = near ?? (bleibt ? null : AmLager(r));
                     if (src is null) continue;
                     bool local = near is not null;
                     // Die KI darf nur an Quellen arbeiten, die ihr Besitzer
@@ -1949,6 +2001,7 @@ public sealed class EconomyAi : IAi
             assigned[bestRes]++;
             actions.Gather(bestWorker.Id, bestSrc.X, bestSrc.Y);
             workers.Remove(bestWorker);
+            if (bestRes == Resource.Food) naehe.Clear();   // eine Feldkachel ist jetzt vergeben
         }
     }
 

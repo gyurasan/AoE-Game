@@ -116,6 +116,12 @@ public interface IWorldState
     /// null, wenn es im Umkreis keine gibt.</summary>
     (int X, int Y)? FindSource(Resource resource, int fromX, int fromY, int maxDistance);
 
+    /// <summary>Wie <see cref="FindSource"/>, aber nur Quellen, an denen ein Dorfbewohner von dort aus wirklich arbeiten
+    /// kann: zu Fuß erreichbar und mit eigener Abgabestelle für den Rohstoff auf derselben Insel (Partie 2026-12-25:
+    /// bis zu 100 standen untätig, weil ihr Sammelauftrag sofort wieder erlosch).</summary>
+    (int X, int Y)? FindWorkSource(Resource resource, int fromX, int fromY, int maxDistance)
+        => FindSource(resource, fromX, fromY, maxDistance);
+
     /// <summary>
     /// Die Front des Spielers: eine Kachel je Hauptrichtung (nord, nordost,
     /// ost, …), am Rand des bereits Erkundeten. Die KI schickt dort
@@ -176,6 +182,10 @@ public interface IWorldState
     /// <summary>Was ein Los (100 Stück) von <paramref name="good"/> am Markt gerade
     /// einbringt, in Gold (<see cref="MarketPrices.SellGain"/>, F8).</summary>
     int MarketSellGain(Resource good);
+
+    /// <summary>Für ein fälliges Lager auf einer anderen Insel fehlt Holz (AiOutpost.WoodHold). Was dafür zurückgelegt
+    /// ist, fehlt schon in <see cref="Resources"/>.</summary>
+    bool CampWoodMissing => false;
 }
 
 /// <summary>Ein sichtbarer Feind aus Sicht der KI: Kachelkoordinaten,

@@ -133,6 +133,7 @@ public sealed class FakeWorld : IWorldState, IWorldActions
     // Kurse am Markt (F8): im Fake je Gut frei wählbar, sonst die Startkurse 130 / 70
     public Dictionary<Resource, int> BuyCosts { get; } = new();
     public Dictionary<Resource, int> SellGains { get; } = new();
+    public bool CampWoodMissing { get; set; }
     public int MarketBuyCost(Resource good) => BuyCosts.TryGetValue(good, out int c) ? c : 130;
     public int MarketSellGain(Resource good) => SellGains.TryGetValue(good, out int g) ? g : 70;
 

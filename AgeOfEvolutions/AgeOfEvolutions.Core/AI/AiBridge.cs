@@ -48,6 +48,8 @@ public sealed class AiBridge : IWorldState, IWorldActions
     private IEnumerable<Unit> OwnUnits => _screen.units.Where(u => u.OwnerId == Owner && !u.IsShip);
     private IEnumerable<Building> OwnBuildings => _screen.tileMap.Buildings.Where(b => b.OwnerId == Owner);
 
+    public bool CampWoodMissing => OwnerPlayer.Resources[Resource.Wood] < Outpost.WoodHold;
+
     public ResourceVector Resources
     {
         get
@@ -55,7 +57,7 @@ public sealed class AiBridge : IWorldState, IWorldActions
             var pool = OwnerPlayer.Resources;
             return new ResourceVector(
                 pool[Resource.Food],
-                pool[Resource.Wood],
+                Math.Max(0, pool[Resource.Wood] - Outpost.WoodHold),   // fürs Lager auf der anderen Insel zurückgelegt
                 pool[Resource.Gold],
                 pool[Resource.Stone]);
         }
@@ -259,6 +261,61 @@ public sealed class AiBridge : IWorldState, IWorldActions
     /// <summary>Begehbar nach dem Wissen des Owners (Nebel gilt als begehbar) - wie die
     /// Wegsuche der Laufbefehle (<see cref="TileMap.IsKnownWalkable"/>).</summary>
     public bool IsWalkable(int x, int y) => _screen.tileMap.IsKnownWalkable(x, y, Owner);
+
+    // Zu Fuß zusammenhängende Stücke, je Takt neu (NewTick)
+    private readonly List<HashSet<Point>> _reach = new();
+
+    /// <summary>Ein neuer Takt der KI: was zu Fuß zusammenhängt, wird neu berechnet.</summary>
+    public void NewTick() => _reach.Clear();
+
+    private HashSet<Point> Reach(Point from)
+    {
+        foreach (var known in _reach)
+            if (known.Contains(from)) return known;
+        var found = _screen.tileMap.WalkReach(from, int.MaxValue);
+        _reach.Add(found);
+        return found;
+    }
+
+    /// <summary>
+    /// VERTRAG: Der Ausgangspunkt ist (fromX, fromY), auf einer gesperrten Kachel (Gebäude) die nächste begehbare
+    /// höchstens drei Kacheln weit auf derselben Landmasse (LandRegionAround); ohne eine null. Ohne eigene fertige
+    /// Abgabestelle für den Rohstoff auf dieser Landmasse (FindNearestDropOff), deren Kachel von dort zu Fuß
+    /// erreichbar ist, null. Sonst die nächste Quelle wie FindSource, die der Besitzer kennt und die
+    /// selbst oder mit einer Nachbarkachel zu Fuß erreichbar ist.
+    /// </summary>
+    public (int X, int Y)? FindWorkSource(Resource resource, int fromX, int fromY, int maxDistance)
+    {
+        var map = _screen.tileMap;
+        var start = new Point(fromX, fromY);
+        if (!map.IsWalkable(fromX, fromY))
+        {
+            int region = map.LandRegionAround(fromX, fromY), bestDist = int.MaxValue;
+            for (int dx = -3; dx <= 3; dx++)
+                for (int dy = -3; dy <= 3; dy++)
+                {
+                    int d = dx * dx + dy * dy;
+                    if (d >= bestDist || !map.IsWalkable(fromX + dx, fromY + dy) || map.LandRegion(fromX + dx, fromY + dy) != region) continue;
+                    bestDist = d;
+                    start = new Point(fromX + dx, fromY + dy);
+                }
+            if (bestDist == int.MaxValue) return null;
+        }
+        var from = new Position(start.X, start.Y);
+        if (_screen.gatherWorld.FindNearestDropOff(from, Owner, resource) is not { } door) return null;
+        var reach = Reach(start);
+        if (!reach.Contains(new Point(door.X, door.Y))) return null;
+        bool Near(int x, int y)
+        {
+            if (!map.IsTileExplored(x, y, Owner)) return false;
+            for (int dx = -1; dx <= 1; dx++)
+                for (int dy = -1; dy <= 1; dy++)
+                    if (reach.Contains(new Point(x + dx, y + dy))) return true;
+            return false;
+        }
+        var pos = _screen.gatherWorld.FindNearestSource(from, resource, maxDistance, Near);
+        return pos is null ? null : (pos.Value.X, pos.Value.Y);
+    }
 
     public (int X, int Y)? FindSource(Resource resource, int fromX, int fromY, int maxDistance)
     {

@@ -65,6 +65,7 @@ public sealed class AiAgent
             _bridge.Ferry.Tick(_tickInterval);
             // Außenposten auf anderen Inseln (AiOutpost, Plan Inselerweiterung)
             _bridge.Outpost.Tick(_tickInterval);
+            _bridge.NewTick();
             _ai.Tick(_bridge, _bridge, _tickInterval, _ctx);
         }
     }

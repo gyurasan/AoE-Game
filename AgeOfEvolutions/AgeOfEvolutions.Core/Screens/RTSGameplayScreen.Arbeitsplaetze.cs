@@ -21,11 +21,14 @@ public partial class RTSGameplayScreen
     /// - Ist keine Nachbarkachel begehbar, die Kachel selbst, wenn sie begehbar ist,
     ///   sonst null.
     /// </summary>
-    private Vector2? StandCell(CorePosition cell, Vector2 from)
+    private Vector2? StandCell(CorePosition cell, Vector2 from) => StandCellIn(cell, from, null);
+
+    /// <summary>Wie <see cref="StandCell"/>, aber nur unter den Kacheln aus <paramref name="allowed"/> (null: alle).</summary>
+    private Vector2? StandCellIn(CorePosition cell, Vector2 from, System.Collections.Generic.ISet<Point> allowed)
     {
         var source = tileMap.GetTile(cell.X, cell.Y);
         bool onTile = source != null && (source.Farm || source.Animal != null);
-        if (tileMap.IsWalkable(cell.X, cell.Y) && onTile)
+        if (tileMap.IsWalkable(cell.X, cell.Y) && onTile && allowed?.Contains(new Point(cell.X, cell.Y)) != false)
             return new Vector2(cell.X, cell.Y);
 
         Vector2? best = null;
@@ -35,7 +38,8 @@ public partial class RTSGameplayScreen
             for (int dy = -1; dy <= 1; dy++)
             {
                 var neighbour = new Vector2(cell.X + dx, cell.Y + dy);
-                if ((dx == 0 && dy == 0) || !tileMap.IsWalkable((int)neighbour.X, (int)neighbour.Y))
+                if ((dx == 0 && dy == 0) || !tileMap.IsWalkable((int)neighbour.X, (int)neighbour.Y)
+                    || allowed?.Contains(new Point(cell.X + dx, cell.Y + dy)) == false)
                     continue;
 
                 float distance = Vector2.DistanceSquared(GridToWorld(neighbour), from);
@@ -52,7 +56,7 @@ public partial class RTSGameplayScreen
                 }
             }
         }
-        if (best == null && tileMap.IsWalkable(cell.X, cell.Y))
+        if (best == null && tileMap.IsWalkable(cell.X, cell.Y) && allowed?.Contains(new Point(cell.X, cell.Y)) != false)
             return new Vector2(cell.X, cell.Y);
         return best;
     }

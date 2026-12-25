@@ -49,6 +49,11 @@ public sealed class AiOutpost
         public float Age;             // Sekunden seit dem Start
     }
 
+    /// <summary>So viel Holz lässt die Wirtschaft für das Lager einer anderen Insel liegen: ab dem Bedarf, bis die Baustelle
+    /// steht. Sonst gab sie jedes Holz für Häuser und Soldaten aus, und ohne Holz auf der Heiminsel kam nie wieder
+    /// welches herein (Partie 2026-12-25: bis zu 76 Untätige).</summary>
+    public int WoodHold { get; private set; }
+
     /// <summary>Die laufende Expedition oder null.</summary>
     public Expedition? Active { get; private set; }
 
@@ -70,6 +75,7 @@ public sealed class AiOutpost
         if (Active != null)
         {
             Advance(dt);
+            WoodHold = Active is { Building: null } e ? BuildingRules.CostOf(e.Camp)[Resource.Wood] : 0;
             return;
         }
         _planTimer -= dt;
@@ -116,7 +122,7 @@ public sealed class AiOutpost
     /// <summary>
     /// VERTRAG: true, wenn der Owner ein Gebäude b in tileMap.Buildings hat (b.OwnerId == Owner) mit
     /// b.Core.BuildingType == OutpostPlanner.CampFor(r), dessen Insel tileMap.LandRegion(b.X, b.Y) nicht 0 und
-    /// nicht home ist, und das entweder noch nicht fertig ist (!b.IsComplete) oder in seiner Nähe eine Kachel mit
+    /// nicht home ist, und das entweder noch nicht fertig ist (!b.IsComplete) oder in seiner Nähe eine erkundete Kachel mit
     /// ResourceType == r und ResourceAmount &gt; 0 hat. Nähe: x von b.X - OutpostPlanner.CampReach bis
     /// b.X + b.Width - 1 + OutpostPlanner.CampReach, y von b.Y - OutpostPlanner.CampReach bis
     /// b.Y + b.Height - 1 + OutpostPlanner.CampReach (tileMap.GetTile liefert außerhalb der Karte null).
@@ -134,7 +140,7 @@ public sealed class AiOutpost
             if (!b.IsComplete) return true;
             for (int x = b.X - OutpostPlanner.CampReach; x < b.X + b.Width + OutpostPlanner.CampReach; x++)
                 for (int y = b.Y - OutpostPlanner.CampReach; y < b.Y + b.Height + OutpostPlanner.CampReach; y++)
-                    if (map.GetTile(x, y) is { } t && t.ResourceType == r && t.ResourceAmount > 0)
+                    if (map.GetTile(x, y) is { } t && t.ResourceType == r && t.ResourceAmount > 0 && map.IsTileExplored(x, y, Owner))
                         return true;
         }
         return false;
@@ -145,14 +151,19 @@ public sealed class AiOutpost
     /// Wert noch größer als _time ist, und die Insel jedes Gebäudes b in tileMap.Buildings mit
     /// b.OwnerId != Owner, das der Owner schon gesehen hat (tileMap.IsTileExplored(b.X, b.Y, Owner)). Die Insel
     /// eines Gebäudes ist tileMap.LandRegionAround(b.X + b.Width / 2, b.Y + b.Height / 2). Die 0 darf im
-    /// Ergebnis stehen.
+    /// Ergebnis stehen. Stehen mindestens EconomyAi.IdleVillagersStop eigene Dorfbewohner untätig ohne Auftrag herum,
+    /// zählt von den fremden Gebäuden nur das Stadtzentrum: Spät im Spiel steht fast überall ein gegnerisches Lager
+    /// (Partie 2026-12-25).
     /// </summary>
     private HashSet<int> Excluded()
     {
         var map = _screen.tileMap;
         var result = _failedUntil.Where(f => f.Value > _time).Select(f => f.Key).ToHashSet();
+        bool manyIdle = _screen.units.Count(u => u.OwnerId == Owner && u.Type == UnitType.Villager && u.State == UnitState.Idle
+                                                 && u.Job == null && u.BuildSite == null) >= EconomyAi.IdleVillagersStop;
         foreach (var b in map.Buildings)
-            if (b.OwnerId != Owner && map.IsTileExplored(b.X, b.Y, Owner))
+            if (b.OwnerId != Owner && map.IsTileExplored(b.X, b.Y, Owner)
+                && (!manyIdle || b.Core.BuildingType == BuildingType.TownCenter))
                 result.Add(map.LandRegionAround(b.X + b.Width / 2, b.Y + b.Height / 2));
         return result;
     }
@@ -199,7 +210,7 @@ public sealed class AiOutpost
     ///    State != UnitState.Dead (Unit hat kein IsDead). Ohne dock: return. dx = dock.X + dock.Width / 2, dy = dock.Y + dock.Height / 2.
     /// 3. Für jeden Rohstoff r in OutpostPlanner.Order: camp = OutpostPlanner.CampFor(r); canAfford =
     ///    OwnerPlayer.Resources.HasEnough(BuildingRules.CostOf(camp)). Ist OutpostPlanner.NeedsOutpost(r,
-    ///    HomeAmount(r, home), true, true, hasTransport, HasOutpost(r, home), canAfford, false) falsch: continue.
+    ///    HomeAmount(r, home), true, true, hasTransport, HasOutpost(r, home), true, false) falsch: continue.
     /// 4. target = OutpostPlanner.ChooseTarget(tileMap.Width, tileMap.Height, isSource, explored,
     ///    tileMap.LandRegion, home, Excluded(), dx, dy) mit isSource(x, y): tileMap.GetTile(x, y) ist nicht null,
     ///    ResourceType == r und ResourceAmount &gt; 0; explored(x, y): tileMap.IsTileExplored(x, y, Owner).
@@ -210,6 +221,7 @@ public sealed class AiOutpost
     ///    nächste Quelle, die weiter als BlindSpot von den vergeblichen liegt, höchstens SiteTries. Gibt es
     ///    keine: jede versuchte Insel sperren (_failedUntil = _time + OutpostPlanner.Retry), Log "Außenposten:
     ///    kein Bauplatz an {Anzahl} Quellen ({r}), Insel {region} gesperrt", continue. Sonst s = der Bauplatz.
+    ///    Ist canAfford falsch: WoodHold = die Holzkosten des Lagers, return (die Wirtschaft spart).
     /// 6. units = new List&lt;Unit&gt;(); ids = OutpostPlanner.PickTeam(Candidates(home, units), dx, dy). Leer:
     ///    return (später wieder).
     /// 7. Active = new Expedition mit Resource = r, Camp = camp, Target = new Point(t.X, t.Y),
@@ -220,6 +232,7 @@ public sealed class AiOutpost
     /// </summary>
     private void TryStart()
     {
+        WoodHold = 0;
         if (!_ferry.IslandMap) return;
         var map = _screen.tileMap;
         var tc = map.Buildings.FirstOrDefault(b => b.OwnerId == Owner && b.Core.BuildingType == BuildingType.TownCenter);
@@ -234,7 +247,7 @@ public sealed class AiOutpost
         {
             var camp = OutpostPlanner.CampFor(r);
             bool canAfford = OwnerPlayer.Resources.HasEnough(BuildingRules.CostOf(camp));
-            if (!OutpostPlanner.NeedsOutpost(r, HomeAmount(r, home), true, true, hasTransport, HasOutpost(r, home), canAfford, false))
+            if (!OutpostPlanner.NeedsOutpost(r, HomeAmount(r, home), true, true, hasTransport, HasOutpost(r, home), true, false))
                 continue;
             // Neben der nächsten Quelle ist nicht immer Platz (dichter Wald, Ufer): dann die nächste, die
             // weiter als BlindSpot Kacheln von den vergeblichen liegt. Erst nach SiteTries ist die Insel gesperrt
@@ -268,6 +281,11 @@ public sealed class AiOutpost
                     Log?.Invoke($"Außenposten: kein Bauplatz an {blind.Count} Quellen ({r}), Insel {region} gesperrt");
                 continue;
             }
+            if (!canAfford)
+            {
+                WoodHold = BuildingRules.CostOf(camp)[Resource.Wood];
+                return;
+            }
             var units = new List<Unit>();
             var ids = OutpostPlanner.PickTeam(Candidates(home, units), dx, dy);
             if (ids.Count == 0) return;
@@ -280,6 +298,7 @@ public sealed class AiOutpost
                 Region = region,
                 Team = ids.Select(id => units[id]).ToList(),
             };
+            WoodHold = BuildingRules.CostOf(camp)[Resource.Wood];
             foreach (var u in Active.Team)
                 _ferry.Request(u, t.X, t.Y);
             Log?.Invoke($"Außenposten: {r} auf Insel {region}, Quelle ({t.X},{t.Y}), Lager bei ({s.X},{s.Y}), {Active.Team.Count} Dorfbewohner");

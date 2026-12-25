@@ -93,6 +93,18 @@ public partial class RTSGameplayScreen
                 var standPoint = WorkStandPoint(cellVector, new Vector2(job.Destination.Value.X, job.Destination.Value.Y));
                 unit.TargetPosition = standPoint;
                 unit.Path = tileMap.FindPath(unit.Position, standPoint);
+                var here = WorldToGrid(unit.Position);
+                if (unit.Path.Count == 0 && here != cellVector && here != WorldToGrid(standPoint)
+                    && StandCellIn(job.Destination.Value, unit.Position,
+                                   tileMap.WalkReach(new Point((int)here.X, (int)here.Y), int.MaxValue)) is { } other)
+                {
+                    // Die bevorzugte Kachel neben der Quelle ist zu Fuß nicht erreichbar (Ufer hinter einem Haus):
+                    // eine andere daneben, zu der er kommt (Partie 2026-12-25: 56 standen untätig neben dem Fisch)
+                    cellVector = other;
+                    standPoint = WorkStandPoint(cellVector, new Vector2(job.Destination.Value.X, job.Destination.Value.Y));
+                    unit.TargetPosition = standPoint;
+                    unit.Path = tileMap.FindPath(unit.Position, standPoint);
+                }
 
                 if (unit.Path.Count > 0)
                 {

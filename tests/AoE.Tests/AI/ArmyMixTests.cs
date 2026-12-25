@@ -195,6 +195,7 @@ public class ArmyMixTests
 
         // Soll erreicht mit Warteschlange: nichts mehr
         var voll = Welt(Age.Feudal);
+        voll.Resources = new ResourceVector(1000, 900, 3000, 3000);   // das Lager ist nicht voll
         for (int i = 0; i < 25; i++) voll.AddSoldier(30, 30, UnitKind.Archer);   // 25 + 5 = Soll 30
         voll.Queued[UnitKind.Cavalry] = 5;
         Tick(AiProfile.Sparta, voll);
@@ -254,9 +255,44 @@ public class ArmyMixTests
     public void Am_Soll_keine_Ausbildung()
     {
         var w = Welt(Age.Feudal);
+        w.Resources = new ResourceVector(1000, 900, 3000, 3000);   // das Lager ist nicht voll
         for (int i = 0; i < AiProfile.Sparta.SoldierTarget; i++) w.AddSoldier(30, 30, UnitKind.Archer);
         Tick(AiProfile.Sparta, w);
         Assert.DoesNotContain(w.Log, l => l.StartsWith("soldier("));
+    }
+
+    /// <summary>Nutzer 2026-12-25: bei vollem Lager mehr als 30 Soldaten, aber nur „This is Sparta“.</summary>
+    [Theory]
+    [InlineData(30, 2000, 1000, true)]
+    [InlineData(49, 2000, 1000, true)]
+    [InlineData(50, 9000, 9000, false)]
+    [InlineData(30, 1999, 9000, false)]
+    [InlineData(30, 9000, 999, false)]
+    public void Sparta_bildet_bei_vollem_Lager_ueber_das_Soll_aus(int soldaten, int nahrung, int holz, bool bildetAus)
+    {
+        var w = Welt(Age.Feudal);
+        w.PopulationCount = 100;
+        w.PopulationCapacity = 200;
+        w.Resources = new ResourceVector(nahrung, holz, 500, 0);
+        for (int i = 0; i < soldaten; i++) w.AddSoldier(30, 30, UnitKind.Militia);
+        Tick(AiProfile.Sparta, w);
+        Assert.Equal(bildetAus, w.Log.Any(l => l.StartsWith("soldier(")));
+    }
+
+    [Fact]
+    public void Andere_Stufen_bleiben_bei_vollem_Lager_am_Soll()
+    {
+        foreach (var p in new[] { AiProfile.Standard, AiProfile.Defense })
+        {
+            Assert.Equal(0, p.FullStoreSoldiers);
+            var w = Welt(Age.Feudal);
+            w.PopulationCount = 100;
+            w.PopulationCapacity = 200;
+            w.Resources = new ResourceVector(9000, 9000, 9000, 9000);
+            for (int i = 0; i < p.SoldierTarget; i++) w.AddSoldier(30, 30, UnitKind.Archer);
+            Tick(p, w);
+            Assert.DoesNotContain(w.Log, l => l.StartsWith("soldier("));
+        }
     }
 
     // ------------------------------------------------------------- Gebäude

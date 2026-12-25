@@ -33,6 +33,13 @@ public sealed record AiProfile
     /// aufhört, neue auszubilden (im Feld plus in Produktion).</summary>
     public int SoldierTarget { get; init; }
 
+    /// <summary>So viele Soldaten hält die KI, wenn das Lager voll ist (Nahrung ab <see cref="FullFood"/>, Holz ab
+    /// <see cref="FullWood"/>). 0: es bleibt bei <see cref="SoldierTarget"/>. Nur „This is Sparta“ (Nutzer 2026-12-25).</summary>
+    public int FullStoreSoldiers { get; init; }
+
+    /// <summary>Ab so viel Nahrung und Holz gilt das Lager als voll.</summary>
+    public const int FullFood = 2000, FullWood = 1000;
+
     /// <summary>Mindestgröße einer Angriffsgruppe: unter dieser Zahl zieht
     /// die KI bei einem <b>fernen</b> Feind nicht los. Ein Angriff auf die
     /// eigene Basis (<see cref="HomeDefenseRadius"/>) ist davon ausgenommen
@@ -204,6 +211,7 @@ public sealed record AiProfile
     {
         HouseHeadroom     = 5,
         SoldierTarget     = 30,
+        FullStoreSoldiers = 50,
         RaidMinSoldiers   = 4,   // Kampfvolk: die erste Welle überfällt den Gegner in der Dunklen Zeit
         AgeUpArmy         = 6,
         HomeGuard         = 1,   // das Dorf bleibt nie leer; bei Gefahr ruft HomeRecall die Welle

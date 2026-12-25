@@ -4,13 +4,20 @@
 
 ## Wiederaufnahme — hier weitermachen
 
+**Untätige Dorfbewohner der KI auf Wiking, mehr Soldaten für Sparta bei vollem Lager (UD1–UD6, lokale KI)** (2026-12-25) — Nutzer: „1 kann vorerst bleiben. 2. bei This is Sparta ja, sonst nein. 3 ja bitte danach angehen“. Einzelheiten in `errors/bugliste-2026-12-25.md`.
+**Sparta:** ab 2000 Nahrung und 1000 Holz bis 50 statt 30 Soldaten (`AiProfile.FullStoreSoldiers`, `EconomyAi.SoldierGoal`). Stadtzentrum bleibt bei 500 LP.
+**Baustellen:** nur Leute derselben Insel bauen mit (`OnSiteLand`); ein Haus daheim band sonst die Leute drüben in jedem Takt.
+**Außenposten:** 100 Holz fürs Lager werden zurückgelegt (`AiOutpost.WoodHold`), notfalls am Markt gekauft (`CampWoodMissing`).
+**Quellen:** die KI wählt nur, was zu Fuß erreichbar ist und auf der Insel abgeliefert werden kann (`FindWorkSource`); ist die Kachel neben der Quelle versperrt, geht es von einer anderen aus (auch für den Spieler).
+**Prüfung:** neu `InselArbeitTests` und Gruppe `sammelorte` (vorher rot); `dotnet test` 1387/1387, alle 120 Gruppen grün (saat=500), `land` und `stufen 30 sparta defense karten 3 seed 100` ok. Sparta gegen Standard auf Wiking (je 20 Partien) im Rahmen der Streuung unverändert. Nicht im Spiel mit Fenster gespielt.
+**Als Nächstes:** Branch `feature/netzwerkspiel` auf den Stand von `main` bringen.
+
 **Bugliste 2026-12-25 abgearbeitet: Wiking-Überfahrt, Absetzen, Tempo (BW1–BW7, lokale KI)** (2026-12-25) — Nutzer: „ok, dann kannst du an der Abarbeitung der bugliste weitermachen“. Einzelheiten in `errors/bugliste-2026-12-25.md`.
 **Armee (`ArmyCommander.cs`):** Brückenkopf nur auf begehbarer Kachel, Überfahrt endet nach 300 s ohne Leute drüben, Nachschub zählt sofort zu den Lebenden.
 **Schiffe:** untätig abgedrängte Transporter setzen trotzdem ab (`UpdateShips`); 2 bis 5 Transporter nach Armeegröße (`AiFerry.TransportsFor`); ein Hafen im Wasser als Ziel zählt zu seinem Ufer (`TileMap.LandBeside`); KI-Befehle und Absetzen lassen niemanden wieder einsteigen (`IssueCommand`, `board: false`).
 **Schnittstelle:** Tempo bis `MAX_TEMPO` auch im laufenden Spiel.
 **Prüfung:** neu `UeberfahrtTests`, `aussenposten` Teile 5 bis 7, `api` Tempo (vorher rot); `dotnet test` 1375/1375; 118 von 119 Gruppen grün (saat=500), `api` einmal rot, danach 8 von 8 grün. Im Spiel greift die KI auf Wiking bis Minute 58 an. Sparta gegen Normal auf Europa unverändert (je 22 Partien, Druck 323±20 s alt, 283±29 s neu).
-**Offen:** untätige Dorfbewohner der KI spät auf Wiking, schwankende Prüfung `aussenposten` (siehe Bugliste).
-**Vom Nutzer zu entscheiden:** Lebenspunkte des Stadtzentrums (500), Soldaten-Soll der KI bei vollem Lager (30).
+**Offen:** schwankende Prüfung `aussenposten` (siehe Bugliste).
 
 **Zweites Stadtzentrum, Frühlingsernte, Niederlage ohne Soldaten, Tempo 10 (ZF1–ZF7, lokale KI)** (2026-12-25) — Nutzer zur Bugliste: „3 nein machen wir nicht. Tempo über 8 für Testing ist ok. 2. müssen wir Anpassen ja. und 1 bitte ja auch fixen“ (zu 3 nachgefragt: Regel ändern).
 **Stadtzentrum:** ab der Ritterzeit baubar (`Z`), auch mehrere. Aufgestiegen wird im Hauptzentrum (`TownCenterOf`: das erste fertige), die anderen bilden weiter aus (`IsAdvancing`). Abreißen geht, solange ein anderes fertig ist (`CanDemolish`). Verloren ist erst, wer keins mehr hat. Der Computergegner baut keins.
