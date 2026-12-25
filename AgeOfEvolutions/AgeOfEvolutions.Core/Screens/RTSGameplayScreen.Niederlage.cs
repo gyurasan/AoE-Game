@@ -89,40 +89,88 @@ public partial class RTSGameplayScreen
     /// <summary>Einheiten, mit denen es weitergeht: Dorfbewohner, und Fischerboote für deren Nahrung.</summary>
     private static bool BringsPeople(UnitType type) => type is UnitType.Villager or UnitType.FishingBoat;
 
+    // Wer zuletzt ausgeschieden ist: die Meldung am Spielende nennt ihn
+    private int _lastDefeated = -1;
+
+    /// <summary>Endet das Spiel, sobald Spieler 0 verloren hat? Im Netzwerkspiel nicht: Dort spielen die übrigen
+    /// Menschen weiter, bis nur noch einer da ist.</summary>
+    public bool EndsWithViewer { get; set; } = true;
+
     /// <summary>
-    /// Niederlag-Prüfung im Frame: ruft die Kernregel für beide Spieler
-    /// auf und zeigt bei Treffer den End-Screen (nur wenn ScreenManager
-    /// vorhanden ist, sonst bricht Headless-Tests ab). Einmal pro Spiel —
-    /// _gameOverShown sichert das.
+    /// Niederlage im Frame: Wen die Kernregel trifft, der scheidet aus. Sind danach noch mindestens zwei übrig,
+    /// geht es ohne ihn weiter (<see cref="Eliminate"/>). Der Letzte gewinnt - bei zwei Spielern also sofort der
+    /// andere -, und der End-Screen kommt (nur mit ScreenManager, in Tests ohne Fenster fehlt er).
+    /// Verliert der Spieler am Bildschirm (Spieler 0, außer mit <see cref="BothSidesAi"/> oder ohne <see cref="EndsWithViewer"/>), ist das Spiel immer zu
+    /// Ende, auch ohne Sieger: Die Computergegner spielen es nicht unter sich aus (Nutzer 2026-12-25).
+    /// Einmal pro Spiel - _gameOverShown sichert das.
     /// </summary>
     internal void CheckDefeat()
     {
         if (_gameOverShown) return;
 
-        // Der erste Treffer zählt.
-        int loser = DefeatRule(units, tileMap.Buildings, 0, player1.Resources, tileMap.Market, player1.Ages.Current, tileMap.Relics);
-        if (loser < 0) loser = DefeatRule(units, tileMap.Buildings, 1, player2.Resources, tileMap.Market, player2.Ages.Current, tileMap.Relics);
-        if (loser < 0) return;
+        for (int i = 0; i < players.Length; i++)
+        {
+            var player = players[i];
+            if (player.Defeated
+                || DefeatRule(units, tileMap.Buildings, i, player.Resources, tileMap.Market, player.Ages.Current, tileMap.Relics) < 0)
+                continue;
+            player.Defeated = true;
+            _lastDefeated = i;
+            if (players.Count(p => !p.Defeated) == 1)
+            {
+                EndGame(System.Array.FindIndex(players, p => !p.Defeated));
+                return;
+            }
+            if (i == 0 && EndsWithViewer && !BothSidesAi)
+            {
+                EndGame(null);
+                return;
+            }
+            Eliminate(i);
+        }
+    }
 
+    /// <summary>
+    /// Ein Spieler scheidet aus, die anderen spielen weiter: Seine KI hört auf, seine übrigen Einheiten und
+    /// Gebäude fallen, und er sieht ab jetzt die ganze Karte.
+    /// </summary>
+    private void Eliminate(int owner)
+    {
+        ActivateAi(null, owner);
+        foreach (var u in units.Where(u => u.OwnerId == owner).ToList())
+            if (units.Contains(u))
+                DestroyUnit(u);
+        foreach (var b in tileMap.Buildings.Where(b => b.OwnerId == owner).ToList())
+            DestroyBuilding(b);
+        tileMap.RevealTo(owner);
+        Notify(Lang.F("{0} ist ausgeschieden", PlayerLabel(owner)));
+    }
+
+    /// <summary>Das Spiel ist zu Ende. <paramref name="winnerId"/> null: Der Spieler hat verloren, mehrere Gegner sind noch übrig.</summary>
+    private void EndGame(int? winnerId)
+    {
         _gameOverShown = true;
-        int winnerId  = loser == 0 ? 1 : 0;
         Winner = winnerId;
         // Einspieler, Meldung und Abschlussbildschirm zeigt der Bildschirm (ShowGameOver)
-        Emit(new SimEvent.GameOver(winnerId, loser));
+        Emit(new SimEvent.GameOver(winnerId, _lastDefeated));
     }
 
     /// <summary>Der Bildschirm am Spielende: Siegbild, wenn Spieler 0 gewonnen hat, sonst das der Niederlage.</summary>
-    internal GameOverScreen EndScreen(int winnerId)
+    internal GameOverScreen EndScreen(int? winner)
     {
-        var winnerName = (winnerId == 0 ? player1 : player2).Name;
-        var loserName  = (winnerId == 0 ? player2 : player1).Name;
-        // Ohne Dorfzentrum oder in der Sackgasse (DefeatRule 1 und 2): der Text nennt den wahren Grund
-        bool hasTownCenter = tileMap.Buildings.Any(b => b.OwnerId != winnerId && b.Core.BuildingType == BuildingType.TownCenter);
-        return new GameOverScreen(
-            Lang.F("{0} gewonnen!", winnerName),
-            hasTownCenter
-                ? Lang.F("{0} hat keine Dorfbewohner mehr und kann keine neuen ausbilden.", loserName)
-                : Lang.F("{0} hat kein Dorfzentrum mehr.", loserName),
-            winnerId == 0);
+        if (winner is not { } winnerId)
+            return new GameOverScreen(Lang.T("Du hast verloren"), DefeatReason(0), false);
+
+        string title = Lang.F("{0} gewonnen!", PlayerLabel(winnerId));
+        if (players.Length > 2)
+            return new GameOverScreen(title, Lang.F("{0} ist als Einziger übrig.", PlayerLabel(winnerId)), winnerId == 0);
+
+        return new GameOverScreen(title, DefeatReason(1 - winnerId), winnerId == 0);
     }
+
+    /// <summary>Warum <paramref name="owner"/> verloren hat - ohne Dorfzentrum oder in der Sackgasse (DefeatRule 1 und 2).</summary>
+    private string DefeatReason(int owner)
+        => tileMap.Buildings.Any(b => b.OwnerId == owner && b.Core.BuildingType == BuildingType.TownCenter)
+            ? Lang.F("{0} hat keine Dorfbewohner mehr und kann keine neuen ausbilden.", players[owner].Name)
+            : Lang.F("{0} hat kein Dorfzentrum mehr.", players[owner].Name);
 }

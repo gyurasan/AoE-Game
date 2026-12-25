@@ -1,7 +1,7 @@
 #!/bin/bash
 # Startet eine Partie sichtbar auf dem Mac (docs/KI-Partie.md, Skill play-aoe) - das Gegenstück zu start.ps1.
 #   tools/partie/mac/start_mac.sh [--land europa|aegypten|wiking] [--karte standard|kontinent|world]
-#                                 [--tempo 1-10] [--port N] [--bauen] [--spieler] [--nur-vorbereiten]
+#                                 [--gegner 1-7] [--tempo 1-10] [--port N] [--bauen] [--spieler] [--nur-vorbereiten]
 # Läuft, bis das Spiel beendet ist; als Hintergrundaufgabe starten und auf die Zeile "Spiel läuft:" warten.
 #
 # VERTRAG:
@@ -26,7 +26,7 @@
 # - --nur-vorbereiten: "vorbereitet: $LAUF" ausgeben, exit 0.
 # - Starten: caffeinate -u -t 3 (weckt den Bildschirm). Dann im Ordner "$LAUF/spiel" im Hintergrund
 #   AOE_SPEICHER_ORDNER="$LAUF/spielstaende" ./AgeOfEvolutions --rts --api $PORT [--land L] [--karte K]
-#   [--tempo T], Ausgabe nach "$LAUF/spiel-ausgabe.log"; PID=$! nach "$LAUF/pid.txt".
+#   [--gegner N] [--tempo T], Ausgabe nach "$LAUF/spiel-ausgabe.log"; PID=$! nach "$LAUF/pid.txt".
 # - Bis zu 90 Mal je 1 s: läuft PID nicht mehr (kill -0), "Das Spiel hat sich beendet - siehe
 #   $LAUF/spiel/logs" auf stderr, exit 1. Sonst curl -s -m 3 "http://127.0.0.1:$PORT/state?owner=0"; ist die
 #   Antwort JSON mit "running": true, bereit. Nach 90 Versuchen: "Die Schnittstelle antwortet nicht", exit 1.
@@ -48,6 +48,7 @@ LAUF=$(cd "$LAUF" && pwd -P)
 PORT=8091
 LAND=
 KARTE=
+GEGNER=
 TEMPO=
 BAUEN=0
 SPIELER=0
@@ -55,7 +56,7 @@ NUR_VORBEREITEN=0
 
 while [ "$#" -gt 0 ]; do
   case "$1" in
-    --land|--karte|--tempo|--port)
+    --land|--karte|--gegner|--tempo|--port)
       if [ "$#" -lt 2 ] || [ -z "$2" ] || [ "${2#--}" != "$2" ]; then
         printf 'Fehlender Wert für %s\n' "$1" >&2
         exit 2
@@ -63,6 +64,7 @@ while [ "$#" -gt 0 ]; do
       case "$1" in
         --land) LAND=$2 ;;
         --karte) KARTE=$2 ;;
+        --gegner) GEGNER=$2 ;;
         --tempo) TEMPO=$2 ;;
         --port) PORT=$2 ;;
       esac
@@ -152,6 +154,9 @@ if [ -n "$LAND" ]; then
 fi
 if [ -n "$KARTE" ]; then
   set -- "$@" --karte "$KARTE"
+fi
+if [ -n "$GEGNER" ]; then
+  set -- "$@" --gegner "$GEGNER"
 fi
 if [ -n "$TEMPO" ]; then
   set -- "$@" --tempo "$TEMPO"

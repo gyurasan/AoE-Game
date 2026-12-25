@@ -11,6 +11,10 @@ namespace AoE.Tests;
 /// </summary>
 public sealed class FakeWorld : IWorldState, IWorldActions
 {
+    /// <summary>Ausgeschiedene Spieler.</summary>
+    public HashSet<int> Defeated { get; } = new();
+    public bool IsDefeated(int owner) => Defeated.Contains(owner);
+
     public List<UnitSnapshot> AllUnits { get; } = new();
     public List<BuildingSnapshot> AllBuildings { get; } = new();
 

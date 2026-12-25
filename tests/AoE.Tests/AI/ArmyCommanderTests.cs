@@ -1343,4 +1343,60 @@ public class ArmyCommanderTests
         Run(army, w, ctx, 400, () => army.Target != (50, 50));
         Assert.Equal(zentrum ? (56, 56) : (40, 40), army.Target);
     }
+
+    // ---------------------------------------------------------------- mehrere Gegner
+
+    /// <summary>Ein eigenes Dorf und zwei Gegner: Spieler 1 bei (30, 30), Spieler 2 weiter weg.</summary>
+    private static FakeWorld DreiDoerfer()
+    {
+        var w = Dorf(enemyBase: false);
+        w.AddEnemy(new EnemyInfo(30, 30, IsBuilding: true, Health: 500, Owner: 1));
+        w.AddEnemy(new EnemyInfo(34, 34, IsBuilding: true, Health: 500, Owner: 1));
+        w.AddEnemy(new EnemyInfo(50, 10, IsBuilding: true, Health: 500, Owner: 2));
+        return w;
+    }
+
+    [Fact]
+    public void Waehlt_den_naechsten_Gegner_und_bleibt_bei_ihm()
+    {
+        var w = DreiDoerfer();
+        var army = new ArmyCommander(AiProfile.Aggressive);
+        var ctx = new AiContext();
+        Run(army, w, ctx, 5);
+        Assert.Equal(1, army.Foe);
+        // jetzt steht einer von Spieler 2 näher - der gewählte Gegner bleibt trotzdem
+        w.AddEnemy(new EnemyInfo(28, 6, IsBuilding: true, Health: 500, Owner: 2));
+        Run(army, w, ctx, ArmyCommander.FoeSeconds - 60);
+        Assert.Equal(1, army.Foe);
+        Run(army, w, ctx, 120);
+        Assert.Equal(2, army.Foe);
+    }
+
+    [Fact]
+    public void Ausgeschiedene_sind_kein_Ziel_mehr()
+    {
+        var w = DreiDoerfer();
+        var army = new ArmyCommander(AiProfile.Aggressive);
+        var ctx = new AiContext();
+        Run(army, w, ctx, 5);
+        w.Defeated.Add(1);
+        Run(army, w, ctx, 5);
+        Assert.Equal(2, army.Foe);
+        Assert.DoesNotContain(army.KnownBuildings.Values, e => e.Owner == 1);
+    }
+
+    [Fact]
+    public void Nach_einer_abgeschlagenen_Welle_ist_ein_anderer_dran()
+    {
+        var w = DreiDoerfer();
+        Armee(w, 8, 4, 0);
+        var army = new ArmyCommander(AiProfile.Aggressive);
+        var ctx = new AiContext();
+        Run(army, w, ctx, 300, () => army.Phase == ArmyPhase.March);
+        Assert.Equal(ArmyPhase.March, army.Phase);
+        Assert.Contains(army.Target!.Value, new[] { (30, 30), (34, 34) });
+        foreach (var u in w.AllUnits.ToList()) Kill(w, u.Id);
+        Run(army, w, ctx, 5);
+        Assert.Equal(2, army.Foe);
+    }
 }

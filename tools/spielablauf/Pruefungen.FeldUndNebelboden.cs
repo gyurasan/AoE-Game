@@ -52,12 +52,9 @@ static partial class Pruefungen
 
         // Im Nebel geschieht etwas: ein unsichtbarer Gegner tritt einen Pfad aus, ein Tier zieht
         // durch, ein Weg entsteht - und in Sicht wird ebenfalls getreten
-        for (int i = 0; i < 25; i++)
-        {
-            w.Map.Trample(a.X, a.Y);
-            w.Map.Trample(b.X, b.Y);
-            w.Map.Trample(c.X, c.Y);
-        }
+        w.Map.LayPath(a.X, a.Y, 0);
+        w.Map.LayPath(b.X, b.Y, 0);
+        w.Map.LayPath(c.X, c.Y, 0);
         w.Map.GetTile(a.X, a.Y).Food = FoodSource.Sheep;
         w.Map.GetTile(b.X, b.Y).RoadLevel = 1;
         w.Call("UpdateGroundMemory", false);

@@ -60,8 +60,7 @@ class Welt
         P1.Resources.Add(Resource.Wood, 1000);   // genug für jeden Ablauf
         Set("tileMap", Map);
         Set("gatherWorld", new TileMapGatherWorld(Map));
-        Set("player1", P1);
-        Set("player2", P2);
+        Set("players", new[] { P1, P2 });
         Set("units", _units);
         Map.UpdateFogOfWarForPlayer(0, _units);
         Call("UpdatePopulationLimits");
@@ -76,8 +75,8 @@ class Welt
         Call("RestoreWorld", stand);
         RTSGameplayScreen.TestBombard = false;    // wie im Hauptbauer (F1)
         Map = (TileMap)Get("tileMap");
-        P1 = (Player)Get("player1");
-        P2 = (Player)Get("player2");
+        P1 = ((Player[])Get("players"))[0];
+        P2 = ((Player[])Get("players"))[1];
         _units = Map.Units;
         // wie LoadContent: auch wer an Bord eines Schiffs ist, zählt zur Bevölkerung
         foreach (var u in _units.Concat(_units.Where(s => s.IsShip).SelectMany(s => s.Passengers)).ToList())
@@ -292,11 +291,11 @@ class Welt
             Roh("UpdateDeviceRepair", dt);   // F15: Reparatur der Belagerungsgeräte
             Roh("UpdateSheepClaims");
             Map.RegrowCrop(dt);
-            Map.RegrowGrass(dt);
             Map.UpdateSheep(dt);
             Map.UpdateDeer(dt, _units);   // F11: Rehe fliehen vor Einheiten
             Map.UpdateRabbits(dt);
             Map.UpdateSpoilage(dt);       // F11: erlegtes Wild verdirbt
+            Map.RegrowRoads(dt);          // Wege ins Leere wachsen zu
             Map.Market.Update(dt);   // Kurse am Markt kehren zurück (F8)
             _nebel -= dt;
             if (_nebel <= 0)

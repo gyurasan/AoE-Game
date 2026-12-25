@@ -42,9 +42,16 @@ public partial class RTSGameplayScreen : GameScreen
     /// <summary>Faktor für Zoomgrenzen und Startzoom: 1 bis 1080 px Fensterhöhe, darüber proportional
     /// (bleibt in Fensterhöhe referenziert; die Zoom-Abnahme prüft dieses Verhalten).</summary>
     private float ZoomScale => Math.Max(1f, screenBounds.Height / ZOOM_REFERENCE_HEIGHT);
+    // Standardkarte und Bildschirm passen zusammen: ganz herausgezoomt füllt sie die Breite genau. Der Testmodus
+    // darf auf großen Karten weiter heraus, aber auch nur bildschirmfüllend (FillZoom).
     private float MinZoom => _testFit > 0f
         ? Math.Min(MIN_ZOOM * ZoomScale, _testFit)
         : MIN_ZOOM * ZoomScale;
+
+    /// <summary>Der Zoom, bei dem die Karte den Bereich zwischen den Leisten gerade ganz füllt, ohne schwarzen Rand.</summary>
+    private float FillZoom => Math.Max(
+        screenBounds.Width / (float)(tileMap.Width * tileMap.TileSize),
+        FreeHeight / (float)(tileMap.Height * tileMap.TileSize));
     private float MaxZoom => MAX_ZOOM * ZoomScale;
 
     // Kamera-Schwenken: Geschwindigkeit in Bildschirmpixeln pro Sekunde und
@@ -54,8 +61,20 @@ public partial class RTSGameplayScreen : GameScreen
 
     // Game state
     internal TileMap tileMap;
-    internal Data.Player player1;
-    internal Data.Player player2;
+    /// <summary>Alle Spieler, Index = OwnerId: 0 ist der Mensch, danach die Gegner (2 bis
+    /// <see cref="Data.Player.MAX_PLAYERS"/>).</summary>
+    internal Data.Player[] players = new Data.Player[2];
+    internal Data.Player player1 { get => players[0]; set => players[0] = value; }
+    internal Data.Player player2 { get => players[1]; set => players[1] = value; }
+
+    // So viele Spieler hat ein neues Spiel (2 bis MapSizes.MaxPlayers der Kartengröße)
+    private readonly int _playerCount;
+
+    // Die Völker, den Spielern reihum zugeteilt
+    private static readonly string[] Civilizations = { "Briten", "Azteken", "Franken", "Mongolen" };
+
+    /// <summary>Der Spieler mit dieser OwnerId.</summary>
+    internal Data.Player PlayerById(int ownerId) => players[ownerId];
     internal List<Unit> units;
 
     // Selection
@@ -93,6 +112,22 @@ public partial class RTSGameplayScreen : GameScreen
     // 56 statt 34: die +80 % vergrößerten Rohstoffsymbole (47 px) brauchen Platz,
     // sonst ragen sie aus der Leiste und werden oben abgeschnitten
     private const int HUD_TOP_HEIGHT = 56;
+
+    /// <summary>
+    /// So viele Kacheln lässt sich die Karte oben über ihren Rand hinaus schieben (ClampCamera). Dort liegt ein
+    /// Nebel, der nie verschwindet (DrawTopFog, Nutzer 2026-12-25), davor stehen Dächer und Baumkronen.
+    /// </summary>
+    private const int MAP_TOP_MARGIN = 1;
+
+    /// <summary>Die ganze Karte auf dem Bildschirm, oben um den Streifen MAP_TOP_MARGIN verlängert.</summary>
+    private Rectangle MapRectWithMargin => TileScreenRect(0, -MAP_TOP_MARGIN, tileMap.Width, tileMap.Height + MAP_TOP_MARGIN);
+
+    /// <summary>Der Ausschnitt eines Bilds über die ganze Karte dazu; oberhalb wiederholt der Sampler (Clamp) die oberste Reihe.</summary>
+    private Rectangle SourceWithMargin(Texture2D map)
+    {
+        int margin = MAP_TOP_MARGIN * map.Height / tileMap.Height;
+        return new Rectangle(0, -margin, map.Width, map.Height + margin);
+    }
     private const int HUD_BOTTOM_HEIGHT = 200;
     private float hudMessageTimer;
 
@@ -137,8 +172,9 @@ public partial class RTSGameplayScreen : GameScreen
     /// </summary>
     public bool BothSidesAi { get; set; } = false;
 
-    public RTSGameplayScreen(MapSize mapSize = MapSize.Standard, MapStyle style = MapStyle.Europa)
+    public RTSGameplayScreen(MapSize mapSize = MapSize.Standard, MapStyle style = MapStyle.Europa, int playerCount = 2)
     {
+        _playerCount = Math.Clamp(playerCount, 2, MapSizes.MaxPlayers(mapSize));
         _mapSize = mapSize;
         _mapStyle = style;
         TransitionOnTime = TimeSpan.FromSeconds(1.5);

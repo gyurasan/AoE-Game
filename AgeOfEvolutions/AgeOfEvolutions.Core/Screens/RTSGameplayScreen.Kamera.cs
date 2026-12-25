@@ -154,7 +154,9 @@ public partial class RTSGameplayScreen
         //     beim Streifenende — der Spieler pans das Spielfeld ab.
         //   - Ist sie KÜRZER, wird sie im Streifen zentriert: oben und unten bleibt
         //     gleich viel freie (schwarze) Fläche.
-        float stripTop    = HUD_TOP_HEIGHT;
+        // Über der obersten Kachelreihe bleibt Platz für Dächer und Baumkronen (MAP_TOP_MARGIN), sonst
+        // verschwänden sie unter der oberen Leiste und ließen sich nie ganz ansehen.
+        float stripTop    = HUD_TOP_HEIGHT + MAP_TOP_MARGIN * tileMap.TileSize * cameraZoom;
         float stripBottom = screenBounds.Height - HUD_BOTTOM_HEIGHT;
         float stripHoch   = (stripBottom - stripTop) / cameraZoom;   // freie Höhe, Welteinheiten
         if (mapHeight <= stripHoch)

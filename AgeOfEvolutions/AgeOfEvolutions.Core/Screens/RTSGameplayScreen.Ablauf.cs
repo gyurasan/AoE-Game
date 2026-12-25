@@ -144,9 +144,9 @@ public partial class RTSGameplayScreen
         UpdateUnitMotion((float)gameTime.ElapsedGameTime.TotalSeconds);
         UpdateWorkSounds((float)gameTime.ElapsedGameTime.TotalSeconds);
         UpdatePopulationLimits();
-        // Niederlage: ein Spieler ohne Dorfbewohner UND ohne Gebäude ist
-        // erledigt — das Spiel ist beendet. Die Prüfung läuft, sobald die
-        // Bevölkerungszähler und Gebäude-Listen aktuell sind.
+        // Niederlage: Wen die Regel trifft, der scheidet aus; der Letzte gewinnt.
+        // Die Prüfung läuft, sobald die Bevölkerungszähler und Gebäude-Listen
+        // aktuell sind.
         CheckDefeat();
         UpdateTraining((float)gameTime.ElapsedGameTime.TotalSeconds);
         UpdateResearch((float)gameTime.ElapsedGameTime.TotalSeconds);
@@ -155,7 +155,6 @@ public partial class RTSGameplayScreen
         UpdateRepair((float)gameTime.ElapsedGameTime.TotalSeconds);
         UpdateDeviceRepair((float)gameTime.ElapsedGameTime.TotalSeconds);   // F15: Belagerungsgeräte
         tileMap.RegrowCrop((float)gameTime.ElapsedGameTime.TotalSeconds);
-        tileMap.RegrowGrass((float)gameTime.ElapsedGameTime.TotalSeconds);
         tileMap.Market.Update((float)gameTime.ElapsedGameTime.TotalSeconds);   // Kurse kehren langsam zurück (F8)
         UpdateSheepClaims();    // Reservierung = der einzige Dorfbewohner, der gerade erntet
         tileMap.UpdateSheep((float)gameTime.ElapsedGameTime.TotalSeconds);
@@ -164,6 +163,7 @@ public partial class RTSGameplayScreen
         tileMap.UpdateDeer((float)gameTime.ElapsedGameTime.TotalSeconds, units);
         tileMap.UpdateRabbits((float)gameTime.ElapsedGameTime.TotalSeconds);
         tileMap.UpdateSpoilage((float)gameTime.ElapsedGameTime.TotalSeconds);
+        tileMap.RegrowRoads((float)gameTime.ElapsedGameTime.TotalSeconds);
 
         if (hudMessageTimer > 0f)
             hudMessageTimer -= (float)gameTime.ElapsedGameTime.TotalSeconds;
@@ -176,17 +176,15 @@ public partial class RTSGameplayScreen
         _attackAlerts.Prune(_gameSeconds);   // AM1: vorbei ist vorbei
         UpdateSeasons();
 
-        // Nebel des Krieges: Sicht von Spieler 0 im Takt FOG_INTERVAL neu rechnen
+        // Nebel des Krieges: die Sicht aller Spieler im Takt FOG_INTERVAL neu rechnen
         fogTimer -= (float)gameTime.ElapsedGameTime.TotalSeconds;
         if (fogTimer <= 0f)
         {
             fogTimer = FOG_INTERVAL;
-            tileMap.UpdateFogOfWarForPlayer(0, units);
-            // Der KI-Gegner (Spieler 1) braucht seine eigene Sicht — seine
-            // Einheiten und Gebäude decken seine Startzone auf. Ohne den
-            // zweiten Aufruf wäre seine ganze Karte im Nebel und er könnte
-            // nie gezielt sammeln.
-            tileMap.UpdateFogOfWarForPlayer(1, units);
+            // Jeder KI-Gegner braucht seine eigene Sicht: Seine Einheiten und Gebäude
+            // decken seine Startzone auf, sonst könnte er nie gezielt sammeln.
+            for (int owner = 0; owner < players.Length; owner++)
+                tileMap.UpdateFogOfWarForPlayer(owner, units);
         }
 
         // Befehle aus der Queue (eingebaute KI, REST-API, Skripte) im

@@ -19,7 +19,7 @@ public sealed class Relic
     /// <summary>Liegt sie frei am Boden? Dann kann ein Mönch sie aufheben.</summary>
     public bool OnGround => Carrier == null && Home == null;
 
-    /// <summary>Wo Spieler 0 und 1 sie zuletzt am Boden gesehen haben, oder null
+    /// <summary>Wo jeder Spieler sie zuletzt am Boden gesehen haben, oder null
     /// (<see cref="TileMap.UpdateKnownRelics"/>); steht nicht im Spielstand.</summary>
-    public readonly Microsoft.Xna.Framework.Point?[] Seen = new Microsoft.Xna.Framework.Point?[2];
+    public readonly Microsoft.Xna.Framework.Point?[] Seen = new Microsoft.Xna.Framework.Point?[Player.MAX_PLAYERS];
 }

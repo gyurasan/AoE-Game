@@ -11,7 +11,7 @@ using CorePosition = AoE.Core.Entities.Position;
 namespace AgeOfEvolutions.Core.Data;
 
 /// <summary>
-/// Übersetzt zwischen der laufenden Welt (Karte, zwei Spieler, Einheiten, Gebäude) und einem
+/// Übersetzt zwischen der laufenden Welt (Karte, Spieler, Einheiten, Gebäude) und einem
 /// <see cref="SaveGame"/>. Ohne Grafik und ohne Spielbildschirm - Kamera, Spielzeit und KI
 /// trägt RTSGameplayScreen.CaptureSave selbst ein.
 /// </summary>
@@ -24,7 +24,7 @@ public static class SaveGameMapper
     ///   MapStyle = map.Style, Width, Height
     ///   und TileSize von <paramref name="map"/>. SavedAt, GameSeconds, AnimationTime, Kamera
     ///   und KI bleiben auf ihren Standardwerten (die setzt der Spielbildschirm).
-    /// - Players: genau zwei, erst <paramref name="player1"/>, dann <paramref name="player2"/>:
+    /// - Players: alle aus <paramref name="players"/> (zwei bis Player.MAX_PLAYERS) in dieser Reihenfolge:
     ///   Id, Name, Civilization; Food, Wood, Gold, Stone aus player.Resources[...];
     ///   Ages = player.Ages.ToState(); Techs = player.Techs.ToState();
     ///   Explored = map.ExploredMask(player.Id).
@@ -55,12 +55,13 @@ public static class SaveGameMapper
     ///   Trägers in save.Units (auch an Bord), Home = Index des Klosters in map.Buildings, sonst null.
     /// - Market = map.Market.ToState() (F8).
     /// </summary>
-    /// <exception cref="ArgumentNullException">map, player1 oder player2 ist null.</exception>
-    public static SaveGame Capture(TileMap map, Player player1, Player player2, MapSize mapSize)
+    /// <exception cref="ArgumentNullException">map, players oder ein Spieler darin ist null.</exception>
+    public static SaveGame Capture(TileMap map, IReadOnlyList<Player> players, MapSize mapSize)
     {
         ArgumentNullException.ThrowIfNull(map);
-        ArgumentNullException.ThrowIfNull(player1);
-        ArgumentNullException.ThrowIfNull(player2);
+        ArgumentNullException.ThrowIfNull(players);
+        foreach (Player player in players)
+            ArgumentNullException.ThrowIfNull(player);
 
         // Index eines Gebäudes bzw. einer Einheit in der Liste, null wenn nicht gefunden.
         int? IndexOf<T>(List<T> list, T item)
@@ -78,33 +79,22 @@ public static class SaveGameMapper
             Market = map.Market.ToState(),
         };
 
-        // Spieler in fester Reihenfolge: erst player1, dann player2.
-        save.Players.Add(new PlayerSave
-        {
-            Id = player1.Id,
-            Name = player1.Name,
-            Civilization = player1.Civilization,
-            Food = player1.Resources[Resource.Food],
-            Wood = player1.Resources[Resource.Wood],
-            Gold = player1.Resources[Resource.Gold],
-            Stone = player1.Resources[Resource.Stone],
-            Ages = player1.Ages.ToState(),
-            Techs = player1.Techs.ToState(),
-            Explored = map.ExploredMask(player1.Id),
-        });
-        save.Players.Add(new PlayerSave
-        {
-            Id = player2.Id,
-            Name = player2.Name,
-            Civilization = player2.Civilization,
-            Food = player2.Resources[Resource.Food],
-            Wood = player2.Resources[Resource.Wood],
-            Gold = player2.Resources[Resource.Gold],
-            Stone = player2.Resources[Resource.Stone],
-            Ages = player2.Ages.ToState(),
-            Techs = player2.Techs.ToState(),
-            Explored = map.ExploredMask(player2.Id),
-        });
+        // Spieler in fester Reihenfolge, Index = OwnerId.
+        foreach (Player player in players)
+            save.Players.Add(new PlayerSave
+            {
+                Id = player.Id,
+                Name = player.Name,
+                Civilization = player.Civilization,
+                Defeated = player.Defeated,
+                Food = player.Resources[Resource.Food],
+                Wood = player.Resources[Resource.Wood],
+                Gold = player.Resources[Resource.Gold],
+                Stone = player.Resources[Resource.Stone],
+                Ages = player.Ages.ToState(),
+                Techs = player.Techs.ToState(),
+                Explored = map.ExploredMask(player.Id),
+            });
 
         // Kacheln: äußere Schleife y, innere x, Index y · Width + x.
         for (int y = 0; y < map.Height; y++)
@@ -230,6 +220,7 @@ public static class SaveGameMapper
             }
         }
         // Reliquien (F16): der Träger kann auch an Bord sein
+        save.Deliveries = map.DeliveryCounts().ToList();   // Arbeitswege
         save.Relics = map.Relics.Select(r => new RelicSave
         {
             X = r.X,
@@ -246,7 +237,7 @@ public static class SaveGameMapper
     /// VERTRAG, in dieser Reihenfolge:
     /// 1. Prüfen: <paramref name="save"/> null → ArgumentNullException. InvalidDataException
     ///    (Meldung deutsch), wenn save.Version nicht SaveGame.CURRENT_VERSION ist, Width oder
-    ///    Height nicht größer als 0, save.Players nicht genau zwei Einträge hat oder
+    ///    Height nicht größer als 0, save.Players nicht 2 bis Player.MAX_PLAYERS Einträge hat oder
     ///    save.Tiles nicht genau Width · Height.
     /// 2. map = TileMap.CreateBlank(Width, Height, TileSize, MapSettings.ForStyle(save.MapStyle, save.MapSize),
     ///    save.MapStyle) - ohne die Landart läge nach dem Laden Schnee auf Ägypten (Nutzer 2026-12-23).
@@ -288,9 +279,9 @@ public static class SaveGameMapper
     ///    Schiffs, Position = Lage des Schiffs; UnloadAt aus UnloadX/UnloadY.
     /// 8. map.RebuildWildAnimals(); map.RestoreExplored(Id, Explored) je Spieler, danach kennt er die
     ///    Reliquien am Boden auf Erkundetem (UpdateKnownRelics, F16); map.InvalidateNavigation().
-    /// Rückgabe: die Karte und die beiden Spieler in der gespeicherten Reihenfolge.
+    /// Rückgabe: die Karte und die Spieler in der gespeicherten Reihenfolge.
     /// </summary>
-    public static (TileMap Map, Player Player1, Player Player2) Restore(SaveGame save)
+    public static (TileMap Map, Player[] Players) RestoreAll(SaveGame save)
     {
         // 1. Prüfen.
         ArgumentNullException.ThrowIfNull(save);
@@ -298,8 +289,8 @@ public static class SaveGameMapper
             throw new InvalidDataException(Lang.T("Der Spielstand hat eine andere Fassung und kann nicht geladen werden."));
         if (save.Width <= 0 || save.Height <= 0)
             throw new InvalidDataException(Lang.T("Der Spielstand hat eine ungültige Kartenbreite oder -höhe."));
-        if (save.Players.Count != 2)
-            throw new InvalidDataException(Lang.T("Der Spielstand muss genau zwei Spieler enthalten."));
+        if (save.Players.Count < 2 || save.Players.Count > Player.MAX_PLAYERS)
+            throw new InvalidDataException(Lang.T("Der Spielstand muss zwei bis acht Spieler enthalten."));
         if (save.Tiles.Count != save.Width * save.Height)
             throw new InvalidDataException(Lang.T("Die Anzahl der Kacheln im Spielstand passt nicht zur Kartenbreite und -höhe."));
 
@@ -361,10 +352,10 @@ public static class SaveGameMapper
         }
 
         // 4. Spieler; Rohstoffe exakt auf den gespeicherten Wert setzen.
-        Player player1 = new(save.Players[0].Id, save.Players[0].Name, save.Players[0].Civilization);
-        Player player2 = new(save.Players[1].Id, save.Players[1].Name, save.Players[1].Civilization);
-        Player[] players = { player1, player2 };
-        for (int i = 0; i < 2; i++)
+        Player[] players = save.Players.Select(p => new Player(p.Id, p.Name, p.Civilization) { Defeated = p.Defeated }).ToArray();
+        foreach (var watching in players.Where(p => p.Defeated))
+            map.RevealTo(watching.Id);
+        for (int i = 0; i < players.Length; i++)
         {
             PlayerSave ps = save.Players[i];
             Player player = players[i];
@@ -377,8 +368,9 @@ public static class SaveGameMapper
             if (ps.Techs is not null)
                 player.Techs.Restore(ps.Techs);
         }
-        // Die erreichte Weg-Stufe (C16): das größere der beiden Zeitalter.
-        map.CurrentRoadLevel = Math.Max(TileMap.LevelOfAge(player1.Ages.Current), TileMap.LevelOfAge(player2.Ages.Current));
+        // Die erreichte Weg-Stufe (C16): das höchste Zeitalter aller Spieler.
+        map.CurrentRoadLevel = players.Max(p => TileMap.LevelOfAge(p.Ages.Current));
+        map.RestoreDeliveries(save.Deliveries);
         // Die Kurse am Markt (F8); ältere Spielstände behalten die Startkurse.
         if (save.Market is not null)
             map.Market.Restore(save.Market);
@@ -481,7 +473,7 @@ public static class SaveGameMapper
         map.RebuildWildAnimals();
         // NetIds (Netzwerkspiel): gespeicherte übernehmen, fehlende und doppelte neu vergeben
         map.RepairNetIds(save.NextNetId);
-        for (int i = 0; i < 2; i++)
+        for (int i = 0; i < players.Length; i++)
         {
             PlayerSave ps = save.Players[i];
             if (ps.Explored is not null)
@@ -490,6 +482,17 @@ public static class SaveGameMapper
         }
         map.InvalidateNavigation();
 
-        return (map, player1, player2);
+        return (map, players);
+    }
+
+    /// <summary>Wie <see cref="Capture(TileMap, IReadOnlyList{Player}, MapSize)"/> für ein Spiel zu zweit.</summary>
+    public static SaveGame Capture(TileMap map, Player player1, Player player2, MapSize mapSize)
+        => Capture(map, new[] { player1, player2 }, mapSize);
+
+    /// <summary>Wie <see cref="RestoreAll"/>, liefert aber nur die ersten beiden Spieler.</summary>
+    public static (TileMap Map, Player Player1, Player Player2) Restore(SaveGame save)
+    {
+        var (map, players) = RestoreAll(save);
+        return (map, players[0], players[1]);
     }
 }

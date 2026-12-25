@@ -222,6 +222,13 @@ abstract class MenuScreen : GameScreen
             selectedEntry = Math.Max(0, menuEntries.Count - 1);
     }
 
+    /// <summary>Stellt die Auswahl auf einen Eintrag, z. B. auf die Wahl vom letzten Mal.</summary>
+    protected void SelectEntry(int index)
+    {
+        selectedEntry = index;
+        ClampSelectedEntry();
+    }
+
     /// <summary>
     /// Handler for when the user has chosen a menu entry.
     /// </summary>

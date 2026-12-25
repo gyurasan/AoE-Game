@@ -37,6 +37,7 @@ public partial class RTSGameplayScreen
             // Die Türwege unter den Gebäuden bis zu den Türen (T16)
             DrawDoorRoad(spriteBatch);
         }
+        DrawTopFog(spriteBatch);
         spriteBatch.Begin(samplerState: SamplerState.LinearWrap);
         DrawGround(spriteBatch);
         spriteBatch.End();

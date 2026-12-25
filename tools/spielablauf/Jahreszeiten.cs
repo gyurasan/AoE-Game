@@ -38,6 +38,7 @@ static class Jahreszeiten
             Spielstand(karte, verstoesse);
             SchneeBremst(karte, verstoesse);
             SeenUndWetter(karte, verstoesse);
+            KiImWinter(karte, verstoesse);
             EisTraegt(karte, MapStyle.Europa, verstoesse);
             if (karte == 1)
                 EisTraegt(karte, MapStyle.Egypten, verstoesse);
@@ -460,6 +461,82 @@ static class Jahreszeiten
         Zeit(alt, 1000);
         if (alt.Map.Seasons.Enabled || alt.Map.Season != Season.Summer || alt.Map.IsHardWinter)
             verstoesse.Add($"{wer}: ein Stand ohne Jahreslänge hat Jahreszeiten ({SeasonRules.Name(alt.Map.Season)})");
+    }
+
+    /// <summary>
+    /// Bugliste 2026-12-25-2: (1) Taut das Eis, holt die KI ihre Leute ans Festland - auch wer schon auf einem
+    /// Inselchen im See steht, und nie dorthin. (2) Sie baut kein Haus in die einzige Lücke vor freien Kacheln.
+    /// </summary>
+    static void KiImWinter(int karte, List<string> verstoesse)
+    {
+        string wer = $"Karte {karte}, KI im Winter";
+        var w = NeueWelt(MapStyle.Europa);
+        var m = w.Map;
+        var tc = m.Buildings.First(b => b.OwnerId == 1 && b.Core.BuildingType == BuildingType.TownCenter);
+        int sx = m.Width / 2, sy = m.Height / 2;
+        void Boden(int x, int y, bool wasser)
+        {
+            var t = m.GetTile(x, y);
+            t.Type = wasser ? TileType.Water : TileType.Grassland;
+            t.Walkable = !wasser;
+            t.ResourceType = null;
+            t.ResourceAmount = 0;
+            t.Food = FoodSource.None;
+            t.Building = null;
+            t.Farm = false;
+            t.Buildable = !wasser;
+        }
+        // Schneise vom Stadtzentrum bis zum See, der See 7 × 7 mit einer Kachel Land in der Mitte
+        int tx = tc.X + tc.Width / 2, ty = tc.Y + tc.Height;
+        for (int x = Math.Min(tx, sx) - 1; x <= Math.Max(tx, sx) + 1; x++)
+            for (int d = 0; d < 2; d++) Boden(x, ty + d, false);
+        for (int y = Math.Min(ty, sy); y <= Math.Max(ty, sy) + 1; y++)
+            for (int d = 0; d < 2; d++) Boden(sx + 6 + d, y, false);
+        for (int x = Math.Min(tx, sx + 6); x <= Math.Max(tx, sx + 7); x++)
+            for (int d = 0; d < 2; d++) Boden(x, ty + d, false);
+        for (int x = sx - 7; x <= sx + 7; x++)
+            for (int y = sy - 7; y <= sy + 7; y++)
+                Boden(x, y, Math.Max(Math.Abs(x - sx), Math.Abs(y - sy)) is >= 1 and <= 3);
+        m.InvalidateNavigation();
+        foreach (var u in m.Units.Where(u => Math.Abs(u.Position.X / m.TileSize - sx) <= 8 && Math.Abs(u.Position.Y / m.TileSize - sy) <= 8).ToList())
+            u.Position = m.GridToWorld(new Vector2(tx, ty));
+        Zeit(w, WINTER_MITTE);
+        Unit Setze(int x, int y)
+        {
+            var u = m.AddUnit(UnitType.Villager, x, y, 1);
+            w.P2.AddUnit(u);
+            return u;
+        }
+        var insel = Setze(sx, sy);
+        var eis = Setze(sx + 1, sy);
+        Zeit(w, UHR.StartOf(Season.Spring) + UHR.YearSeconds + 0.5);
+        var bruecke = new AgeOfEvolutions.Core.AI.AiBridge(w.Screen) { Owner = 1 };
+        var ziele = bruecke.OnThawingIce;
+        foreach (var (u, wo) in new[] { (insel, "auf dem Inselchen"), (eis, "auf dem Eis daneben") })
+        {
+            var ziel = ziele.Where(z => z.UnitId == u.NetId).ToList();
+            if (ziel.Count != 1 || Math.Max(Math.Abs(ziel[0].X - sx), Math.Abs(ziel[0].Y - sy)) != 4)
+                verstoesse.Add($"{wer}: der Dorfbewohner {wo} soll ans Ufer, 4 Kacheln neben der Seemitte ({sx},{sy}), Ziel {string.Join(" ", ziel)}");
+        }
+
+        // Ein Hof von 4 × 4 Kacheln mit einer zwei Kacheln breiten Lücke unten
+        for (int x = sx - 7; x <= sx + 7; x++)
+            for (int y = sy - 7; y <= sy + 7; y++)
+            {
+                Boden(x, y, false);
+                bool rand = x >= sx - 3 && x <= sx + 2 && y >= sy - 5 && y <= sy
+                            && (x == sx - 3 || x == sx + 2 || y == sy - 5 || y == sy);
+                if (rand && !(y == sy && (x == sx - 1 || x == sx)))
+                    m.GetTile(x, y).Walkable = false;
+            }
+        m.InvalidateNavigation();
+        foreach (var u in new[] { insel, eis }) u.Position = m.GridToWorld(new Vector2(tx, ty));
+        m.Relics.Clear();   // auf einer Reliquie darf kein Haus stehen
+        bool luecke = bruecke.CanPlace(BuildingType.House, sx - 1, sy, 2), davor = bruecke.CanPlace(BuildingType.House, sx - 1, sy + 3, 2);
+        if (luecke)
+            verstoesse.Add($"{wer}: die KI darf ein Haus in die einzige Lücke des Hofs bauen");
+        if (!davor)
+            verstoesse.Add($"{wer}: die KI darf vor dem Hof kein Haus bauen, obwohl der Weg frei bleibt");
     }
 
     /// <summary>

@@ -243,7 +243,7 @@ namespace AgeOfEvolutions.Core
                     store = new Data.SaveGameStore();
 
                 var save = store.Load();
-                Data.SaveGameMapper.Restore(save);
+                Data.SaveGameMapper.RestoreAll(save);
                 return new RTSGameplayScreen(save);
             }
             catch (Exception ex)
@@ -315,7 +315,11 @@ namespace AgeOfEvolutions.Core
                         _ => Data.MapStyle.Europa,
                     }
                     : Data.MapStyle.Europa;
-                var rts = new RTSGameplayScreen(size, land)
+                // --gegner 1 bis 7: so viele Gegner (ohne Angabe 1); ab 4 mindestens die Karte „Kontinent“
+                int g = Array.IndexOf(args, "--gegner");
+                int spieler = 1 + (g >= 0 && g + 1 < args.Length && int.TryParse(args[g + 1], out int gegner)
+                    ? Math.Clamp(gegner, 1, Data.Player.MAX_PLAYERS - 1) : 1);
+                var rts = new RTSGameplayScreen(Data.MapSizes.ForPlayers(size, spieler), land, spieler)
                 {
                     // --both: beide Seiten von der KI — AI vs. AI, ohne Mensch.
                     BothSidesAi = args.Contains("--both")

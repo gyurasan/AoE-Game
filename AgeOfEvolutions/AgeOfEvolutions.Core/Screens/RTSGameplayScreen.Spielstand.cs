@@ -10,7 +10,7 @@ public partial class RTSGameplayScreen
 
     /// <summary>
     /// Das laufende Spiel als Spielstand (Pausenmenü → Spiel speichern). Ändert nichts am Spiel.
-    /// VERTRAG: save = SaveGameMapper.Capture(tileMap, player1, player2, _mapSize); dazu
+    /// VERTRAG: save = SaveGameMapper.Capture(tileMap, players, _mapSize); dazu
     /// - SavedAt = DateTime.Now, GameSeconds = _gameSeconds, AnimationTime = animationTime,
     ///   YearSeconds = tileMap.Seasons.YearSeconds (JZ2);
     /// - AiDifficulty aus _aiProfile, die Zuordnung von ApplyGameSettings rückwärts:
@@ -49,13 +49,13 @@ public partial class RTSGameplayScreen
 
     /// <summary>
     /// Der Weltteil des Spielstands (Netzwerkspiel, Etappe 1: gehört der Simulation):
-    /// SaveGameMapper.Capture(tileMap, player1, player2, _mapSize), GameSeconds =
+    /// SaveGameMapper.Capture(tileMap, players, _mapSize), GameSeconds =
     /// _gameSeconds, die Jahreslänge (JZ2) und der Fluchtzustand fliehender Dorfbewohner
     /// (CaptureFlee). Ansicht, Zeitpunkt und KI ergänzt <see cref="CaptureSave"/>.
     /// </summary>
     internal SaveGame CaptureWorld()
     {
-        var save = SaveGameMapper.Capture(tileMap, player1, player2, _mapSize);
+        var save = SaveGameMapper.Capture(tileMap, players, _mapSize);
         save.GameSeconds = _gameSeconds;
         save.YearSeconds = tileMap.Seasons.YearSeconds;   // JZ2: die Jahreszeit folgt aus GameSeconds
         // Wer gerade flieht, flieht geladen weiter (Raubflucht, B2)
@@ -65,7 +65,7 @@ public partial class RTSGameplayScreen
 
     /// <summary>
     /// Baut die Welt aus einem Spielstand statt einer neuen Karte (LoadContent, Spiel laden).
-    /// VERTRAG: (tileMap, player1, player2) = SaveGameMapper.Restore(save); _gameSeconds =
+    /// VERTRAG: (tileMap, players) = SaveGameMapper.RestoreAll(save); _gameSeconds =
     /// save.GameSeconds; animationTime = save.AnimationTime; tileMap.StartSeasons(new
     /// SeasonClock(save.YearSeconds), _gameSeconds) (JZ2); _aiProfile nach save.AiDifficulty
     /// genau wie in ApplyGameSettings (AiProfile.ForLevel: 0 Defense, 1 Normal, ab 2 Sparta); AiEnabled =
@@ -93,13 +93,13 @@ public partial class RTSGameplayScreen
 
     /// <summary>
     /// Der Weltteil von <see cref="RestoreWorld"/> (Netzwerkspiel, Etappe 1: gehört der
-    /// Simulation): (tileMap, player1, player2) = SaveGameMapper.Restore(save); _gameSeconds =
+    /// Simulation): (tileMap, players) = SaveGameMapper.RestoreAll(save); _gameSeconds =
     /// save.GameSeconds; die Jahreszeiten (JZ2; ältere Stände ohne Jahreslänge: aus); zuletzt
     /// RestoreFlee(save) (fliehende Dorfbewohner fliehen weiter).
     /// </summary>
     internal void RestoreWorldState(SaveGame save)
     {
-        (tileMap, player1, player2) = SaveGameMapper.Restore(save);
+        (tileMap, players) = SaveGameMapper.RestoreAll(save);
         _gameSeconds = save.GameSeconds;
         tileMap.StartSeasons(new SeasonClock(save.YearSeconds), _gameSeconds);
         RestoreFlee(save);

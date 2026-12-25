@@ -14,7 +14,7 @@ public partial class RTSGameplayScreen
     /// VERTRAG:
     /// - false, ohne etwas zu ändern, wenn b.OwnerId != ownerId, wenn tileMap.Buildings b nicht enthält oder
     ///   wenn CanDemolish(b) nicht gilt (das letzte fertige Stadtzentrum bleibt).
-    /// - owner = ownerId == 0 ? player1 : player2.
+    /// - owner = PlayerById(ownerId).
     /// - Ein fertiges Gebäude erstattet die Hälfte seiner Kosten (Nutzer 2026-12-25), eine Baustelle den nicht
     ///   verbauten Teil ganz und den verbauten zur Hälfte: für jedes (res, menge) aus
     ///   BuildingRules.CostOf(b.Core.BuildingType) kommt menge * (1 - Fortschritt / 2) zurück, abgerundet.
@@ -30,7 +30,7 @@ public partial class RTSGameplayScreen
             return false;
         }
 
-        var owner = ownerId == 0 ? player1 : player2;
+        var owner = PlayerById(ownerId);
 
         float fortschritt = b.Construction is { IsComplete: false } bau ? bau.Progress : 1f;
         foreach (var (res, menge) in BuildingRules.CostOf(b.Core.BuildingType))

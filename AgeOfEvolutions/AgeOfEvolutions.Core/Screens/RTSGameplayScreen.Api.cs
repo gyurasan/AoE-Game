@@ -93,9 +93,12 @@ public partial class RTSGameplayScreen
     }
 
     /// <summary>
-    /// Id des Siegers (0 oder 1), null solange das Spiel noch läuft. CheckDefeat setzt diesen Wert.
+    /// Id des Siegers, null solange das Spiel noch läuft. CheckDefeat setzt diesen Wert.
     /// </summary>
     internal int? Winner { get; private set; }
+
+    /// <summary>Ist das Spiel zu Ende? Auch ohne Sieger, wenn der Spieler gegen mehrere Gegner verloren hat.</summary>
+    internal bool GameOver => _gameOverShown;
 
     /// <summary>
     /// Gezeichnete Bilder pro Sekunde (gemessener FPS-Wert).
@@ -152,7 +155,7 @@ public partial class RTSGameplayScreen
     /// <returns>Die Anzahl tatsächlich eingereiher Einheiten.</returns>
     internal int TrainSoldiers(int ownerId, UnitType unit, int count)
     {
-        var owner = ownerId == 0 ? player1 : player2;
+        var owner = PlayerById(ownerId);
         int trained = 0;
 
         for (int i = 0; i < count; i++)

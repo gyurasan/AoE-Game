@@ -43,7 +43,7 @@ public sealed class AiBridge : IWorldState, IWorldActions
     public int Width => _screen.tileMap.Width;
     public int Height => _screen.tileMap.Height;
 
-    private Player OwnerPlayer => Owner == 0 ? _screen.player1 : _screen.player2;
+    private Player OwnerPlayer => _screen.PlayerById(Owner);
     // Schiffe führt die KI (noch) nicht wie Soldaten - sie fahren nur auf Wasser
     private IEnumerable<Unit> OwnUnits => _screen.units.Where(u => u.OwnerId == Owner && !u.IsShip);
     private IEnumerable<Building> OwnBuildings => _screen.tileMap.Buildings.Where(b => b.OwnerId == Owner);
@@ -180,28 +180,65 @@ public sealed class AiBridge : IWorldState, IWorldActions
             if (!IceThaws)
                 return result;
             var map = _screen.tileMap;
+            var home = HomeShore();
             foreach (var u in OwnUnits)
             {
                 var at = map.WorldToGrid(u.Position);
-                if (u.State != AoE.Core.Entities.UnitState.Dead && map.IsFreezingLake((int)at.X, (int)at.Y)
-                    && ShoreNear((int)at.X, (int)at.Y) is { } shore)
+                int x = (int)at.X, y = (int)at.Y;
+                if (u.State == AoE.Core.Entities.UnitState.Dead || u.IsShip || home.Contains(new Point(x, y)))
+                    continue;
+                bool onIce = map.IsFreezingLake(x, y);
+                if (ShoreNear(x, y, home, !onIce) is { } shore)
                     result.Add((u.NetId, shore.X, shore.Y));
             }
             return result;
         }
     }
 
-    /// <summary>Die zu Fuß nächste begehbare Kachel, die nicht zum See gehört.</summary>
-    private Point? ShoreNear(int x, int y)
+    /// <summary>Alles, was vom Stadtzentrum aus zu Fuß erreichbar ist, ohne über Eis zu gehen.</summary>
+    private HashSet<Point> HomeShore()
     {
         var map = _screen.tileMap;
+        var seen = new HashSet<Point>();
+        var queue = new Queue<Point>();
+        void Visit(int x, int y)
+        {
+            if (map.IsWalkable(x, y) && !map.IsFreezingLake(x, y) && seen.Add(new Point(x, y)))
+                queue.Enqueue(new Point(x, y));
+        }
+        if (TownCenter is { } tc)
+            for (int x = tc.X - 1; x <= tc.X + tc.Width; x++)
+                for (int y = tc.Y - 1; y <= tc.Y + tc.Height; y++)
+                    Visit(x, y);
+        while (queue.Count > 0)
+        {
+            var p = queue.Dequeue();
+            Visit(p.X + 1, p.Y);
+            Visit(p.X - 1, p.Y);
+            Visit(p.X, p.Y + 1);
+            Visit(p.X, p.Y - 1);
+        }
+        return seen;
+    }
+
+    /// <summary>
+    /// Die zu Fuß nächste Kachel aus <paramref name="home"/> (Festland am Stadtzentrum). Gibt es keine, die nächste
+    /// begehbare, die nicht zum See gehört - auf einem Inselchen im See säße die Einheit nach dem Tauen fest (Bugliste
+    /// 2026-12-25-2). Mit <paramref name="homeOnly"/> (die Einheit steht schon an Land) dann null.
+    /// </summary>
+    private Point? ShoreNear(int x, int y, HashSet<Point> home, bool homeOnly)
+    {
+        var map = _screen.tileMap;
+        Point? other = null;
         var seen = new HashSet<Point> { new(x, y) };
         var queue = new Queue<Point>(seen);
         while (queue.Count > 0)
         {
             var p = queue.Dequeue();
-            if (!map.IsFreezingLake(p.X, p.Y))
+            if (home.Contains(p))
                 return p;
+            if (!homeOnly && other == null && !map.IsFreezingLake(p.X, p.Y))
+                other = p;
             foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
             {
                 var n = new Point(p.X + dx, p.Y + dy);
@@ -209,7 +246,44 @@ public sealed class AiBridge : IWorldState, IWorldActions
                     queue.Enqueue(n);
             }
         }
-        return null;
+        return other;
+    }
+
+    /// <summary>Ein kleineres abgeschnittenes Stück gilt als Falle (<see cref="CutsOff"/>).</summary>
+    private const int TRAP_TILES = 60;
+
+    /// <summary>
+    /// Schnitte ein Gebäude auf (x, y) mit <paramref name="size"/> Kacheln Kante begehbare Nachbarkacheln vom Rest ab?
+    /// Dort säßen Dorfbewohner fest (Bugliste 2026-12-25-2). Wahr, wenn die freien Kacheln rundherum danach nicht mehr
+    /// zusammenhängen und ein Stück davon weniger als <see cref="TRAP_TILES"/> Kacheln hat.
+    /// </summary>
+    private bool CutsOff(int x, int y, int size)
+    {
+        var map = _screen.tileMap;
+        bool Free(int cx, int cy)
+            => (cx < x || cx >= x + size || cy < y || cy >= y + size) && map.IsWalkable(cx, cy);
+        var ring = new List<Point>();
+        for (int cx = x - 1; cx <= x + size; cx++)
+            for (int cy = y - 1; cy <= y + size; cy++)
+                if (Free(cx, cy)) ring.Add(new Point(cx, cy));
+        var done = new HashSet<Point>();
+        foreach (var start in ring)
+        {
+            if (!done.Add(start)) continue;
+            var seen = new HashSet<Point> { start };
+            var queue = new Queue<Point>(seen);
+            while (queue.Count > 0 && seen.Count < TRAP_TILES)
+            {
+                var p = queue.Dequeue();
+                foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
+                    if (Free(p.X + dx, p.Y + dy) && seen.Add(new Point(p.X + dx, p.Y + dy)))
+                        queue.Enqueue(new Point(p.X + dx, p.Y + dy));
+            }
+            if (seen.Count < TRAP_TILES && !ring.TrueForAll(seen.Contains))
+                return true;
+            done.UnionWith(seen);
+        }
+        return false;
     }
 
     public bool CanPlace(BuildingType type, int x, int y, int size)
@@ -219,7 +293,8 @@ public sealed class AiBridge : IWorldState, IWorldActions
         // Auf einer fremden Insel erreichen die Dorfbewohner die Baustelle nicht (Wiking-Karte)
         if (type != BuildingType.Dock
             && OwnBuildings.FirstOrDefault(b => b.Core.BuildingType == BuildingType.TownCenter) is { } tc)
-            return _screen.tileMap.SameLand(x, y, tc.X + tc.Width / 2, tc.Y + tc.Height / 2);
+            return _screen.tileMap.SameLand(x, y, tc.X + tc.Width / 2, tc.Y + tc.Height / 2)
+                   && (type == BuildingType.Farm || !CutsOff(x, y, size));
         return true;
     }
 
@@ -361,7 +436,7 @@ public sealed class AiBridge : IWorldState, IWorldActions
                              || (u.UnitTarget is { } ut && ut.OwnerId == Owner)
                              || (u.ConvertTarget is { } ct && ct.OwnerId == Owner);   // F16: bekehrt eine der Unseren
             visible.Add(new EnemyInfo(x, y, IsBuilding: false, Health: u.Health, IsAttackingUs: attackingUs,
-                                      Kind: KindOf(u)));
+                                      Kind: KindOf(u), Owner: u.OwnerId));
         }
         foreach (var b in _screen.tileMap.Buildings)
         {
@@ -376,10 +451,13 @@ public sealed class AiBridge : IWorldState, IWorldActions
             visible.Add(new EnemyInfo(b.X + b.Width / 2, b.Y + b.Height / 2,
                                        IsBuilding: true, Health: b.Health,
                                        IsTownCenter: b.Core.BuildingType == BuildingType.TownCenter,
-                                       IsArmed: b.IsComplete && BuildingCombat.Shoots(b.Core)));
+                                       IsArmed: b.IsComplete && BuildingCombat.Shoots(b.Core),
+                                       Owner: b.OwnerId));
         }
         return visible;
     }
+
+    public bool IsDefeated(int owner) => _screen.PlayerById(owner).Defeated;
 
     /// <summary>
     /// Wann hat die KI zuletzt Schaden genommen — in der selben Zeiteinheit,

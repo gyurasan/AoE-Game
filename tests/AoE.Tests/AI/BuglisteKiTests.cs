@@ -84,6 +84,47 @@ public class BuglisteKiTests
         Assert.Contains(Speer, w.Log);
     }
 
+    private static FakeWorld LeeresLand(ResourceVector vorrat, int felder = 27)
+    {
+        var w = new FakeWorld { Age = Age.Imperial, PopulationCount = 60, PopulationCapacity = 60, Resources = vorrat, FarmTiles = felder };
+        w.AddBuilding(BuildingType.TownCenter, 30, 30, complete: true);
+        w.AddBuilding(BuildingType.Market, 40, 30, complete: true);
+        w.AddBuilding(BuildingType.Barracks, 40, 40, complete: true);
+        w.AddBuilding(BuildingType.ArcheryRange, 20, 40, complete: true);
+        for (int i = 0; i < 60; i++) w.AddVillager(30, 36);
+        return w;
+    }
+
+    /// <summary>Bugliste 2026-12-25-2: das Land war leer, 70 von 100 standen herum, und bei mehr als 200 Nahrung
+    /// kam kein Feld dazu.</summary>
+    [Theory]
+    [InlineData(27, 500, false, true)]
+    [InlineData(27, 500, true, false)]    // es gibt noch Holz zu hacken
+    [InlineData(54, 500, false, false)]   // für 60 Leute sind 54 Feldkacheln genug
+    [InlineData(27, EconomyAi.EmptyLandFood, false, false)]
+    public void Leeres_Land_bekommt_mehr_Felder(int felder, int nahrung, bool baeume, bool baut)
+    {
+        var w = LeeresLand(new ResourceVector(nahrung, 100, 0, 0), felder);
+        if (baeume) w.AddSource(Resource.Wood, 32, 36);
+        var ki = new EconomyAi(AiProfile.Standard);
+        var ctx = new AiContext(1);
+        for (int i = 0; i < 3; i++) ki.Tick(w, w, 0.5f, ctx);
+        Assert.Equal(baut, w.Log.Any(l => l.StartsWith("build(Farm")));
+    }
+
+    [Theory]
+    [InlineData(500, 130, "buy(Wood)")]    // auch mit dem letzten Gold
+    [InlineData(500, 129, "sell(Food)")]
+    [InlineData(150, 129, null)]
+    public void Leeres_Land_kauft_Holz_fuers_Feld(int nahrung, int gold, string? handel)
+    {
+        var w = LeeresLand(new ResourceVector(nahrung, 0, gold, 0));
+        var ki = new EconomyAi(AiProfile.Standard);
+        var ctx = new AiContext(1);
+        for (int i = 0; i < 12; i++) ki.Tick(w, w, 0.5f, ctx);
+        Assert.Equal(handel, w.Log.LastOrDefault(l => l.StartsWith("buy(") || l.StartsWith("sell(")));
+    }
+
     [Fact]
     public void Tauendes_Eis_wird_verlassen_und_nicht_wieder_betreten()
     {

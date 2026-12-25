@@ -73,7 +73,7 @@ public partial class RTSGameplayScreen
                     from,
                     to,
                     MathF.Max(1f / 60f, BombardReload - b.BombardTimer),
-                    (b.OwnerId == 0 ? player1 : player2).Techs
+                    PlayerById(b.OwnerId).Techs
                         .IsResearched(AoE.Core.Economy.Tech.Fletching),
                     0));
 

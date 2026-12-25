@@ -155,6 +155,7 @@ public partial class RTSGameplayScreen
         tileTexture?.Dispose();
         tileTexture = null;
         px?.Dispose(); px = null;
+        _topFogMask?.Dispose(); _topFogMask = null;
         _fogMask?.Dispose(); _fogMask = null; _fogMaskBuf = null; _fogBlur = null; _fogRaw = null; _fogTemp = null; _fogDarkRaw = null; _fogDarkBlur = null;
         _alarmSound?.Dispose(); _alarmSound = null;
         _alertDisc?.Dispose(); _alertDisc = null;   // Angriffskreis der Minikarte (AM1)

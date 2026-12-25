@@ -1,6 +1,6 @@
 # Netzwerkspiel – Design
 
-Stand: 2026-11-28 · Branch `feature/netzwerkspiel`
+Stand: 2026-11-28, ergänzt 2026-12-26 (WebSocket, Hosting) · Branch `feature/netzwerkspiel`
 
 ## 1. Absicht
 
@@ -104,6 +104,9 @@ gewünschtem Server-Modell aus, B wegen der dauerhaften Doppelpflege.
 - 2 bis 8 Spieler online gegeneinander, jeder gegen jeden; 4 gegen 4 (Teams) vorerst nicht.
 - Die Plätze eines Spiels (1 bis 8) können zum Testen alle KI sein.
 - Später 1 bis x Container für größere Mengen.
+- **Verbindung über WebSocket** statt UDP/LiteNetLib (2026-12-26).
+- **Hosting in drei Stufen** (2026-12-26): lokal auf dem eigenen Rechner, dann der eigene Swarm,
+  schließlich im Internet, z. B. Azure oder Google (Anbieter offen). Siehe 6.8.
 - Der Server bekommt eine einfache Weboberfläche mit Informationen wie Spielern und Servername.
 - Ansatz A (Simulation herauslösen).
 - Spielerfarben 3 bis 8 für den Anfang durch Umfärben beim Zeichnen statt eigener Bilder
@@ -117,7 +120,7 @@ gewünschtem Server-Modell aus, B wegen der dauerhaften Doppelpflege.
 ```
 AoE.Core (unverändert, Regeln)          AgeOfEvolutions.Net (neu)
         ▲                                 Protokoll: Nachrichten, Serialisierung,
-        │                                 LiteNetLib-Hülle, Delta-Kodierung
+        │                                 WebSocket-Hülle, Delta-Kodierung
 AgeOfEvolutions.Core                             ▲            ▲
   Simulation/GameSimulation (neu)  ◄─────────────┼────┐       │
   Simulation/Commands, Events (neu)              │    │       │
@@ -140,7 +143,8 @@ AgeOfEvolutions.Core                             ▲            ▲
   - Darf die MonoGame-Mathe-Typen (`Vector2`) weiter nutzen; die verwaltete
     `MonoGame.Framework.dll` läuft im Container ohne Grafik, wie `tools/ai-pruefung` zeigt.
 - **`AgeOfEvolutions.Net`** (neu, net10.0): Nachrichtentypen, Binär-Serialisierung,
-  LiteNetLib-Anbindung. Von Server und Client benutzt.
+  WebSocket-Anbindung hinter einer eigenen Schnittstelle (austauschbar). Von Server und Client
+  benutzt.
 - **`AgeOfEvolutions.Server`** (neu, net10.0, Konsole mit Generic Host): Lobby, Räume (je ein
   laufendes Spiel mit einer `GameSimulation`), Netzdienst, Weboberfläche. Dazu `Dockerfile` und
   `docker-compose.yml` im Repo.
@@ -236,11 +240,17 @@ und Schnappschuss wären zu viel. Befehle und Schnappschüsse verweisen nur übe
 
 ### 6.7 Netz
 
-- **Bibliothek:** LiteNetLib über UDP, *meine Festlegung*. Zwei Kanäle: *zuverlässig, geordnet*
-  für Befehle, Lobby, Ereignisse und private Spielerdaten; *unzuverlässig, nur neuester* für
-  Schnappschüsse.
-- **Ports** (Standard, per Umgebungsvariable änderbar): Spiel `7777/udp`, Weboberfläche und
-  API `8090/tcp` (*meine Festlegung*: nicht 8080, das belegt die lokale KI-API des Spiels mit
+- **Verbindung:** WebSocket (binäre Nachrichten), vom Nutzer entschieden (2026-12-26). Grund: ein
+  Port für Spiel, Lobby und Weboberfläche, HTTPS als Verschlüsselung, läuft auch hinter Firewalls
+  und auf Diensten, die nur HTTP annehmen (Azure Container Apps, Google Cloud Run). Nachteil: Geht
+  ein Paket verloren, wartet alles dahinter; bei 10 Schnappschüssen pro Sekunde und 100 bis 150 ms
+  Versatz (6.6) vertretbar.
+  - Alles kommt zuverlässig und geordnet an. Kommt ein Client nicht nach, lässt der Server für ihn
+    veraltete Schnappschüsse aus, statt sie zu stauen; Befehle, Ereignisse und private Daten nie.
+  - `TCP_NODELAY` ist an. Spiel und Server kennen nur eine Schnittstelle (z. B. `IConnection`), damit
+    die Verbindungsart später ohne Eingriff in die Regeln wechseln kann.
+- **Port** (Standard, per Umgebungsvariable änderbar): `8090/tcp` für alles, das Spiel unter `/ws`
+  (*meine Festlegung*: nicht 8080, das belegt die lokale KI-API des Spiels mit
   `--api`, `AiApiServer.DefaultPort`).
 - **Verbindungsaufbau:** Client nennt Protokollversion und Spielernamen. Die Protokollversion
   ist eine eigene Konstante in `AgeOfEvolutions.Net`, unabhängig von der Spielversion; passt sie
@@ -251,7 +261,8 @@ und Schnappschuss wären zu viel. Befehle und Schnappschüsse verweisen nur übe
   - Inhalt: alle eigenen Objekte plus alle fremden Objekte und Tiere auf Kacheln, die der
     Spieler **gerade sieht**. Was im Nebel liegt, fehlt – der Client zeigt dort das zuletzt
     Gesehene, wie heute (Gebäude-Erinnerung).
-  - **Delta:** gegen den letzten vom Client bestätigten Schnappschuss nur geänderte Felder;
+  - **Delta:** gegen den letzten an diesen Client gesendeten Schnappschuss (die Verbindung ist
+    zuverlässig, eine Bestätigung ist nicht nötig) nur geänderte Felder;
     Positionen quantisiert (z. B. 1/16 Kachel in `int16`), Lebenspunkte und Zustände als kleine
     Ganzzahlen.
   - Neu sichtbare Objekte kommen vollständig, verschwundene als Liste von `NetId`s.
@@ -288,10 +299,19 @@ und Schnappschuss wären zu viel. Befehle und Schnappschüsse verweisen nur übe
 - **Räume:** Jeder laufende Raum hat seine `GameSimulation`, seine KI-Agenten und seinen Takt.
   Mehrere Räume pro Container; wie sie auf Threads verteilt werden, entscheidet der Bauende.
   Beendete Räume werden nach kurzer Zeit aufgeräumt.
-- **Konfiguration** über Umgebungsvariablen: `SERVER_NAME`, `GAME_PORT`, `HTTP_PORT`,
-  `MAX_ROOMS`.
+- **Konfiguration** über Umgebungsvariablen: `SERVER_NAME`, `HTTP_PORT`, `MAX_ROOMS`,
+  `SERVER_PASSWORD` (leer: kein Zugangsschutz; auch als Docker-Secret lesbar).
+- **Zugang**, *meine Festlegung*, bis der Nutzer anders entscheidet: anfangs ein gemeinsames
+  Server-Passwort, keine Benutzerkonten.
 - **Container:** mehrstufiges `Dockerfile` (SDK-Image zum Bauen, schlankes Laufzeit-Image),
   `docker-compose.yml` für den lokalen Test, Healthcheck auf `/health`.
+- **Hosting:** überall dasselbe Image, nur die Umgebungsvariablen unterscheiden sich.
+  1. *Eigener Rechner:* `docker compose up`, ohne Passwort.
+  2. *Eigener Swarm:* Image aus einer Registry (Swarm baut nicht selbst), gebaut für amd64 und
+     arm64; genau eine Instanz, weil laufende Spiele im Speicher des Containers liegen.
+  3. *Internet:* HTTPS/WSS, Passwort, Begrenzungen aus 6.7, Wiederverbinden. Für den Anfang eine
+     kleine VM: kein Zeitlimit je Verbindung (Cloud Run trennt nach höchstens 60 Minuten). Ein
+     Neustart des Containers beendet laufende Spiele.
 
 ### 6.9 Weboberfläche
 
@@ -309,7 +329,7 @@ und Schnappschuss wären zu viel. Befehle und Schnappschüsse verweisen nur übe
 
 ### 6.10 Client
 
-- Hauptmenü: neuer Eintrag **„Netzwerkspiel“** → Serveradresse (Vorgabe `localhost:7777`) und
+- Hauptmenü: neuer Eintrag **„Netzwerkspiel“** → Serveradresse (Vorgabe `localhost:8090`) und
   Spielername (beides gemerkt in den Einstellungen) → **Lobby** (Räume, „Spiel anlegen“,
   „Beitreten“, „Zuschauen“) → **Raum** (Plätze, Einstellungen, Bereit, Start) → Spiel.
 - Optik der neuen Menüs wie die bestehenden (`MenuScreen`, `MainMenuScreen`).
@@ -337,7 +357,8 @@ Jede Etappe endet mit einem lauffähigen Spiel, grünen Tests (`dotnet test`), g
    `docker-compose.yml`. Ein kopfloser **Test-Bot-Client** (Konsole) verbindet sich, legt Räume
    an, schaut zu und misst Bandbreite.
    *Abnahme:* `docker compose up`, Weboberfläche zeigt Server und Räume; reines KI-Spiel mit 8
-   Plätzen läuft 30 Minuten; Budget aus 6.7 eingehalten; Takt im 95. Perzentil unter 25 ms;
+   Plätzen läuft 30 Minuten; Budget aus 6.7 eingehalten, auch mit 8 Test-Clients bei künstlich
+   100 ms Verzögerung und 2 % Paketverlust; Takt im 95. Perzentil unter 25 ms;
    Test, dass ein Schnappschuss nie ein Objekt außerhalb der Sicht enthält.
 4. **Spiel als Netz-Client.** Menüs Netzwerkspiel/Lobby/Raum, Spiegelwelt, Interpolation,
    sofortige Rückmeldung, Zuschauen, Wiederverbinden.

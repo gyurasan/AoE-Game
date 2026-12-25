@@ -13,7 +13,7 @@ namespace AgeOfEvolutions.Core.Screens;
 public partial class RTSGameplayScreen
 {
     /// <summary>Das Zeitalter des Spielers owner - danach richtet sich, wie seine Gebäude aussehen.</summary>
-    private Age AgeOf(int owner) => (owner == 0 ? player1 : player2).Ages.Current;
+    private Age AgeOf(int owner) => PlayerById(owner).Ages.Current;
 
     /// <summary>
     /// Beginnt im Gebäude <paramref name="b"/> die Forschung <paramref name="tech"/> für
@@ -69,7 +69,7 @@ public partial class RTSGameplayScreen
     /// </summary>
     internal Data.Building ResearchSiteFor(int ownerId, Tech tech)
     {
-        var owner = ownerId == 0 ? player1 : player2;
+        var owner = PlayerById(ownerId);
         if (!owner.Techs.CanStart(tech, owner.Ages.Current)) return null;
 
         return tileMap.Buildings
@@ -90,7 +90,7 @@ public partial class RTSGameplayScreen
         var site = ResearchSiteFor(ownerId, tech);
         if (site == null) return false;
 
-        var owner = ownerId == 0 ? player1 : player2;
+        var owner = PlayerById(ownerId);
         return site.Research.TryStart(tech, owner.Ages.Current, owner.Techs, owner.Resources);
     }
 
@@ -99,7 +99,7 @@ public partial class RTSGameplayScreen
     /// </summary>
     internal bool AdvanceAge(int ownerId)
     {
-        var owner = ownerId == 0 ? player1 : player2;
+        var owner = PlayerById(ownerId);
         var ages = owner.Ages;
         if (TownCenterOf(ownerId) is not { IsComplete: true }) return false;
         if (TownCenterOf(ownerId).Research.IsBusy) return false;   // das Stadtzentrum forscht gerade (wie beim Spieler)
@@ -140,7 +140,7 @@ public partial class RTSGameplayScreen
     }
 
     /// <summary>
-    /// Aufstieg beider Spieler fortschreiben. Ist er fertig, gilt das neue
+    /// Aufstieg aller Spieler fortschreiben. Ist er fertig, gilt das neue
     /// Zeitalter, und die obere Leiste meldet es für Spieler 0. Bei jedem
     /// Aufstieg rücken die vorhandenen Trampelpfade zur neuen Weg-Stufe auf
     /// (C12): besser und besser mit jeder Zeit; danach bekommen alle Gebäude
@@ -149,16 +149,15 @@ public partial class RTSGameplayScreen
     private void UpdateAges(float dt)
     {
         float dts = dt * _productionSpeed;
-        if (player1.Ages.Update(dts))
+        for (int owner = 0; owner < players.Length; owner++)
         {
-            Notify(Lang.F("{0} erreicht", Lang.T(AgeRules.NameOf(player1.Ages.Current))));
-            tileMap.UpgradeRoads(TileMap.LevelOfAge(player1.Ages.Current));
-            ConnectAllToRoads(0);
-        }
-        if (player2.Ages.Update(dts))
-        {
-            tileMap.UpgradeRoads(TileMap.LevelOfAge(player2.Ages.Current));
-            ConnectAllToRoads(1);
+            var ages = players[owner].Ages;
+            if (!ages.Update(dts))
+                continue;
+            if (owner == 0)
+                Notify(Lang.F("{0} erreicht", Lang.T(AgeRules.NameOf(ages.Current))));
+            tileMap.UpgradeRoads(TileMap.LevelOfAge(ages.Current));
+            ConnectAllToRoads(owner);
         }
     }
 
@@ -175,7 +174,7 @@ public partial class RTSGameplayScreen
     {
         foreach (var b in tileMap.Buildings)
         {
-            var owner = b.OwnerId == 0 ? player1 : player2;
+            var owner = PlayerById(b.OwnerId);
             // Forscht das Gebäude und ist die Forschung fertig?
             if (!b.Research.Update(dt * _productionSpeed, owner.Techs, out var tech))
                 continue;

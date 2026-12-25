@@ -34,6 +34,7 @@ public class AgeOfEvolutionsSettings : INotifyPropertyChanged
     private int gatherSpeed = 100;
     private int productionSpeed = 100;
     private int seasonYearMinutes = 20;
+    private int opponents = 1;
     private int uiLanguage = 0;
 
     /// <summary>
@@ -291,6 +292,20 @@ public class AgeOfEvolutionsSettings : INotifyPropertyChanged
             if (productionSpeed != value)
             {
                 productionSpeed = value;
+                OnPropertyChanged();
+            }
+        }
+    }
+
+    /// <summary>Gegner im letzten neuen Spiel (1 bis 7) - die Frage beim Start steht wieder auf dieser Zahl.</summary>
+    public int Opponents
+    {
+        get => opponents;
+        set
+        {
+            if (opponents != value)
+            {
+                opponents = value;
                 OnPropertyChanged();
             }
         }

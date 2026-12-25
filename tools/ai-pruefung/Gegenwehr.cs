@@ -73,8 +73,7 @@ static class Gegenwehr
         object Call(string name, params object[] args) => SpielTyp.Rufe(screen, name, args);
         Set("tileMap", map);
         Set("gatherWorld", new TileMapGatherWorld(map));
-        Set("player1", p1);
-        Set("player2", p2);
+        Set("players", new[] { p1, p2 });
         Set("units", units);
         map.UpdateFogOfWarForPlayer(0, units);
         map.UpdateFogOfWarForPlayer(1, units);

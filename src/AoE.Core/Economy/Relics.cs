@@ -52,8 +52,8 @@ public static class RelicRules
     ///   ist, i = rng.Next(Anzahl in der Kopie), Kandidat i aus der Kopie nehmen (RemoveAt) und
     ///   wählen, wenn er die Bedingungen des Durchgangs erfüllt. Durchgang 2 und 3 laufen nur,
     ///   wenn danach noch Plätze fehlen.
-    /// - d1, d2 sind die Luftlinien (Math.Sqrt, double) von (x, y) zu <paramref name="start1"/>
-    ///   und <paramref name="start2"/>, gap der Abstand (Luftlinie) zu jedem schon gewählten Platz.
+    /// - d1, d2 sind die Luftlinien (Math.Sqrt, double) von (x, y) zu den beiden nächsten Plätzen aus
+    ///   <paramref name="starts"/> (mindestens zwei), gap der Abstand (Luftlinie) zu jedem schon gewählten Platz.
     /// - Durchgang 1: Math.Min(d1, d2) &gt;= MIN_START_DISTANCE, Math.Abs(d1 - d2) &lt;=
     ///   MAX_FAIRNESS_GAP * Math.Max(d1, d2), gap &gt;= MIN_SPACING zu jedem gewählten Platz.
     /// - Durchgang 2: Math.Min(d1, d2) &gt;= MIN_START_DISTANCE / 2.0, gap &gt;= MIN_SPACING / 2.0
@@ -63,7 +63,7 @@ public static class RelicRules
     ///   count &lt;= 0 eine leere Liste ohne einen Aufruf von rng.
     /// </summary>
     public static List<(int X, int Y)> ChoosePlaces(int width, int height, Func<int, int, bool> free,
-        (int X, int Y) start1, (int X, int Y) start2, int count, Random rng)
+        IReadOnlyList<(int X, int Y)> starts, int count, Random rng)
     {
         var chosen = new List<(int X, int Y)>();
         if (count <= 0)
@@ -87,8 +87,13 @@ public static class RelicRules
                 var c = list[i];
                 list.RemoveAt(i);
 
-                double d1 = Dist(c, start1);
-                double d2 = Dist(c, start2);
+                double d1 = double.MaxValue, d2 = double.MaxValue;
+                foreach (var start in starts)
+                {
+                    double d = Dist(c, start);
+                    if (d < d1) (d1, d2) = (d, d1);
+                    else if (d < d2) d2 = d;
+                }
 
                 bool ok;
                 if (pass == 1)
@@ -108,4 +113,9 @@ public static class RelicRules
 
         return chosen;
     }
+
+    /// <summary>Wie oben, für zwei Startplätze.</summary>
+    public static List<(int X, int Y)> ChoosePlaces(int width, int height, Func<int, int, bool> free,
+        (int X, int Y) start1, (int X, int Y) start2, int count, Random rng)
+        => ChoosePlaces(width, height, free, new[] { start1, start2 }, count, rng);
 }

@@ -152,8 +152,7 @@ public class KonterKiTests
         var p2 = new AgeOfEvolutions.Core.Data.Player(1, "Gegner", "Azteken");
         var screen = new RTSGameplayScreen();
         Set(screen, "tileMap", map);
-        Set(screen, "player1", p1);
-        Set(screen, "player2", p2);
+        Set(screen, "players", new[] { p1, p2 });
         Set(screen, "units", map.Units);
         Set(screen, "gatherWorld", new TileMapGatherWorld(map));
         var ki = new EconomyAi(AiProfile.Standard) { Seen = new EnemyPicture(5, 3, 1) };

@@ -98,7 +98,7 @@ public partial class RTSGameplayScreen
     /// </summary>
     internal bool TrainVillager(int ownerId)
     {
-        var owner = ownerId == 0 ? player1 : player2;
+        var owner = PlayerById(ownerId);
         var townCenter = TownCenterOf(ownerId);
         if (townCenter is not { IsComplete: true }) return false;
         if (townCenter.Training.Count >= AoE.Core.Economy.TrainingQueue<UnitType>.MAX_LENGTH)
@@ -120,7 +120,7 @@ public partial class RTSGameplayScreen
         if (b.OwnerId != ownerId || !b.IsComplete) return false;
         var entry = Products.FirstOrDefault(p => p.Building == b.Core.BuildingType && p.Unit == unit);
         if (entry == default) return false;
-        var owner = ownerId == 0 ? player1 : player2;
+        var owner = PlayerById(ownerId);
         if (entry.From > owner.Ages.Current) return false;
         if (b.Research.IsBusy) return false;     // das Gebäude forscht gerade
         if (b.Training.Count >= AoE.Core.Economy.TrainingQueue<UnitType>.MAX_LENGTH)

@@ -194,11 +194,16 @@ public sealed class AiApiServer : IDisposable
         });
     }
 
+    /// <summary>Gibt es einen Spieler mit dieser OwnerId?</summary>
+    private bool KnowsOwner(int owner) => owner >= 0 && owner < _screen.players.Length;
+
+    private string OwnerError => $"owner muss 0 bis {_screen.players.Length - 1} sein.";
+
     private void HandleState(HttpListenerContext ctx, int owner)
     {
-        if (owner != 0 && owner != 1)
+        if (!KnowsOwner(owner))
         {
-            Send(ctx, 400, new { error = "owner muss 0 oder 1 sein." });
+            Send(ctx, 400, new { error = OwnerError });
             return;
         }
 
@@ -215,9 +220,9 @@ public sealed class AiApiServer : IDisposable
 
     private void HandleMap(HttpListenerContext ctx, int owner)
     {
-        if (owner != 0 && owner != 1)
+        if (!KnowsOwner(owner))
         {
-            Send(ctx, 400, new { error = "owner muss 0 oder 1 sein." });
+            Send(ctx, 400, new { error = OwnerError });
             return;
         }
 
@@ -255,9 +260,9 @@ public sealed class AiApiServer : IDisposable
     private void HandlePlace(HttpListenerContext ctx)
     {
         int owner = GetOwner(ctx.Request);
-        if (owner != 0 && owner != 1)
+        if (!KnowsOwner(owner))
         {
-            Send(ctx, 400, new { error = "owner muss 0 oder 1 sein." });
+            Send(ctx, 400, new { error = OwnerError });
             return;
         }
 
@@ -299,9 +304,9 @@ public sealed class AiApiServer : IDisposable
 
     private void HandleOrder(HttpListenerContext ctx, int owner)
     {
-        if (owner != 0 && owner != 1)
+        if (!KnowsOwner(owner))
         {
-            Send(ctx, 400, new { error = "owner muss 0 oder 1 sein." });
+            Send(ctx, 400, new { error = OwnerError });
             return;
         }
 
@@ -691,7 +696,7 @@ public sealed class AiApiServer : IDisposable
         }
 
         // Erforschte Techs
-        var player = owner == 0 ? _screen.player1 : _screen.player2;
+        var player = _screen.PlayerById(owner);
         var techs = new List<string>();
         var researchable = new List<string>();
         foreach (Tech t in Enum.GetValues(typeof(Tech)))
@@ -713,6 +718,7 @@ public sealed class AiApiServer : IDisposable
             attacking = e.IsAttackingUs,
             townCenter = e.IsTownCenter,
             armed = e.IsArmed,
+            owner = e.Owner,
         }).ToList();
 
         // Markt
@@ -752,6 +758,9 @@ public sealed class AiApiServer : IDisposable
             buildings    = s.Buildings.Select(b => Bld(b, buildingDetails)).ToList(),
             running      = running,
             winner       = _screen.Winner,
+            gameOver     = _screen.GameOver,
+            defeated     = _screen.PlayerById(owner).Defeated,
+            players      = _screen.players.Length,
             gameSeconds  = _screen.GameSeconds,
             tempo        = _screen.Tempo,
             fps          = _screen.Fps,
@@ -855,6 +864,9 @@ public sealed class AiApiServer : IDisposable
         public List<BuildingDto> buildings { get; init; } = new();
         public bool running { get; init; }
         public int? winner { get; init; }
+        public bool defeated { get; init; }   // dieser Spieler ist ausgeschieden
+        public bool gameOver { get; init; }   // das Spiel ist zu Ende (winner bleibt null, wenn mehrere Gegner übrig sind)
+        public int players { get; init; }     // so viele Spieler hat das Spiel (Owner 0 bis players - 1)
         public double gameSeconds { get; init; }
         public int tempo { get; init; }
         public double fps { get; init; }
@@ -934,6 +946,7 @@ public sealed class AiApiServer : IDisposable
         public bool attacking { get; init; }
         public bool townCenter { get; init; }
         public bool armed { get; init; }
+        public int owner { get; init; }       // wem es gehört
     }
 
     private sealed class OrderResult

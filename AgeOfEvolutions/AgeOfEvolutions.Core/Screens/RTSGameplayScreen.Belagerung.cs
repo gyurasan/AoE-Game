@@ -389,7 +389,7 @@ public partial class RTSGameplayScreen
             var quote = DeviceRepairQuote(device);
             if (quote == null)
                 return false;
-            var owner = ownerId == 0 ? player1 : player2;
+            var owner = PlayerById(ownerId);
             if (!owner.Resources.PayCost(quote.Value.Cost))
             {
                 if (ownerId == 0)

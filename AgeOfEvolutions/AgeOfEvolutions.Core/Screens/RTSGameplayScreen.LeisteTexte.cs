@@ -15,7 +15,8 @@ public partial class RTSGameplayScreen
     /// Der Status eines Gebäudes für die Leiste, solange es ausgewählt ist.
     /// VERTRAG - Teile mit drei Leerzeichen "   " getrennt (WrapHudText bricht dort um), nur
     /// Zeichen 32 bis 254 (kein Gedankenstrich, keine Pfeile):
-    /// - Zuerst der Name (b.Type), bei fremden Gebäuden (OwnerId ungleich 0) mit " (Gegner)".
+    /// - Zuerst der Name (b.Type), bei fremden Gebäuden (OwnerId ungleich 0) mit " (Gegner)",
+    ///   ab drei Spielern mit Name und Farbe des Besitzers (PlayerLabel).
     /// - Dann "{b.Health}/{b.MaxHealth} LP".
     /// - Eine Baustelle (nicht IsComplete): dann noch "Bau {p} %" mit p =
     ///   (int)(b.Construction.Progress * 100), sonst nichts.
@@ -34,7 +35,7 @@ public partial class RTSGameplayScreen
     internal string BuildingStatus(Data.Building b)
     {
         // Name, bei fremden Gebäuden mit Hinweis auf den Gegner
-        string text = Lang.T(b.Type) + (b.OwnerId != 0 ? Lang.T(" (Gegner)") : "");
+        string text = Lang.T(b.Type) + (b.OwnerId == 0 ? "" : players.Length > 2 ? " - " + PlayerLabel(b.OwnerId) : Lang.T(" (Gegner)"));
         text += "   " + Lang.F("{0}/{1} LP", b.Health, b.MaxHealth);
         // Abriss: eigene Gebäude und Baustellen, nur nicht das letzte Stadtzentrum
         if (b.OwnerId == 0 && CanDemolish(b))
@@ -52,7 +53,7 @@ public partial class RTSGameplayScreen
             text += "   " + Lang.F("Reparatur {0} %", (int)(repair.Progress * 100));
 
         // Fertiges Stadtzentrum, dessen Besitzer gerade aufsteigt
-        var ages = (b.OwnerId == 0 ? player1 : player2).Ages;
+        var ages = PlayerById(b.OwnerId).Ages;
         if (IsAdvancing(b) && ages.Target is { } target)
         {
             text += "   " + Lang.F("Aufstieg in die {0} {1} %", Lang.T(AgeRules.NameOf(target)), (int)(ages.Progress * 100));

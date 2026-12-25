@@ -96,7 +96,7 @@ static class Leistung
         {
             T("UpdateUnits", () => w.Call("UpdateUnits", gt)); T("UpdateUnitMotion", () => w.Call("UpdateUnitMotion", DT));
             T("Ausbildung, Bau, Grenzen", () => { w.Call("UpdatePopulationLimits"); w.Call("UpdateTraining", DT); w.Call("UpdateResearch", DT); w.Call("UpdateAges", DT); w.Call("UpdateConstruction", DT); w.Call("UpdateRepair", DT); });
-            T("RegrowCrop/Grass", () => { m.RegrowCrop(DT); m.RegrowGrass(DT); });
+            T("RegrowCrop", () => m.RegrowCrop(DT));
             T("Tiere", () => { w.Call("UpdateSheepClaims"); m.UpdateSheep(DT); m.UpdateDeer(DT, m.Units); m.UpdateRabbits(DT); m.UpdateSpoilage(DT); });
             if (bild % 15 == 0) T("Nebel (alle 15 Bilder)", () => { m.UpdateFogOfWarForPlayer(0, m.Units); m.UpdateFogOfWarForPlayer(1, m.Units); });
             T("DrainOrders", () => w.Call("DrainOrders"));

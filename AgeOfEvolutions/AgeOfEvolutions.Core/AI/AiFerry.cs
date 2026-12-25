@@ -99,7 +99,7 @@ public sealed class AiFerry
     private Unit? _scoutShip;
     private Point? _scoutTarget;
     private readonly HashSet<Point> _scoutMissed = new();
-    private bool _enemySighted;
+    private int? _sightedFoe;   // wessen Gebäude gesehen wurde
 
     /// <summary>Das Schiff, das gerade das Meer erkundet, oder null.</summary>
     public Unit? ScoutShip => _scoutShip;
@@ -294,9 +294,11 @@ public sealed class AiFerry
     {
         var map = _screen.tileMap;
         var units = _screen.units;
-        if (!_enemySighted)
-            _enemySighted = map.Buildings.Any(b => b.OwnerId != Owner && Seen(b));
-        if (_enemySighted)
+        // Ist der gefundene Gegner ausgeschieden, sucht das Schiff den nächsten
+        if (_sightedFoe is { } foe && _screen.PlayerById(foe).Defeated)
+            _sightedFoe = null;
+        _sightedFoe ??= map.Buildings.FirstOrDefault(b => b.OwnerId != Owner && Seen(b))?.OwnerId;
+        if (_sightedFoe != null)
         {
             _scoutShip = null;
             return;
@@ -452,7 +454,7 @@ public sealed class AiFerry
     private void UpdateShipyard()
     {
         var map = _screen.tileMap;
-        var player = Owner == 0 ? _screen.player1 : _screen.player2;
+        var player = _screen.PlayerById(Owner);
         var docks = map.Buildings.Where(b => b.OwnerId == Owner && b.Core.BuildingType == BuildingType.Dock).ToList();
         int wood = player.Resources[Resource.Wood];
         if (docks.Count == 0)

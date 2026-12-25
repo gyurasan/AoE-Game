@@ -121,16 +121,24 @@ class Spieler(Flotte):
         return (tc["x"] + 2, tc["y"] + 2) if tc else (60, 34)
 
     def gegnerort(self):
-        """Wohin der Angriff zieht: Vorgabe, sonst gesehene Gebäude, sonst das echte Stadtzentrum des Gegners."""
+        """Wohin der Angriff zieht: Vorgabe, sonst das Stadtzentrum eines Gegners - des nächsten, und erst wenn er
+        ausgeschieden ist, des nächsten danach. Fragt höchstens alle 10 Spielsekunden nach."""
         if self.plan.get("angriffsziel"):
             return tuple(self.plan["angriffsziel"])
-        tc = [k for k, v in self.feind_geb.items() if v[1]]
-        if tc:
-            return tc[0]
-        if getattr(self, "gegner_tc", None) is None:
-            code, g = frage("/state?owner=1")
-            t = g.get("townCenter") if code == 200 else None
-            self.gegner_tc = (t["x"] + 1, t["y"] + 1) if t else (self.s["width"] // 2, self.s["height"] // 2)
+        t = self.zeit()
+        if getattr(self, "gegner_tc", None) is None or t - self.gegner_t > 10:
+            orte = {}
+            for o in range(1, self.s.get("players", 2)):
+                code, g = frage(f"/state?owner={o}")
+                if code == 200 and g.get("townCenter") and not g.get("defeated"):
+                    orte[o] = (g["townCenter"]["x"] + 1, g["townCenter"]["y"] + 1)
+            alt = getattr(self, "gegner", None)
+            if alt not in orte:
+                self.gegner = min(orte, key=lambda o: math.dist(orte[o], self.mitte()), default=None)
+                self.sammel_k = None
+                log("verlauf.log", f"[{t/60:5.1f}] Gegner: Spieler {self.gegner}, übrig {sorted(orte)}")
+            self.gegner_t = t
+            self.gegner_tc = orte.get(self.gegner, (self.s["width"] // 2, self.s["height"] // 2))
         return self.gegner_tc
 
     def sammelort(self):
@@ -641,7 +649,7 @@ class Spieler(Flotte):
             log("auffaellig.log", f"/state -> {code}")
             return True
         self.s = s
-        if s["winner"] is not None:
+        if s["winner"] is not None or s.get("gameOver"):
             log("verlauf.log", f"[{self.zeit()/60:5.1f}] ENDE: Sieger {s['winner']}")
             return False
         if not s["running"]:
@@ -663,10 +671,11 @@ class Spieler(Flotte):
         t = self.zeit()
         if t - self.bau_t.get("stand", -99) > 30:
             self.bau_t["stand"] = t
-            c, g = frage("/state?owner=1")
-            if c == 200:
-                z = collections.Counter(u["type"] for u in g["units"]); unt = sum(u["state"] == "idle" and u["kind"] == "villager" for u in g["units"])
-                log("gegner.log", f"[{t/60:5.1f}] {g['age']}{'->'+g['ageTarget'] if g['ageTarget'] else ''} Bev {g['popCount']}/{g['popCap']} {g['resources']} {dict(z)} untätige Dorfbewohner {unt} Gebäude {dict(collections.Counter(b['type'] for b in g['buildings']))} Techs {g['techs']} Reliquien {g['relicsHeld']}")
+            for o in range(1, s.get("players", 2)):
+                c, g = frage(f"/state?owner={o}")
+                if c == 200 and not g.get("defeated"):
+                    z = collections.Counter(u["type"] for u in g["units"]); unt = sum(u["state"] == "idle" and u["kind"] == "villager" for u in g["units"])
+                    log("gegner.log", f"[{t/60:5.1f}] {'Spieler ' + str(o) + ' ' if s.get('players', 2) > 2 else ''}{g['age']}{'->'+g['ageTarget'] if g['ageTarget'] else ''} Bev {g['popCount']}/{g['popCap']} {g['resources']} {dict(z)} untätige Dorfbewohner {unt} Gebäude {dict(collections.Counter(b['type'] for b in g['buildings']))} Techs {g['techs']} Reliquien {g['relicsHeld']}")
             r = s["resources"]
             so = collections.Counter(u["type"] for u in self.soldaten())
             fe = collections.Counter(e["kind"] for e in s["enemies"] if not e["building"])

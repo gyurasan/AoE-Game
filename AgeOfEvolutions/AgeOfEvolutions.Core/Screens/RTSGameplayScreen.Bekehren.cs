@@ -150,7 +150,7 @@ public partial class RTSGameplayScreen
             DropOrders(m);
             m.ConvertTarget = target;
             m.ConvertNeed = MonkRules.ConversionSeconds(tileMap.RollConversion(),
-                (target.OwnerId == 0 ? player1 : player2).Techs.IsResearched(Tech.Faith));
+                PlayerById(target.OwnerId).Techs.IsResearched(Tech.Faith));
             if (InConvertRange(m, target))
             {
                 m.Path.Clear();
@@ -289,8 +289,8 @@ public partial class RTSGameplayScreen
     {
         if (unit.OwnerId == newOwner)
             return;
-        var from = unit.OwnerId == 0 ? player1 : player2;
-        var to = newOwner == 0 ? player1 : player2;
+        var from = PlayerById(unit.OwnerId);
+        var to = PlayerById(newOwner);
         from.RemoveUnit(unit);
 
         DropOrders(unit);

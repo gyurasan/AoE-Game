@@ -1,3 +1,4 @@
+using System.Linq;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 
@@ -51,22 +52,15 @@ public partial class RTSGameplayScreen
             _fogMask.SetData(_fogMaskBuf);
         }
 
-        var mapRect = TileScreenRect(0, 0, tw, th);
+        var mapRect = MapRectWithMargin;
         if (!mapRect.Intersects(screenBounds)) return;
 
         if (drifting)
         {
-            // eigenes, weiches Rauschen: nur die groben Oktaven, keine feine Körnung
-            _fogNoise ??= BuildNoiseTexture(graphicsDevice, finestCells: 16, seed: 4712, blur: 5);
-            var p = _fogEffect.Parameters;
-            p["MapTiles"]?.SetValue(new Vector2(tw, th));
-            p["Time"]?.SetValue(animationTime);
-            p["Drift"]?.SetValue(Wind.Direction);
-            p["Darken"]?.SetValue(FOG_DARKEN);
-            p["NoiseTexture"]?.SetValue(_fogNoise);
+            SetFogParameters(new Vector2(tw, th));
             spriteBatch.Begin(SpriteSortMode.Immediate, BlendState.AlphaBlend,
                               SamplerState.LinearClamp, null, null, _fogEffect);
-            spriteBatch.Draw(_fogMask, mapRect, Color.White);
+            spriteBatch.Draw(_fogMask, mapRect, SourceWithMargin(_fogMask), Color.White);
             spriteBatch.End();
             ReleaseTextureUnits();
             return;
@@ -78,8 +72,46 @@ public partial class RTSGameplayScreen
         // und deckt die darunter schon gezeichneten Karte+Einheiten ab.)
         spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend,
                           SamplerState.LinearClamp, null, null, null);
-        spriteBatch.Draw(_fogMask, mapRect, Color.White);
+        spriteBatch.Draw(_fogMask, mapRect, SourceWithMargin(_fogMask), Color.White);
         spriteBatch.End();
+    }
+
+    private void SetFogParameters(Vector2 tiles)
+    {
+        // eigenes, weiches Rauschen: nur die groben Oktaven, keine feine Körnung
+        _fogNoise ??= BuildNoiseTexture(graphicsDevice, finestCells: 16, seed: 4712, blur: 5);
+        var p = _fogEffect.Parameters;
+        p["MapTiles"]?.SetValue(tiles);
+        p["Time"]?.SetValue(animationTime);
+        p["Drift"]?.SetValue(Wind.Direction);
+        p["Darken"]?.SetValue(FOG_DARKEN);
+        p["NoiseTexture"]?.SetValue(_fogNoise);
+    }
+
+    private Texture2D _topFogMask;   // oben Nebel (r = 1), unten keiner
+
+    /// <summary>
+    /// Der Nebelstreifen über dem oberen Kartenrand, der nie aufgedeckt wird (Nutzer 2026-12-25: „ein Teil des Nebels
+    /// der nie sichtbar wird statt schwarz“). Er läuft in der obersten Kachelreihe weich aus und liegt über dem Boden,
+    /// aber unter Gebäuden und Bäumen: deren Spitzen ragen hinein und bleiben sichtbar. Ohne Shader nichts.
+    /// </summary>
+    private void DrawTopFog(SpriteBatch spriteBatch)
+    {
+        if (_fogEffect == null) return;
+        // Drei Reihen der Karte dazu: dort läuft auch der Schatten aus, den der Nebel wirft
+        const int rows = MAP_TOP_MARGIN + 3;
+        var rect = TileScreenRect(0, -MAP_TOP_MARGIN, tileMap.Width, rows);
+        if (!rect.Intersects(screenBounds)) return;
+        if (_topFogMask == null)
+        {
+            _topFogMask = new Texture2D(graphicsDevice, 1, rows);
+            _topFogMask.SetData(Enumerable.Range(0, rows).Select(y => new Color(y < MAP_TOP_MARGIN ? 255 : 0, 0, 0, 255)).ToArray());
+        }
+        SetFogParameters(new Vector2(tileMap.Width, rows));
+        spriteBatch.Begin(SpriteSortMode.Immediate, BlendState.AlphaBlend, SamplerState.LinearClamp, null, null, _fogEffect);
+        spriteBatch.Draw(_topFogMask, rect, Color.White);
+        spriteBatch.End();
+        ReleaseTextureUnits();
     }
 
     /// <summary>So stark dunkelt der Nebel des Krieges bekanntes, gerade nicht sichtbares Land ab.</summary>

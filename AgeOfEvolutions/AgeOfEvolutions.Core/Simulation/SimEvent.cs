@@ -52,6 +52,6 @@ public abstract record SimEvent
     /// <summary>Spieler <paramref name="Owner"/> hat eine Baustelle angelegt (oder ein Feld).</summary>
     public sealed record BuildingPlaced(int Owner, BuildingType Type) : SimEvent;
 
-    /// <summary>Das Spiel ist entschieden.</summary>
-    public sealed record GameOver(int Winner, int Loser) : SimEvent;
+    /// <summary>Das Spiel ist zu Ende; <paramref name="Winner"/> null: Der Spieler hat verloren, mehrere Gegner sind noch übrig.</summary>
+    public sealed record GameOver(int? Winner, int Loser) : SimEvent;
 }

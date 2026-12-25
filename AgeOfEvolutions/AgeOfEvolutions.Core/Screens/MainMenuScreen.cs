@@ -359,9 +359,8 @@ public class MainMenuScreen : GameScreen
 
         switch (selectedIndex)
         {
-            case 0: // New Game
-                // Via LoadingScreen so the menu transitions off before the map is built.
-                LoadingScreen.Load(ScreenManager, true, ControllingPlayer, new RTSGameplayScreen(mapSize, land));
+            case 0: // Neues Spiel: erst die Frage, wie viele Gegner
+                ScreenManager.AddScreen(new NewGameScreen(mapSize, land), ControllingPlayer);
                 break;
             case MAP_ENTRY: // Kartengröße wechseln und merken
                 mapSize = NextMapSize(mapSize);

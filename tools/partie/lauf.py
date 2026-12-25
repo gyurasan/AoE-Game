@@ -18,7 +18,7 @@ while True:
             print(traceback.format_exc(), flush=True)
     try:
         if not sp.runde():
-            print(f"Partie entschieden: Sieger {sp.s['winner']} nach {sp.zeit() / 60:.1f} Spielminuten", flush=True)
+            print(f"Partie entschieden: {'verloren, mehrere Gegner übrig' if sp.s['winner'] is None else 'Sieger ' + str(sp.s['winner'])} nach {sp.zeit() / 60:.1f} Spielminuten", flush=True)
             break
         fehler = 0
     except (urllib.error.URLError, ConnectionError, TimeoutError) as e:

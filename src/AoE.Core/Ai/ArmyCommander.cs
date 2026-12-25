@@ -325,6 +325,14 @@ public sealed class ArmyCommander
     /// <summary>Der Soldat, der gerade nach dem Gegner späht, oder null.</summary>
     public int? Scout => _scoutId;
 
+    /// <summary>Der Gegner, gegen den die Wellen ziehen (Owner), oder null, solange keiner bekannt ist.</summary>
+    public int? Foe { get; private set; }
+
+    /// <summary>So lange (Sekunden) bleibt die KI bei einem Gegner, bevor sie wieder den nächsten wählt.</summary>
+    public const double FoeSeconds = 600;
+
+    private double _foeSince;
+    private bool _foeRepelled;
     private int? _scoutId;
     private (int X, int Y)? _scoutTarget;
     private double _scoutAt;
@@ -355,6 +363,7 @@ public sealed class ArmyCommander
         if (_profile.EconomyTargets) RememberWork(visible, now);
 
         var home = Home(state);
+        ChooseFoe(state, ctx, Phase == ArmyPhase.Gather ? home : Anchor);
         var objective = Objective(home);
         HomeFacing = Direction(home, objective ?? (state.Width / 2, state.Height / 2), HomeFacing);
 
@@ -363,6 +372,7 @@ public sealed class ArmyCommander
         {
             _beaten++;
             _beatenAt = now;
+            _foeRepelled = true;
             EndWave(ctx, "Welle aufgerieben");
         }
 
@@ -518,6 +528,7 @@ public sealed class ArmyCommander
             Phase = ArmyPhase.Retreat;
             _beaten++;
             _beatenAt = now;
+            _foeRepelled = true;
             ctx.Log?.Invoke($"RÜCKZUG: nur noch {alive} von {_waveStart} Soldaten - die nächste Welle wartet auf {RequiredWave}");
         }
         if (Phase == ArmyPhase.Retreat)
@@ -1313,7 +1324,34 @@ public sealed class ArmyCommander
                 _knownBuildings.Remove(pos);
     }
 
-    /// <summary>Das Ziel einer Welle vom Dorf aus: das nächste bekannte unbewehrte feindliche Gebäude
+    /// <summary>
+    /// Der Gegner für die nächsten Wellen: einer nach dem anderen statt alle zugleich. Die Gebäude Ausgeschiedener
+    /// (<see cref="IWorldState.IsDefeated"/>) werden vergessen. Der bisherige Gegner bleibt, solange eine Welle läuft
+    /// oder <see cref="FoeSeconds"/> nicht um sind und er keine Welle abgeschlagen hat. Sonst zählt der Gegner mit
+    /// dem bekannten Gebäude, das <paramref name="from"/> am nächsten steht (bei Gleichstand der kleinere Owner) -
+    /// wer gerade eine Welle abgeschlagen hat, nur, wenn sonst keiner bekannt ist.
+    /// </summary>
+    private void ChooseFoe(IWorldState state, AiContext ctx, (int X, int Y) from)
+    {
+        foreach (var gone in _knownBuildings.Where(k => state.IsDefeated(k.Value.Owner)).Select(k => k.Key).ToList())
+            _knownBuildings.Remove(gone);
+        var owners = _knownBuildings.Values.Select(e => e.Owner).Distinct().ToList();
+        bool known = Foe is { } foe && owners.Contains(foe);
+        if (known && (Phase != ArmyPhase.Gather || (!_foeRepelled && ctx.Time - _foeSince < FoeSeconds))) return;
+
+        int? before = Foe;
+        Foe = _knownBuildings.Values
+            .OrderBy(e => _foeRepelled && e.Owner == before)
+            .ThenBy(e => Cheb(e.X, e.Y, from.X, from.Y))
+            .ThenBy(e => e.Owner)
+            .Select(e => (int?)e.Owner)
+            .FirstOrDefault();
+        _foeSince = ctx.Time;
+        _foeRepelled = false;
+        if (Foe != before && owners.Count > 1) ctx.Log?.Invoke($"GEGNER: die Wellen ziehen gegen Spieler {Foe}");
+    }
+
+    /// <summary>Das Ziel einer Welle vom Dorf aus (nur Gebäude des gewählten Gegners <see cref="Foe"/>): das nächste bekannte unbewehrte feindliche Gebäude
     /// außerhalb der Schussweite bewehrter Gebäude (<see cref="ArmedCover"/>), sonst das nächste
     /// unbewehrte, sonst das nächste bewehrte (Wachturm, Stadtzentrum) - wie die Wellen seit F1.</summary>
     private (int X, int Y)? Objective((int X, int Y) from)
@@ -1321,17 +1359,18 @@ public sealed class ArmyCommander
         // eine große Welle zieht direkt zum Dorfzentrum (This is Sparta)
         if (_profile.SiegeFocus && _wave.Count >= TownCenterWave)
             foreach (var e in _knownBuildings.Values)
-                if (e.IsTownCenter && !Avoided(e))
+                if (e.Owner == Foe && e.IsTownCenter && !Avoided(e))
                     return (e.X, e.Y);
         return _profile.EconomyTargets ? EconomicBuilding(from) : NearestBuilding(from);
     }
 
     private (int X, int Y)? NearestBuilding((int X, int Y) from)
     {
-        if (_knownBuildings.Count == 0) return null;
+        if (!_knownBuildings.Values.Any(e => e.Owner == Foe)) return null;
         var armed = _knownBuildings.Values.Where(e => e.IsArmed).ToList();
         bool Covered(EnemyInfo e) => armed.Any(a => (a.X != e.X || a.Y != e.Y) && Cheb(a.X, a.Y, e.X, e.Y) <= ArmedCover);
         var best = _knownBuildings.Values
+            .Where(e => e.Owner == Foe)
             .OrderBy(e => e.IsArmed)
             .ThenBy(e => _profile.ForceCheck && Avoided(e))
             .ThenBy(Covered)
@@ -1360,21 +1399,22 @@ public sealed class ArmyCommander
 
     /// <summary>
     /// Wirtschaftsziel (This is Sparta): die Welle zieht dorthin, wo feindliche Dorfbewohner arbeiten.
-    /// VERTRAG: null, wenn _knownBuildings leer ist. Sonst wie NearestBuilding - armed = alle e aus
+    /// VERTRAG: null, wenn _knownBuildings kein Gebäude von Foe enthält. Sonst wie NearestBuilding - armed = alle e aus
     /// _knownBuildings.Values mit e.IsArmed; Covered(e) = ein a aus armed mit (a.X != e.X || a.Y != e.Y) und
     /// Cheb(a.X, a.Y, e.X, e.Y) &lt;= ArmedCover -, aber mit einer Wirtschaftswertung: Work(e) =
     /// Math.Min(WorkCap, Zahl der Schlüssel w in _workSeen mit Cheb(w.X, w.Y, e.X, e.Y) &lt;= WorkRadius).
-    /// Sortiert wird _knownBuildings.Values: OrderBy(e.IsArmed), ThenBy(_profile.ForceCheck &amp;&amp; Avoided(e)),
+    /// Sortiert werden die Gebäude von Foe: OrderBy(e.IsArmed), ThenBy(_profile.ForceCheck &amp;&amp; Avoided(e)),
     /// ThenBy(Covered(e)), ThenBy(Cheb(e.X, e.Y, from.X, from.Y) - WorkBonus * Work(e)), ThenBy(e.X), ThenBy(e.Y);
     /// Ergebnis (X, Y) des ersten.
     /// </summary>
     private (int X, int Y)? EconomicBuilding((int X, int Y) from)
     {
-        if (_knownBuildings.Count == 0) return null;
+        if (!_knownBuildings.Values.Any(e => e.Owner == Foe)) return null;
         var armed = _knownBuildings.Values.Where(e => e.IsArmed).ToList();
         bool Covered(EnemyInfo e) => armed.Any(a => (a.X != e.X || a.Y != e.Y) && Cheb(a.X, a.Y, e.X, e.Y) <= ArmedCover);
         int Work(EnemyInfo e) => Math.Min(WorkCap, _workSeen.Count(w => Cheb(w.Key.X, w.Key.Y, e.X, e.Y) <= WorkRadius));
         var best = _knownBuildings.Values
+            .Where(e => e.Owner == Foe)
             .OrderBy(e => e.IsArmed)
             .ThenBy(e => _profile.ForceCheck && Avoided(e))
             .ThenBy(Covered)

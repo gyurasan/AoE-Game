@@ -113,18 +113,17 @@ public partial class RTSGameplayScreen
     }
 
     /// <summary>Einspieler, Meldung und Abschlussbildschirm, wenn das Spiel entschieden ist.</summary>
-    private void ShowGameOver(int winnerId, int loser)
+    private void ShowGameOver(int? winnerId, int loser)
     {
-        var winnerName = (winnerId == 0 ? player1 : player2).Name;
-        var loserName  = (loser   == 0 ? player1 : player2).Name;
-
         // Musik: der Sieg- bzw. Niederlage-Einspieler unterbricht das laufende Lied
         // (docs/Musikliste.md, optional). Fehlt die Datei, bleibt es still.
         _music.PlayEinspieler(winnerId == 0 ? GameMusic.SIEG : GameMusic.NIEDERLAGE, GameMusicVolume());
 
         try
         {
-            ShowHudMessage(Lang.F("{0} hat verloren - {1} gewonnen!", loserName, winnerName));
+            ShowHudMessage(winnerId is { } winner
+                ? Lang.F("{0} hat verloren - {1} gewonnen!", PlayerLabel(loser), PlayerLabel(winner))
+                : Lang.T("Du hast verloren"));
             ScreenManager?.AddScreen(EndScreen(winnerId), null);
         }
         catch (System.Exception ex)

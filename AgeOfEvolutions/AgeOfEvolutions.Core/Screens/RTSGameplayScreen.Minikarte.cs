@@ -131,7 +131,7 @@ public partial class RTSGameplayScreen
 
     /// <summary>
     /// Zeichnet die Minimap: dunkler Grund, erkundetes Gelände, eigene Einheiten
-    /// weiß, fremde rot (nur in Sicht), Kameraausschnitt als weißer Rahmen.
+    /// weiß, fremde in ihrer Farbe (nur in Sicht), Kameraausschnitt als weißer Rahmen.
     /// </summary>
     private void DrawMinimap(SpriteBatch sb, Rectangle r)
     {
@@ -175,7 +175,7 @@ public partial class RTSGameplayScreen
                 continue;
             var p = MinimapPoint(ux, uy, r);
             sb.Draw(px, new Rectangle((int)p.X - 1, (int)p.Y - 1, 3, 3),
-                    u.OwnerId == 0 ? Color.White : new Color(235, 70, 60));
+                    u.OwnerId == 0 ? Color.White : Data.PlayerColours.Of(u.OwnerId));
         }
 
         // Reliquien am Boden (F16)

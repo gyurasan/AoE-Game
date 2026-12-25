@@ -106,7 +106,7 @@ internal class LoadGameScreen : MenuScreen
     /// <summary>
     /// Setzt den Spielstand aus <paramref name="filePath"/> fort.
     /// VERTRAG: in einem try: save = new SaveGameStore(filePath).Load();
-    /// SaveGameMapper.Restore(save) (Ergebnis verwerfen - ein kaputter Stand fällt so
+    /// SaveGameMapper.RestoreAll(save) (Ergebnis verwerfen - ein kaputter Stand fällt so
     /// hier auf und nicht erst im Ladebildschirm); dann
     /// LoadingScreen.Load(ScreenManager, true, ControllingPlayer, new RTSGameplayScreen(save)).
     /// Jede Ausnahme (catch Exception ex): diese Liste bleibt offen und
@@ -118,7 +118,7 @@ internal class LoadGameScreen : MenuScreen
         try
         {
             var save = new SaveGameStore(filePath).Load();
-            SaveGameMapper.Restore(save);   // zur Probe: ein kaputter Stand fällt hier auf
+            SaveGameMapper.RestoreAll(save);   // zur Probe: ein kaputter Stand fällt hier auf
             LoadingScreen.Load(ScreenManager, true, ControllingPlayer ?? playerIndex, new RTSGameplayScreen(save));
         }
         catch (Exception ex)

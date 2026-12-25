@@ -43,10 +43,11 @@ public partial class RTSGameplayScreen
         }
         else
         {
-            tileMap = new TileMap(mapDims.Width, mapDims.Height, 32, MapSettings.ForStyle(_mapStyle, _mapSize), _mapStyle);
+            tileMap = new TileMap(mapDims.Width, mapDims.Height, 32, MapSettings.ForStyle(_mapStyle, _mapSize), _mapStyle, _playerCount);
             tileMap.PlaceRelics();   // F16: nur auf einer neuen Karte, sonst kommen sie aus dem Spielstand
-            player1 = new Data.Player(0, "Player 1", "Briten", _capital);
-            player2 = new Data.Player(1, "Player 2", "Azteken", _capital);
+            players = Enumerable.Range(0, _playerCount)
+                .Select(i => new Data.Player(i, $"Player {i + 1}", Civilizations[i % Civilizations.Length], _capital))
+                .ToArray();
             // Jahreszeiten (JZ2): ein neues Spiel nach der Einstellung, Beginn im Frühling
             tileMap.StartSeasons(SeasonClock.FromMinutes(_seasonYearMinutes), 0);
         }
@@ -58,15 +59,14 @@ public partial class RTSGameplayScreen
         // Assign units to players
         foreach (var unit in units.Concat(units.Where(u => u.IsShip).SelectMany(u => u.Passengers)).ToList())
         {
-            if (unit.OwnerId == 0) player1.AddUnit(unit);
-            else player2.AddUnit(unit);
+            PlayerById(unit.OwnerId).AddUnit(unit);
         }
 
         // Bevölkerungsgrenze gleich aus den Startgebäuden rechnen
         UpdatePopulationLimits();
 
         // Eingebaute KI als Gegner aktivieren — Solo-Spiel bekommt automatisch
-        // einen spielenden Gegenspieler (Owner 1). Die KI tickt im Update-Loop
+        // seine spielenden Gegner (Owner ab 1). Die KI tickt im Update-Loop
         // (0,5 s) und benutzt dieselben owner-generic Screen-Methoden wie der
         // Mensch. Externe Steuerungen (REST, Netzwerk) steuern über
         // EnqueueOrder die denselben Pfad nehmen.
@@ -76,14 +76,15 @@ public partial class RTSGameplayScreen
             {
                 // Beide Seiten KI — für das Testen von Aggressivität und
                 /// Erkundung: je eine <c>EconomyAi</c> pro Owner.
-                ActivateAi(new AoE.Core.Ai.EconomyAi(_aiProfile), owner: 0);
-                ActivateAi(new AoE.Core.Ai.EconomyAi(_aiProfile), owner: 1);
-                System.Diagnostics.Debug.WriteLine("[AI] Beide Seiten KI (Owner 0 und 1) aktiv.");
+                for (int owner = 0; owner < players.Length; owner++)
+                    if (!players[owner].Defeated) ActivateAi(new AoE.Core.Ai.EconomyAi(_aiProfile), owner);
+                System.Diagnostics.Debug.WriteLine($"[AI] Alle {players.Length} Seiten KI aktiv.");
             }
             else
             {
-                ActivateAi(new AoE.Core.Ai.EconomyAi(_aiProfile), owner: 1);
-                System.Diagnostics.Debug.WriteLine("[AI] Eingebaute Wirtschaft-KI als Gegner (Owner 1) aktiv.");
+                for (int owner = 1; owner < players.Length; owner++)
+                    if (!players[owner].Defeated) ActivateAi(new AoE.Core.Ai.EconomyAi(_aiProfile), owner);
+                System.Diagnostics.Debug.WriteLine($"[AI] Eingebaute Wirtschaft-KI für {players.Length - 1} Gegner aktiv.");
             }
         }
 
@@ -228,6 +229,13 @@ public partial class RTSGameplayScreen
         try
         {
             _seasonEffect = ScreenManager.Game.Content.Load<Effect>("Effects/Jahreszeit");
+        }
+        catch (Microsoft.Xna.Framework.Content.ContentLoadException)
+        {
+        }
+        try
+        {
+            _teamEffect = ScreenManager.Game.Content.Load<Effect>("Effects/Spielerfarbe");
         }
         catch (Microsoft.Xna.Framework.Content.ContentLoadException)
         {
@@ -381,14 +389,16 @@ public partial class RTSGameplayScreen
         }
         // Mönch mit Reliquie, Reliquie am Boden (RTSGameplayScreen.KlosterBilder)
         LoadMonasterySprites();
-        // Ägyptische Kleidung der Menschen auf der Ägypten-Karte, nach allen ihren Bildern
-        LoadEgyptClothes();
-        // Winterkleidung der Dorfbewohner und Soldaten (JZ7), nach allen ihren Bildern
-        LoadWinterClothes();
         // Transport- und Kriegsschiff (RTSGameplayScreen.Schiffe)
         LoadShipSprites();
         // Rammbock, Katapult, Tribok und ihre Steine (RTSGameplayScreen.Belagerung)
         LoadSiegeSprites();
+        // Die dritten bis achten Spieler nehmen die blauen Bilder und färben sie beim Zeichnen um
+        ShareBlueSprites();
+        // Ägyptische Kleidung der Menschen auf der Ägypten-Karte, nach allen ihren Bildern
+        LoadEgyptClothes();
+        // Winterkleidung der Dorfbewohner und Soldaten (JZ7), nach allen ihren Bildern
+        LoadWinterClothes();
 
         // Start the camera on player 1's town center instead of the map corner.
         // Startzoom wie die Zoomgrenzen an der Fensterhöhe ausgerichtet; die
@@ -406,15 +416,11 @@ public partial class RTSGameplayScreen
         if (_loadedSave != null)
             RestoreCamera(_loadedSave);
 
-        // Testmodus (--test): die ganze Karte in einen Blick — Zoom so weit
-        // heraus, dass Karte plus beide Leisten ins Fenster passen, Kamera
-        // zeigt die Kartenmitte. Nebel bleibt per TileMap.TestNoFog aus.
+        // Testmodus (--test): so weit heraus, dass die Karte das Fenster gerade
+        // füllt (FillZoom), auch bei großen Karten. Nebel bleibt per TileMap.TestNoFog aus.
         if (Data.TileMap.TestNoFog)
         {
-            float mapW = tileMap.Width * tileMap.TileSize;
-            float mapH = tileMap.Height * tileMap.TileSize;
-            _testFit = Math.Min(screenBounds.Width / mapW,
-                                FreeHeight / mapH) * 0.98f;
+            _testFit = FillZoom;
             cameraZoom = Math.Max(0.05f, _testFit);
             _appliedZoomScale = ZoomScale;   // SyncZoomToWindow nicht erneut skalieren
             cameraPosition = Vector2.Zero;

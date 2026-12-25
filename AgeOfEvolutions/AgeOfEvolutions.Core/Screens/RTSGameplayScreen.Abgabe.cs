@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using AgeOfEvolutions.Core.Data;
 using Microsoft.Xna.Framework;
 using BuildingType = AoE.Core.Entities.BuildingType;
+using GatherPhase = AoE.Core.Economy.GatherPhase;
 using CorePosition = AoE.Core.Entities.Position;
 using Resource = AoE.Core.Entities.Resource;
 
@@ -120,21 +121,7 @@ public partial class RTSGameplayScreen
     {
         int ts = tileMap.TileSize;
 
-        // Das passende Gebäude: fertig, des Besitzers, nimmt die Ressource an
-        // und enthält dropOff im Ring um seine Grundfläche
-        Data.Building building = null;
-        foreach (var b in tileMap.Buildings)
-        {
-            if (b.OwnerId != unit.OwnerId || !b.IsComplete)
-                continue;
-            if (!TileMapGatherWorld.Accepts(b.Core.DropOffType, unit.Job.Resource))
-                continue;
-            if (dropOff.X < b.X - 1 || dropOff.X > b.X + b.Width
-                || dropOff.Y < b.Y - 1 || dropOff.Y > b.Y + b.Height)
-                continue;
-            building = b;
-            break;
-        }
+        var building = DropOffBuilding(dropOff, unit);
         if (building == null)
             return GridToWorld(new Vector2(dropOff.X, dropOff.Y));
 
@@ -202,4 +189,41 @@ public partial class RTSGameplayScreen
         BuildingType.Mill => new[] { Resource.Food },
         _ => Array.Empty<Resource>()
     };
+
+    /// <summary>
+    /// Das Gebäude, bei dem <paramref name="unit"/> auf der Kachel <paramref name="dropOff"/> abliefert: fertig, des
+    /// Besitzers, nimmt die Ressource an und enthält dropOff im Ring um seine Grundfläche; null, wenn es keins gibt.
+    /// </summary>
+    private Data.Building DropOffBuilding(CorePosition dropOff, Unit unit)
+    {
+        foreach (var b in tileMap.Buildings)
+        {
+            if (b.OwnerId != unit.OwnerId || !b.IsComplete)
+                continue;
+            if (!TileMapGatherWorld.Accepts(b.Core.DropOffType, unit.Job.Resource))
+                continue;
+            if (dropOff.X < b.X - 1 || dropOff.X > b.X + b.Width
+                || dropOff.Y < b.Y - 1 || dropOff.Y > b.Y + b.Height)
+                continue;
+            return b;
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// Zählt eine Ablieferung für die Arbeitswege (TileMap.NoteDelivery), kurz bevor der Dorfbewohner sie abgibt. Wild
+    /// zählt nicht: das liegt überall und nur einmal.
+    /// </summary>
+    private void NoteDelivery(Unit unit)
+    {
+        var job = unit.Job;
+        if (unit.Type != UnitType.Villager || job is not { Phase: GatherPhase.ToDropOff, Carrying: > 0, DropOff: { } dropOff })
+            return;
+        if (tileMap.GetTile(job.Source.X, job.Source.Y) is not { } source
+            || (job.Resource == Resource.Food && !source.Farm && source.Food is not (FoodSource.Berries or FoodSource.Fish)))
+            return;
+        if (DropOffBuilding(dropOff, unit) is { } building)
+            tileMap.NoteDelivery(building, job.Source.X, job.Source.Y,
+                                 Math.Max(tileMap.CurrentRoadLevel, TileMap.LevelOfAge(AgeOf(unit.OwnerId))));
+    }
 }

@@ -64,7 +64,7 @@ public partial class RTSGameplayScreen
             return;
         _autoResponseTimer = TOWN_DEFENSE_INTERVAL;
 
-        foreach (int owner in new[] { 0, 1 })
+        for (int owner = 0; owner < players.Length; owner++)
         {
             // Sichtbare Feinde, die gerade eigene Einheiten oder Gebäude angreifen.
             var attackers = units

@@ -28,7 +28,7 @@ public partial class RTSGameplayScreen
     private float _relicSearchTimer;
 
     // Bruchteil eines Goldstücks je Spieler, der noch aussteht; bewusst nicht im Spielstand
-    private readonly float[] _relicGold = new float[2];
+    private readonly float[] _relicGold = new float[Player.MAX_PLAYERS];
 
     /// <summary>So viele Reliquien stehen in diesem Kloster.</summary>
     internal int RelicsIn(Building monastery) => tileMap.Relics.Count(r => r.Home == monastery);
@@ -244,7 +244,7 @@ public partial class RTSGameplayScreen
     /// <summary>
     /// Reliquien je Bild (F16): Gold aus den Klöstern, und untätige Träger gehen von selbst heim.
     /// VERTRAG:
-    /// - Für jeden Besitzer o (0 player1, 1 player2): tileMap.UpdateKnownRelics(o); n = Zahl der Reliquien in tileMap.Relics, deren Home
+    /// - Für jeden Besitzer o (Index in players): tileMap.UpdateKnownRelics(o); n = Zahl der Reliquien in tileMap.Relics, deren Home
     ///   nicht null ist und o gehört; gold = Accrual.Step(ref _relicGold[o], n *
     ///   RelicRules.GOLD_PER_SECOND, dt); ist gold größer 0, Resources.Add(Resource.Gold, gold).
     /// - Dann im Takt: _relicSearchTimer -= dt; ist er danach größer 0, Ende; sonst _relicSearchTimer =
@@ -253,13 +253,13 @@ public partial class RTSGameplayScreen
     /// </summary>
     private void UpdateRelics(float dt)
     {
-        for (int o = 0; o < 2; o++)
+        for (int o = 0; o < players.Length; o++)
         {
             tileMap.UpdateKnownRelics(o);
             int n = tileMap.Relics.Count(r => r.Home != null && r.Home.OwnerId == o);
             int gold = Accrual.Step(ref _relicGold[o], n * RelicRules.GOLD_PER_SECOND, dt);
             if (gold > 0)
-                (o == 0 ? player1 : player2).Resources.Add(Resource.Gold, gold);
+                players[o].Resources.Add(Resource.Gold, gold);
         }
 
         _relicSearchTimer -= dt;

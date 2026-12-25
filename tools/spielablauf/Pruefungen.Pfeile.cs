@@ -120,7 +120,7 @@ static partial class Pruefungen
             var wb = new Welt();
             if (forscher >= 0)
             {
-                var spieler = (AgeOfEvolutions.Core.Data.Player)wb.Get(forscher == 0 ? "player1" : "player2");
+                var spieler = ((AgeOfEvolutions.Core.Data.Player[])wb.Get("players"))[forscher];
                 spieler.Techs.Begin(Tech.Fletching);
                 spieler.Techs.Complete(Tech.Fletching);
             }

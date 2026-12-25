@@ -85,7 +85,7 @@ public sealed class AiOutpost
         TryStart();
     }
 
-    private Player OwnerPlayer => Owner == 0 ? _screen.player1 : _screen.player2;
+    private Player OwnerPlayer => _screen.PlayerById(Owner);
 
     private Point Cell(Unit u)
     {
