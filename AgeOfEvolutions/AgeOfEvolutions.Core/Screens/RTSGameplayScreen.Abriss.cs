@@ -15,9 +15,9 @@ public partial class RTSGameplayScreen
     /// - false, ohne etwas zu ändern, wenn b.OwnerId != ownerId, wenn tileMap.Buildings b nicht enthält oder
     ///   wenn b.Core.BuildingType == BuildingType.TownCenter ist.
     /// - owner = ownerId == 0 ? player1 : player2.
-    /// - Ist b eine unfertige Baustelle (b.Construction is { IsComplete: false } bau), bekommt owner den nicht
-    ///   verbauten Teil zurück: für jedes (res, menge) aus BuildingRules.CostOf(b.Core.BuildingType)
-    ///   owner.Resources.Add(res, (int)(menge * (1f - bau.Progress))). Ein fertiges Gebäude erstattet nichts.
+    /// - Ein fertiges Gebäude erstattet die Hälfte seiner Kosten (Nutzer 2026-12-25), eine Baustelle den nicht
+    ///   verbauten Teil ganz und den verbauten zur Hälfte: für jedes (res, menge) aus
+    ///   BuildingRules.CostOf(b.Core.BuildingType) kommt menge * (1 - Fortschritt / 2) zurück, abgerundet.
     /// - Laufende Ausbildung kommt zurück: while (b.Training.CancelLast(owner.Resources)) { }
     /// - Dann DestroyBuilding(b) (Einsturz, Forschung zurück, Bauarbeiter untätig, Auswahl weg), danach
     ///   ShowHudMessage(Lang.F("{0} abgerissen", Lang.T(b.Type))).
@@ -32,12 +32,10 @@ public partial class RTSGameplayScreen
 
         var owner = ownerId == 0 ? player1 : player2;
 
-        if (b.Construction is { IsComplete: false } bau)
+        float fortschritt = b.Construction is { IsComplete: false } bau ? bau.Progress : 1f;
+        foreach (var (res, menge) in BuildingRules.CostOf(b.Core.BuildingType))
         {
-            foreach (var (res, menge) in BuildingRules.CostOf(b.Core.BuildingType))
-            {
-                owner.Resources.Add(res, (int)(menge * (1f - bau.Progress)));
-            }
+            owner.Resources.Add(res, (int)(menge * (1f - 0.5f * fortschritt)));
         }
 
         while (b.Training.CancelLast(owner.Resources)) { }

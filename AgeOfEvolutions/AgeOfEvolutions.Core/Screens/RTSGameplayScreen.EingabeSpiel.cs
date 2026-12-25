@@ -114,7 +114,7 @@ public partial class RTSGameplayScreen
             AdvanceAge();
 
         // Abriss (Bugliste 2026-12-20): Entf oder die Rücktaste (Mac: „delete“) reißt das ausgewählte
-        // eigene Gebäude ab, eine Baustelle mit Erstattung des nicht verbauten Teils
+        // eigene Gebäude ab; die Hälfte der verbauten Kosten kommt zurück (DemolishBuilding)
         if (selectedBuilding != null
             && (keyboard.IsKeyDown(Keys.Delete) && previousKeyboard.IsKeyUp(Keys.Delete)
                 || keyboard.IsKeyDown(Keys.Back) && previousKeyboard.IsKeyUp(Keys.Back)))

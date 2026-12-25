@@ -4,6 +4,15 @@
 
 ## Wiederaufnahme — hier weitermachen
 
+**Spielstand zeigte Europa statt Wiking (VLA1, VLA2, lokale KI)** (2026-12-25) — Nutzer: „Der Speicher Eintrag zeigt karte Europa ist aber Viking“.
+**Ursache:** Bis zum 2026-12-23 ging die Landart beim Laden verloren, der nächste Speichervorgang schrieb Europa. Solche Stände blieben danach falsch. **Jetzt** erkennen Liste und Laden die Landart am Boden (`LandartErkennung`: über 45 % Wasser Wiking, über 25 % Sand Ägypten), wenn im Stand Europa steht. Alte Dateien bleiben unverändert, beim nächsten Speichern steht die richtige Landart darin.
+**Prüfung:** `dotnet test` 1357/1357, Spielablauf `abriss menue jahreszeit kloster_spielstand` grün; `speichern` wackelt auf einzelnen Karten (saat=100) auf dem alten Stand genauso. Alle 11 echten Spielstände richtig benannt.
+**Offen:** `speichern` mit saat=100, Karte 2: Einheiten laufen nach dem Laden anders weiter als ohne Laden.
+
+**Abriss gibt die Hälfte zurück (AR1–AR3, lokale KI)** (2026-12-25) — Nutzer: „wird ein gebäude abgerissen kommt die hälfte der resourcen zurück die für den Aufbau gebraucht werden“.
+**Jetzt** (`DemolishBuilding`): ein fertiges Gebäude erstattet die Hälfte der Baukosten, abgerundet. Eine Baustelle erstattet den verbauten Teil halb und den Rest ganz (0 % gebaut: alles, kurz vor fertig: die Hälfte). Laufende Ausbildung kommt wie bisher voll zurück; Schaden am Gebäude mindert nichts.
+**Prüfung:** `dotnet test` 1353/1353, Spielablauf `abriss leiste fenster neubauten auswahl mauerzug tuerweg gebaeudewege bauen weiterbauen` grün. **Offen:** Hinweistext der Taste im Bild ansehen.
+
 **Verbundene Mauern, Rest der Bugliste (REST1–REST3, MB1, MB2, HU1–HU3, lokale KI)** (2026-12-24) — Nutzer: „ja“ zu den Fehlern 2 bis 6 und den Mauerbildern. Kam nach der Veröffentlichung von 0.5.0, steckt also erst in der nächsten Version.
 **Mauerbilder:** 112 Bilder (Palisade 4, Steinmauer 3 Zeitalter, je 16 Nachbarmasken) aus `tools/bilder/mauern_blender.py` (Blender, 3D) und `mauern_fertig.py`, im Content unter `Gebaeude/<zeitalter>/mauer/`. `RTSGameplayScreen.Mauerbild.cs` wählt das Bild nach den eigenen Nachbarmauern (N=1, O=2, S=4, W=8); beide Mauerarten und Baustellen verbinden sich, fremde nicht. Ägypten nutzt weiter die europäischen Mauern.
 **Fehler:** Endtext nennt bei der Sackgasse den wahren Grund; das Zeitalter gilt beim Bauen auch für KI und Schnittstelle; Mönche gehen zum Heilen um Hindernisse (`PathToMonkStand`); ein Tierbiss zeigt nur noch den Kreis auf der Minikarte, kein roter Alarm und keine Angriffsmusik; weitere Lager der KI bis 60 statt 40 Kacheln vom Stadtzentrum.

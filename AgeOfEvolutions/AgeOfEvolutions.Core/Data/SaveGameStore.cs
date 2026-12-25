@@ -96,7 +96,8 @@ public sealed class SaveGameStore
     /// VERTRAG: JsonSerializer.Deserialize&lt;SaveGame&gt; mit <see cref="Options"/>. Ist der Text
     /// kein gültiges JSON für einen Spielstand (JsonException), null, leer oder ergibt er null,
     /// wirft die Methode eine InvalidDataException mit deutscher Meldung (bei JsonException als
-    /// InnerException).
+    /// InnerException). Steht im Stand Europa (oder nichts), gilt die Landart, die
+    /// <see cref="LandartErkennung"/> am Boden erkennt.
     /// </summary>
     public static SaveGame Deserialize(string? json)
     {
@@ -122,6 +123,9 @@ public sealed class SaveGameStore
 
         if (game == null)
             throw new InvalidDataException(Lang.T("Der Spielstand ergibt kein gültiges Ergebnis."));
+        // Verlorene Landart (Nutzer 2026-12-25): am Boden erkennen, sonst bliebe die Inselkarte Europa
+        if (game.MapStyle == MapStyle.Europa)
+            game.MapStyle = LandartErkennung.AusKacheln(game.Tiles);
         return game;
     }
 
@@ -236,6 +240,9 @@ public sealed class SaveGameStore
             if (root.TryGetProperty("MapStyle", out var st) && st.ValueKind == JsonValueKind.String
                 && Enum.TryParse(st.GetString(), false, out MapStyle gelesenerStil))
                 style = gelesenerStil;
+            // Verlorene Landart wie in Deserialize am Boden erkennen
+            if (style == MapStyle.Europa && root.TryGetProperty("Tiles", out var kacheln))
+                style = LandartErkennung.AusKacheln(kacheln);
 
             var size = MapSize.Standard;
             if (root.TryGetProperty("MapSize", out var sz) && sz.ValueKind == JsonValueKind.String)

@@ -120,8 +120,8 @@ public partial class RTSGameplayScreen
         // Baustelle, dieselbe Wirkung wie Entf oder die Rücktaste - nie beim Stadtzentrum (DemolishBuilding)
         if (selectedBuilding is { OwnerId: 0 } abriss && abriss.Core.BuildingType != BuildingType.TownCenter)
             AddButton(ref x, size, gap, y, "Entf", "Abriss",
-                      abriss.IsComplete ? Lang.T("reißt das Gebäude ab, ohne Erstattung")
-                                        : Lang.T("reißt die Baustelle ab, der nicht verbaute Teil kommt zurück"),
+                      abriss.IsComplete ? Lang.T("reißt das Gebäude ab, die Hälfte der Kosten kommt zurück")
+                                        : Lang.T("reißt die Baustelle ab, Verbautes kommt halb zurück, der Rest ganz"),
                       () => DemolishBuilding(0, abriss));
         if (builders)
         {

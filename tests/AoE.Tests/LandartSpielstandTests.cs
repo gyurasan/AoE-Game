@@ -1,3 +1,5 @@
+using System;
+using System.IO;
 using System.Linq;
 using AgeOfEvolutions.Core.Data;
 using AoE.Core.World;
@@ -30,6 +32,40 @@ public class LandartSpielstandTests
 
         Assert.Equal(style, map.Style);
         Assert.Equal(style, SaveGameMapper.Capture(map, p1, p2, MapSize.Test).MapStyle);
+    }
+
+    /// <summary>
+    /// Nutzer 2026-12-25: „Der Speicher Eintrag zeigt karte Europa ist aber Viking“. Stände, die vor dem
+    /// 2026-12-23 geladen und neu gespeichert wurden, tragen die falsche Landart Europa. Liste und Laden
+    /// erkennen sie am Boden; eine echte Europa-Karte bleibt Europa.
+    /// </summary>
+    [Theory]
+    [InlineData(MapStyle.Europa, MapSize.Standard)]
+    [InlineData(MapStyle.Egypten, MapSize.Standard)]
+    [InlineData(MapStyle.Wiking, MapSize.Standard)]
+    [InlineData(MapStyle.Wiking, MapSize.World)]
+    public void VerloreneLandart_WirdAmBodenErkannt(MapStyle style, MapSize size)
+    {
+        int seite = MapSizes.Side(size);
+        var map = new TileMap(seite * 4 / 3, seite * 3 / 4, 32, MapSettings.ForStyle(style, size), style);
+        var save = SaveGameMapper.Capture(map, new Player(0, "Spieler", "Briten"), new Player(1, "Gegner", "Azteken"), size);
+        save.SavedAt = new DateTime(2026, 12, 17, 23, 28, 0);
+        save.MapStyle = MapStyle.Europa;   // so schrieb es der alte Fehler
+
+        string pfad = Path.Combine(Path.GetTempPath(), "aoe_landart_" + Guid.NewGuid().ToString("N") + ".json");
+        try
+        {
+            new SaveGameStore(pfad).Save(save);
+
+            Assert.Equal(style, SaveGameStore.ReadHeader(pfad).Style);
+            var geladen = new SaveGameStore(pfad).Load();
+            Assert.Equal(style, geladen.MapStyle);
+            Assert.Equal(style, SaveGameMapper.Restore(geladen).Map.Style);
+        }
+        finally
+        {
+            File.Delete(pfad);
+        }
     }
 
     [Theory]

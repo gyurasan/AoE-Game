@@ -11,6 +11,9 @@ Spielbar sind Wirtschaft, Aufstieg durch die Zeitalter und Kampf gegen einen Com
   Belagerungswerkstatt, Universität, Kloster und Burg; in der Imperialzeit
   das Wunder. Mauern zieht man mit gedrückter Maustaste; die Stücke verbinden sich zu einer Mauer. Fehlen Rohstoffe, nennt das Spiel,
   welche und wie viele
+- Abreißen: `Entf`, Rücktaste oder die Taste „Abriss“ beim ausgewählten eigenen Gebäude, nie beim
+  Stadtzentrum. Die Hälfte der Baukosten kommt zurück (abgerundet), bei einer Baustelle dazu alles noch
+  nicht Verbaute; laufende Ausbildung wird voll erstattet
 - Ausbildung im ausgewählten Gebäude: Dorfbewohner im Stadtzentrum, Miliz in der Kaserne, ab der
   Feudalzeit Bogenschützen im Schießstand und Späher im Stall. Mit `W` dazu die Konter-Einheiten:
   ab der Feudalzeit Speerkämpfer in der Kaserne (stark gegen Reiter) und Plänkler im Schießstand

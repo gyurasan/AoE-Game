@@ -69,7 +69,7 @@
 // HandleRtsInput pflegt das Feld _hover. tasche (Bugliste 2026-12-20, Tasche.cs): ein am
 // Stadtzentrum zugebautes Eck nimmt keine neuen Einheiten mehr auf, SpawnCell wählt eine Kachel mit
 // Weg hinaus. abriss (Abriss.cs): Baustellen und eigene Gebäude lassen sich mit Entf oder der
-// Rücktaste abreißen - Erstattung des nicht verbauten Teils und der Ausbildung, nie das
+// Rücktaste abreißen - Verbautes kommt halb zurück, Unverbautes und Ausbildung ganz, nie das
 // Stadtzentrum, nie ein fremdes Gebäude. aussenposten (Plan Inselerweiterung, Aussenposten.cs): ohne
 // Gold, Stein oder Holz auf der Heiminsel baut die KI auf der Wiking-Karte ein Lager auf einer anderen
 // Insel und holt den Rohstoff von dort; Gegenproben mit allem daheim und auf Europa. Bären und

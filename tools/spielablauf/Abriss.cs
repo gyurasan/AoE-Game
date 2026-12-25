@@ -10,8 +10,9 @@ using UnitType = AgeOfEvolutions.Core.Data.UnitType;
 /// <summary>
 /// Gruppe abriss (Bugliste 2026-12-20, Nutzer: „die angefangene Arbeit eines Dorfbewohners … nicht wieder
 /// löschen“): ein ausgewähltes eigenes Gebäude verschwindet mit Entf oder der Rücktaste
-/// (RTSGameplayScreen.DemolishBuilding). Eine Baustelle erstattet den nicht verbauten Teil, ein fertiges
-/// Gebäude nichts; laufende Ausbildung kommt zurück. Stadtzentrum und fremde Gebäude bleiben stehen. Die
+/// (RTSGameplayScreen.DemolishBuilding). Ein fertiges Gebäude erstattet die Hälfte seiner Kosten (Nutzer
+/// 2026-12-25), eine Baustelle den nicht verbauten Teil ganz und den verbauten halb; laufende Ausbildung
+/// kommt voll zurück. Stadtzentrum und fremde Gebäude bleiben stehen. Die
 /// Leiste nennt die Taste.
 /// </summary>
 static class Abriss
@@ -72,7 +73,7 @@ static class Abriss
         else
             notiz.Add("Baustelle 0 % voll erstattet");
 
-        // 2) Halb gebaut: nur der nicht verbaute Teil kommt zurück
+        // 2) Halb gebaut: der nicht verbaute Teil kommt ganz zurück, der verbaute zur Hälfte
         site = Setze(BuildingType.Barracks, 8, new List<Unit> { bauer });
         w.LaufeBis(() => site.Construction.Progress >= 0.4f, 300);
         float p = site.Construction.Progress;
@@ -82,14 +83,14 @@ static class Abriss
         {
             var vor = Stand();
             Reisse(0, site);
-            var soll = vor.Zip(Kosten(BuildingType.Barracks, 1 - p), (a, b) => a + b).ToArray();
+            var soll = vor.Zip(Kosten(BuildingType.Barracks, 1f - 0.5f * p), (a, b) => a + b).ToArray();
             if (!Weg(site) || !Stand().SequenceEqual(soll))
-                verstoesse.Add($"{wer}: Baustelle bei {p:P0} - Rohstoffe {Text(Stand())}, erwartet {Text(soll)} (Kosten × (1 - Fortschritt), abgerundet); weg: {Weg(site)}");
+                verstoesse.Add($"{wer}: Baustelle bei {p:P0} - Rohstoffe {Text(Stand())}, erwartet {Text(soll)} (Kosten × (1 - Fortschritt / 2), abgerundet); weg: {Weg(site)}");
             else
-                notiz.Add($"bei {p:P0} {Text(Kosten(BuildingType.Barracks, 1 - p))} zurück");
+                notiz.Add($"bei {p:P0} {Text(Kosten(BuildingType.Barracks, 1f - 0.5f * p))} zurück");
         }
 
-        // 3) Fertiges Gebäude mit laufender Ausbildung: keine Erstattung für den Bau, die Miliz kommt zurück
+        // 3) Fertiges Gebäude mit laufender Ausbildung: der Bau kommt halb zurück, die Miliz voll
         var kaserne = Setze(BuildingType.Barracks, 10, dorf);
         w.LaufeBis(() => kaserne.IsComplete, 400);
         if (!kaserne.IsComplete)
@@ -101,10 +102,11 @@ static class Abriss
             if (!bildet || kaserne.Training.Count == 0)
                 verstoesse.Add($"{wer}: Aufbau falsch - die Kaserne bildet keine Miliz aus");
             Reisse(0, kaserne);
-            if (!Weg(kaserne) || !Stand().SequenceEqual(vorAusbildung))
-                verstoesse.Add($"{wer}: fertige Kaserne mit Miliz in Ausbildung - Rohstoffe {Text(Stand())}, erwartet {Text(vorAusbildung)} (Bau nicht erstattet, Ausbildung schon); weg: {Weg(kaserne)}");
+            var sollFertig = vorAusbildung.Zip(Kosten(BuildingType.Barracks, 0.5f), (a, b) => a + b).ToArray();
+            if (!Weg(kaserne) || !Stand().SequenceEqual(sollFertig))
+                verstoesse.Add($"{wer}: fertige Kaserne mit Miliz in Ausbildung - Rohstoffe {Text(Stand())}, erwartet {Text(sollFertig)} (Bau halb erstattet, Ausbildung voll); weg: {Weg(kaserne)}");
             else
-                notiz.Add("fertige Kaserne: Ausbildung zurück, Bau nicht");
+                notiz.Add("fertige Kaserne: Ausbildung voll, Bau halb zurück");
         }
 
         // 4) Stadtzentrum und fremde Gebäude bleiben
