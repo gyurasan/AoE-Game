@@ -11,13 +11,13 @@ namespace AgeOfEvolutions.Core.Screens;
 public partial class RTSGameplayScreen
 {
     /// <summary>
-    /// Bevölkerungsgrenze beider Spieler aus ihren fertigen Gebäuden:
+    /// Bevölkerungsgrenze aller Spieler aus ihren fertigen Gebäuden:
     /// Stadtzentrum und Haus geben je 5 Plätze, höchstens 200 (AoE.Core,
     /// Population.Capacity). Eine Baustelle zählt noch nicht.
     /// </summary>
     private void UpdatePopulationLimits()
     {
-        foreach (var player in new[] { player1, player2 })
+        foreach (var player in players)
         {
             player.PopulationLimit = Population.Capacity(
                 tileMap.Buildings.Where(b => b.OwnerId == player.Id && b.IsComplete)
@@ -46,7 +46,7 @@ public partial class RTSGameplayScreen
                 _waitingSpawn.Remove(gone);
         foreach (var building in tileMap.Buildings)
         {
-            var player = building.OwnerId == 0 ? player1 : player2;
+            var player = PlayerById(building.OwnerId);
             if (_waitingSpawn.TryGetValue(building, out var waiting))
             {
                 if (Spawn(building, waiting, player))

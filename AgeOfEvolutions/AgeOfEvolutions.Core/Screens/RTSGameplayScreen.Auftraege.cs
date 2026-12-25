@@ -145,6 +145,7 @@ public partial class RTSGameplayScreen
     /// </summary>
     private void ArriveWithJob(Unit unit)
     {
+        NoteDelivery(unit);   // Arbeitswege: vor Arrive, danach kennt der Auftrag die Abgabestelle nicht mehr
         int delivered = unit.Job.Arrive(GatherWorldFor(unit));
         if (delivered > 0)
             PlayerOf(unit).Resources.Add(unit.Job.Resource, delivered);

@@ -14,9 +14,7 @@ public partial class RTSGameplayScreen
     // Siedlung das letzte Mal einen Treffer kassiert hat (Einheiten oder
     /// Gebäude). Die KI liest das über <see cref="LastDamageReceivedAt"/>
     // und wehrt sich automatisch, wenn es frisch ist.
-    private double _lastDamageP0;
-
-    private double _lastDamageP1;
+    private readonly double[] _lastDamage = new double[Data.Player.MAX_PLAYERS];
 
     /// <summary>Höchstens so viele Kacheln (Luftlinie zur Mitte) steht ein untätiger Soldat von
     /// seinem Stadtzentrum entfernt, damit er es verteidigt (K6).</summary>
@@ -110,7 +108,7 @@ public partial class RTSGameplayScreen
     /// Taktzeit und wehrt sich automatisch, wenn der Treffer frisch ist.
     /// </summary>
     internal double LastDamageReceivedAt(int playerId)
-        => playerId == 0 ? _lastDamageP0 : _lastDamageP1;
+        => _lastDamage[playerId];
 
     /// <summary>
     /// Der Spieler <paramref name="playerId"/> hat gerade einen Treffer
@@ -122,9 +120,9 @@ public partial class RTSGameplayScreen
     /// </summary>
     private void RegisterDamageTaken(int playerId, Vector2 worldPos, bool byAnimal = false)
     {
+        _lastDamage[playerId] = _gameSeconds;
         if (playerId == 0)
         {
-            _lastDamageP0 = _gameSeconds;
             if (!byAnimal)
             {
                 RaiseUnderAttack();
@@ -133,10 +131,6 @@ public partial class RTSGameplayScreen
             }
             // AM1: der Ort in Kacheln für die Minikarte
             _attackAlerts.Report(worldPos.X / tileMap.TileSize, worldPos.Y / tileMap.TileSize, _gameSeconds);
-        }
-        else
-        {
-            _lastDamageP1 = _gameSeconds;
         }
     }
 }

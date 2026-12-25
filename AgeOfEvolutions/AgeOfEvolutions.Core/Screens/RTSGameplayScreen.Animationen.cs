@@ -221,6 +221,7 @@ public partial class RTSGameplayScreen
     {
         public Texture2D Sprite;   // das Bild des Gebäudes (oder null, dann nur Staub und Trümmer)
         public int X, Y, Width, Height;
+        public int Owner;          // in seiner Farbe stürzt es ein
         public float Age;          // Sekunden seit dem Einsturz
     }
     private readonly List<Collapse> _collapses = new();
@@ -246,6 +247,7 @@ public partial class RTSGameplayScreen
             Y = b.Y,
             Width = b.Width,
             Height = b.Height,
+            Owner = b.OwnerId,
         });
     }
 

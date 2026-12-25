@@ -2950,6 +2950,12 @@
 /processorParam:DebugMode=Auto
 /build:Effects/Jahreszeit.fx
 
+#begin Effects/Spielerfarbe.fx
+/importer:EffectImporter
+/processor:EffectProcessor
+/processorParam:DebugMode=Auto
+/build:Effects/Spielerfarbe.fx
+
 #begin Effects/Nebel.fx
 /importer:EffectImporter
 /processor:EffectProcessor

@@ -4,6 +4,48 @@
 
 ## Wiederaufnahme — hier weitermachen
 
+**Wege ins Leere wachsen zu (WZ1, WZ2, lokale KI)** (2026-12-25) — Nutzer auf die Frage, ob Wege zu abgeholzten Wäldern zuwachsen sollen: ja; nachwachsendes Holz: nein.
+**Jetzt** (`TileMap.RegrowRoads`): Alle 15 s verschwindet an jedem losen Wegende eine Kachel, bis zur nächsten Kreuzung oder zum Gebäude - nur, wenn im Umkreis von 5 Kacheln weder Quelle noch Feld ist. Straßen von Gebäude zu Gebäude bleiben. Gilt auch für alte Spielstände.
+**Prüfung:** `dotnet test` 1462/1462, 116 von 120 Gruppen grün (rot wie bei KW1), `land` ok, `stufen` 4× ok; Wege nach bis zu 60 min: Europa 24 → 15 %, Ägypten 3 KIs 13 → 10 %, Wiking 32 → 30 % des Landes. Im Spiel an einem alten Spielstand angesehen; breite Wegflächen aus älteren Ständen bleiben.
+
+**Untätige Dorfbewohner der Computergegner (KW1, lokale KI)** (2026-12-25) — Nutzer: „ja prüf mal die vier Punkte“ (`errors/bugliste-2026-12-25-2.md`, 1 bis 4).
+**Jetzt:** `AiBridge.OnThawingIce` holt beim Tauen auch Leute von Inselchen im See ans Festland (`HomeShore`); `AiBridge.CutsOff` lehnt Bauplätze ab, die Kacheln abschneiden; `EconomyAi.LandIsEmpty` (ab 10 Leuten ohne Quelle): Felder für alle bis `EmptyLandFood`, Holz dafür vom Markt, Sparta kauft Holz für die große Armee.
+**Prüfung:** `dotnet test` 1458/1458, 116 von 120 Gruppen grün (`kampfklang`, `forschung`, `reparatur`, `sichtkontakt` rot wie zuvor), `land` ok, `stufen` 4× ok. Untätige in zehn Partien zu 60 min: Ägypten 39 → 17 %, Europa 24 → 13 %, Wiking 49 → 35 %.
+**Offen:** Auf Wiking und Ägypten ist die Karte ab Minute 30 bis 45 leer - so gewollt, kein nachwachsendes Holz (Nutzer 2026-12-25).
+
+**Steinfelder auf halber Fläche, gleiche Menge (ST1, lokale KI)** (2026-12-25) — Nutzer: „Flächenmässig sollten wir die Steine nicht so verteilen. Lieber Fläche halbieren aber "Menge" sollte dann gleicht bleiben“.
+**Jetzt** (`TileMap.StampStones`): Von jedem Steinfeld bleibt die innere Hälfte und trägt den Vorrat der äußeren mit, auf allen Landarten, auch beim Startstein. Gold unverändert. Gemessen an je 150 Karten: 46 bis 49 % weniger Steinkacheln, Menge je Karte 0 bis 4 % mehr. Gilt nur für neue Karten.
+**Prüfung:** `dotnet test` 1451/1451, `land` und `kartenpruefung rohstoffe start` grün. Mit saat=500 sind jetzt `forschung`, `kampfklang`, `reparatur`, `sichtkontakt` rot: Die Karten fallen anders aus, und diese Gruppen hängen an der Karte (24 Saaten: `forschung` 7 rot vorher, 10 jetzt; `kampfklang` 7 und 7; `sichtkontakt` 8 und 12). `api` wackelt ebenfalls schon länger.
+**Offen:** diese fünf Gruppen von der Zufallskarte unabhängig machen.
+
+**Oasen auf Ägypten größer, Palmen an jeder (OA2, lokale KI)** (2026-12-25) — Nutzer: „die Oasen können wir noch etwas vergrössern. etwa 80% grösser“, „und da sollten dann auch immer ein paar Palmen sein in der Wasser nähe“.
+**Größe:** 80 % mehr Fläche, nicht Radius (`EGYPT_LAKE_SCALE` 2 → 2,7, grünes Ufer `GREEN_BANK_DEPTH` 4 → 6 Kacheln). Gemessen an je 60 Karten: Wasser +69 bis +81 %, Oase mit Ufer +67 bis +80 %. Gilt nur für neue Karten.
+**Palmen:** Jede Oase (ab 9 Wasserkacheln) hat mindestens 6 Palmen höchstens 3 Kacheln vom Wasser (`PlaceOasisPalms`). Vorher hatten 160 von 1882 weniger. Der Holzvorrat der Karte bleibt etwa gleich.
+**Prüfung:** neu `OasenPalmenTests`; `dotnet test` 1451/1451, alle Gruppen (saat=500) und `land` grün.
+
+**Arbeitswege statt Austreten (MS15–MS17, lokale KI)** (2026-12-25) — Nutzer: „Eigentlich sollten sie nur von Gebäude zu Gebäude führen und stellen welche die Dorfbewohner wirklich häufig ablaufen. Beispiel: Bei Holz zur lagerstelle. Oder Bei Feldern zu Stadtzentrum oder Mühle“, „so kurze Strassen die nirgends hinführen sollten wir vermeiden“.
+**Neue Regel** (`TileMap.Arbeitswege.cs`): Laufen tritt nichts mehr aus (`Trample`, `RegrowGrass`, `HasRoomForPath` entfernt). Gezählt werden Ablieferungen: Nach 20 (`DELIVERIES_FOR_ROAD`) aus derselben Ecke von 4×4 Kacheln beim selben Gebäude entsteht die ganze Strecke von der Quelle bis ans Gebäude, in der Dunklen Zeit als Trampelpfad, danach als Weg. Vorhandene Wege werden mitbenutzt. Kein neuer, wenn die Quelle höchstens 3 Kacheln entfernt ist oder schon ein Weg an ihr vorbeiführt. Wild zählt nicht. Die Wege der Gebäude zum Stadtzentrum bleiben.
+**Spielstand:** Die Zähler werden gespeichert (`Deliveries`). Alte Spielstände laden, behalten aber ihre alten Wege.
+**Messung** (`ai-pruefung viele`, zählt jetzt auch Stücke ohne Gebäude): 4 KIs nach 30 min Europa 9 %, Ägypten 7 %, Wiking 15 % des Landes, Europa nach 60 min 19 % (vorher 30 %). Kein einziges Stück ohne Gebäude.
+
+**Straßen statt Flächen, Nebel am oberen Rand, Spielende bei Niederlage (MS11–MS14, lokale KI)** (2026-12-25) — Nutzer: „die Strassen werden zu einer grossen Fläche .. das war so eigentlich nicht gedacht“, „oben wir der Bilschirm noch etwas abgeschnitten“, „quasi ein Teil des Nebels der nie sichbar wird statt schwarz“, „entweder besiegt der Spieler beide, oder wenn er verliert ist das game beendet“.
+**Straßen:** seit MS15 ganz anders gelöst, siehe oben (`HasRoomForPath` gibt es nicht mehr).
+**Oberer Rand:** Die Karte lässt sich eine Kachel weiter schieben (`MAP_TOP_MARGIN`). Dort liegt ein Nebel, der nie verschwindet (`DrawTopFog`), Dächer und Baumkronen stehen davor. Die Zoomgrenzen sind unverändert; nur `--test` zeigt große Karten jetzt bildschirmfüllend statt mit schwarzem Rand.
+**Spielende:** Verliert Spieler 0, ist das Spiel zu Ende, auch ohne Sieger („Du hast verloren“). Nur mit `--both` spielen die KIs bis zum Letzten. Schnittstelle: `gameOver`, `winner` bleibt dann null.
+**Beim Zusammenführen mit `feature/netzwerkspiel` beachten:** Dort dürfen die übrigen Menschen weiterspielen (`CheckDefeat` prüft nur Spieler 0).
+**Prüfung:** `dotnet test` 1446/1446, alle 120 Gruppen (saat=500) und `land` grün, `stufen` je 36 Spiele unverändert (Druck Sparta 346±30 s, Standard auf Defense 658±36 s). Nebelstreifen, Straßen und Endbildschirm im Spiel angesehen.
+
+**Bis zu acht Spieler auf einer Karte (MS1–MS10, lokale KI)** (2026-12-25) — Nutzer: „Danach arbeiten wir daran das Mehr als nur 2 Spieler auf der Karte sein können“, „einbauen das gefragt wird wenn man ein Spiel startet (lokal) wieviele Gegner es haben soll“, „lokal spielen dann immer alle gegen alle“.
+**Grundlage:** Spielerliste statt zweier fester Spieler, Nebel und Spielstand je Spieler (`RestoreAll`), Startplätze bis 8. Ab 5 Spielern ist die Karte mindestens Kontinent (`MapSizes.ForPlayers`).
+**Regeln:** Wer verliert, scheidet aus (`Eliminate`: Einheiten und Gebäude fallen). Der letzte Übrige gewinnt (verliert der Spieler, endet das Spiel sofort, siehe oben). Lokal gibt es keine Bündnisse.
+**KI:** ein Gegner nach dem anderen (`ArmyCommander.Foe`): der nächste, für 10 min oder bis er eine Welle abschlägt.
+**Farben:** Blau, Rot, Grün, Gelb, Türkis, Lila, Grau, Orange (`PlayerColours`). Ab Spieler 3 färbt `Spielerfarbe.fx` die blauen Bilder beim Zeichnen um, neue Bilddateien gibt es nicht.
+**Menü:** „Neues Spiel“ fragt „Wie viele Gegner?“ (1 bis 7, `NewGameScreen`), die Zahl wird gemerkt. Kommandozeile: `--gegner 1..7`.
+**Werkzeuge:** `ai-pruefung viele [minuten] [spieler N] [landart] [seed N]`; `tools/partie` kennt `--gegner`, der Skript-Spieler nimmt einen Gegner nach dem anderen.
+**Dabei gefunden:** Reliquien merkten sich nur zwei Spieler (Absturz ab dem dritten), behoben.
+**Prüfung:** `dotnet test` 1443/1443, alle 120 Gruppen (saat=500) und `land` grün; `viele 25` mit 8 Spielern auf allen Landarten ok, `viele 90` mit 4 und 8 Spielern ohne Fehler, aber noch ohne Sieger. KI-Stufen: je 120 Spiele gegen `4c64b99` ohne messbaren Unterschied (Standard greift selbst an 40 → 36, Druck Sparta 329±21 → 340±22 s, Standard auf Defense 577±27 → 605±37 s); `stufen … karten 3` ist mit 6 Spielen zu klein und wird auch auf dem alten Stand manchmal rot.
+**Offen:** Fehler aus den acht Partien (`errors/bugliste-2026-12-25-2.md`), vor allem untätige KI-Dorfbewohner; `aussenposten` schwankt weiter (rot in 17 von 48 Läufen auf `4c64b99`, 22 von 48 mit Schritt 3); Bildrate mit 8 großen Dörfern ohne Nebenlast messen (22 Bilder/s bei Tempo 10 unter Last); Branch `feature/netzwerkspiel` erneut mit `main` zusammenführen.
+
 **Untätige Dorfbewohner der KI auf Wiking, mehr Soldaten für Sparta bei vollem Lager (UD1–UD6, lokale KI)** (2026-12-25) — Nutzer: „1 kann vorerst bleiben. 2. bei This is Sparta ja, sonst nein. 3 ja bitte danach angehen“. Einzelheiten in `errors/bugliste-2026-12-25.md`.
 **Sparta:** ab 2000 Nahrung und 1000 Holz bis 50 statt 30 Soldaten (`AiProfile.FullStoreSoldiers`, `EconomyAi.SoldierGoal`). Stadtzentrum bleibt bei 500 LP.
 **Baustellen:** nur Leute derselben Insel bauen mit (`OnSiteLand`); ein Haus daheim band sonst die Leute drüben in jedem Takt.

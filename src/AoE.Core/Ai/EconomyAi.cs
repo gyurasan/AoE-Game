@@ -370,8 +370,10 @@ public sealed class EconomyAi : IAi
         if (!noPeople && !WarriorReserve(state)) TrainIfPossible(state, actions, ctx);
 
         // 4) Freie Dorfbewohner an Quellen — die Ernte bleibt wichtig.
+        int free = workers.Count;
         SendToSources(state, actions, workers.Count > MaxGatherersPerTick
             ? workers.GetRange(0, MaxGatherersPerTick) : workers);
+        _withoutWork = _nothingLeft ? free : 0;
         RelieveHunger(state, actions, ctx);
 
         // 5) Verteidigung zuerst: ist die Siedlung bedroht — ein sichtbarer
@@ -421,6 +423,22 @@ public sealed class EconomyAi : IAi
             actions.Move(id, x, y);
         }
     }
+
+    /// <summary>Fand im letzten Takt mindestens ein freier Dorfbewohner keine Quelle mehr?</summary>
+    private bool _nothingLeft;
+
+    /// <summary>So viele freie Dorfbewohner fanden im letzten Takt keine Arbeit (Bugliste 2026-12-25-2).</summary>
+    private int _withoutWork;
+
+    /// <summary>Das Land ist leergesammelt: so viele stehen herum, dass es für ein neues Feld reicht.</summary>
+    private bool LandIsEmpty => _withoutWork >= IdleVillagersStop;
+
+    /// <summary>Bis zu diesem Vorrat legt die KI auf leergesammeltem Land weitere Felder an - den Überschuss verkauft
+    /// sie am Markt, nur so kommen noch Gold und Holz herein.</summary>
+    public const int EmptyLandFood = 3000;
+
+    /// <summary>Holz für ein Feld.</summary>
+    private const int FarmWood = 60;
 
     /// <summary>Wen die KI in diesem Frühling vom Eis geholt hat.</summary>
     private readonly HashSet<int> _offIce = new();
@@ -496,14 +514,20 @@ public sealed class EconomyAi : IAi
         bool sowingTime = state.CanSow && state.SecondsUntilWinter > FarmWinterCutoffSeconds;
         if (sowingTime && state.Season == AoE.Core.World.Season.Autumn)
             farmThreshold += WinterFoodReserve;
+        if (LandIsEmpty)
+            farmThreshold = Math.Max(farmThreshold, EmptyLandFood);
         if (sowingTime
             && !farmPending
             && state.Resources.Food < farmThreshold
             && state.Resources.Wood >= 60
             && NeedsFarm(state))
         {
-            TryBuildNear(state, actions, workers, BuildingType.Farm, workersFor: 1,
-                         allowPool: !anyFoodGatherer || HungryWithPlenty(state) is not null, anchor: null);
+            bool pool = !anyFoodGatherer || HungryWithPlenty(state) is not null;
+            // Auf der vollen Insel ist zwischen den Häusern sonst kein Platz mehr: dort darf das Feld an sie grenzen
+            if (!TryBuildNear(state, actions, workers, BuildingType.Farm, workersFor: 1, allowPool: pool, anchor: null)
+                && LandIsEmpty)
+                TryBuildNear(state, actions, workers, BuildingType.Farm, workersFor: 1, allowPool: pool, anchor: null,
+                             gapOnlyToDropOffs: true);
         }
 
         // 3. Lagerräume — direkt an die Quelle, nicht am Stadtzentrum.
@@ -707,6 +731,31 @@ public sealed class EconomyAi : IAi
                 ctx.Log?.Invoke($"markt: {(buy ? "kauft" : "verkauft")} 100 {good} fürs Lager auf einer anderen Insel");
                 return;
             }
+        }
+
+        // Leergesammeltes Land: Holz fürs nächste Feld, notfalls mit dem letzten Gold; dafür Nahrung oder Stein hergeben
+        if (LandIsEmpty && state.CanSow && res.Wood < FarmWood && NeedsFarm(state) && res.Food < EmptyLandFood)
+        {
+            bool buy = res.Gold >= state.MarketBuyCost(Resource.Wood);
+            var good = buy ? Resource.Wood : res.Food >= res.Stone ? Resource.Food : Resource.Stone;
+            if (buy || Stock(good) >= 2 * MarketPrices.LOT)
+            {
+                actions.Trade(good, buy);
+                _lastTradeTime = ctx.Time;
+                ctx.Log?.Invoke($"markt: {(buy ? "kauft" : "verkauft")} 100 {good} für ein neues Feld");
+                return;
+            }
+        }
+
+        // Volles Nahrungslager auf leerem Land: Sparta kauft Holz, bis die große Armee erlaubt ist (FullStoreSoldiers)
+        if (LandIsEmpty && Profile.FullStoreSoldiers > Profile.SoldierTarget && res.Food >= AiProfile.FullFood + 2 * MarketPrices.LOT
+            && res.Wood < AiProfile.FullWood + 2 * MarketPrices.LOT)
+        {
+            bool buy = res.Gold - state.MarketBuyCost(Resource.Wood) >= Need(Resource.Gold) + TradeGoldKeep;
+            actions.Trade(buy ? Resource.Wood : Resource.Food, buy);
+            _lastTradeTime = ctx.Time;
+            ctx.Log?.Invoke($"markt: {(buy ? "kauft 100 Wood" : "verkauft 100 Food")} für die große Armee");
+            return;
         }
 
         // Großer Überschuss, aber Nahrung oder Holz fehlt: tauschen
@@ -1517,6 +1566,9 @@ public sealed class EconomyAi : IAi
         int size = BuildingRules.SizeOf(BuildingType.Farm);
         int perFarm = size * size;
         int farms = Math.Max(1, (int)Math.Ceiling(farmers / perFarm));
+        // Auf leergesammeltem Land gibt es nur noch Feldarbeit: Platz für alle
+        if (LandIsEmpty)
+            farms = Math.Max(farms, villagers / perFarm);
         return state.FarmTiles < farms * perFarm;
     }
 
@@ -1891,6 +1943,7 @@ public sealed class EconomyAi : IAi
     /// </summary>
     private void SendToSources(IWorldState state, IWorldActions actions, List<UnitSnapshot> workers)
     {
+        _nothingLeft = false;
         if (workers.Count == 0) return;
 
         // Kampfvolk: in der Dunklen Zeit mehr Nahrung, kaum Gold - danach mehr Gold
@@ -1996,7 +2049,11 @@ public sealed class EconomyAi : IAi
                 }
             }
 
-            if (bestWorker is null) break;   // nichts erreichbar — Rest bleibt untätig
+            if (bestWorker is null)   // nichts erreichbar — Rest bleibt untätig
+            {
+                _nothingLeft = true;
+                break;
+            }
 
             assigned[bestRes]++;
             actions.Gather(bestWorker.Id, bestSrc.X, bestSrc.Y);

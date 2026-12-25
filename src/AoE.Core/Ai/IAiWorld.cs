@@ -138,6 +138,9 @@ public interface IWorldState
     /// </summary>
     IReadOnlyList<EnemyInfo> VisibleEnemies();
 
+    /// <summary>Ist der Spieler <paramref name="owner"/> ausgeschieden? Seine Gebäude sind dann kein Ziel mehr.</summary>
+    bool IsDefeated(int owner) => false;
+
     /// <summary>So viele Soldaten der Art <paramref name="kind"/> warten in den Ausbildungs-Warteschlangen
     /// der eigenen Gebäude (Miliz-Linie, Speer, Bogen, Reiter, Belagerung - wie
     /// <see cref="UnitSnapshot.Kind"/>). Die gemischte Armee zählt sie mit, sonst reiht die KI jede
@@ -198,9 +201,10 @@ public interface IWorldState
 /// Gebäude schießt selbst zurück — Wachturm, Stadtzentrum, Burg. <see cref="Kind"/>:
 /// die Art der feindlichen Einheit (Dorfbewohner, Nahkämpfer, Schütze, Reiter, …) —
 /// danach wählt die Aufstellung ihre Ziele (Reiter jagen Schützen, Schützen weichen
-/// Nahkämpfern aus); bei Gebäuden null.</summary>
+/// Nahkämpfern aus); bei Gebäuden null. <see cref="Owner"/>: der Spieler, dem es gehört —
+/// unter mehreren Gegnern greift die KI einen nach dem anderen an.</summary>
 public readonly record struct EnemyInfo(int X, int Y, bool IsBuilding, int Health, bool IsTownCenter = false,
-                                        bool IsAttackingUs = false, bool IsArmed = false, UnitKind? Kind = null);
+                                        bool IsAttackingUs = false, bool IsArmed = false, UnitKind? Kind = null, int Owner = 1);
 
 /// <summary>Der vierstellige Ressourcenvektor (Nahrung, Holz, Gold, Stein).</summary>
 public readonly record struct ResourceVector(int Food, int Wood, int Gold, int Stone)

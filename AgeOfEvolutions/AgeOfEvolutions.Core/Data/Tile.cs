@@ -166,18 +166,15 @@ public class Tile
     public WildAnimal Animal { get; set; }
 
     /// <summary>
-    /// Wie ausgetreten der Boden ist, von 0 (unberührt) bis 1. Jede Figur, die die
-    /// Kachel betritt, tritt sie weiter aus (TileMap.Trample). Ab TileMap.ROAD_WEAR_MIN
-    /// ist ein Trampelpfad entstanden (<see cref="IsPath"/>), der für immer bleibt;
-    /// Tritte darunter sieht man nicht, und ohne Verkehr vergehen sie wieder
-    /// (TileMap.RegrowGrass, G15).
+    /// Wie ausgetreten der Boden ist, von 0 (unberührt) bis 1. Ab TileMap.ROAD_WEAR_MIN
+    /// ist hier ein Trampelpfad (<see cref="IsPath"/>). Pfade
+    /// entstehen als ganze Strecke, wo Dorfbewohner oft abliefern (TileMap.NoteDelivery).
     /// </summary>
     public float Wear { get; set; }
 
     /// <summary>
-    /// Ob hier ein Trampelpfad entstanden ist (G15): ab TileMap.ROAD_WEAR_MIN, also sechs
-    /// Tritten. Ein Pfad bleibt für immer und sieht immer gleich aus - mehr Tritte ändern
-    /// ihn nicht, und er wächst nicht wieder zu.
+    /// Ob hier ein Trampelpfad entstanden ist (G15): ab TileMap.ROAD_WEAR_MIN. Ein Pfad
+    /// sieht immer gleich aus; führt er ins Leere, wächst er langsam zu (TileMap.RegrowRoads).
     /// </summary>
     public bool IsPath => Wear >= TileMap.ROAD_WEAR_MIN - 0.001f;
     

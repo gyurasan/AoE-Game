@@ -15,7 +15,7 @@ using TileType = AgeOfEvolutions.Core.Data.TileType;
 namespace AoE.Tests;
 
 /// <summary>
-/// Wege (C12): Trampelpfade (Wear ab ROAD_WEAR_MIN, sechs Tritte - C16) rücken bei jedem Zeitaufstieg zur neuen
+/// Wege (C12): Trampelpfade (Wear ab ROAD_WEAR_MIN - C16) rücken bei jedem Zeitaufstieg zur neuen
 /// Stufe auf — Feudal 1, Ritter 2, Imperial 3 — und verlieren die Stufe nie.
 /// Auf Stufen 1 und höher laufen Einheiten 20 % schneller als auf der Wiese
 /// (gemessen in der Abnahme-Gruppe strassen, nicht hier).
@@ -25,12 +25,9 @@ public class FeldwegeTests
     private static AgeOfEvolutions.Core.Data.TileMap Karte(int groesse = 12)
         => AgeOfEvolutions.Core.Data.TileMap.CreateBlank(groesse, groesse, 16, new AgeOfEvolutions.Core.Data.MapSettings());
 
-    /// <summary>Ein echter Trampelpfad: sechs Tritte (ROAD_WEAR_MIN, C16).</summary>
-    private static void Austreten(AgeOfEvolutions.Core.Data.TileMap karte, int x, int y, int tritte = 6)
-    {
-        for (int i = 0; i < tritte; i++)
-            karte.Trample(x, y);
-    }
+    /// <summary>Ein Trampelpfad, ab der Feudalzeit gleich ein Weg (wie ein neuer Arbeitsweg).</summary>
+    private static void Austreten(AgeOfEvolutions.Core.Data.TileMap karte, int x, int y)
+        => karte.LayPath(x, y, karte.CurrentRoadLevel);
 
     [Fact]
     public void LevelOfAgeMapptZeitalterAufStufen()
@@ -89,30 +86,16 @@ public class FeldwegeTests
     }
 
     [Fact]
-    public void NeueTritteAbFeudalWerdenNachSechsSchrittenWeg()
+    public void NeuePfadeAbFeudalSindGleichWege()
     {
         var karte = Karte();
-        // Aufstieg auf die Feudalzeit bereits passiert
         karte.UpgradeRoads(1);
-        Austreten(karte, 8, 8, 5);
-        Assert.Equal(0, karte.GetTile(8, 8).RoadLevel);
-        karte.Trample(8, 8);
+        Austreten(karte, 8, 8);
         Assert.Equal(1, karte.GetTile(8, 8).RoadLevel);
         // Auch in der Imperialzeit: gleich auf Stufe 3
         karte.UpgradeRoads(3);
         Austreten(karte, 9, 9);
         Assert.Equal(3, karte.GetTile(9, 9).RoadLevel);
-    }
-
-    [Fact]
-    public void EinzelneSchritteMachenKeinenWeg()
-    {
-        // Wer in der Dunklen Zeit nur ein paarmal über die Wiese geht, hinterlässt keinen Weg
-        var karte = Karte();
-        Austreten(karte, 4, 4, 5);
-        karte.UpgradeRoads(1);
-        Assert.Equal(0, karte.GetTile(4, 4).RoadLevel);
-        Assert.Equal(0.3f, AgeOfEvolutions.Core.Data.TileMap.ROAD_WEAR_MIN, 3);
     }
 
     // --- Wege von Gebäuden (C16, C16c) --------------------------------------
@@ -449,7 +432,7 @@ public class FeldwegeTests
 
         var (geladen, _, _) = SaveGameMapper.Restore(SaveGameMapper.Capture(karte, p1, p2, MapSize.Test));
         Assert.Equal(1, geladen.CurrentRoadLevel);
-        // Neue Tritte nach dem Laden sind sofort Wege
+        // Neue Arbeitswege nach dem Laden sind sofort Wege
         var frei = Enumerable.Range(0, 40).SelectMany(x => Enumerable.Range(0, 30).Select(y => (x, y)))
             .First(k => geladen.GetTile(k.x, k.y).Type == TileType.Grassland && geladen.GetTile(k.x, k.y).Wear <= 0f);
         Austreten(geladen, frei.x, frei.y);

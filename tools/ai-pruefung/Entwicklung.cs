@@ -98,8 +98,7 @@ static class Entwicklung
         }
         Set("tileMap", map);
         Set("gatherWorld", new TileMapGatherWorld(map));
-        Set("player1", p1);
-        Set("player2", p2);
+        Set("players", new[] { p1, p2 });
         Set("units", units);
         map.UpdateFogOfWarForPlayer(0, units);
         map.UpdateFogOfWarForPlayer(1, units);
@@ -137,7 +136,6 @@ static class Entwicklung
             if (_jahreszeiten)
                 Call("UpdateSeasons");
             map.RegrowCrop(dt);
-            map.RegrowGrass(dt);
             // F11: Rehe fliehen vor Einheiten; Wildschweine takten im Screen (UpdatePredators),
             // Aas verdirbt.
             map.UpdateSheep(dt); map.UpdateDeer(dt, units); map.UpdateRabbits(dt); map.UpdateSpoilage(dt);

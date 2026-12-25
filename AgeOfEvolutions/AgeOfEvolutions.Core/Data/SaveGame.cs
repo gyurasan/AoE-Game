@@ -66,7 +66,7 @@ public sealed class SaveGame
 
     // --- die Welt --------------------------------------------------------------
 
-    /// <summary>Genau zwei: Spieler 0 (Mensch), dann Spieler 1.</summary>
+    /// <summary>Zwei bis Player.MAX_PLAYERS: Spieler 0 (Mensch), dann die Gegner.</summary>
     public List<PlayerSave> Players { get; set; } = new();
 
     /// <summary>Jede Kachel der Karte, Index y · Width + x.</summary>
@@ -87,6 +87,10 @@ public sealed class SaveGame
     /// <summary>Die Reliquien der Karte (TileMap.Relics, F16); null in Spielständen von vor den
     /// Reliquien - dort gibt es keine.</summary>
     public List<RelicSave> Relics { get; set; }
+
+    /// <summary>Die Zähler der Arbeitswege (TileMap.DeliveryCounts): je Eintrag Ecke x, Ecke y, Gebäude x,
+    /// Gebäude y, Ablieferungen; null in älteren Spielständen, dann zählt alles von vorn.</summary>
+    public List<int[]> Deliveries { get; set; }
 }
 
 /// <summary>Eine Reliquie (F16): am Boden auf ihrer Kachel, bei einem Mönch oder in einem Kloster.</summary>
@@ -108,6 +112,9 @@ public sealed class PlayerSave
     public int Id { get; set; }
     public string Name { get; set; }
     public string Civilization { get; set; }
+
+    /// <summary>Schon ausgeschieden; ältere Spielstände ohne das Feld: nein.</summary>
+    public bool Defeated { get; set; }
 
     public int Food { get; set; }
     public int Wood { get; set; }

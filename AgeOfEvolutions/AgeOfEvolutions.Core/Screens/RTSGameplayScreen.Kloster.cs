@@ -166,7 +166,7 @@ public partial class RTSGameplayScreen
         }
         // Heilen: einen Punkt nach dem anderen, Rest als Bruchteil mitnehmen
         float carry = monk.HealCarry;
-        int hp = HealRules.Tick(ref carry, dt, HealRules.HpPerSecond((monk.OwnerId == 0 ? player1 : player2).Techs));
+        int hp = HealRules.Tick(ref carry, dt, HealRules.HpPerSecond(PlayerById(monk.OwnerId).Techs));
         monk.HealCarry = carry;
         if (hp > 0)
             patient.Health = Math.Min(patient.MaxHealth, patient.Health + hp);

@@ -6,11 +6,11 @@ using UnitState = AoE.Core.Entities.UnitState;
 
 static partial class Pruefungen
 {
-    // Wege (C12): Trampelpfade, die in der Dunklen Zeit betreten wurden,
+    // Wege (C12): Trampelpfade aus der Dunklen Zeit
     // rücken mit jedem Aufstieg eine Stufe hinauf — Feudal 1, Ritter 2, Imperial 3.
     // Auf der neuen Stufe (1 und höher) läuft der Läufer rund 20 % schneller als
-    // auf der Wiese, und neue Tritte werden ab der Feudalzeit sofort auf der
-    // erreichten Stufe geboren.
+    // auf der Wiese, und neue Arbeitswege entstehen ab der Feudalzeit sofort auf der
+    // erreichten Stufe. Laufen allein macht keinen Weg.
     internal static void Strassen(int karte, List<string> verstoesse)
     {
         var wer = $"Karte {karte}, Wege";
@@ -116,19 +116,12 @@ static partial class Pruefungen
         }
         if (Math.Abs(tPfadDunkel - tWiese) > 0.10f * tWiese)
             verstoesse.Add($"{wer}: Dunkle Zeit — betretene Reihe {tPfadDunkel:0.00} s gegen {tWiese:0.00} s Wiese, erwartet gleich schnell");
-        // Ein echter Trampelpfad entsteht erst durch viele Gänge (C16: ROAD_WEAR_MIN, sechs Tritte;
-        // dazwischen wächst das Gras nach, also ein paar mehr) - die Pfadreihe so oft gehen, bis sie
-        // die Schwelle erreicht, höchstens zwölfmal; die Kontrollreihe bleibt bei einem Gang
+        // Laufen allein tritt nichts aus (Nutzer 2026-12-25); den Trampelpfad legt sonst ein Arbeitsweg an
         var pfadkachel = w.Map.GetTile(sx + 5, pfadY);
-        float schwelle = AgeOfEvolutions.Core.Data.TileMap.ROAD_WEAR_MIN - 0.001f;
-        int gaenge = 1;
-        while (gaenge < 12 && Enumerable.Range(sx, 10).Any(x => w.Map.GetTile(x, pfadY).Wear < schwelle))
-        {
-            lauf(pfadY);
-            gaenge++;
-        }
-        if (pfadkachel.Wear < schwelle)
-            verstoesse.Add($"{wer}: nach {gaenge} Gängen ist die Reihe kein Trampelpfad (Wear {pfadkachel.Wear:0.00})");
+        if (Enumerable.Range(sx, 10).Any(x => w.Map.GetTile(x, pfadY).Wear > 0f))
+            verstoesse.Add($"{wer}: bloßes Laufen hat die Reihe ausgetreten");
+        for (int x = sx; x < sx + 10; x++)
+            w.Map.LayPath(x, pfadY, 0);
         if (pfadkachel.RoadLevel != 0)
             verstoesse.Add($"{wer}: Dunkle Zeit — der Pfad hat Stufe {pfadkachel.RoadLevel}, erwartet 0");
 
@@ -167,22 +160,18 @@ static partial class Pruefungen
         if (tFeldweg <= 0.70f * tWiese)
             verstoesse.Add($"{wer}: Feudalzeit — Feldweg {tFeldweg:0.00} s ist unverhältnismäßig schnell (Wiese {tWiese:0.00} s)");
 
-        // 4) Neue Tritte in der Feudalzeit: ein Gang macht noch keinen Weg und keinen Bonus; nach
-        //    sechs Gängen ist die Reihe Weg (Stufe 1), und der siebte Gang ist rund 20 % schneller.
+        // 4) Auch in der Feudalzeit macht Laufen keinen Weg und gibt keinen Bonus; ein neuer Arbeitsweg
+        //    ist sofort Weg (Stufe 1), und der nächste Gang ist rund 20 % schneller.
         float tNeuErst = lauf(neuY);
         var neuekachel = w.Map.GetTile(sx + 5, neuY);
         if (neuekachel.RoadLevel != 0)
-            verstoesse.Add($"{wer}: nach einem Gang in der Feudalzeit ist die neue Reihe schon Weg (Stufe {neuekachel.RoadLevel})");
+            verstoesse.Add($"{wer}: bloßes Laufen in der Feudalzeit machte die neue Reihe zum Weg (Stufe {neuekachel.RoadLevel})");
         if (Math.Abs(tNeuErst - tWiese) > 0.10f * tWiese)
             verstoesse.Add($"{wer}: erster Gang über die neue Reihe {tNeuErst:0.00} s gegen {tWiese:0.00} s Wiese, erwartet gleich schnell");
-        int neuGaenge = 1;
-        while (neuGaenge < 12 && Enumerable.Range(sx, 10).Any(x => w.Map.GetTile(x, neuY).RoadLevel < 1))
-        {
-            lauf(neuY);
-            neuGaenge++;
-        }
+        for (int x = sx; x < sx + 10; x++)
+            w.Map.LayPath(x, neuY, w.Map.CurrentRoadLevel);
         if (neuekachel.RoadLevel != 1)
-            verstoesse.Add($"{wer}: nach {neuGaenge} Gängen in der Feudalzeit ist die neue Reihe Stufe {neuekachel.RoadLevel}, erwartet 1");
+            verstoesse.Add($"{wer}: ein neuer Arbeitsweg in der Feudalzeit ist Stufe {neuekachel.RoadLevel}, erwartet 1");
         float tNeu = lauf(neuY);
         if (tNeu >= 0.92f * tWiese)
             verstoesse.Add($"{wer}: neuer Weg {tNeu:0.00} s — nicht rund 20 % schneller als die Wiese ({tWiese:0.00} s)");
@@ -216,7 +205,7 @@ static partial class Pruefungen
 
         if (verstoesse.Count == vorher)
             Console.WriteLine($"  ok  {wer}: Dunkle Zeit {tWiese:0.0} / {tPfadDunkel:0.0} s gleich schnell, "
-                              + $"Pfad nach {gaenge} Gängen, Feldweg {tFeldweg:0.0} s (~20 % schneller), ein Gang kein Weg "
-                              + $"({tNeuErst:0.0} s), nach {neuGaenge} Gängen Weg ({tNeu:0.0} s), Stufen 1 → 2 → 3 gestiegen");
+                              + $"Feldweg {tFeldweg:0.0} s (~20 % schneller), Laufen macht keinen Weg "
+                              + $"({tNeuErst:0.0} s), neuer Arbeitsweg {tNeu:0.0} s, Stufen 1 → 2 → 3 gestiegen");
     }
 }

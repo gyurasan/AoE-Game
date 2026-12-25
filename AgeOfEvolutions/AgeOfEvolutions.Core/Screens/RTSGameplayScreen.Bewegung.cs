@@ -135,10 +135,6 @@ public partial class RTSGameplayScreen
             return false;
         }
         unit.Position = next;
-        // Wer eine Kachel betritt, tritt sie weiter aus - so entstehen Trampelpfade
-        var after = tileMap.WorldToGrid(unit.Position);
-        if (after != before)
-            tileMap.Trample((int)after.X, (int)after.Y);
         return false;
     }
 }

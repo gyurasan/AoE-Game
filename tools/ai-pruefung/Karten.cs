@@ -93,8 +93,7 @@ static class Karten
         }
         Set("tileMap", map);
         Set("gatherWorld", new TileMapGatherWorld(map));
-        Set("player1", p1);
-        Set("player2", p2);
+        Set("players", new[] { p1, p2 });
         Set("units", units);
         map.UpdateFogOfWarForPlayer(0, units);
         map.UpdateFogOfWarForPlayer(1, units);
@@ -217,7 +216,6 @@ static class Karten
             InvokeOrNull("UpdateConstruction", dt);
             InvokeOrNull("UpdateResources", gt);
             map.RegrowCrop(dt);
-            map.RegrowGrass(dt);
             map.UpdateSheep(dt);
             map.UpdateDeer(dt, units);
             map.UpdateRabbits(dt);

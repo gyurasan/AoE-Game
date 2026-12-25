@@ -72,20 +72,13 @@ static partial class Pruefungen
         }
         else
         {
-            // 2) Fünf Tritte ändern nichts, der sechste legt einen Pfad darüber, und der bleibt
+            // 2) Ein Trampelpfad legt sich über das Gras, und der bleibt
             var (px, py) = frei[0];
-            float grasVorher = hoch(px, py);
-            var farbeVorher = bild()[idx(px, py)];
-            for (int i = 0; i < 5; i++)
-                w.Map.Trample(px, py);
-            var fuenf = bild()[idx(px, py)];
-            if (Math.Abs(hoch(px, py) - grasVorher) > 0.001f || fuenf != farbeVorher)
-                verstoesse.Add($"{wer}: fünf Tritte bei ({px},{py}) änderten das Gras ({grasVorher:0.00} -> {hoch(px, py):0.00}, {farbeVorher} -> {fuenf})");
-            w.Map.Trample(px, py);
+            w.Map.LayPath(px, py, 0);
             var pfad = bild()[idx(px, py)];
             if (hoch(px, py) > 0.001f || pfad.R < 250)
-                verstoesse.Add($"{wer}: nach sechs Tritten bei ({px},{py}) kein Pfad (Gras {hoch(px, py):0.00}, rot {pfad.R})");
-            w.Map.RegrowGrass(TileMap.WEAR_REGROW_SECONDS * 10f);
+                verstoesse.Add($"{wer}: bei ({px},{py}) kein Pfad zu sehen (Gras {hoch(px, py):0.00}, rot {pfad.R})");
+            w.Map.RegrowCrop(10000f);
             var spaeter = bild()[idx(px, py)];
             if (spaeter != pfad)
                 verstoesse.Add($"{wer}: der Pfad bei ({px},{py}) wuchs wieder zu ({pfad} -> {spaeter})");
@@ -105,8 +98,7 @@ static partial class Pruefungen
             w.Map.GetTile(sx, sy).RoadLevel = 1;
             if (hoch(sx, sy) > 0.001f || bild()[idx(sx, sy)].R != 0)
                 verstoesse.Add($"{wer}: unter dem Weg bei ({sx},{sy}) wächst noch hohes Gras ({hoch(sx, sy):0.00}) oder steht ein Pfad");
-            for (int i = 0; i < 6; i++)
-                w.Map.Trample(sx, sy);
+            w.Map.LayPath(sx, sy, 0);
             byte unterWeg = bild()[idx(sx, sy)].R;
             if (unterWeg < 80 || unterWeg > 92)
                 verstoesse.Add($"{wer}: unter dem Weg mit Pfad bei ({sx},{sy}) rot {unterWeg}, erwartet 0,35 (~89)");
@@ -146,7 +138,7 @@ static partial class Pruefungen
         }
 
         if (verstoesse.Count == vorher)
-            Console.WriteLine($"  ok  {wer}: zwei Minuten mit Tieren ({gewandert} Kacheln gewandert) ohne Änderung, fünf Tritte "
-                              + "unsichtbar, der sechste ein Pfad, der bleibt, Schaf und Abbau ändern nichts, Weg und Beerenbusch verdecken das Gras");
+            Console.WriteLine($"  ok  {wer}: zwei Minuten mit Tieren ({gewandert} Kacheln gewandert) ohne Änderung, ein Pfad "
+                              + "liegt über dem Gras und bleibt, Schaf und Abbau ändern nichts, Weg und Beerenbusch verdecken das Gras");
     }
 }

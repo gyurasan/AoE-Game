@@ -10,7 +10,7 @@ public partial class RTSGameplayScreen
 
     /// <summary>
     /// Das laufende Spiel als Spielstand (Pausenmenü → Spiel speichern). Ändert nichts am Spiel.
-    /// VERTRAG: save = SaveGameMapper.Capture(tileMap, player1, player2, _mapSize); dazu
+    /// VERTRAG: save = SaveGameMapper.Capture(tileMap, players, _mapSize); dazu
     /// - SavedAt = DateTime.Now, GameSeconds = _gameSeconds, AnimationTime = animationTime,
     ///   YearSeconds = tileMap.Seasons.YearSeconds (JZ2);
     /// - AiDifficulty aus _aiProfile, die Zuordnung von ApplyGameSettings rückwärts:
@@ -28,7 +28,7 @@ public partial class RTSGameplayScreen
     internal SaveGame CaptureSave()
     {
         // Spielstand aus der Welt; die Welt bleibt unangetastet
-        var save = SaveGameMapper.Capture(tileMap, player1, player2, _mapSize);
+        var save = SaveGameMapper.Capture(tileMap, players, _mapSize);
         save.SavedAt = DateTime.Now;
         save.GameSeconds = _gameSeconds;
         save.AnimationTime = animationTime;
@@ -53,7 +53,7 @@ public partial class RTSGameplayScreen
 
     /// <summary>
     /// Baut die Welt aus einem Spielstand statt einer neuen Karte (LoadContent, Spiel laden).
-    /// VERTRAG: (tileMap, player1, player2) = SaveGameMapper.Restore(save); _gameSeconds =
+    /// VERTRAG: (tileMap, players) = SaveGameMapper.RestoreAll(save); _gameSeconds =
     /// save.GameSeconds; animationTime = save.AnimationTime; tileMap.StartSeasons(new
     /// SeasonClock(save.YearSeconds), _gameSeconds) (JZ2); _aiProfile nach save.AiDifficulty
     /// genau wie in ApplyGameSettings (AiProfile.ForLevel: 0 Defense, 1 Normal, ab 2 Sparta); AiEnabled =
@@ -65,7 +65,7 @@ public partial class RTSGameplayScreen
     private void RestoreWorld(SaveGame save)
     {
         // Die gespeicherte Welt statt einer neuen Karte
-        (tileMap, player1, player2) = SaveGameMapper.Restore(save);
+        (tileMap, players) = SaveGameMapper.RestoreAll(save);
         _gameSeconds = save.GameSeconds;
         animationTime = save.AnimationTime;
         // Jahreszeiten (JZ2) nach dem Spielstand; ältere Stände ohne Jahreslänge: aus

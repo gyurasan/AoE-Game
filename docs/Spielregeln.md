@@ -124,7 +124,7 @@ Spielbar sind Wirtschaft, Aufstieg durch die Zeitalter und Kampf gegen einen Com
 - Lebendige Landschaft: weiche Ufer und Sandstrände, im Sand Flecken mit Dünenrippeln und Kies, Wasser mit Tiefe, Wellen, Schaum und
   Fischschwärmen; eine Wiese aus fünf Grassorten von kurzem Klee bis hüfthohem Gras, dazu Blumen
   und ausgedörrte Erde, im hohen Gras stecken die Figuren bis zur Hüfte; Beerenbüsche und
-  Trampelpfade, wo oft jemand läuft; Weizen und Bäume wiegen sich in denselben Windböen; eine Waldkachel
+  Trampelpfade, wo Dorfbewohner oft Ware zum Lager bringen (führt ein Weg ins Leere, etwa zum abgeholzten Wald, wächst er langsam zu); Weizen und Bäume wiegen sich in denselben Windböen; eine Waldkachel
   trägt einen Baum, der beim Hacken in fünf Stufen fällt - stehend, umgefallen mit
   Krone, zwei Stämme, ein Stamm, Stock
 - Dorfbewohner, Soldaten, Schafe und Wild gehen natürlich: Schritte nach der gelaufenen Strecke,

@@ -17,7 +17,7 @@ public partial class RTSGameplayScreen
 
     private int _populationCap = AoE.Core.Economy.Population.DEFAULT_LIMIT;
 
-    internal Data.Player PlayerOf(Unit unit) => unit.OwnerId == 0 ? player1 : player2;
+    internal Data.Player PlayerOf(Unit unit) => PlayerById(unit.OwnerId);
 
     /// <summary>Das Hauptzentrum eines Spielers: sein erstes fertiges Stadtzentrum, ohne fertiges die erste
     /// Baustelle, sonst null.</summary>
@@ -30,7 +30,7 @@ public partial class RTSGameplayScreen
     /// <summary>Steigt der Besitzer gerade in diesem Gebäude auf? Nur das Hauptzentrum ist damit
     /// beschäftigt, weitere Stadtzentren arbeiten weiter.</summary>
     internal bool IsAdvancing(Building b)
-        => (b.OwnerId == 0 ? player1 : player2).Ages.IsResearching
+        => PlayerById(b.OwnerId).Ages.IsResearching
            && b.Core.BuildingType == BuildingType.TownCenter && b == TownCenterOf(b.OwnerId);
 
     /// <summary>Darf der Besitzer das Gebäude abreißen? Ein Stadtzentrum nur, solange ein anderes fertig ist.</summary>

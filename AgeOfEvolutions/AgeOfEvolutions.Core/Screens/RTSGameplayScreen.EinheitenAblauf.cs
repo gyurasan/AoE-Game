@@ -200,7 +200,7 @@ public partial class RTSGameplayScreen
                     // je nach den Forschungen des Besitzers und der gesammelten Ressource
                     // Das Fischerboot fängt schneller als ein Dorfbewohner am Ufer und sucht auf dem Wasser
                     unit.Job.Update(dt * _gatherSpeed * GatherFactorOf(unit)
-                                    * TechEffects.GatherFactor(unit.OwnerId == 0 ? player1.Techs : player2.Techs, unit.Job.Resource),
+                                    * TechEffects.GatherFactor(PlayerById(unit.OwnerId).Techs, unit.Job.Resource),
                                     GatherWorldFor(unit));
                     if (unit.Job.Phase != GatherPhase.Gathering)
                         FollowJob(unit);

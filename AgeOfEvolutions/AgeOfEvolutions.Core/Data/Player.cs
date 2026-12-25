@@ -11,9 +11,15 @@ namespace AgeOfEvolutions.Core.Data;
 /// </summary>
 public class Player
 {
+    /// <summary>So viele Spieler kann ein Spiel höchstens haben.</summary>
+    public const int MAX_PLAYERS = 8;
+
     public int Id { get; set; }
     public string Name { get; set; }
     public string Civilization { get; set; }
+
+    /// <summary>Ausgeschieden (RTSGameplayScreen.CheckDefeat): er hat nichts mehr und schaut nur noch zu.</summary>
+    public bool Defeated { get; set; }
     
     // Ressourcen: eine ResourcePool aus AoE.Core statt eines eigenen Dictionary.
     // Startkapital und Verrechnung kommen damit aus der getesteten Kernbibliothek;

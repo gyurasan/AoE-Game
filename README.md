@@ -216,6 +216,7 @@ Weitere Schalter, zusammen mit `--rts`:
 |---|---|
 | `--karte standard` / `kontinent` / `world` | Die Kartengröße für `--rts` |
 | `--land europa` / `aegypten` / `wiking` | Die Landart für `--rts` (ohne Angabe Europa) |
+| `--gegner 1` bis `7` | So viele Gegner für `--rts` (ohne Angabe 1); ab 4 mindestens die Karte „Kontinent“ |
 | `--both` | Beide Seiten spielt die KI, KI gegen KI |
 | `--test` | Ganze Karte ohne Nebel, Gegner rot auf der Minimap |
 | `--api [port]` | Lokale HTTP-Schnittstelle zum Spielen per Skript oder Sprachmodell (Standard 8080); das Spiel läuft dann auch weiter, wenn sein Fenster nicht vorn ist |
@@ -261,6 +262,7 @@ Die Prüfprogramme lassen das Spiel ohne Grafik laufen:
 dotnet run --project tools/spielablauf -- angriff soldaten forschung   # Abläufe nach Gruppen
 dotnet run --project tools/spielablauf -- saat=100 burg universitaet  # dasselbe auf festen Karten, wiederholbar
 dotnet run --project tools/ai-pruefung                                # KI gegen KI: Wirtschaft, Erkunden, Angriff
+dotnet run --project tools/ai-pruefung -- viele 25 spieler 8              # bis zu acht KIs auf einer Karte, jede Landart
 dotnet run --project tools/kartenpruefung -- wild rohstoffe start    # Kartengenerierung, 50 Karten
 ```
 

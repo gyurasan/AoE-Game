@@ -118,7 +118,7 @@ public partial class RTSGameplayScreen
 
         spriteBatch.Begin(SpriteSortMode.Immediate, BlendState.Opaque, SamplerState.LinearClamp,
                           null, null, _groundEffect);
-        spriteBatch.Draw(_groundControl, TileScreenRect(0, 0, tileMap.Width, tileMap.Height), Color.White);
+        spriteBatch.Draw(_groundControl, MapRectWithMargin, SourceWithMargin(_groundControl), Color.White);
         spriteBatch.End();
         // Texture Units freigeben, siehe ReleaseTextureUnits
         ReleaseTextureUnits();
@@ -173,12 +173,12 @@ public partial class RTSGameplayScreen
         p["LeafTexture"]?.SetValue(_leafTex);
         p["SlushTexture"]?.SetValue(_slushTex);
 
-        var rect = TileScreenRect(0, 0, tileMap.Width, tileMap.Height);
+        var rect = MapRectWithMargin;
         if (look.Green > 0f || look.Autumn > 0f || look.Dry > 0f)
         {
             _seasonEffect.CurrentTechnique = _seasonEffect.Techniques["Toenung"];
             spriteBatch.Begin(SpriteSortMode.Immediate, MultiplyTwice, SamplerState.LinearClamp, null, null, _seasonEffect);
-            spriteBatch.Draw(_groundControl, rect, Color.White);
+            spriteBatch.Draw(_groundControl, rect, SourceWithMargin(_groundControl), Color.White);
             spriteBatch.End();
             ReleaseTextureUnits();
         }
@@ -186,7 +186,7 @@ public partial class RTSGameplayScreen
         {
             _seasonEffect.CurrentTechnique = _seasonEffect.Techniques["Decke"];
             spriteBatch.Begin(SpriteSortMode.Immediate, BlendState.AlphaBlend, SamplerState.LinearClamp, null, null, _seasonEffect);
-            spriteBatch.Draw(_groundControl, rect, Color.White);
+            spriteBatch.Draw(_groundControl, rect, SourceWithMargin(_groundControl), Color.White);
             spriteBatch.End();
             ReleaseTextureUnits();
         }

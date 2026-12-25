@@ -14,19 +14,13 @@ namespace AoE.Tests;
 /// Fester Boden (G15). Der Nutzer (2026-10-17): „gras und pfäde dürfen sich nicht mehr ändern
 /// wenn sie mal erstelt sind. Über gras kann nur noch der Pfad oder Strassen gelegt werden.
 /// Aber Gras in ein anderes Gras nicht“. Jede Kachel merkt sich den Boden der Kartenerzeugung
-/// (Tile.GroundType); ein Trampelpfad entsteht ab sechs Tritten (Tile.IsPath) und bleibt für
-/// immer, Tritte darunter vergehen wieder. Was der Spielbildschirm daraus zeichnet (hohes Gras,
+/// (Tile.GroundType); ein Trampelpfad (Tile.IsPath) bleibt für
+/// immer; wie er entsteht, prüft ArbeitswegeTests. Was der Spielbildschirm daraus zeichnet (hohes Gras,
 /// Lebendbild), prüft tools/spielablauf in der Gruppe festerboden.
 /// </summary>
 public class FesterBodenTests
 {
     private static DataMap Leer() => DataMap.CreateBlank(12, 12, 16, new MapSettings());
-
-    private static void Treten(DataMap karte, int x, int y, int tritte)
-    {
-        for (int i = 0; i < tritte; i++)
-            karte.Trample(x, y);
-    }
 
     [Fact]
     public void NachDerErzeugungMerktSichJedeKachelIhrenBoden()
@@ -66,58 +60,13 @@ public class FesterBodenTests
     }
 
     [Fact]
-    public void PfadAbSechsTritten()
-    {
-        var karte = Leer();
-        Treten(karte, 4, 4, 5);
-        Assert.False(karte.GetTile(4, 4).IsPath);
-        karte.Trample(4, 4);
-        Assert.True(karte.GetTile(4, 4).IsPath);
-    }
-
-    [Fact]
     public void EinPfadWaechstNieWiederZu()
     {
         var karte = Leer();
-        Treten(karte, 4, 4, 6);
-        Treten(karte, 6, 6, 20);
-        float sechs = karte.GetTile(4, 4).Wear, zwanzig = karte.GetTile(6, 6).Wear;
-        karte.RegrowGrass(DataMap.WEAR_REGROW_SECONDS * 10f);
-        Assert.Equal(sechs, karte.GetTile(4, 4).Wear);
-        Assert.Equal(zwanzig, karte.GetTile(6, 6).Wear);
+        karte.LayPath(4, 4, 0);
         Assert.True(karte.GetTile(4, 4).IsPath);
-    }
-
-    [Fact]
-    public void TritteOhnePfadVergehen()
-    {
-        var karte = Leer();
-        Treten(karte, 4, 4, 4);   // 0,2
-        Treten(karte, 5, 4, 5);   // 0,25
-        karte.RegrowGrass(DataMap.WEAR_REGROW_SECONDS / 10f);
-        Assert.Equal(0.1f, karte.GetTile(4, 4).Wear, 3);
-        Assert.Equal(0.15f, karte.GetTile(5, 4).Wear, 3);
-        karte.RegrowGrass(DataMap.WEAR_REGROW_SECONDS);
-        Assert.Equal(0f, karte.GetTile(4, 4).Wear);
-        Assert.Equal(0f, karte.GetTile(5, 4).Wear);
-        Assert.Equal(0f, karte.GetTile(7, 7).Wear);   // nie betreten, bleibt 0
-    }
-
-    [Fact]
-    public void WerOftGenugGehtTrittTrotzNachwachsenEinenPfad()
-    {
-        // Ein Tritt alle 10 s: dazwischen vergehen je 10/900, der Pfad entsteht trotzdem, nur
-        // später - nach sieben Tritten 0,35 - 7 · 0,011 = 0,27, beim achten 0,32
-        var karte = Leer();
-        for (int i = 0; i < 7; i++)
-        {
-            karte.Trample(4, 4);
-            karte.RegrowGrass(10f);
-        }
-        Assert.False(karte.GetTile(4, 4).IsPath);
-        karte.Trample(4, 4);
-        Assert.True(karte.GetTile(4, 4).IsPath);
-        karte.RegrowGrass(DataMap.WEAR_REGROW_SECONDS);
+        Assert.Equal(0, karte.GetTile(4, 4).RoadLevel);
+        for (int i = 0; i < 1000; i++) karte.RegrowCrop(10f);
         Assert.True(karte.GetTile(4, 4).IsPath);
     }
 

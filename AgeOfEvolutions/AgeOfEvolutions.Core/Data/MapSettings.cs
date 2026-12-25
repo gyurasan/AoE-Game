@@ -360,8 +360,9 @@ public class MapSettings
     /// <summary>Höchstens so viele Inseln insgesamt auf der größten Karte (World).</summary>
     public const int WIKING_ISLANDS_MAX_WORLD = 12;
 
-    /// <summary>Seeradius auf der Ägypten-Karte (Nutzer 2026-12-23: „die Oasen bitte doppelt so gross machen“).</summary>
-    public const float EGYPT_LAKE_SCALE = 2f;
+    /// <summary>Seeradius auf der Ägypten-Karte (Nutzer 2026-12-23: „die Oasen bitte doppelt so gross machen“;
+    /// 2026-12-25: „etwa 80% grösser“ - die Fläche, der Radius also mal Wurzel 1,8).</summary>
+    public const float EGYPT_LAKE_SCALE = 2.7f;
 
     public static MapSettings ForStyle(MapStyle style, MapSize size)
     {
@@ -493,6 +494,12 @@ public static class MapSizes
     /// </summary>
     public static (int Width, int Height) Dimensions(MapSize size, float aspect)
         => Dimensions(Side(size), aspect);
+
+    /// <summary>So viele Spieler passen auf die Karte: ab 5 Spielern mindestens „Kontinent“.</summary>
+    public static int MaxPlayers(MapSize size) => size is MapSize.Continent or MapSize.World ? Player.MAX_PLAYERS : 4;
+
+    /// <summary>Die Karte für so viele Spieler: die gewählte, oder „Kontinent“, wenn sie dort nicht passen.</summary>
+    public static MapSize ForPlayers(MapSize chosen, int players) => players <= MaxPlayers(chosen) ? chosen : MapSize.Continent;
 
     /// <summary>Name der Größe im Hauptmenü.</summary>
     public static string Name(MapSize size) => size switch

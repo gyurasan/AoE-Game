@@ -25,7 +25,7 @@ public partial class RTSGameplayScreen
                                          (b.Y + b.Height / 2f) * tileMap.TileSize));
         // Forscht es gerade, bricht die Forschung ab (P2): die Kosten kommen
         // dem Besitzer zurück
-        var owner = b.OwnerId == 0 ? player1 : player2;
+        var owner = PlayerById(b.OwnerId);
         b.Research.Cancel(owner.Techs, owner.Resources);
         // Es stürzt sichtbar ein: Staub, dann Trümmer (A2)
         StartCollapse(b);
@@ -62,7 +62,7 @@ public partial class RTSGameplayScreen
         // Wer stirbt, fällt hörbar
         EmitSound("tod", victim.Position);
         victim.State = UnitState.Dead;
-        var owner = victim.OwnerId == 0 ? player1 : player2;
+        var owner = PlayerById(victim.OwnerId);
         // Sinkt ein Schiff, ertrinken alle an Bord
         if (victim.IsShip)
             SinkPassengers(victim, owner);

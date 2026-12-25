@@ -54,7 +54,7 @@ tools/partie/mac/blick.sh 60 p1        # in einem zweiten Terminal: warten, Foto
 python3 tools/partie/plane.py '{"tempo": 3}'
 ```
 
-`start_mac.sh` kennt `--land`, `--karte`, `--tempo`, `--port`, `--bauen`, `--spieler` und `--nur-vorbereiten`.
+`start_mac.sh` kennt `--land`, `--karte`, `--gegner`, `--tempo`, `--port`, `--bauen`, `--spieler` und `--nur-vorbereiten`.
 Es legt die vorige Partie nach `lauf/alt-…`, kopiert den Debug-Build nach `lauf/spiel/`, startet mit eigenem
 Spielstand-Ordner, wartet auf die Schnittstelle und hält den Bildschirm wach. `foto.sh <name>` fotografiert nur
 das Spielfenster nach `lauf/fotos/` (Fensternummer über `fenster.swift`, beim ersten Mal übersetzt).

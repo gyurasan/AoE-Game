@@ -23,7 +23,7 @@ public partial class RTSGameplayScreen
     {
         // Das Zeitalter gilt für alle: Mensch, Computergegner und Schnittstelle. Weitere
         // Stadtzentren gibt es ab der Ritterzeit (Nutzer 2026-12-25)
-        var owner = ownerId == 0 ? player1 : player2;
+        var owner = PlayerById(ownerId);
         if (!AgeRules.IsUnlocked(type, owner.Ages.Current))
             return false;
         if (!CanPlace(ownerId, type, cell))

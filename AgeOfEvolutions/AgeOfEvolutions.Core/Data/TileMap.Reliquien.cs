@@ -59,14 +59,14 @@ public partial class TileMap
     /// <summary>
     /// Legt die Reliquien einer neuen Karte aus.
     /// VERTRAG:
-    /// - Relics wird geleert; count = RelicRules.CountFor(Width, Height).
+    /// - Relics wird geleert; count = RelicRules.CountFor(Width, Height), mindestens eine je Spieler.
     /// - Landstücke: jede Kachel (x, y) mit IsWalkable und Type ungleich TileType.Water gehört zu genau
     ///   einem zu Fuß zusammenhängenden Stück, WalkReach(new Point(x, y), int.MaxValue). Alle Stücke
     ///   sammeln, jedes nur einmal (besuchte Kacheln merken, nicht je Kachel neu rechnen).
     /// - Erlaubt sind: auf der Wiking-Karte (Style == MapStyle.Wiking) die Kacheln aller Stücke mit
     ///   mindestens RELIC_MIN_LAND Kacheln; sonst nur die Kacheln des größten Stücks (dort liegen beide
     ///   Dörfer). Ohne ein Stück: Ende, Relics bleibt leer.
-    /// - Plätze = RelicRules.ChoosePlaces(Width, Height, frei, StartPosition(0), StartPosition(1), count,
+    /// - Plätze = RelicRules.ChoosePlaces(Width, Height, frei, _starts, count,
     ///   _relicRng) mit frei(x, y) = die Kachel ist erlaubt und FreeForRelic(x, y).
     /// - Je Platz eine neue Relic mit X und Y (Carrier und Home null), in der Reihenfolge der Plätze.
     /// </summary>
@@ -102,7 +102,7 @@ public partial class TileMap
 
         var places = RelicRules.ChoosePlaces(Width, Height,
             (x, y) => allowed.Contains(new Point(x, y)) && FreeForRelic(x, y),
-            StartPosition(0), StartPosition(1), RelicRules.CountFor(Width, Height), _relicRng);
+            _starts, Math.Max(_starts.Length, RelicRules.CountFor(Width, Height)), _relicRng);
         foreach (var (x, y) in places)
             Relics.Add(new Relic { X = x, Y = y });
     }

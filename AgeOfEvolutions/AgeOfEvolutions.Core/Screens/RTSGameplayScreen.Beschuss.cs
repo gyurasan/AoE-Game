@@ -73,7 +73,7 @@ public partial class RTSGameplayScreen
                     From = from,
                     To = to,
                     Flight = MathF.Max(1f / 60f, BombardReload - b.BombardTimer),
-                    Fletched = (b.OwnerId == 0 ? player1 : player2).Techs
+                    Fletched = PlayerById(b.OwnerId).Techs
                         .IsResearched(AoE.Core.Economy.Tech.Fletching),
                 });
 

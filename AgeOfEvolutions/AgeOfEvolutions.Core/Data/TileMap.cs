@@ -47,17 +47,22 @@ public partial class TileMap
 
     // Constructor
     public TileMap(int width, int height, int tileSize = 32, MapSettings settings = null,
-                   MapStyle style = MapStyle.Europa)
-        : this(width, height, tileSize, settings, style, true)
+                   MapStyle style = MapStyle.Europa, int players = 2)
+        : this(width, height, tileSize, settings, style, true, players)
     {
     }
 
     /// <summary>
     /// Gemeinsamer Konstruktor: <paramref name="generate"/> true erzeugt eine zufällige
-    /// Karte, false eine leere Karte (CreateBlank).
+    /// Karte, false eine leere Karte (CreateBlank). <paramref name="players"/> Spieler (2 bis 8)
+    /// bekommen je einen Startplatz.
     /// </summary>
-    private TileMap(int width, int height, int tileSize, MapSettings settings, MapStyle style, bool generate)
+    private TileMap(int width, int height, int tileSize, MapSettings settings, MapStyle style, bool generate, int players = 2)
     {
+        if (players < 2 || players > Player.MAX_PLAYERS)
+            throw new ArgumentOutOfRangeException(nameof(players), players, "2 bis 8 Spieler");
+        _starts = new (int x, int y)[players];
+        Array.Fill(_starts, (3, 3));
         Width = width;
         Height = height;
         TileSize = tileSize;
@@ -306,23 +311,14 @@ public partial class TileMap
     /// </summary>
     private void PlaceIslands()
     {
-        int rs = StartIslandRadius(Width, Height);
-        int jitter = Math.Max(1, Math.Min(Width, Height) / 30);
-        (int x, int y) a, b;
-        while (true)
-        {
-            int rand = rs + ISLAND_EDGE + 1;
-            a = (rand + _random.Next(0, jitter + 1), rand + _random.Next(0, jitter + 1));
-            b = (Width - 1 - rand - _random.Next(0, jitter + 1), Height - 1 - rand - _random.Next(0, jitter + 1));
-            double dx = a.x - b.x, dy = a.y - b.y;
-            if (Math.Sqrt(dx * dx + dy * dy) >= 2 * rs + ISLAND_GAP + 1 || rs <= 3)
-                break;
-            rs--;   // sehr kleine Karte: Startinseln verkleinern, bis Wasser dazwischen liegt
-        }
-        _islands.Add((a.x, a.y, rs));
-        _islands.Add((b.x, b.y, rs));
+        if (_starts.Length > 2)
+            PlaceStartIslandRing();
+        else
+            PlaceStartIslandPair();
 
         int count = _random.Next(Settings.IslandsMin, Settings.IslandsMax + 1);
+        // Die Gesamtzahl der Inseln bleibt: mehr Startinseln, weniger zusätzliche (mindestens IslandsMin)
+        count = Math.Max(Settings.IslandsMin, count - (_starts.Length - 2));
         int placed = 0;
         for (int i = 0; i < count; i++)
         {
@@ -346,6 +342,48 @@ public partial class TileMap
             for (int y = 0; y < Height; y++)
                 if (tiles[x, y].Type != TileType.Water) landTiles++;
         _landShare = landTiles / (float)Math.Max(1, Width * Height);
+    }
+
+    /// <summary>
+    /// Mehr als zwei Startinseln, gleichmäßig auf einem Ring (<see cref="RingPlaces"/>). Alle sind gleich
+    /// groß: so groß wie zu zweit, oder so viel kleiner, dass ISLAND_GAP Wasser dazwischen liegt.
+    /// </summary>
+    private void PlaceStartIslandRing()
+    {
+        for (int rs = StartIslandRadius(Width, Height); ; rs--)
+        {
+            int edge = rs + ISLAND_EDGE + 1;
+            double need = 2 * rs + ISLAND_GAP + 1;
+            for (int attempt = 0; attempt < 20; attempt++)
+            {
+                var places = RingPlaces(_starts.Length, edge, Math.Max(edge, Width - 1 - edge), edge, Math.Max(edge, Height - 1 - edge));
+                if (MinDistance(places) < need && rs > 3)
+                    continue;
+                foreach (var (x, y) in places)
+                    _islands.Add((x, y, rs));
+                return;
+            }
+        }
+    }
+
+    /// <summary>Zwei Startinseln auf diagonal gegenüberliegenden Ecken.</summary>
+    private void PlaceStartIslandPair()
+    {
+        int rs = StartIslandRadius(Width, Height);
+        int jitter = Math.Max(1, Math.Min(Width, Height) / 30);
+        (int x, int y) a, b;
+        while (true)
+        {
+            int rand = rs + ISLAND_EDGE + 1;
+            a = (rand + _random.Next(0, jitter + 1), rand + _random.Next(0, jitter + 1));
+            b = (Width - 1 - rand - _random.Next(0, jitter + 1), Height - 1 - rand - _random.Next(0, jitter + 1));
+            double dx = a.x - b.x, dy = a.y - b.y;
+            if (Math.Sqrt(dx * dx + dy * dy) >= 2 * rs + ISLAND_GAP + 1 || rs <= 3)
+                break;
+            rs--;   // sehr kleine Karte: Startinseln verkleinern, bis Wasser dazwischen liegt
+        }
+        _islands.Add((a.x, a.y, rs));
+        _islands.Add((b.x, b.y, rs));
     }
 
     /// <summary>Landstücke mit weniger Kacheln sind keine Insel, sondern Splitter (PlaceIslands).</summary>
@@ -481,8 +519,8 @@ public partial class TileMap
             int py = island.y - 2 + _random.Next(-1, 2);
             return (Math.Clamp(px, 0, Math.Max(0, Width - 4)), Math.Clamp(py, 0, Math.Max(0, Height - 4)));
         }
-        _startP1 = Pick(_islands[0]);
-        _startP2 = Pick(_islands[1]);
+        for (int i = 0; i < _starts.Length; i++)
+            _starts[i] = Pick(_islands[i]);
     }
 
     /// <summary>
@@ -698,7 +736,7 @@ public partial class TileMap
                 // Passt der große See nirgends neben die Startplätze (kleine Karte, Oasen in doppelter
                 // Größe), wird er nach je 20 Würfen kleiner, bis zur Grundgröße - statt auszufallen
                 if (tries >= 20)
-                    r = MathF.Max(3f, r * MathF.Pow(0.8f, tries / 20));
+                    r = tries >= 100 ? 3f : MathF.Max(3f, r * MathF.Pow(0.8f, tries / 20));
             } while (NearStartArea(cx, cy, r) && ++tries < 120);
             if (NearStartArea(cx, cy, r))
                 continue;
@@ -726,15 +764,15 @@ public partial class TileMap
     }
     
     /// <summary>
-    /// Ob ein See um (cx, cy) mit Radius r in eine der beiden Startzonen reicht
+    /// Ob ein See um (cx, cy) mit Radius r in eine der Startzonen reicht
     /// (ClearStartArea: 8 × 8 Kacheln ab zwei Kacheln vor dem Stadtzentrum) - mit
     /// Luft für den ausgefransten Rand und den Strand.
     /// </summary>
     private bool NearStartArea(int cx, int cy, float r)
     {
-        foreach (var (sx, sy) in new[] { (_startP1.x + 1.5f, _startP1.y + 1.5f), (_startP2.x + 1.5f, _startP2.y + 1.5f) })
+        foreach (var start in _starts)
         {
-            float dx = cx - sx, dy = cy - sy;
+            float dx = cx - (start.x + 1.5f), dy = cy - (start.y + 1.5f);
             if (dx * dx + dy * dy < (r + 7f) * (r + 7f))
                 return true;
         }
@@ -786,7 +824,7 @@ public partial class TileMap
     /// so weit vom Wasser wird Sand zu Wiese (Nutzer 2026-11-07: „und um das wasser
     /// etwas mehr grün drum herum“).
     /// </summary>
-    public const int GREEN_BANK_DEPTH = 4;   // Nutzer 2026-12-23: Oasen doppelt so groß, vorher 2
+    public const int GREEN_BANK_DEPTH = 6;   // Nutzer 2026-12-25: Oasen etwa 80 % größer, vorher 4
 
     /// <summary>
     /// Entfernung in Kacheln (Chebyshev), innerhalb derer die Palmen auf der
@@ -800,7 +838,7 @@ public partial class TileMap
     /// <see cref="GREEN_BANK_DEPTH"/> ein Wasser tragen, werden zu Wiese. Kacheln
     /// mit Ressource oder Nahrung (Schafherden stehen auf dem Sand) bleiben. Auf der
     /// Ägypten-Karte baut <see cref="AddBeaches"/> ohnehin keinen Sandstrand, sodass
-    /// das Wasser eine zweikacheln dicke Wiesenlippe trägt und erst dahinter die Wüste.
+    /// das Wasser einen Wiesensaum trägt und erst dahinter die Wüste.
     /// </summary>
     private void AddGreenBanks()
     {
@@ -881,6 +919,53 @@ public partial class TileMap
         return centers;
     }
     
+    /// <summary>So viele Palmen stehen mindestens an jeder Oase der Ägypten-Karte.</summary>
+    public const int OASIS_PALMS_MIN = 6;
+
+    /// <summary>Ab so vielen Wasserkacheln ist ein Gewässer eine Oase und kein Spritzer am ausgefransten Seerand.</summary>
+    public const int OASIS_TILES_MIN = 9;
+
+    /// <summary>
+    /// Ägypten: Palmen an jeder Oase (Nutzer 2026-12-25: „da sollten dann auch immer ein paar Palmen sein in der Wasser
+    /// nähe“). Hat eine Oase höchstens <see cref="PALM_WATER_RANGE"/> Kacheln vom Ufer weniger als
+    /// <see cref="OASIS_PALMS_MIN"/> Palmen, kommen kleine Haine auf freie Uferwiese dazu, möglichst abseits der
+    /// vorhandenen. Andere Rohstoffe und die Startplätze bleiben frei.
+    /// </summary>
+    private void PlaceOasisPalms()
+    {
+        InvalidateRegions();   // die Seen sind neu
+        var shores = new Dictionary<int, HashSet<(int X, int Y)>>();
+        var sizes = new Dictionary<int, int>();
+        for (int x = 0; x < Width; x++)
+            for (int y = 0; y < Height; y++)
+            {
+                if (WaterRegion(x, y) is not (> 0 and var lake)) continue;
+                if (!shores.TryGetValue(lake, out var shore)) shores[lake] = shore = new();
+                sizes[lake] = sizes.GetValueOrDefault(lake) + 1;
+                for (int dx = -PALM_WATER_RANGE; dx <= PALM_WATER_RANGE; dx++)
+                    for (int dy = -PALM_WATER_RANGE; dy <= PALM_WATER_RANGE; dy++)
+                        if (GetTile(x + dx, y + dy) is { } t && t.Type != TileType.Water)
+                            shore.Add((x + dx, y + dy));
+            }
+        foreach (var shore in shores.Where(s => sizes[s.Key] >= OASIS_TILES_MIN).OrderBy(s => s.Key).Select(s => s.Value))
+        {
+            var palms = shore.Where(p => tiles[p.X, p.Y].Type == TileType.Forest).ToList();
+            var free = shore.Where(p => tiles[p.X, p.Y] is { Type: TileType.Grassland, ResourceType: null, Building: null, Food: FoodSource.None }
+                                        && TreePoint(p.X, p.Y) != null && !TooCloseToStart(p.X, p.Y, 5))
+                            .OrderBy(p => p).ToList();
+            while (palms.Count < OASIS_PALMS_MIN && free.Count > 0)
+            {
+                var away = free.Where(p => palms.All(q => Math.Max(Math.Abs(p.X - q.X), Math.Abs(p.Y - q.Y)) > 5)).ToList();
+                if (away.Count == 0) away = free;
+                var (cx, cy) = away[_random.Next(away.Count)];
+                // Die Mitte wird sicher Palme, der Rand des Hains ist zufällig
+                StampResource(cx, cy, 2, TileType.Forest, Resource.Wood, FOREST_AMOUNT, keepOthers: true);
+                palms = shore.Where(p => tiles[p.X, p.Y].Type == TileType.Forest).ToList();
+                free.RemoveAll(p => tiles[p.X, p.Y].Type == TileType.Forest);
+            }
+        }
+    }
+
     // --- Ressourcenklumpen -------------------------------------------------
     
     // Klumpenzentren an zufälligen freien Stellen, die weit weg von beiden
@@ -908,14 +993,14 @@ public partial class TileMap
     
     private bool TooCloseToStart(int x, int y, int dist)
     {
-        if (Math.Abs(x - _startP1.x) + Math.Abs(y - _startP1.y) < dist * 2) return true;
-        if (Math.Abs(x - _startP2.x) + Math.Abs(y - _startP2.y) < dist * 2) return true;
+        foreach (var start in _starts)
+            if (Math.Abs(x - start.x) + Math.Abs(y - start.y) < dist * 2) return true;
         return false;
     }
 
     /// <summary>
     /// Grundvorrat einer Stein- und einer Goldkachel: StampResource legt bis zur Hälfte
-    /// zufällig darauf, im Mittel also das Fünfviertelfache.
+    /// zufällig darauf, im Mittel also das Fünfviertelfache. Stein liegt auf halber Fläche doppelt so dicht (StampStones).
     /// </summary>
     public const int STONE_AMOUNT = 80;
     public const int GOLD_AMOUNT = 60;
@@ -958,6 +1043,7 @@ public partial class TileMap
     private void StampResource(int cx, int cy, int radius, TileType type,
                                Resource resource, int baseAmount, bool overWater = false, bool keepOthers = false)
     {
+        var stones = new List<(int X, int Y)>();
         for (int x = cx - radius; x <= cx + radius; x++)
         {
             for (int y = cy - radius; y <= cy + radius; y++)
@@ -975,6 +1061,16 @@ public partial class TileMap
                     t.Walkable = true;
                     t.Buildable = false;
                     t.ResourceType = null;
+                    if (resource == Resource.Stone)
+                    {
+                        t.Type = TileType.Grassland;
+                        t.Food = FoodSource.None;
+                    }
+                }
+                if (resource == Resource.Stone)
+                {
+                    if (t.ResourceType != Resource.Stone) stones.Add((x, y));
+                    continue;   // StampStones setzt nur die innere Hälfte
                 }
                 // Zwischen den Bäumen bleibt der Wald offen (Nutzer 2026-12-23: „80% weiter auseinander“)
                 if (type == TileType.Forest && TreePoint(x, y) == null)
@@ -997,8 +1093,36 @@ public partial class TileMap
                 t.Food = FoodSource.None;
             }
         }
+        StampStones(stones, cx, cy, type, baseAmount);
     }
     
+    /// <summary>
+    /// Steinfelder auf halber Fläche mit gleicher Menge (Nutzer 2026-12-25: „Lieber Fläche halbieren aber "Menge" sollte
+    /// dann gleicht bleiben“): Von den Kacheln eines Felds wird nur die innere Hälfte Stein (mindestens
+    /// <see cref="ISLAND_START_MIN_TILES"/>, soweit vorhanden), und sie trägt den Vorrat der äußeren mit.
+    /// </summary>
+    private void StampStones(List<(int X, int Y)> cells, int cx, int cy, TileType type, int baseAmount)
+    {
+        if (cells.Count == 0) return;
+        int total = cells.Sum(_ => baseAmount + _random.Next(0, baseAmount / 2));
+        int keep = Math.Max(Math.Min(cells.Count, ISLAND_START_MIN_TILES), (cells.Count + 1) / 2);
+        var inner = cells.OrderBy(c => (c.X - cx) * (c.X - cx) + (c.Y - cy) * (c.Y - cy)).Take(keep).ToList();
+        // Ungleich verteilt wie bisher, die letzte Kachel gleicht auf die Summe aus
+        int rest = total;
+        for (int i = 0; i < inner.Count; i++)
+        {
+            int left = inner.Count - i, even = rest / left;
+            int amount = left == 1 ? rest : even + _random.Next(-even / 6, even / 6 + 1);
+            rest -= amount;
+            var t = tiles[inner[i].X, inner[i].Y];
+            t.Type = type;
+            t.ResourceType = Resource.Stone;
+            t.ResourceAmount = amount;
+            t.ResourceStart = amount;   // der Startvorrat (R2)
+            t.Food = FoodSource.None;
+        }
+    }
+
     // Kleine Gras-Inseln im Wald (aufsammlbar ohne Bäume fällen zu müssen)
     private void StampClearing(int cx, int cy, int radius)
     {
@@ -1061,18 +1185,20 @@ public partial class TileMap
                                                      Style == MapStyle.Wiking))
             StampResource(cx, cy, _random.Next(Settings.GoldRadiusMin, Settings.GoldRadiusMax + 1), TileType.GoldMine, Resource.Gold, GOLD_AMOUNT);
 
-        // Startrohstoffe in Laufweite beider Stadtzentren, zur Kartenmitte hin -
+        // Startrohstoffe in Laufweite aller Stadtzentren, zur Kartenmitte hin -
         // auf der Wiking-Karte enger, damit sie auf der Startinsel liegen
-        if (Style == MapStyle.Wiking && _islands.Count >= 2)
+        for (int i = 0; i < _starts.Length; i++)
         {
-            PlaceIslandStartResources(_startP1.x, _startP1.y, _startP1.x * 2 < Width ? 1 : -1, _startP1.y * 2 < Height ? 1 : -1, _islands[0].radius);
-            PlaceIslandStartResources(_startP2.x, _startP2.y, _startP2.x * 2 < Width ? 1 : -1, _startP2.y * 2 < Height ? 1 : -1, _islands[1].radius);
+            var (sx, sy) = _starts[i];
+            int dirX = sx * 2 < Width ? 1 : -1, dirY = sy * 2 < Height ? 1 : -1;
+            if (Style == MapStyle.Wiking && _islands.Count >= _starts.Length)
+                PlaceIslandStartResources(sx, sy, dirX, dirY, _islands[i].radius);
+            else
+                PlaceStartResources(sx, sy, dirX, dirY);
         }
-        else
-        {
-            PlaceStartResources(_startP1.x, _startP1.y, _startP1.x * 2 < Width ? 1 : -1, _startP1.y * 2 < Height ? 1 : -1);
-            PlaceStartResources(_startP2.x, _startP2.y, _startP2.x * 2 < Width ? 1 : -1, _startP2.y * 2 < Height ? 1 : -1);
-        }
+
+        if (Style == MapStyle.Egypten)
+            PlaceOasisPalms();   // nach allen anderen Klumpen, damit keiner die Palmen überdeckt
 
         // Nahrung: Schafherden auf der Wiese + Rehe als Wild + Beerenbüsche
         PlaceSheep(woodCenters);
@@ -1146,8 +1272,23 @@ public partial class TileMap
         // damit das Fällen mit Fällstufen auch am Startort Spaß macht.
         // Platz (10, 10): außerhalb der Fußstapfen von Stein (8,2) und Gold (2,8),
         // sonst würde sie deren Kacheln überstempeln.
-        StampResource(mx + dirX * 10, my + dirY * 10, 3, TileType.Forest, Resource.Wood, FOREST_AMOUNT);
+        // Liegt dort ein See, kommen die anderen Diagonalen dran, dann näher heran - ohne Holz in Laufweite geht nichts.
+        foreach (var (fx, fy) in new[] { (dirX * 10, dirY * 10), (-dirX * 10, dirY * 10), (dirX * 10, -dirY * 10), (-dirX * 10, -dirY * 10),
+                                         (dirX * 8, dirY * 8), (-dirX * 8, dirY * 8), (dirX * 8, -dirY * 8), (-dirX * 8, -dirY * 8) })
+        {
+            int cx = mx + fx, cy = my + fy;
+            StampResource(cx, cy, 3, TileType.Forest, Resource.Wood, FOREST_AMOUNT);
+            int trees = 0;
+            for (int x = cx - 3; x <= cx + 3; x++)
+                for (int y = cy - 3; y <= cy + 3; y++)
+                    if (GetTile(x, y) is { ResourceType: Resource.Wood }) trees++;
+            if (trees >= START_WOOD_MIN_TILES)
+                break;
+        }
     }
+
+    /// <summary>So viele Bäume hat das Startholz mindestens, sonst kommt eine weitere Stelle dazu.</summary>
+    private const int START_WOOD_MIN_TILES = 4;
 
     /// <summary>
     /// Ein Klumpen mit Radius 2. Liegt auf der Mittelkachel Wasser, wird sie
@@ -1197,7 +1338,7 @@ public partial class TileMap
 
     // Rehe: etwas weniger als die Schafe (~70 % der Dichte, seit 2026-10-04), in Herden
     // auf Gras über je 5×5 Kacheln, ein Reh je Kachel; die Wanderung (UpdateDeer) bewegt
-    // diese. Die ersten beiden Herden stehen je eine in Reichweite eines Stadtzentrums (DeerStartDistanceMin bis
+    // diese. Die ersten Herden stehen je eine in Reichweite eines Stadtzentrums (DeerStartDistanceMin bis
     // -Max Kacheln, wie die Startjagd in AoE), die übrigen irgendwo auf der Karte.
     // Eine Herde, die keinen Platz auf Gras findet, sucht sich eine neue Stelle -
     // vorher blieb rund jede 75. Karte ganz ohne Rehe.
@@ -1205,7 +1346,9 @@ public partial class TileMap
     {
         // Die beiden Startherden bleiben auch auf der Wiking-Karte
         int herds = LandScaled(_random.Next(Settings.DeerHerdsMin, Settings.DeerHerdsMax + 1), 2);
-        var starts = new[] { (x: _startP1.x, y: _startP1.y), (x: _startP2.x, y: _startP2.y) };
+        var starts = _starts;
+        if (starts.Length > 2)
+            herds = Math.Max(herds, starts.Length);   // eine Startherde je Spieler
         for (int h = 0; h < herds; h++)
         {
             int count = _random.Next(Settings.DeerPerHerdMin, Settings.DeerPerHerdMax + 1);
@@ -1341,18 +1484,69 @@ public partial class TileMap
     // Linke obere Ecke des 4 × 4-Stadtzentrums je Spieler, pro Karte zufällig
     // gewählt (ChooseStartPositions). Der leeren Karte (CreateBlank) genügen die
     // alten Werte - dort kommen die Stadtzentren ohnehin aus dem Spielstand.
-    private (int x, int y) _startP1 = (3, 3);
-    private (int x, int y) _startP2;
+    // Index = OwnerId, die Länge ist die Spielerzahl.
+    private readonly (int x, int y)[] _starts;
 
     /// <summary>
     /// Die linke obere Ecke des Stadtzentrums von Spieler <paramref name="owner"/>
-    /// in Kacheln (0 = Spieler 1, 1 = Spieler 2).
-    /// VERTRAG: owner 0 liefert _startP1, jeder andere Wert _startP2.
+    /// in Kacheln (Index = OwnerId).
     /// </summary>
-    public (int x, int y) StartPosition(int owner) => owner == 0 ? _startP1 : _startP2;
+    public (int x, int y) StartPosition(int owner) => _starts[owner];
+
+    /// <summary>Alle Startplätze, Index = OwnerId.</summary>
+    public IReadOnlyList<(int x, int y)> StartPositions => _starts;
 
     /// <summary>
-    /// Wählt die beiden Startplätze zufällig. InitializeRandomMap ruft das vor
+    /// <paramref name="n"/> Plätze gleichmäßig auf dem Rand des Rechtecks, jeder zufällig bis zu einem Zehntel
+    /// nach innen gerückt; Drehung und Reihenfolge sind zufällig. Von bis zu 40 Drehungen gewinnt die erste,
+    /// in der je zwei Plätze mindestens 80 % ihres Abstands auf dem Rand auseinanderliegen, sonst die beste.
+    /// </summary>
+    private List<(int x, int y)> RingPlaces(int n, int loX, int hiX, int loY, int hiY)
+    {
+        double w = hiX - loX, h = hiY - loY, ring = 2 * (w + h), step = ring / n;
+        var best = new List<(int x, int y)>();
+        double bestDistance = -1;
+        for (int attempt = 0; attempt < 40 && bestDistance < step * 0.8; attempt++)
+        {
+            double phase = _random.NextDouble() * step;
+            var places = new List<(int x, int y)>();
+            for (int i = 0; i < n; i++)
+            {
+                double t = (phase + i * step) % ring;
+                double inX = _random.NextDouble() * w / 10, inY = _random.NextDouble() * h / 10;
+                var (x, y) = t < w ? (t, inY)
+                    : t < w + h ? (w - inX, t - w)
+                    : t < 2 * w + h ? (2 * w + h - t, h - inY)
+                    : (inX, ring - t);
+                places.Add((loX + (int)Math.Round(x), loY + (int)Math.Round(y)));
+            }
+            double distance = MinDistance(places);
+            if (distance > bestDistance)
+                (best, bestDistance) = (places, distance);
+        }
+        for (int i = n - 1; i > 0; i--)
+        {
+            int j = _random.Next(i + 1);
+            (best[i], best[j]) = (best[j], best[i]);
+        }
+        return best;
+    }
+
+    /// <summary>Der kleinste Abstand (Luftlinie) zwischen je zwei Plätzen.</summary>
+    private static double MinDistance(IReadOnlyList<(int x, int y)> places)
+    {
+        double min = double.MaxValue;
+        for (int i = 0; i < places.Count; i++)
+            for (int j = i + 1; j < places.Count; j++)
+            {
+                double dx = places[i].x - places[j].x, dy = places[i].y - places[j].y;
+                min = Math.Min(min, Math.Sqrt(dx * dx + dy * dy));
+            }
+        return min;
+    }
+
+    /// <summary>
+    /// Wählt die Startplätze zufällig. InitializeRandomMap ruft das vor
     /// AddResourcePatches auf, damit Seen, Rohstoffklumpen und Wild die
     /// Startplätze von Anfang an umgehen.
     /// VERTRAG:
@@ -1368,13 +1562,20 @@ public partial class TileMap
     /// 4) Findet kein Wurf ein Paar (sehr kleine Karten), stehen die beiden
     ///    Plätze auf einander gegenüberliegenden Ecken des erlaubten Bereichs:
     ///    (3, 3) und (obere Grenzen) - die größtmögliche Entfernung.
-    /// 5) _startP1 trägt den ersten Platz (Spieler 1), _startP2 den zweiten
+    /// 5) _starts[0] trägt den ersten Platz (Spieler 1), _starts[1] den zweiten
     ///    (Spieler 2).
+    /// 6) Bei mehr als zwei Spielern gilt statt 2) bis 5) <see cref="RingPlaces"/> im
+    ///    erlaubten Bereich.
     /// </summary>
     private void ChooseStartPositions()
     {
         int loX = 3, hiX = Math.Max(3, Width - 7);
         int loY = 3, hiY = Math.Max(3, Height - 7);
+        if (_starts.Length > 2)
+        {
+            RingPlaces(_starts.Length, loX, hiX, loY, hiY).CopyTo(_starts);
+            return;
+        }
         double mindestens = Width / 2.0;
         for (int versuch = 0; versuch < 400; versuch++)
         {
@@ -1383,41 +1584,34 @@ public partial class TileMap
             double dx = a.x - b.x, dy = a.y - b.y;
             if (Math.Sqrt(dx * dx + dy * dy) >= mindestens)
             {
-                _startP1 = a;
-                _startP2 = b;
+                _starts[0] = a;
+                _starts[1] = b;
                 return;
             }
         }
         // Sehr kleine Karten: die gegenüberliegenden Ecken des erlaubten Bereichs
         // sind die größtmögliche Entfernung, die geht immer.
-        _startP1 = (loX, loY);
-        _startP2 = (hiX, hiY);
+        _starts[0] = (loX, loY);
+        _starts[1] = (hiX, hiY);
     }
 
     private void PlaceStartingPositions()
     {
-        // Place starting town centers
-        // Player 1 - gewürfelter Startplatz (SZ1)
-        var (p1x, p1y) = _startP1;
-        ClearStartArea(p1x, p1y);
-        AddBuilding(p1x, p1y, "Stadtzentrum", 0);
+        // Je Spieler ein Stadtzentrum auf seinem gewürfelten Startplatz (SZ1)
+        for (int owner = 0; owner < _starts.Length; owner++)
+        {
+            var (x, y) = _starts[owner];
+            ClearStartArea(x, y);
+            AddBuilding(x, y, "Stadtzentrum", owner);
+        }
 
-        // Player 2 - der zweite gewürfelte Startplatz, mindestens eine halbe
-        // Kartenbreite von Spieler 1 entfernt
-        var (p2x, p2y) = _startP2;
-        ClearStartArea(p2x, p2y);
-        AddBuilding(p2x, p2y, "Stadtzentrum", 1);
-        
-        // Initial villagers
-        AddVillager(p1x + 4, p1y + 3, 0);
-        AddVillager(p1x + 5, p1y + 3, 0);
-        AddVillager(p1x + 3, p1y + 4, 0);
-        AddVillager(p1x + 4, p1y + 4, 0);
-        
-        AddVillager(p2x - 1, p2y, 1);
-        AddVillager(p2x - 2, p2y, 1);
-        AddVillager(p2x, p2y - 1, 1);
-        AddVillager(p2x - 1, p2y - 1, 1);
+        // Vier Dorfbewohner je Spieler
+        for (int owner = 0; owner < _starts.Length; owner++)
+        {
+            var (x, y) = _starts[owner];
+            foreach (var (dx, dy) in owner == 0 ? new[] { (4, 3), (5, 3), (3, 4), (4, 4) } : new[] { (-1, 0), (-2, 0), (0, -1), (-1, -1) })
+                AddVillager(x + dx, y + dy, owner);
+        }
     }
     
     /// <summary>
@@ -1814,60 +2008,6 @@ public partial class TileMap
     }
 
     /// <summary>
-    /// Wie weit ein Schritt auf eine Kachel sie austritt: nach sechs Tritten
-    /// (ROAD_WEAR_MIN) ist dort ein Trampelpfad.
-    /// </summary>
-    public const float WEAR_PER_STEP = 0.05f;
-
-    /// <summary>
-    /// So schnell vergehen Tritte, aus denen noch kein Pfad wurde: 1 in so vielen
-    /// Sekunden, also die 0,3 bis zum Pfad in 270 s. Nur oft begangene Strecken
-    /// werden so zum Pfad (G15) - ein Pfad selbst wächst nicht wieder zu.
-    /// </summary>
-    public const float WEAR_REGROW_SECONDS = 900f;
-
-    /// <summary>
-    /// Eine Figur betritt die Kachel (x, y) und tritt den Boden dort um
-    /// <see cref="WEAR_PER_STEP"/> weiter aus, höchstens bis 1. Wasser und
-    /// Kacheln außerhalb der Karte bleiben unberührt. Ab der Feudalzeit
-    /// (CurrentRoadLevel &gt; 0) wird die Kachel Weg auf der erreichten Stufe,
-    /// sobald sie mindestens ROAD_WEAR_MIN ausgetreten ist (C16) - nicht schon
-    /// beim ersten Schritt.
-    /// </summary>
-    public void Trample(int x, int y)
-    {
-        var tile = GetTile(x, y);
-        if (tile == null || tile.Type == TileType.Water)
-            return;
-        tile.Wear = Math.Min(1f, tile.Wear + WEAR_PER_STEP);
-        // Ab der Feudalzeit wird die Kachel Weg auf der erreichten Stufe,
-        // sobald sie mindestens ROAD_WEAR_MIN ausgetreten ist — ein einzelner
-        // Schritt macht keine Straße (C16).
-        if (tile.Wear >= ROAD_WEAR_MIN - 0.001f)
-            tile.RoadLevel = Math.Max(tile.RoadLevel, CurrentRoadLevel);
-    }
-
-    /// <summary>
-    /// Ohne Verkehr vergehen Tritte, aus denen noch kein Pfad wurde (G15): man sieht
-    /// sie nicht, und nur wer oft denselben Weg geht, tritt einen Pfad aus. Ein
-    /// Trampelpfad (Tile.IsPath) bleibt dagegen für immer - Gras und Pfade ändern
-    /// sich nicht mehr, wenn sie einmal da sind.
-    /// VERTRAG: step = dt / WEAR_REGROW_SECONDS; jede Kachel mit Wear &gt; 0 und
-    /// !tile.IsPath bekommt Wear = Math.Max(0f, Wear - step); Kacheln mit IsPath
-    /// bleiben unverändert.
-    /// </summary>
-    public void RegrowGrass(float dt)
-    {
-        float step = dt / WEAR_REGROW_SECONDS;
-        // Tritte, aus denen noch kein Pfad wurde, vergehen wieder; ein Pfad bleibt für immer (G15).
-        foreach (var tile in tiles)
-        {
-            if (tile.Wear > 0f && !tile.IsPath)
-                tile.Wear = Math.Max(0f, tile.Wear - step);
-        }
-    }
-
-    /// <summary>
     /// Lässt geerntete Farm-Kacheln nachwachsen: jede Kachel mit <c>Farm ==
     /// true</c> und leerem Vorrat zählt <see cref="Tile.FarmRegrow"/> herunter;
     /// bei Null füllt sich die Kachel wieder auf 175. Eine gerade geerntete
@@ -1903,9 +2043,9 @@ public partial class TileMap
     // -----------------------------------------------------------------
     // Wege (C12): Trampelpfade rücken bei jedem Zeitaufstieg auf
     // -----------------------------------------------------------------
-    // Ein Trampelpfad entsteht durch Tritte (Wear). Bei einem Aufstieg wird
-    // jeder vorhandene Pfad (Wear > 0) oder jede frühere Stufe zum neuen
-    // Niveau hochgezogen; neu ausgetretene Pfade entstehen direkt auf der
+    // Ein Trampelpfad entsteht, wo Dorfbewohner oft abliefern (NoteDelivery). Bei einem
+    // Aufstieg wird jeder vorhandene Pfad (IsPath) oder jede frühere Stufe zum neuen
+    // Niveau hochgezogen; neue Arbeitswege entstehen direkt auf der
     // Stufe, die bis dahin erreicht war. Die Stufen: Feudal 1 (Pflasterstraße
     // aus Stein und Zement), Ritter 2 (Erde, Schlamm und Kies), Imperial 3
     // (verdichteter Schotter). Auf Stufe ≥ 1 laufen Einheiten 20 % schneller
@@ -1936,10 +2076,8 @@ public partial class TileMap
     public MarketPrices Market { get; } = new();
 
     /// <summary>
-    /// So ausgetreten muss eine Kachel sein, damit aus dem Trampelpfad ein Weg wird (C16): sechs
-    /// Tritte (WEAR_PER_STEP 0,05). Ein einzelner Schritt quer über die Wiese macht keine Straße -
-    /// vorher wurde jede einmal betretene Kachel Weg, und um das Dorf entstanden Flächen statt Wege.
-    /// Vergleiche mit ROAD_WEAR_MIN - 0.001f: sechs Schritte zu 0,05f ergeben in float nicht genau 0,3.
+    /// Ab diesem Wert von Tile.Wear ist eine Kachel ein Trampelpfad (LayPath setzt ihn). Vergleiche mit
+    /// ROAD_WEAR_MIN - 0.001f: ältere Spielstände haben ihn aus sechs Tritten zu 0,05f, das ist nicht genau 0,3.
     /// </summary>
     public const float ROAD_WEAR_MIN = 0.3f;
 
@@ -2017,7 +2155,7 @@ public partial class TileMap
     ///   x von building.X bis building.X + building.Width - 1, aufsteigend), soweit CanCarryRoad.
     ///   Ist dort keine frei, alle Kacheln aus dem Ring von building (x außen aufsteigend, darin
     ///   y aufsteigend), soweit CanCarryRoad. Gibt es auch dort keine: nichts ändern, Rückgabe 0.
-    /// - Kosten(x, y): 1, wenn die Kachel RoadLevel &gt;= 1 hat, sonst ROAD_NEW_TILE_COST.
+    /// - Kosten(x, y): 1, wenn die Kachel RoadLevel &gt;= 1 hat oder Trampelpfad ist, sonst ROAD_NEW_TILE_COST.
     /// - Abstand dist(x, y), kürzeste Kosten zum Ring eines Zentrums (Dijkstra mit
     ///   PriorityQueue, dist als int[Width, Height], unerreicht int.MaxValue): jede Kachel aus dem
     ///   Ring eines Zentrums mit CanCarryRoad hat dist = Kosten(x, y); jede andere Kachel mit
@@ -2053,16 +2191,6 @@ public partial class TileMap
         if (centers.Count == 0)
             return 0;
 
-        // (b) Ring eines Gebäudes: der Rahmen um die Grundfläche.
-        bool InRing(Building g, int x, int y)
-        {
-            bool inX = x >= g.X - 1 && x <= g.X + g.Width;
-            bool inY = y >= g.Y - 1 && y <= g.Y + g.Height;
-            bool inFootprint = x >= g.X && x <= g.X + g.Width - 1
-                && y >= g.Y && y <= g.Y + g.Height - 1;
-            return inX && inY && !inFootprint;
-        }
-
         // (c) Startkacheln: erst die Reihe unter der Grundfläche, sonst der Ring.
         var starts = new List<(int X, int Y)>();
         for (int x = building.X; x < building.X + building.Width; x++)
@@ -2086,11 +2214,54 @@ public partial class TileMap
         if (starts.Count == 0)
             return 0;
 
+        // Das Zentrum, dessen Mitte der Mitte von building am nächsten liegt.
+        var target = centers
+            .OrderBy(c => (c.X + c.Width / 2f - (building.X + building.Width / 2f)) * (c.X + c.Width / 2f - (building.X + building.Width / 2f))
+                        + (c.Y + c.Height / 2f - (building.Y + building.Height / 2f)) * (c.Y + c.Height / 2f - (building.Y + building.Height / 2f)))
+            .First();
+
+        // Erst den ganzen Weg bestimmen, dann ändern: jede Kachel auf mindestens level heben.
+        int changed = 0;
+        foreach (var (x, y) in RoadRoute(starts, centers, target))
+        {
+            var tile = GetTile(x, y);
+            if (tile == null) continue;
+            int neu = Math.Max(tile.RoadLevel, level);
+            if (neu != tile.RoadLevel)
+            {
+                tile.RoadLevel = neu;
+                changed++;
+            }
+        }
+        return changed;
+    }
+
+    /// <summary>Der Rahmen von einer Kachel um die Grundfläche eines Gebäudes.</summary>
+    private static bool InRing(Building g, int x, int y)
+    {
+        bool inX = x >= g.X - 1 && x <= g.X + g.Width;
+        bool inY = y >= g.Y - 1 && y <= g.Y + g.Height;
+        bool inFootprint = x >= g.X && x <= g.X + g.Width - 1
+            && y >= g.Y && y <= g.Y + g.Height - 1;
+        return inX && inY && !inFootprint;
+    }
+
+    /// <summary>
+    /// Der billigste Weg von einer der Startkacheln bis an den Ring eines der Gebäude <paramref name="centers"/>, wie im
+    /// Vertrag von <see cref="ConnectBuilding"/>; unter gleich billigen der, der schräg auf <paramref name="target"/>
+    /// zuläuft. Leer, wenn keiner möglich ist. Ändert nichts.
+    /// </summary>
+    private List<(int X, int Y)> RoadRoute(List<(int X, int Y)> starts, List<Building> centers, Building target)
+    {
+        var path = new List<(int X, int Y)>();
+        if (starts.Count == 0)
+            return path;
+
         // (d) Kosten einer Kachel: vorhandener Weg ist billig, neue Kachel teuer.
         int Cost(int x, int y)
         {
             var tile = GetTile(x, y);
-            return tile != null && tile.RoadLevel >= 1 ? 1 : ROAD_NEW_TILE_COST;
+            return tile != null && (tile.RoadLevel >= 1 || tile.IsPath) ? 1 : ROAD_NEW_TILE_COST;
         }
 
         // (e) Dijkstra: kürzeste Kosten vom Ring eines Zentrums aus.
@@ -2142,13 +2313,7 @@ public partial class TileMap
 
         // (f) Keine Startkachel erreicht: nichts ändern.
         if (best == int.MaxValue)
-            return 0;
-
-        // (g) Das Zentrum, dessen Mitte der Mitte von building am nächsten liegt.
-        var target = centers
-            .OrderBy(c => (c.X + c.Width / 2f - (building.X + building.Width / 2f)) * (c.X + c.Width / 2f - (building.X + building.Width / 2f))
-                        + (c.Y + c.Height / 2f - (building.Y + building.Height / 2f)) * (c.Y + c.Height / 2f - (building.Y + building.Height / 2f)))
-            .First();
+            return path;
 
         // Nähe einer Kachel zur Mitte des Zentrums (quadratischer Abstand).
         float Near(int x, int y)
@@ -2159,7 +2324,6 @@ public partial class TileMap
         }
 
         // (h) Den Weg bestimmen: von der besten Startkachel aus dem dist-Gradienten folgen.
-        var path = new List<(int X, int Y)>();
         var current = starts.Where(s => dist[s.X, s.Y] == best).OrderBy(s => Near(s.X, s.Y)).First();
         path.Add(current);
         while (dist[current.X, current.Y] > Cost(current.X, current.Y))
@@ -2172,21 +2336,7 @@ public partial class TileMap
             current = next;
             path.Add(current);
         }
-
-        // (i) Erst jetzt ändern: jede Kachel des Wegs auf mindestens level heben.
-        int changed = 0;
-        foreach (var (x, y) in path)
-        {
-            var tile = GetTile(x, y);
-            if (tile == null) continue;
-            int neu = Math.Max(tile.RoadLevel, level);
-            if (neu != tile.RoadLevel)
-            {
-                tile.RoadLevel = neu;
-                changed++;
-            }
-        }
-        return changed;
+        return path;
     }
 
     // -----------------------------------------------------------------
@@ -2854,16 +3004,28 @@ public partial class TileMap
         }
     }
 
+    // Wer ausgeschieden ist, schaut zu und sieht die ganze Karte
+    private readonly bool[] _seesAll = new bool[Player.MAX_PLAYERS];
+
+    /// <summary>Ab jetzt liegt für diesen Spieler kein Nebel mehr auf der Karte (er schaut nur noch zu).</summary>
+    public void RevealTo(int playerId)
+    {
+        _seesAll[playerId] = true;
+        FogVersion++;
+    }
+
+    private bool SeesAll(int playerId) => _testNoFog || _seesAll[playerId];
+
     /// <summary>Kachel ist gerade einsehbar.</summary>
     public bool IsTileVisible(int x, int y, int playerId = 0)
-        => _testNoFog || NavGrid.GetTile(x, y)?.GetVisibility(playerId) == TileVisibility.Visible;
+        => SeesAll(playerId) || NavGrid.GetTile(x, y)?.GetVisibility(playerId) == TileVisibility.Visible;
 
     /// <summary>
     /// Kachel wurde schon einmal gesehen. Schließt den Zustand
     /// „erforscht, aber veraltet" mit ein — der wird abgedunkelt gezeichnet.
     /// </summary>
     public bool IsTileExplored(int x, int y, int playerId = 0)
-        => _testNoFog || (NavGrid.GetTile(x, y)?.GetVisibility(playerId)
+        => SeesAll(playerId) || (NavGrid.GetTile(x, y)?.GetVisibility(playerId)
             ?? TileVisibility.Unexplored) != TileVisibility.Unexplored;
 
     /// <summary>

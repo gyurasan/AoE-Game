@@ -27,7 +27,7 @@ public partial class RTSGameplayScreen
             int builders = units.Count(u => u.BuildSite == site && u.State == UnitState.Building);
             // Tretkran (F17). Reparaturen bleiben, wie sie sind.
             if (site.Construction.Update(dt * _productionSpeed * TechEffects.BuildFactor(
-                site.OwnerId == 0 ? player1.Techs : player2.Techs), builders))
+                PlayerById(site.OwnerId).Techs), builders))
             {
                 site.Construction = null;
                 FinishConstruction(site);

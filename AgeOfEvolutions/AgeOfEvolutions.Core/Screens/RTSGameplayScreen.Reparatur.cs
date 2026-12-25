@@ -83,7 +83,7 @@ public partial class RTSGameplayScreen
 
         if (target.Repair == null)
         {
-            var owner = ownerId == 0 ? player1 : player2;
+            var owner = PlayerById(ownerId);
             var cost = BuildingRules.RepairCostOf(target.Core.BuildingType, target.Health, target.MaxHealth);
             if (!owner.Resources.PayCost(cost))
             {

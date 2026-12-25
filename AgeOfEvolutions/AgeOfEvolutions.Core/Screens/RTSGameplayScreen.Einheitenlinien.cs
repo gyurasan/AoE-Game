@@ -36,7 +36,7 @@ public partial class RTSGameplayScreen
     private int StageOf(UnitType type, int ownerId)
     {
         if (UnitLines.TryGetValue(type, out var line))
-            return line.Line.StageOf((ownerId == 0 ? player1 : player2).Techs);
+            return line.Line.StageOf(PlayerById(ownerId).Techs);
         return 0;
     }
 

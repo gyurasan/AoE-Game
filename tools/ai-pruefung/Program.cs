@@ -40,6 +40,9 @@ if (args.Contains("stufen"))
 // Gruppe kloster: zwei KI-Instanzen ab der Ritterzeit auf Karten mit Reliquien (F16) - siehe Kloster.cs
 if (args.Contains("kloster"))
     return Kloster.Run(args);
+// Gruppe viele: bis zu acht KIs auf einer Karte - siehe Viele.cs
+if (args.Contains("viele"))
+    return Viele.Run(args);
 // Gruppe land: zwei KI-Instanzen gegeneinander auf jeder Landart (Europa, Ägypten, Wiking) -
 // siehe Karten.cs
 if (args.Contains("land"))
@@ -83,8 +86,7 @@ object Call(string name, params object[] args)
 
 Set("tileMap", map);
 Set("gatherWorld", new TileMapGatherWorld(map));
-Set("player1", p1);
-Set("player2", p2);
+Set("players", new[] { p1, p2 });
 Set("units", units);
 map.UpdateFogOfWarForPlayer(0, units);
 map.UpdateFogOfWarForPlayer(1, units);
@@ -201,7 +203,6 @@ void Schritt()
     InvokeOrNull("UpdateConstruction", dt);
     InvokeOrNull("UpdateResources", gt);
     map.RegrowCrop(dt);
-    map.RegrowGrass(dt);
     // F11: Rehe fliehen vor Einheiten; Wildschweine takten im Screen (UpdatePredators),
     // Aas verdirbt.
     map.UpdateSheep(dt); map.UpdateDeer(dt, units); map.UpdateRabbits(dt); map.UpdateSpoilage(dt);

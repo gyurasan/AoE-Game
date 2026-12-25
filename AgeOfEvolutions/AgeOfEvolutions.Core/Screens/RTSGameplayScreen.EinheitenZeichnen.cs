@@ -209,6 +209,13 @@ public partial class RTSGameplayScreen
                                    screenBounds.Width + 64, screenBounds.Height + 64);
         foreach (var obj in list)
         {
+            DrawInColourOf(spriteBatch, obj.Kind switch
+            {
+                3 => obj.Building.OwnerId,
+                4 => obj.Unit.OwnerId,
+                7 => obj.Collapse.Owner,
+                _ => 0,
+            });
             switch (obj.Kind)
             {
                 case 0: // gezeichnete Kronen ohne Baumbilder
@@ -303,6 +310,8 @@ public partial class RTSGameplayScreen
                 }
             }
         }
+
+        DrawInColourOf(spriteBatch, 0);
 
         // Lebensbalken der Gebäude über allen Bildern der Tiefenschicht -
         // das ausgewählte Gebäude und jedes fertige, beschädigte; fremde nur,

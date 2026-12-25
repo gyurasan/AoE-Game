@@ -304,10 +304,11 @@ static class Bekehren
         var moench = f.Neu(UnitType.Monk, 1, 0, 0);
         var opfer = f.Neu(UnitType.Militia, 0, 7, 0);
         f.W.Waehle(new List<Unit> { opfer });
-        f.W.Set("_lastDamageP0", -77.0);
+        var treffer = (double[])f.W.Get("_lastDamage");
+        treffer[0] = -77.0;
         f.W.LaufeBis(() => moench.State == UnitState.Converting, 2f);
         f.Warte(0.1f);
-        if ((double)f.W.Get("_lastDamageP0") == -77.0)
+        if (treffer[0] == -77.0)
             verstoesse.Add($"{wer}: die Bekehrung einer eigenen Einheit meldet keinen Angriff");
         if (moench.ConvertTarget != opfer)
             verstoesse.Add($"{wer}: der gegnerische Mönch bekehrt die Miliz nicht ({Lage(moench)})");

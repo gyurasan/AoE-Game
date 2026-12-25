@@ -46,7 +46,7 @@ public partial class RTSGameplayScreen
         if (!tileMap.Buildings.Any(b => b.OwnerId == ownerId && b.IsComplete
                                         && b.Core.BuildingType == BuildingType.Market))
             return false;
-        var owner = ownerId == 0 ? player1 : player2;
+        var owner = PlayerById(ownerId);
         return buy ? tileMap.Market.TryBuy(good, owner.Resources)
                    : tileMap.Market.TrySell(good, owner.Resources);
     }

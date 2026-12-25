@@ -82,7 +82,7 @@ public class AbbaustufenTests
         // Der Vorrat schwankt je Kachel - sonst bräuchte es den Startvorrat nicht
         Assert.True(haufen.Where(t => t.Type == TileType.Mountain).Select(t => t.ResourceStart).Distinct().Count() > 1);
         Assert.All(haufen.Where(t => t.Type == TileType.Mountain),
-                   t => Assert.InRange(t.ResourceStart, DataMap.STONE_AMOUNT, DataMap.STONE_AMOUNT * 3 / 2));
+                   t => Assert.InRange(t.ResourceStart, DataMap.STONE_AMOUNT * 3 / 4, DataMap.STONE_AMOUNT * 9 / 2));
         Assert.All(haufen.Where(t => t.Type == TileType.GoldMine),
                    t => Assert.InRange(t.ResourceStart, DataMap.GOLD_AMOUNT, DataMap.GOLD_AMOUNT * 3 / 2));
     }

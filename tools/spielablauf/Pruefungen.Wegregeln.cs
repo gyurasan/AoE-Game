@@ -112,86 +112,82 @@ static partial class Pruefungen
         }
     }
 
-    // Trampelpfade (G5): wer eine Kachel betritt, tritt sie aus (TileMap.Trample). Ein
-    // Dorfbewohner läuft zwölfmal zwischen zwei Kacheln hin und her; der Ablauf zählt
-    // selbst, wie oft er welche Kachel betritt. Jede Kachel ist danach so ausgetreten,
-    // wie es ihren Schritten entspricht, abzüglich dessen, was in der Zeit nachwuchs -
-    // und keine, die er nicht betreten hat. Ohne Verkehr vergehen Tritte, aus denen
-    // noch kein Pfad wurde, gleichmäßig, in WEAR_REGROW_SECONDS ganz; ein Pfad bleibt (G15).
+    // Arbeitswege (Nutzer 2026-12-25: „nur von Gebäude zu Gebäude“ und wo „die Dorfbewohner wirklich häufig ablaufen“):
+    // Bloßes Laufen hinterlässt nichts. Bringen Dorfbewohner oft genug Holz aus derselben Ecke zum Stadtzentrum, entsteht
+    // ein zusammenhängender Pfad vom Wald bis ans Stadtzentrum, und jedes Stück Pfad führt an ein Gebäude.
     internal static void Pfad(int karte, List<string> verstoesse)
     {
         var w = new Welt();
-        string wer = $"Karte {karte}, Trampelpfad";
+        string wer = $"Karte {karte}, Arbeitsweg";
         int vorher = verstoesse.Count;
-        var v = w.Dorfbewohner().First();
+        var leute = w.Dorfbewohner().ToList();
+        var v = leute[0];
+        List<Tile> wege() => (from x in Enumerable.Range(0, w.Map.Width)
+                              from y in Enumerable.Range(0, w.Map.Height)
+                              let t = w.Map.GetTile(x, y)
+                              where t.IsPath || t.RoadLevel > 0
+                              select t).ToList();
+
+        // 1) Zwölfmal hin und her laufen: kein Pfad
         var start = w.Map.WorldToGrid(v.Position);
         var ziel = w.FreieKachel(v, 10);
         w.Waehle(new List<Unit> { v });
-        var schritte = new Dictionary<(int, int), int>();
-        var zuletzt = ((int)start.X, (int)start.Y);
-        float dauer = 0f;
         for (int lauf = 0; lauf < 12; lauf++)
         {
             w.Linksklick(w.Map.GridToWorld(lauf % 2 == 0 ? ziel : start));
-            dauer += w.LaufeBis(() =>
-            {
-                var c = w.Map.WorldToGrid(v.Position);
-                var kachel = ((int)c.X, (int)c.Y);
-                if (kachel != zuletzt)
-                {
-                    schritte[kachel] = schritte.GetValueOrDefault(kachel) + 1;
-                    zuletzt = kachel;
-                }
-                return v.State == UnitState.Idle;
-            }, 60);
+            w.LaufeBis(() => v.State == UnitState.Idle, 60);
         }
+        if (wege().Count > 0)
+            verstoesse.Add($"{wer}: bloßes Laufen hinterließ {wege().Count} Pfadkacheln");
 
-        var abgenutzt = new List<Tile>();
-        for (int x = 0; x < w.Map.Width; x++)
-            for (int y = 0; y < w.Map.Height; y++)
-                if (w.Map.GetTile(x, y).Wear > 0f)
-                    abgenutzt.Add(w.Map.GetTile(x, y));
-        float nachgewachsen = dauer / TileMap.WEAR_REGROW_SECONDS;
-        foreach (var (kachel, n) in schritte)
-        {
-            var t = w.Map.GetTile(kachel.Item1, kachel.Item2);
-            float soll = MathF.Min(1f, n * TileMap.WEAR_PER_STEP);
-            if (t.Wear > soll + 0.001f || t.Wear < soll - nachgewachsen - 0.001f)
+        // 2) Holz aus dem nächsten Wald, der weit genug weg ist
+        var haus = w.Map.Buildings.First(b => b.OwnerId == 0);
+        float weit(Tile t) => MathF.Max(MathF.Max(haus.X - t.X, t.X - (haus.X + haus.Width - 1)),
+                                        MathF.Max(haus.Y - t.Y, t.Y - (haus.Y + haus.Height - 1)));
+        Tile wald = null;
+        for (int x = 1; x < w.Map.Width - 1; x++)
+            for (int y = 1; y < w.Map.Height - 1; y++)
             {
-                verstoesse.Add($"{wer}: ({t.X},{t.Y}) {n}-mal betreten, Abnutzung {t.Wear:0.000} statt {soll - nachgewachsen:0.000} bis {soll:0.000}");
-                break;
+                var t = w.Map.GetTile(x, y);
+                if (t.Type != TileType.Forest || weit(t) < 7 || (wald != null && weit(t) >= weit(wald))) continue;
+                if (!w.Map.CanCarryRoad(x + 1, y) && !w.Map.CanCarryRoad(x - 1, y) && !w.Map.CanCarryRoad(x, y + 1) && !w.Map.CanCarryRoad(x, y - 1)) continue;
+                if (w.Map.FindPath(v.Position, w.Map.GridToWorld(w.Map.CanCarryRoad(x + 1, y) ? new Vector2(x + 1, y)
+                        : w.Map.CanCarryRoad(x - 1, y) ? new Vector2(x - 1, y) : w.Map.CanCarryRoad(x, y + 1) ? new Vector2(x, y + 1) : new Vector2(x, y - 1))).Count == 0) continue;
+                wald = t;
             }
-        }
-        foreach (var t in abgenutzt.Where(t => !schritte.ContainsKey((t.X, t.Y))).Take(3))
-            verstoesse.Add($"{wer}: Kachel ({t.X},{t.Y}) ist ausgetreten ({t.Wear:0.00}), obwohl niemand sie betreten hat");
-        int oft = schritte.Count(s => s.Value >= 10);
-        if (oft == 0)
-            verstoesse.Add($"{wer}: keine Kachel zehnmal betreten - der Dorfbewohner lief nicht hin und her");
-        int pfad = abgenutzt.Count(t => t.Wear >= 0.4f);
-
-        var stand = abgenutzt.ToDictionary(t => t, t => t.Wear);
-        var pfade = abgenutzt.Where(t => t.IsPath).ToList();
-        w.Map.RegrowGrass(TileMap.WEAR_REGROW_SECONDS / 2f);
-        foreach (var (t, wear) in stand)
+        if (wald == null)
         {
-            float erwartet = pfade.Contains(t) ? wear : MathF.Max(0f, wear - 0.5f);
-            if (MathF.Abs(t.Wear - erwartet) > 0.001f)
-            {
-                verstoesse.Add($"{wer}: nach halber Nachwachszeit {t.Wear:0.000} statt {erwartet:0.000} auf ({t.X},{t.Y})"
-                               + (pfade.Contains(t) ? " - ein Pfad bleibt (G15)" : ""));
-                break;
-            }
+            verstoesse.Add($"{wer}: kein erreichbarer Wald mindestens sieben Kacheln vom Stadtzentrum");
+            return;
         }
-        w.Map.RegrowGrass(TileMap.WEAR_REGROW_SECONDS);
-        if (abgenutzt.Any(t => !pfade.Contains(t) && t.Wear > 0f))
-            verstoesse.Add($"{wer}: nach voller Nachwachszeit noch Tritte ohne Pfad übrig");
+        w.Map.RestoreExplored(0, new string('1', w.Map.Width * w.Map.Height));   // auf Unerforschtes hieße der Klick nur Laufen
+        w.Waehle(leute);
+        w.Linksklick(w.Map.GridToWorld(new Vector2(wald.X, wald.Y)));
+        float dauer = w.LaufeBis(() => wege().Count > 0, 1500);
+        var pfade = wege();
         if (pfade.Count == 0)
-            verstoesse.Add($"{wer}: kein Pfad entstanden, obwohl {oft} Kacheln zehnmal betreten wurden");
-        else if (pfade.Any(t => t.Wear != stand[t] || !t.IsPath))
-            verstoesse.Add($"{wer}: ein Pfad wuchs wieder zu");
+        {
+            verstoesse.Add($"{wer}: nach {dauer:0} s Holz vom Wald ({wald.X},{wald.Y}) kein Pfad zum Stadtzentrum "
+                           + $"({string.Join(", ", leute.Select(l => l.State))})");
+            return;
+        }
+
+        // 3) Jedes zusammenhängende Stück berührt ein Gebäude und reicht bis in die Nähe des Waldes
+        var offen = new HashSet<(int X, int Y)>(pfade.Select(t => (t.X, t.Y)));
+        while (offen.Count > 0)
+        {
+            var stueck = new List<(int X, int Y)> { offen.First() };
+            offen.Remove(stueck[0]);
+            for (int i = 0; i < stueck.Count; i++)
+                foreach (var n in new[] { (stueck[i].X + 1, stueck[i].Y), (stueck[i].X - 1, stueck[i].Y), (stueck[i].X, stueck[i].Y + 1), (stueck[i].X, stueck[i].Y - 1) })
+                    if (offen.Remove(n)) stueck.Add(n);
+            if (!stueck.Any(k => w.Map.Buildings.Any(b => k.X >= b.X - 1 && k.X <= b.X + b.Width && k.Y >= b.Y - 1 && k.Y <= b.Y + b.Height)))
+                verstoesse.Add($"{wer}: {stueck.Count} Pfadkacheln bei {stueck[0]} führen an kein Gebäude");
+            if (!stueck.Any(k => Math.Max(Math.Abs(k.X - wald.X), Math.Abs(k.Y - wald.Y)) <= AoE.Core.Economy.GatherJob.SEARCH_RADIUS))
+                verstoesse.Add($"{wer}: der Pfad bei {stueck[0]} reicht nicht bis zum Wald ({wald.X},{wald.Y})");
+        }
 
         if (verstoesse.Count == vorher)
-            Console.WriteLine($"  ok  {wer}: {abgenutzt.Count} Kacheln ausgetreten, {pfad} davon als Pfad, nur auf dem Weg; "
-                              + $"Tritte ohne Pfad wachsen zu, {pfade.Count} Pfadkacheln bleiben");
+            Console.WriteLine($"  ok  {wer}: Laufen hinterlässt nichts; nach {dauer:0} s Holzfällen ein Pfad von {pfade.Count} Kacheln vom Wald zum Stadtzentrum");
     }
 }
