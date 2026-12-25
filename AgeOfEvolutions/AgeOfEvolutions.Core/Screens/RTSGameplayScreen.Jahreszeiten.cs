@@ -206,6 +206,7 @@ public partial class RTSGameplayScreen
 
     private void UnloadSeasonOverlays()
     {
+        UnloadTuftAtlas();
         foreach (var t in _seasonOverlays.Values)
             t.Dispose();
         _seasonOverlays.Clear();
@@ -273,23 +274,22 @@ public partial class RTSGameplayScreen
     }
 
     /// <summary>
-    /// Ein Gras-Büschel in der Jahreszeit (JZ7). Rückgabe: die Herbstauflage (Palette Stroh, im
-    /// Herbst und in der Dürre) mit ihrer Deckkraft oder null; der Faktor für die Deckkraft des
+    /// Ein Gras-Büschel in der Jahreszeit (JZ7). Rückgabe: die Deckkraft der Herbstauflage (Palette
+    /// Stroh, im Herbst und in der Dürre), sonst 0; der Faktor für die Deckkraft des
     /// ganzen Büschels - schon bei <see cref="TUFT_GONE_AT_SNOW"/> Schnee 0, halb durchsichtig
-    /// stünden sie als Tupfen im Schnee; und das dürre Büschel (nach <paramref name="look"/>) mit
+    /// stünden sie als Tupfen im Schnee; und die Zelle des dürren Büschels in _tuftCells oder -1 (nach <paramref name="look"/>) mit
     /// seinem Anteil: so kahl wie die Bäume (<see cref="SeasonLook.Bare"/>), ohne Winterbilder 0.
     /// </summary>
-    private (Texture2D Overlay, float OverlayAlpha, float Fade, Texture2D Dry, float DryShare) TuftSeason(Texture2D tex, int look)
+    private (float OverlayAlpha, float Fade, int Dry, float DryShare) TuftSeason(int look)
     {
         if (_look.IsPlain)
-            return (null, 0f, 1f, null, 0f);
+            return (0f, 1f, -1, 0f);
         float fade = 1f - MathHelper.SmoothStep(0f, 1f, MathHelper.Clamp(_look.Snow / TUFT_GONE_AT_SNOW, 0f, 1f));
         float autumn = MathF.Max(_look.Autumn, _look.Dry);
-        var overlay = autumn > 0f ? SeasonOverlayOf(tex, SeasonOverlay.Autumn, tex.Height / TUFT_HEIGHT, AutumnPalette.Straw) : null;
-        var dry = _tuftWinterSprites.Length > 0 && _look.Bare > 0f
-            ? _tuftWinterSprites[(look >> 5 & 0x7FFFFFF) % _tuftWinterSprites.Length]
-            : null;
-        return (overlay, autumn * 0.85f, fade, dry, dry != null ? _look.Bare : 0f);
+        int dry = _tuftWinterSprites.Length > 0 && _look.Bare > 0f
+            ? 2 * _tuftSprites.Length + (look >> 5 & 0x7FFFFFF) % _tuftWinterSprites.Length
+            : -1;
+        return (autumn * 0.85f, fade, dry, dry >= 0 ? _look.Bare : 0f);
     }
 
     /// <summary>

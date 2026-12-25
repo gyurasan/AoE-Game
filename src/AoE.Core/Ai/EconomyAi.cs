@@ -1587,6 +1587,8 @@ public sealed class EconomyAi : IAi
     {
         int size = BuildingRules.SizeOf(type);
         var tc = state.TownCenter!;
+        // Einmal je Suche: jeder Zugriff auf state.Buildings baut alle Schnappschüsse neu
+        var buildings = state.Buildings;
 
         // Anker: die Quell-Kachel selbst (Gebäude 3×3 groß → der Ring
         // beginnt bei der Kachel direkt daneben) oder die Dorfmitte.
@@ -1642,7 +1644,7 @@ public sealed class EconomyAi : IAi
                     // darf kein eigenes Gebäude berühren — sonst mauern Haus
                     // und Kaserne das Stadtzentrum ein, und die Sammler mit
                     // voller Last finden keinen Weg zur Abgabestelle.
-                    bool tooClose = state.Buildings.Any(b =>
+                    bool tooClose = buildings.Any(b =>
                         (!gapOnlyToDropOffs || IsDropOff(b.Type)) && Overlaps(b, x, y, size, 1));
                     if (tooClose) continue;
 

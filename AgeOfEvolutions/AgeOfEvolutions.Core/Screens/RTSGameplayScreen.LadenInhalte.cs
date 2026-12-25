@@ -276,6 +276,7 @@ public partial class RTSGameplayScreen
             _resourceIconTex[i] = LoadOptional(ResourceIcons[i].Asset);
 
         _tuftSprites = TuftAssets.Select(LoadOptional).Where(t => t != null).ToArray();
+        BuildTuftAtlas();
         _berrySprites = BerryAssets.Select(LoadOptional).Where(t => t != null).ToArray();
         _stoneSprites = LoadPileSprites(StoneAssets);
         _goldSprites = LoadPileSprites(GoldAssets);

@@ -129,7 +129,17 @@ public sealed class AiBridge : IWorldState, IWorldActions
     }
 
     public IReadOnlyList<BuildingSnapshot> Buildings
-        => OwnBuildings.Select(ToBuilding).ToList();
+    {
+        get
+        {
+            // Bauarbeiter einmal für alle Gebäude zählen, nicht je Gebäude alle Einheiten
+            var builders = new Dictionary<Building, int>();
+            foreach (var u in OwnUnits)
+                if (u.BuildSite is { } site && IsBuilder(u))
+                    builders[site] = builders.GetValueOrDefault(site) + 1;
+            return OwnBuildings.Select(b => ToBuilding(b, builders.GetValueOrDefault(b))).ToList();
+        }
+    }
 
     public bool IsExplored(int x, int y) => _screen.tileMap.IsTileExplored(x, y, Owner);
 
@@ -205,7 +215,8 @@ public sealed class AiBridge : IWorldState, IWorldActions
         if (!_screen.CanPlace(Owner, type, new Vector2(x, y)))
             return false;
         // Auf einer fremden Insel erreichen die Dorfbewohner die Baustelle nicht (Wiking-Karte)
-        if (TownCenter is { } tc && type != BuildingType.Dock)
+        if (type != BuildingType.Dock
+            && OwnBuildings.FirstOrDefault(b => b.Core.BuildingType == BuildingType.TownCenter) is { } tc)
             return _screen.tileMap.SameLand(x, y, tc.X + tc.Width / 2, tc.Y + tc.Height / 2);
         return true;
     }
@@ -562,15 +573,14 @@ public sealed class AiBridge : IWorldState, IWorldActions
         _ => UnitKind.Militia,
     };
 
-    private BuildingSnapshot ToBuilding(Building b)
-    {
-        int active = 0;
-        foreach (var u in OwnUnits)
-            if (u.BuildSite == b
-                && (u.State == AoE.Core.Entities.UnitState.Building
-                    || u.State == AoE.Core.Entities.UnitState.Moving))
-                active++;
+    private static bool IsBuilder(Unit u)
+        => u.State is AoE.Core.Entities.UnitState.Building or AoE.Core.Entities.UnitState.Moving;
 
+    private BuildingSnapshot ToBuilding(Building b)
+        => ToBuilding(b, OwnUnits.Count(u => u.BuildSite == b && IsBuilder(u)));
+
+    private static BuildingSnapshot ToBuilding(Building b, int active)
+    {
         return new BuildingSnapshot
         {
             Id = b.Id.GetHashCode(),

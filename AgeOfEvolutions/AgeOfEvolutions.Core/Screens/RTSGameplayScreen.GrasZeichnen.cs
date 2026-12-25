@@ -93,8 +93,9 @@ public partial class RTSGameplayScreen
     /// Ein Grasbüschel mit dem Fuß unten in der Mitte, im Wind gebogen (Wind.TreeSway,
     /// stärker als ein Baum) und in Streifen gezeichnet (Wind.SwayStrips). Cullt selbst.
     /// </summary>
-    private void DrawTuftAt(SpriteBatch spriteBatch, Vector2 foot, Texture2D tex, float scale, bool flip, int look, float alpha)
+    private void DrawTuftAt(SpriteBatch spriteBatch, Vector2 foot, int sprite, float scale, bool flip, int look, float alpha)
     {
+        var tex = _tuftCells[sprite];
         int height = (int)(TUFT_HEIGHT * scale * cameraZoom);
         if (height < TUFT_MIN_PIXELS)
             return;
@@ -106,7 +107,7 @@ public partial class RTSGameplayScreen
             return;
         float sway = 3f * Wind.TreeSway(foot / tileMap.TileSize, animationTime, look);
         // Jahreszeiten (JZ7): im Herbst strohig, ab dem Blattfall dürr, unter dem Schnee weg
-        var (herbst, herbstAlpha, fade, duerr, duerrAnteil) = TuftSeason(tex, look);
+        var (herbstAlpha, fade, duerr, duerrAnteil) = TuftSeason(look);
         alpha *= fade;
         if (alpha <= 0.004f)
             return;
@@ -117,22 +118,22 @@ public partial class RTSGameplayScreen
         {
             foreach (var strip in Wind.SwayStrips(target, tex.Width, tex.Height, sway, streifen))
             {
-                spriteBatch.Draw(tex, strip.Position, strip.Source, Color.White * gruen, 0f, Vector2.Zero, strip.Scale, effekt, 0f);
-                if (herbst != null)
-                    spriteBatch.Draw(herbst, strip.Position, strip.Source, Color.White * (gruen * herbstAlpha), 0f, Vector2.Zero, strip.Scale, effekt, 0f);
+                DrawTuftStrip(spriteBatch, sprite, strip, gruen, effekt);
+                if (herbstAlpha > 0f)
+                    DrawTuftStrip(spriteBatch, _tuftSprites.Length + sprite, strip, gruen * herbstAlpha, effekt);
             }
         }
         // das dürre Büschel im selben Rahmen und Wind
-        if (duerr != null && alpha * duerrAnteil > 0.004f)
-            foreach (var strip in Wind.SwayStrips(target, duerr.Width, duerr.Height, sway, streifen))
-                spriteBatch.Draw(duerr, strip.Position, strip.Source, Color.White * (alpha * duerrAnteil), 0f, Vector2.Zero, strip.Scale, effekt, 0f);
+        if (duerr >= 0 && alpha * duerrAnteil > 0.004f)
+            foreach (var strip in Wind.SwayStrips(target, _tuftCells[duerr].Width, _tuftCells[duerr].Height, sway, streifen))
+                DrawTuftStrip(spriteBatch, duerr, strip, alpha * duerrAnteil, effekt);
     }
 
     /// <summary>Ein Grasbüschel k der Kachel (x, y) nach TuftSpot, in voller Deckkraft.</summary>
     private void DrawGrassTuft(SpriteBatch spriteBatch, int x, int y, int k)
     {
         var (foot, sprite, scale, flip, look, _) = TuftSpot(x, y, k);
-        DrawTuftAt(spriteBatch, foot, _tuftSprites[sprite], scale, flip, look, 1f);
+        DrawTuftAt(spriteBatch, foot, sprite, scale, flip, look, 1f);
     }
 
     /// <summary>
@@ -152,7 +153,7 @@ public partial class RTSGameplayScreen
         {
             int h = unchecked(seed * 31 + i * 7919) & 0x7FFFFFFF;
             var foot = feet + new Vector2((i - 1) * 5f, i == 1 ? 2.5f : 1.5f);
-            DrawTuftAt(spriteBatch, foot, _tuftSprites[h % Math.Min(2, _tuftSprites.Length)],
+            DrawTuftAt(spriteBatch, foot, h % Math.Min(2, _tuftSprites.Length),
                        1.05f + (h >> 8) % 20 / 100f, ((h >> 4) & 1) == 1, h, t * t * (3f - 2f * t));
         }
     }
