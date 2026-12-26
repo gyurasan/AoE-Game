@@ -49,7 +49,7 @@ static partial class Pruefungen
         }
         w.Waehle(new List<Unit> { v });
         w.Linksklick(w.Map.GridToWorld(ziel));
-        float voll = v.MovementSpeed * 40f / 60f;   // volle Strecke je Bild
+        float voll = v.MovementSpeed * 40f * Welt.Dt;   // volle Strecke je Schritt
         float erstes = -1f, gelaufen = 0f;
         var zuletzt = v.Position;
         string fehltritt = null;

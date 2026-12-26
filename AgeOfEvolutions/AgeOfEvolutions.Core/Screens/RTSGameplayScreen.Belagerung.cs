@@ -58,16 +58,7 @@ public partial class RTSGameplayScreen
     /// </summary>
     private bool TryToggleSiegeDeploy()
     {
-        var devices = new List<Unit>();
-        foreach (var u in selectedUnits)
-            if (u.OwnerId == 0 && u.Type == UnitType.Trebuchet)
-                devices.Add(u);
-        if (devices.Count == 0)
-            return false;
-
-        sim.ToggleSiegeDeploy(0, devices);
-        ShowHudMessage(devices[0].Deploying ? Lang.T("Der Tribok baut auf") : Lang.T("Der Tribok fährt zusammen"));
-        return true;
+        return sim.Apply(new Command.ToggleSiege(0, SelectedIds())) > 0;
     }
 
     private static float SiegeAspect(UnitType type)

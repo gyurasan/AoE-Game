@@ -17,25 +17,25 @@ public sealed partial class GameSimulation
     internal float _wallRetry;
 
     /// <summary>Ein Mauerstück, auf dessen Kachel noch eine eigene Einheit oder ein Tier steht.</summary>
-    internal sealed record WaitingWall(BuildingType Type, Vector2 Cell, List<Unit> Builders)
+    internal sealed record WaitingWall(int Owner, BuildingType Type, Vector2 Cell, List<Unit> Builders)
     {
         public float Seconds { get; set; } = WALL_WAIT_SECONDS;
     }
 
     /// <summary>Ob auf der Kachel eine Mauer stehen kann. Eigene Einheiten und Tiere darauf zählen nicht: das Stück
     /// wartet, bis sie weg sind (UpdateWaitingWalls).</summary>
-    internal bool WallFits(Vector2 cell)
+    internal bool WallFits(int ownerId, Vector2 cell)
     {
         int x = (int)cell.X, y = (int)cell.Y;
         bool animal = tileMap.GetTile(x, y) is { Animal: not null, Walkable: true, Buildable: true, Farm: false } tile
                       && TileMapHelper.CanBuildOn(tile.Type) && string.IsNullOrEmpty(tile.Building);
-        return (animal || tileMap.CanPlaceBuilding(x, y, 1)) && tileMap.IsTileExplored(x, y, 0)
+        return (animal || tileMap.CanPlaceBuilding(x, y, 1)) && tileMap.IsTileExplored(x, y, ownerId)
                && tileMap.RelicAt(x, y) == null;
     }
 
     /// <summary>Wie viele Stücke dieser Mauer der Spieler bezahlen kann.</summary>
-    internal int AffordableWalls(BuildingType type)
-        => BuildingRules.CostOf(type).Min(c => player1.Resources[c.Key] / c.Value);
+    internal int AffordableWalls(int ownerId, BuildingType type)
+        => BuildingRules.CostOf(type).Min(c => PlayerById(ownerId).Resources[c.Key] / c.Value);
 
     /// <summary>
     /// Setzt die Stücke nach, auf denen beim Ziehen eigene Einheiten oder Tiere standen: Untätige und Wachen gehen beiseite, alle
@@ -53,14 +53,14 @@ public sealed partial class GameSimulation
         _wallRetry = WALL_RETRY_SECONDS;
         foreach (var wall in _waitingWalls.ToList())
         {
-            if (wall.Seconds <= 0f || !WallFits(wall.Cell) || AffordableWalls(wall.Type) == 0)
+            if (wall.Seconds <= 0f || !WallFits(wall.Owner, wall.Cell) || AffordableWalls(wall.Owner, wall.Type) == 0)
             {
-                if (WallFits(wall.Cell))
-                    Notify(Lang.T("In der Mauer ist eine Lücke geblieben"));
+                if (WallFits(wall.Owner, wall.Cell))
+                    Notify(wall.Owner, Lang.T("In der Mauer ist eine Lücke geblieben"));
                 _waitingWalls.Remove(wall);
                 continue;
             }
-            if (PlaceBuildingFor(0, wall.Type, wall.Cell, new List<Unit>()))
+            if (PlaceBuildingFor(wall.Owner, wall.Type, wall.Cell, new List<Unit>()))
             {
                 _waitingWalls.Remove(wall);
                 var site = tileMap.Buildings[^1];
@@ -68,7 +68,7 @@ public sealed partial class GameSimulation
                     AssignBuilder(u, site);
                 continue;
             }
-            foreach (var u in units.Where(u => u is { OwnerId: 0, State: UnitState.Idle or UnitState.Guarding }
+            foreach (var u in units.Where(u => u.OwnerId == wall.Owner && u.State is UnitState.Idle or UnitState.Guarding
                                                && WorldToGrid(u.Position) == wall.Cell))
                 StepAside(u);
         }

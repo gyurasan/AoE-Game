@@ -1,0 +1,24 @@
+# Der Spielserver auf dem eigenen Rechner:  docker compose up --build
+# Statusseite: http://localhost:8090
+services:
+  server:
+    build:
+      context: .
+      target: server
+    image: aoe-server
+    environment:
+      SERVER_NAME: ${SERVER_NAME:-Age of Evolutions}
+      MAX_ROOMS: ${MAX_ROOMS:-4}
+      # Leer: ohne Passwort. Als Docker-Secret: SERVER_PASSWORD_FILE=/run/secrets/<name>
+      SERVER_PASSWORD: ${SERVER_PASSWORD:-}
+      # Für http://localhost:8090/admin. Leer: kein Admin. Als Docker-Secret: ADMIN_PASSWORD_FILE
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+    ports:
+      - "${PORT:-8090}:8090"
+    restart: unless-stopped
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]

@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <!-- Der Spielserver: Lobby, Räume mit je einer GameSimulation, WebSocket und Statusseite auf einem Port. Ohne Grafik. -->
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Platforms>AnyCPU</Platforms>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- Wenige große Räume statt vieler Anfragen: die sparsame Speicherverwaltung reicht und braucht viel weniger RAM -->
+    <ServerGarbageCollector>false</ServerGarbageCollector>
+    <DefaultItemExcludes>$(DefaultItemExcludes);web/**</DefaultItemExcludes>
+    <StaticWebAssetsEnabled>false</StaticWebAssetsEnabled>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\AgeOfEvolutions.Core\AgeOfEvolutions.Core.csproj" />
+    <ProjectReference Include="..\AgeOfEvolutions.Net\AgeOfEvolutions.Net.csproj" />
+    <!-- Nur für Vector2 und Verwandte; die Grafik wird nie geladen -->
+    <PackageReference Include="MonoGame.Framework.Native" Version="$(MonoGameVersion)" />
+    <!-- Die Weboberfläche: Quelltext in web/, „npm run build“ dort legt sie nach wwwroot/ -->
+    <Content Update="wwwroot/**" CopyToOutputDirectory="PreserveNewest" />
+    <InternalsVisibleTo Include="AoE.Tests" />
+  </ItemGroup>
+</Project>

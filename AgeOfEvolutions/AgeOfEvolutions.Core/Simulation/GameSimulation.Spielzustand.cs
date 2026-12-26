@@ -41,19 +41,33 @@ public sealed partial class GameSimulation
     internal void UpdateSeasons()
     {
         var before = tileMap.Season;
+        if (AdvanceSeason() > 0)
+            NotifyAll(Lang.T("Frost – die Ernte ist erfroren. Gesät wird erst wieder im Frühling"));
+        // Eis, das trägt: im Winter über den See, bricht es im Frühling, ertrinkt, wer noch darauf steht
+        if (tileMap.UpdateLakeIce(_gameSeconds))
+            DrownOnBrokenIce();
+        else if (before == AoE.Core.World.Season.Winter && tileMap.Season == AoE.Core.World.Season.Spring
+                 && tileMap.LakeIceHolds)
+            foreach (int owner in units.Where(OnLake).Select(u => u.OwnerId).Distinct().ToList())
+                Notify(owner, Lang.T(ICE_THAW_MESSAGE));
+    }
+
+    /// <summary>Die Jahreszeit der Karte zur Spielzeit; Rückgabe wie <see cref="TileMap.UpdateSeason"/>.</summary>
+    private int AdvanceSeason()
+    {
         // JZ6: festhalten, wie das Getreide vor dem Frost stand - es welkt danach noch sichtbar
         if (AoE.Core.World.SeasonRules.FrostAtWinterStart(tileMap.Season, tileMap.Seasons.At(_gameSeconds), tileMap.Climate))
             RememberWheatBeforeFrost();
         else if (_frostWheat != null && _gameSeconds - _frostAt >= FROST_WITHER_SECONDS)
             _frostWheat = null;
-        if (tileMap.UpdateSeason(_gameSeconds) > 0)
-            Notify(Lang.T("Frost – die Ernte ist erfroren. Gesät wird erst wieder im Frühling"));
-        // Eis, das trägt: im Winter über den See, bricht es im Frühling, ertrinkt, wer noch darauf steht
-        if (tileMap.UpdateLakeIce(_gameSeconds))
-            DrownOnBrokenIce();
-        else if (before == AoE.Core.World.Season.Winter && tileMap.Season == AoE.Core.World.Season.Spring
-                 && tileMap.LakeIceHolds && units.Any(u => u.OwnerId == 0 && OnLake(u)))
-            Notify(Lang.T(ICE_THAW_MESSAGE));
+        return tileMap.UpdateSeason(_gameSeconds);
+    }
+
+    /// <summary>Nur das Aussehen der Jahreszeit, für eine Welt, die der Server rechnet: keine Meldungen, niemand ertrinkt.</summary>
+    internal void FollowSeasons()
+    {
+        AdvanceSeason();
+        tileMap.UpdateLakeIce(_gameSeconds);
     }
 
     /// <summary>Warnung bei Frühlingsbeginn, wenn eigene Einheiten auf dem Eis stehen.</summary>

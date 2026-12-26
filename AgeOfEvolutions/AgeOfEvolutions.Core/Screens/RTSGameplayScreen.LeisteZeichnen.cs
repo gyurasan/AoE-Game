@@ -74,7 +74,7 @@ public partial class RTSGameplayScreen
             {
                 spriteBatch.Draw(px, new Rectangle(iconRect.X + 7, iconRect.Y + 7, 12, 12), fallback);
             }
-            var resText = player1.Resources[res].ToString();
+            var resText = Viewed.Resources[res].ToString();
             // Schriftvertikal mittel, um der höheren Leiste; die Werte stehen
             // neben dem Symbol
             float resTextY = (HUD_TOP_HEIGHT - ScreenManager.Font.LineSpacing) / 2f;
@@ -82,13 +82,13 @@ public partial class RTSGameplayScreen
         }
 
         // Bevölkerung und Zeitalter
-        var popText = Lang.F("Bev. {0}/{1}", player1.PopulationCount, player1.PopulationLimit);
-        var ageText = Lang.T(AgeRules.NameOf(player1.Ages.Current));
+        var popText = Lang.F("Bev. {0}/{1}", Viewed.PopulationCount, Viewed.PopulationLimit);
+        var ageText = Lang.T(AgeRules.NameOf(Viewed.Ages.Current));
         var popSize = ScreenManager.Font.MeasureString(popText);
         var ageSize = ScreenManager.Font.MeasureString(ageText);
         var textX = screenBounds.Width - 10 - popSize.X - ageSize.X - 10;
         // Rot, sobald das Limit erreicht ist - dann steht die Produktion
-        var popColor = player1.PopulationCount >= player1.PopulationLimit ? LimitColor : Color.White;
+        var popColor = Viewed.PopulationCount >= Viewed.PopulationLimit ? LimitColor : Color.White;
         float topTextY = (HUD_TOP_HEIGHT - ScreenManager.Font.LineSpacing) / 2f;
         spriteBatch.DrawString(ScreenManager.Font, popText, new Vector2(textX, topTextY), popColor);
         spriteBatch.DrawString(ScreenManager.Font, ageText, new Vector2(textX + popSize.X + 10, topTextY), Color.White);
@@ -103,16 +103,16 @@ public partial class RTSGameplayScreen
         // Mitte der oberen Leiste: Hinweis oder Ausbildung im Stadtzentrum
         string centerText = null;
         var centerColor = Color.White;
-        var townCenter = sim.TownCenterOf(0);
+        var townCenter = sim.TownCenterOf(_view);
         if (hudMessageTimer > 0f)
         {
             centerText = hudMessage;
             centerColor = Color.Orange;
         }
-        else if (player1.Ages.Target is { } ageTarget)
+        else if (Viewed.Ages.Target is { } ageTarget)
         {
             // Aufstieg im Stadtzentrum - die Ausbildung wartet so lange
-            centerText = Lang.F("Aufstieg in die {0} {1} %", Lang.T(AgeRules.NameOf(ageTarget)), (int)(player1.Ages.Progress * 100));
+            centerText = Lang.F("Aufstieg in die {0} {1} %", Lang.T(AgeRules.NameOf(ageTarget)), (int)(Viewed.Ages.Progress * 100));
             if (townCenter != null && townCenter.Training.Count > 0)
                 centerText += "  " + Lang.F("(Dorfbewohner warten: {0})", townCenter.Training.Count);
         }
@@ -146,20 +146,23 @@ public partial class RTSGameplayScreen
         int barY = screenBounds.Height - HUD_BOTTOM_HEIGHT;
         var bottomBarRect = new Rectangle(0, barY, screenBounds.Width, HUD_BOTTOM_HEIGHT);
         DrawPanel(spriteBatch, bottomBarRect);
-        spriteBatch.Draw(px, new Rectangle(0, barY, screenBounds.Width, 2), PanelEdge[(int)sim.AgeOf(0)]);
+        spriteBatch.Draw(px, new Rectangle(0, barY, screenBounds.Width, 2), PanelEdge[(int)sim.AgeOf(_view)]);
 
         // Die erhöhte Fläche hinter der Minimap, im Stoff der Leiste mit heller Kante
         var minimapPanel = MinimapPanel();
         DrawPanel(spriteBatch, minimapPanel);
-        spriteBatch.Draw(px, new Rectangle(minimapPanel.X, minimapPanel.Y, minimapPanel.Width, 2), PanelEdge[(int)sim.AgeOf(0)]);
-        spriteBatch.Draw(px, new Rectangle(minimapPanel.X, minimapPanel.Y, 2, minimapPanel.Height), PanelEdge[(int)sim.AgeOf(0)]);
+        spriteBatch.Draw(px, new Rectangle(minimapPanel.X, minimapPanel.Y, minimapPanel.Width, 2), PanelEdge[(int)sim.AgeOf(_view)]);
+        spriteBatch.Draw(px, new Rectangle(minimapPanel.X, minimapPanel.Y, 2, minimapPanel.Height), PanelEdge[(int)sim.AgeOf(_view)]);
 
         var minimapRect = MinimapRect();
         DrawMinimap(spriteBatch, minimapRect);
 
         // Quadratische Befehlstasten — dieselbe Wirkung wie Q / H / M / F / B / G / .
-        LayoutButtons();
         var cursor = new Point(Mouse.GetState().X, Mouse.GetState().Y);
+        if (_watch != null)
+            DrawWatchCells(spriteBatch, cursor);
+        else
+            LayoutButtons();
         foreach (var b in _buttons)
             DrawCommandButton(spriteBatch, b, cursor);
 
@@ -170,7 +173,9 @@ public partial class RTSGameplayScreen
         var queueSlots = QueueSlots();
         int slotIndex = queueSlots.FindIndex(s => s.Rect.Contains(cursor));
         string infoLine;
-        if (slotIndex >= 0)
+        if (_watch != null)
+            infoLine = WatchInfo();
+        else if (slotIndex >= 0)
         {
             // Zeiger auf einem Warteschlangen-Feld: was ein Klick dort tut
             var slot = queueSlots[slotIndex];
@@ -217,7 +222,7 @@ public partial class RTSGameplayScreen
         // Dunkles Feld hinter dem Hilfetext: auf hellem Stein und Marmor bliebe weiße Schrift sonst kaum lesbar
         var infoField = new Rectangle(infoLeft - 10, barY + 10, (int)infoWidth + 20, HUD_BOTTOM_HEIGHT - 20);
         spriteBatch.Draw(px, infoField, new Color(0, 0, 0) * 0.45f);
-        spriteBatch.Draw(px, new Rectangle(infoField.X, infoField.Bottom - 1, infoField.Width, 1), PanelEdge[(int)sim.AgeOf(0)] * 0.6f);
+        spriteBatch.Draw(px, new Rectangle(infoField.X, infoField.Bottom - 1, infoField.Width, 1), PanelEdge[(int)sim.AgeOf(_view)] * 0.6f);
         for (int i = 0; i < lines.Count; i++)
             spriteBatch.DrawString(ScreenManager.Font, lines[i],
                 new Vector2(infoLeft, barY + 18 + i * ScreenManager.Font.LineSpacing), Color.White);

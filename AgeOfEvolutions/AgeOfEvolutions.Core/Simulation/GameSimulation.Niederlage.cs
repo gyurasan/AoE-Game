@@ -112,20 +112,29 @@ public sealed partial class GameSimulation
             if (player.Defeated
                 || DefeatRule(units, tileMap.Buildings, i, player.Resources, tileMap.Market, player.Ages.Current, tileMap.Relics) < 0)
                 continue;
-            player.Defeated = true;
-            _lastDefeated = i;
-            if (players.Count(p => !p.Defeated) == 1)
-            {
-                EndGame(System.Array.FindIndex(players, p => !p.Defeated));
-                return;
-            }
-            if (i == 0 && EndsWithViewer && !BothSidesAi)
-            {
-                EndGame(null);
-                return;
-            }
-            Eliminate(i);
+            Defeat(i);
+            if (_gameOverShown) return;
         }
+    }
+
+    /// <summary>Spieler <paramref name="owner"/> hat verloren: Er scheidet aus, oder das Spiel ist zu Ende.</summary>
+    private void Defeat(int owner)
+    {
+        players[owner].Defeated = true;
+        _lastDefeated = owner;
+        if (players.Count(p => !p.Defeated) == 1)
+            EndGame(System.Array.FindIndex(players, p => !p.Defeated));
+        else if (owner == 0 && EndsWithViewer && !BothSidesAi)
+            EndGame(null);
+        else
+            Eliminate(owner);
+    }
+
+    /// <summary>Ein Spieler gibt auf (er verlässt ein laufendes Netzwerkspiel).</summary>
+    public void Surrender(int owner)
+    {
+        if (!_gameOverShown && !players[owner].Defeated)
+            Defeat(owner);
     }
 
     /// <summary>
@@ -141,7 +150,7 @@ public sealed partial class GameSimulation
         foreach (var b in tileMap.Buildings.Where(b => b.OwnerId == owner).ToList())
             DestroyBuilding(b);
         tileMap.RevealTo(owner);
-        Notify(Lang.F("{0} ist ausgeschieden", PlayerLabel(owner)));
+        NotifyAll(Lang.F("{0} ist ausgeschieden", PlayerLabel(owner)));
     }
 
     /// <summary>Das Spiel ist zu Ende. <paramref name="winnerId"/> null: Der Spieler hat verloren, mehrere Gegner sind noch übrig.</summary>

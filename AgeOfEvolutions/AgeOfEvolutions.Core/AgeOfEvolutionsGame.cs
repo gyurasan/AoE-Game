@@ -334,6 +334,13 @@ namespace AgeOfEvolutions.Core
             {
                 screenManager.AddScreen(new BackgroundScreen(), null);
                 screenManager.AddScreen(new MainMenuScreen(), null);
+                // --zuschauen [server]: gleich zu „Online zuschauen“; steht das Admin-Passwort in AOE_ADMIN_PASSWORD,
+                // auch gleich zur Auswahl der laufenden Spiele
+                int z = Array.IndexOf(args, "--zuschauen");
+                if (z >= 0)
+                    screenManager.AddScreen(new WatchScreen(
+                        z + 1 < args.Length && !args[z + 1].StartsWith("--") ? args[z + 1] : null,
+                        Environment.GetEnvironmentVariable("AOE_ADMIN_PASSWORD") is { Length: > 0 } secret ? secret : null), null);
             }
 
             // KI-HTTP-API: --api [port] startet einen lokalen Server auf

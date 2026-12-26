@@ -9,6 +9,8 @@
     <Project Path="demo/DemoApp.csproj" />
   </Folder>
   <Folder Name="/AgeOfEvolutions/">
+    <Project Path="AgeOfEvolutions/AgeOfEvolutions.Net/AgeOfEvolutions.Net.csproj" />
+    <Project Path="AgeOfEvolutions/AgeOfEvolutions.Server/AgeOfEvolutions.Server.csproj" />
     <Project Path="AgeOfEvolutions/AgeOfEvolutions.Core/AgeOfEvolutions.Core.csproj" />
     <Project Path="AgeOfEvolutions/AgeOfEvolutions.DesktopGL/AgeOfEvolutions.DesktopGL.csproj" />
     <Project Path="AgeOfEvolutions/AgeOfEvolutions.WindowsDX/AgeOfEvolutions.WindowsDX.csproj" />

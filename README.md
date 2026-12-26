@@ -142,12 +142,13 @@ man die Taste noch einmal drückt; ein Rechtsklick bricht das Setzen ab.
 
 - **src/AoE.Core**: MonoGame-unabhängige Spiellogik (Kampf, Wirtschaft, Forschung, Zeitalter,
   Karte, Wegfindung, KI)
-- **AgeOfEvolutions/**: MonoGame-Spiel mit den Plattformprojekten DesktopGL und WindowsDX
+- **AgeOfEvolutions/**: MonoGame-Spiel mit den Plattformprojekten DesktopGL und WindowsDX; dazu der Spielserver
+  (`AgeOfEvolutions.Server`) und sein Netzprotokoll (`AgeOfEvolutions.Net`), siehe [Der Spielserver](docs/Server.md)
 - **tests/AoE.Tests**: Unit-Tests
 - **demo/**: Kleine Konsolen-Testapp
 - **docs/**: Dokumentation
 - **tools/**: Hilfswerkzeuge — Prüfprogramme für Karte (`kartenpruefung`), Spielablauf
-  (`spielablauf`) und KI (`ai-pruefung`), der Harness für lokale Ollama-Agents, `tools/bilder`
+  (`spielablauf`) und KI (`ai-pruefung`), Test-Clients für den Server (`netz-bot`), der Harness für lokale Ollama-Agents, `tools/bilder`
   für die Spielgrafik und `tools/klang` für die Geräusche
 
 ## Zielplattformen
@@ -264,6 +265,7 @@ dotnet run --project tools/spielablauf -- saat=100 burg universitaet  # dasselbe
 dotnet run --project tools/ai-pruefung                                # KI gegen KI: Wirtschaft, Erkunden, Angriff
 dotnet run --project tools/ai-pruefung -- viele 25 spieler 8              # bis zu acht KIs auf einer Karte, jede Landart
 dotnet run --project tools/kartenpruefung -- wild rohstoffe start    # Kartengenerierung, 50 Karten
+dotnet run --project tools/spielablauf -- dt=0.05 gehen farm          # im Takt des Servers (20 je Sekunde), ebenso ai-pruefung
 ```
 
 ## Grafik und Klang

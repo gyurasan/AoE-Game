@@ -179,8 +179,8 @@ public sealed partial class GameSimulation
     /// - monk.ConvertTime += dt. Ist es kleiner als monk.ConvertNeed: Ende.
     /// - Bekehrt: ChangeOwner(target, monk.OwnerId); StopConverting(monk); monk.RestTimer =
     ///   MonkRules.REST_SECONDS. Die Leiste meldet es, mit Name = Lang.T(UnitName(target.Type,
-    ///   monk.OwnerId)): gehört der Mönch Spieler 0, ShowHudMessage(Lang.F("{0} bekehrt", Name)), sonst
-    ///   ShowHudMessage(Lang.F("{0} läuft zum Gegner über", Name)).
+    ///   monk.OwnerId)): seinem Besitzer Lang.F("{0} bekehrt", Name), dem bisherigen
+    ///   Lang.F("{0} läuft zum Gegner über", Name).
     /// </summary>
     internal void HandleConvert(Unit monk, float dt)
     {
@@ -209,14 +209,13 @@ public sealed partial class GameSimulation
         if (monk.ConvertTime < monk.ConvertNeed)
             return;
 
+        int loser = target.OwnerId;
         ChangeOwner(target, monk.OwnerId);
         StopConverting(monk);
         monk.RestTimer = MonkRules.REST_SECONDS;
         string name = Lang.T(UnitName(target.Type, monk.OwnerId));
-        if (monk.OwnerId == 0)
-            Notify(Lang.F("{0} bekehrt", name));
-        else
-            Notify(Lang.F("{0} läuft zum Gegner über", name));
+        Notify(monk.OwnerId, Lang.F("{0} bekehrt", name));
+        Notify(loser, Lang.F("{0} läuft zum Gegner über", name));
     }
 
     /// <summary>

@@ -12,18 +12,14 @@
 // Ausgeschiedene, Angriffe und Rechenzeit stehen nur zur Ansicht da.
 //
 // Exit 0 = alles ok, 1 = Verstöße.
-using System.Reflection;
 using AoE.Core.Ai;
 using AoE.Core.Entities;
 using AgeOfEvolutions.Core.Data;
-using AgeOfEvolutions.Core.Screens;
+using AgeOfEvolutions.Core.Simulation;
 using Microsoft.Xna.Framework;
 
 static class Viele
 {
-    const BindingFlags F = BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance;
-    static readonly Type T = typeof(RTSGameplayScreen);
-
     static int Zahl(string[] args, string name, int sonst)
     {
         int i = Array.IndexOf(args, name);
@@ -59,48 +55,23 @@ static class Viele
         var map = new TileMap(dims.Width, dims.Height, 32, MapSettings.ForStyle(style, groesse), style, n);
         map.PlaceRelics();
         var players = Enumerable.Range(0, n).Select(i => new Player(i, $"Player {i + 1}", i % 2 == 0 ? "Briten" : "Azteken")).ToArray();
-        foreach (var u in map.Units) players[u.OwnerId].AddUnit(u);
-        var screen = new RTSGameplayScreen(groesse, style) { BothSidesAi = true };
-        void Set(string name, object wert) => SpielTyp.Schreib(screen, name, wert);
-        var winner = T.GetProperty("Winner", F) ?? throw new InvalidOperationException("Winner fehlt");
-        int? Sieger() => (int?)winner.GetValue(screen);
-        var methoden = new Dictionary<string, (object Ziel, MethodInfo Methode)>();
-        void Call(string name, params object[] a)
-        {
-            if (!methoden.TryGetValue(name, out var mi))
-                methoden[name] = mi = SpielTyp.Finde(screen, name, a.Length) ?? throw new InvalidOperationException($"Methode {name} fehlt");
-            try { mi.Methode.Invoke(mi.Ziel, a); }
-            catch (TargetInvocationException ex) { Meld($"{name} wirft {ex.InnerException?.GetType().Name}: {ex.InnerException?.Message} {ex.InnerException?.StackTrace?.Split('\n').FirstOrDefault()?.Trim()}"); }
-        }
-        Set("tileMap", map); Set("gatherWorld", new TileMapGatherWorld(map)); Set("players", players); Set("units", map.Units);
-        for (int o = 0; o < n; o++) map.UpdateFogOfWarForPlayer(o, map.Units);
-        Call("UpdatePopulationLimits");
-        for (int o = 0; o < n; o++) screen.ActivateAi(new EconomyAi(AiProfile.ForLevel(2)), o);
+        var sim = Takt.Welt(map, groesse, style, players);
+        sim.BothSidesAi = true;
+        int? Sieger() => sim.Winner;
+        for (int o = 0; o < n; o++) sim.ActivateAi(new EconomyAi(AiProfile.ForLevel(2)), o);
 
         int[] leute = players.Select(p => p.PopulationCount).ToArray(), haeuser = Enumerable.Range(0, n).Select(o => map.Buildings.Count(b => b.OwnerId == o)).ToArray();
         var maxLeute = (int[])leute.Clone(); var maxHaeuser = (int[])haeuser.Clone();
         var gegner = Enumerable.Range(0, n).Select(_ => new List<int>()).ToArray();
         var wellen = new int[n]; var phase = new ArmyPhase[n];
-        const float dt = 1f / 60f;
+        float dt = Takt.Dt;
         double zeit = 0;
         var uhr = System.Diagnostics.Stopwatch.StartNew();
         for (long schritt = 0; zeit < minuten * 60 && Sieger() == null; schritt++, zeit += dt)
         {
-            Set("_gameSeconds", zeit);
             var vorher = players.Select(p => p.Defeated).ToArray();
-            Call("UpdateSheepClaims");
-            Call("UpdateUnits", dt);
-            Call("UpdatePopulationLimits");
-            Call("CheckDefeat");
-            Call("UpdateTraining", dt); Call("UpdateResearch", dt); Call("UpdateAges", dt); Call("UpdateConstruction", dt);
-            map.RegrowCrop(dt); map.UpdateSheep(dt); map.UpdateDeer(dt, map.Units); map.UpdateRabbits(dt); map.UpdateSpoilage(dt); map.RegrowRoads(dt); Call("PresentStep", dt);
-            // im Spiel im selben Takt (FOG_INTERVAL)
-            if (schritt % 12 == 0)
-                for (int o = 0; o < n; o++) map.UpdateFogOfWarForPlayer(o, map.Units);
-            Call("DrainOrders");
-            foreach (var agent in screen.Agents.Values)
-                try { agent.Tick(dt); }
-                catch (Exception ex) { Meld($"KI {agent.Owner} wirft {ex.GetType().Name}: {ex.Message} {ex.StackTrace?.Split('\n').FirstOrDefault()?.Trim()}"); }
+            try { Takt.Schritt(sim); }
+            catch (Exception ex) { Meld($"Ein Schritt wirft {ex.GetType().Name}: {ex.Message} {ex.StackTrace?.Split('\n').FirstOrDefault()?.Trim()}"); }
 
             for (int o = 0; o < n; o++)
                 if (players[o].Defeated && !vorher[o])
@@ -109,12 +80,12 @@ static class Viele
                     if (Sieger() == null && (map.Units.Any(u => u.OwnerId == o) || map.Buildings.Any(b => b.OwnerId == o)))
                         Meld($"{players[o].Name} ist ausgeschieden, hat aber noch etwas auf der Karte");
                 }
-            if (schritt % 30 != 0) continue;
+            if (schritt % Takt.HalbeSekunde != 0) continue;
             for (int o = 0; o < n; o++)
             {
                 maxLeute[o] = Math.Max(maxLeute[o], players[o].PopulationCount);
                 maxHaeuser[o] = Math.Max(maxHaeuser[o], map.Buildings.Count(b => b.OwnerId == o));
-                if (!screen.Agents.TryGetValue(o, out var agent) || agent.Ai is not EconomyAi { Army: { } army }) continue;
+                if (!sim.Agents.TryGetValue(o, out var agent) || agent.Ai is not EconomyAi { Army: { } army }) continue;
                 if (army.Foe is { } foe)
                 {
                     if (gegner[o].LastOrDefault(-1) != foe) gegner[o].Add(foe);
@@ -135,7 +106,7 @@ static class Viele
             if (mal > 3) Meld($"{players[o].Name} führt den ausgeschiedenen Spieler {foe} {mal} Takte lang als Gegner");
         ausgeschieden.Clear();
 
-        Console.WriteLine($"=== {wer}, {groesse} {map.Width}x{map.Height}, Startwert {seed}: {zeit / 60:0} min in {uhr.Elapsed.TotalSeconds:0} s ({uhr.Elapsed.TotalMilliseconds / (zeit * 60):0.0} ms je Schritt), Sieger {(Sieger() is { } s ? players[s].Name : "noch keiner")}");
+        Console.WriteLine($"=== {wer}, {groesse} {map.Width}x{map.Height}, Startwert {seed}: {zeit / 60:0} min in {uhr.Elapsed.TotalSeconds:0} s ({uhr.Elapsed.TotalMilliseconds / (zeit / dt):0.0} ms je Schritt), Sieger {(Sieger() is { } s ? players[s].Name : "noch keiner")}");
         // Wie viel Land Pfad oder Weg ist und wie viel davon Fläche (vier Kacheln im Quadrat)
         bool Weg(int x, int y) => map.GetTile(x, y) is { } t && (t.IsPath || t.RoadLevel > 0);
         int land = 0, wege = 0, flaeche = 0;

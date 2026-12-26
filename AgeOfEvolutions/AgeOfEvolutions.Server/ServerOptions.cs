@@ -1,0 +1,53 @@
+using AgeOfEvolutions.Net;
+
+namespace AgeOfEvolutions.Server;
+
+/// <summary>Die Einstellungen des Servers aus Umgebungsvariablen.</summary>
+public sealed record ServerOptions
+{
+    public string ServerName { get; init; } = "Age of Evolutions";
+    public int HttpPort { get; init; } = Protocol.DEFAULT_PORT;
+    public int MaxRooms { get; init; } = 4;
+
+    /// <summary>Leer: jeder darf herein.</summary>
+    public string Password { get; init; } = "";
+
+    /// <summary>Für die Übersicht laufender Spiele auf der Weboberfläche. Leer: kein Admin.</summary>
+    public string AdminPassword { get; init; } = "";
+
+    /// <summary>Nur für Tests: Ein Spieler darf seinen Platz der KI überlassen und weiter zusehen.</summary>
+    public bool AllowAutopilot { get; init; }
+
+    /// <summary>So lange läuft ein Spiel weiter, dem niemand mehr zusieht.</summary>
+    public TimeSpan AbandonedAfter { get; init; } = TimeSpan.FromMinutes(5);
+
+    /// <summary>So lange bleibt ein beendetes Spiel noch stehen.</summary>
+    public TimeSpan EndedRoomStays { get; init; } = TimeSpan.FromMinutes(1);
+
+    public static ServerOptions FromEnvironment(Func<string, string?> get)
+    {
+        var defaults = new ServerOptions();
+        return new ServerOptions
+        {
+            ServerName = get("SERVER_NAME") is { Length: > 0 } name ? name : defaults.ServerName,
+            HttpPort = Number(get, "HTTP_PORT", defaults.HttpPort, 1, 65535),
+            MaxRooms = Number(get, "MAX_ROOMS", defaults.MaxRooms, 1, 100),
+            Password = Secret(get, "SERVER_PASSWORD"),
+            AdminPassword = Secret(get, "ADMIN_PASSWORD"),
+            AllowAutopilot = get("ALLOW_AUTOPILOT") == "1",
+        };
+    }
+
+    /// <summary>Ein Passwort, direkt oder als Docker-Secret: <paramref name="name"/>_FILE nennt dann die Datei.</summary>
+    private static string Secret(Func<string, string?> get, string name)
+        => get(name + "_FILE") is { Length: > 0 } file ? File.ReadAllText(file).Trim() : get(name) ?? "";
+
+    private static int Number(Func<string, string?> get, string name, int fallback, int min, int max)
+    {
+        if (get(name) is not { Length: > 0 } text)
+            return fallback;
+        return int.TryParse(text, out int value) && value >= min && value <= max
+            ? value
+            : throw new InvalidOperationException($"{name} muss eine Zahl von {min} bis {max} sein, nicht „{text}“");
+    }
+}

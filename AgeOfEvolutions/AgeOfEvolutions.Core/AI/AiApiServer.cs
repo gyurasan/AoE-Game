@@ -8,6 +8,7 @@ using System.Threading;
 using AoE.Core.Ai;
 using AoE.Core.Entities;
 using AgeOfEvolutions.Core.Screens;
+using AgeOfEvolutions.Core.Simulation;
 using UnitType = AgeOfEvolutions.Core.Data.UnitType;
 using Tech = AoE.Core.Economy.Tech;
 
@@ -536,7 +537,7 @@ public sealed class AiApiServer : IDisposable
         {
             case "gather" or "move" or "attack":
                 var ids = order.Units ?? (order.Unit.HasValue ? new[] { order.Unit.Value } : Array.Empty<int>());
-                int commanded = _screen.sim.CommandUnits(owner, ids, order.X!.Value, order.Y!.Value);
+                int commanded = _screen.sim.Apply(new Command.Order(owner, ids, order.X!.Value, order.Y!.Value));
                 if (commanded == 0)
                     return new OrderResult { ok = false, error = "Keine dieser Einheiten gehört dir (oder das Ziel liegt neben der Karte)." };
                 return new OrderResult { ok = true, count = commanded };

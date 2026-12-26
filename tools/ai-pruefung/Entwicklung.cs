@@ -18,18 +18,15 @@
 // Entstanden am 2026-10-11: der Nutzer meldete, dass der Gegner sich nicht weiterentwickelt
 // und keine Soldaten ausbildet. Vorher: Dunkle Zeit nach 20 Minuten, höchstens 5 Milizen,
 // auf manchen Karten ab Minute 4 völliger Stillstand.
-using System.Reflection;
 using AoE.Core.Ai;
 using AgeOfEvolutions.Core.Data;
-using AgeOfEvolutions.Core.Screens;
+using AgeOfEvolutions.Core.Simulation;
 using Microsoft.Xna.Framework;
 using Age = AoE.Core.Economy.Age;
 using BuildingType = AoE.Core.Entities.BuildingType;
 
 static class Entwicklung
 {
-    const BindingFlags F = BindingFlags.NonPublic | BindingFlags.Instance;
-    static readonly Type T = typeof(RTSGameplayScreen);
     const int KARTEN = 3;
     static bool _jahreszeiten;
     static AiProfile _profil = AiProfile.Standard;
@@ -58,7 +55,7 @@ static class Entwicklung
             }
             catch (Exception e)
             {
-                var grund = e is TargetInvocationException { InnerException: not null } ti ? ti.InnerException : e;
+                var grund = e;
                 verstoesse.Add($"Karte {karte}: abgebrochen - {grund.GetType().Name}: {grund.Message}");
             }
         }
@@ -78,24 +75,12 @@ static class Entwicklung
         string wer = $"Karte {karte}, Entwicklung";
         int vorher = verstoesse.Count;
 
-        var screen = new RTSGameplayScreen(MapSize.Standard);
         var dims = MapSizes.Dimensions(MapSize.Standard, 16f / 9f);
         var map = new TileMap(dims.Width, dims.Height, 32, MapSettings.ForSize(MapSize.Standard));
         var units = map.Units;
         var p1 = new Player(0, "P1", "Briten");
         var p2 = new Player(1, "P2", "Azteken");
-        foreach (var u in units)
-            (u.OwnerId == 0 ? p1 : p2).AddUnit(u);
-        void Set(string name, object wert) => SpielTyp.Schreib(screen, name, wert);
-        object Get(string name) => SpielTyp.Lies(screen, name);
-        object Call(string name, params object[] a) => SpielTyp.Rufe(screen, name, a);
-        Set("tileMap", map);
-        Set("gatherWorld", new TileMapGatherWorld(map));
-        Set("players", new[] { p1, p2 });
-        Set("units", units);
-        map.UpdateFogOfWarForPlayer(0, units);
-        map.UpdateFogOfWarForPlayer(1, units);
-        Call("UpdatePopulationLimits");
+        var sim = Takt.Welt(map, MapSize.Standard, MapStyle.Europa, p1, p2);
         if (_jahreszeiten)
         {
             map.StartSeasons(AoE.Core.World.SeasonClock.FromMinutes(20), 0);
@@ -105,42 +90,19 @@ static class Entwicklung
             wer += $", {_profilName}";
 
         // Nur die KI spielt, mit der gewählten Stufe (ohne --profil: Normal wie im Spiel)
-        screen.ActivateAi(new EconomyAi(_profil), owner: 1);
-        var agent = screen.Agents[1];
-        var bridge = new AgeOfEvolutions.Core.AI.AiBridge(SpielTyp.SimVon(screen)) { Owner = 1 };
+        sim.ActivateAi(new EconomyAi(_profil), owner: 1);
+        var agent = sim.Agents[1];
+        var bridge = new AgeOfEvolutions.Core.AI.AiBridge(sim) { Owner = 1 };
 
-        const float dt = 1f / 60f;
-        double zeit = 0, nebel = 0;
+        float dt = Takt.Dt;
+        double zeit = 0;
         int minute = 0;
         (ResourceVector, int) zuvor = default;
         int stillstandAb = -1;
         while (minute < minuten)
         {
             zeit += dt;
-            Set("_gameSeconds", (double)Get("_gameSeconds") + dt);
-            Call("UpdateSheepClaims");
-            Call("UpdateUnits", dt);
-            Call("UpdatePopulationLimits");
-            Call("UpdateTraining", dt);
-            Call("UpdateResearch", dt);
-            Call("UpdateAges", dt);
-            Call("UpdateConstruction", dt);
-            if (_jahreszeiten)
-                Call("UpdateSeasons");
-            map.RegrowCrop(dt);
-            // F11: Rehe fliehen vor Einheiten; Wildschweine takten im Screen (UpdatePredators),
-            // Aas verdirbt.
-            map.UpdateSheep(dt); map.UpdateDeer(dt, units); map.UpdateRabbits(dt); map.UpdateSpoilage(dt);
-            nebel -= dt;
-            if (nebel <= 0)
-            {
-                nebel = 0.25;
-                map.UpdateFogOfWarForPlayer(0, units);
-                map.UpdateFogOfWarForPlayer(1, units);
-            }
-            Call("DrainOrders");
-            agent.Tick(dt);
-            Call("PresentStep", dt);   // Etappe 1: Effekte und Ereignisse wie im Spiel
+            Takt.Schritt(sim);
 
             if (zeit < (minute + 1) * 60)
                 continue;

@@ -20,37 +20,7 @@ public partial class RTSGameplayScreen
         var keyboard = keyboardInput ?? Keyboard.GetState();
         var mouse = mouseInput ?? Mouse.GetState();
 
-        // Kamera schwenken: Pfeiltasten und Bildrand
-        var dt = (float)gameTime.ElapsedGameTime.TotalSeconds;
-        PanCamera(keyboard, mouse, dt);
-
-        // Zoom
-        if (keyboard.IsKeyDown(Keys.OemPlus))
-            cameraZoom = Math.Min(cameraZoom + 0.1f, MaxZoom);
-        if (keyboard.IsKeyDown(Keys.OemMinus))
-            cameraZoom = Math.Max(cameraZoom - 0.1f, MinZoom);
-
-        // Zoom mit dem Mausrad — auf den Cursor zu, nicht auf die Bildmitte.
-        // Der Weltpunkt unter dem Zeiger bleibt dabei an Ort und Stelle, so
-        // wie man es von Karten kennt.
-        if (!scrollInitialised)
-        {
-            previousScrollWheel = mouse.ScrollWheelValue;
-            scrollInitialised = true;
-        }
-
-        int wheelDelta = mouse.ScrollWheelValue - previousScrollWheel;
-        previousScrollWheel = mouse.ScrollWheelValue;
-
-        if (wheelDelta != 0)
-            ZoomAt(new Vector2(mouse.X, mouse.Y), wheelDelta > 0 ? ZOOM_STEP : 1f / ZOOM_STEP);
-
-        // Nach einer Änderung der Fenstergröße können die Grenzen enger sein
-        cameraZoom = MathHelper.Clamp(cameraZoom, MinZoom, MaxZoom);
-
-        // Egal ob per Tastatur geschwenkt, per Tastatur oder Mausrad gezoomt:
-        // danach darf der Ausschnitt nicht über den Kartenrand hinausragen.
-        ClampCamera();
+        MoveView(keyboard, mouse, (float)gameTime.ElapsedGameTime.TotalSeconds);
 
         if (keyboard.IsKeyDown(Keys.OemPeriod) && previousKeyboard.IsKeyUp(Keys.OemPeriod))
             SelectNextIdleVillager();
@@ -120,7 +90,7 @@ public partial class RTSGameplayScreen
         if (selectedBuilding != null
             && (keyboard.IsKeyDown(Keys.Delete) && previousKeyboard.IsKeyUp(Keys.Delete)
                 || keyboard.IsKeyDown(Keys.Back) && previousKeyboard.IsKeyUp(Keys.Back)))
-            sim.DemolishBuilding(0, selectedBuilding);
+            Demolish(selectedBuilding);
 
         // F15: S baut aufgestellte Triboks der Auswahl ab und aufgebaute auf —
         // nur wenn überhaupt ein Tribok ausgewählt ist, sonst gehört S wie bisher
@@ -300,5 +270,40 @@ public partial class RTSGameplayScreen
         }
         previousMouse = mouse;
         previousKeyboard = keyboard;
+    }
+
+    /// <summary>Kamera und Zoom aus Tasten, Bildrand und Mausrad.</summary>
+    private void MoveView(KeyboardState keyboard, MouseState mouse, float dt)
+    {
+        // Kamera schwenken: Pfeiltasten und Bildrand
+        PanCamera(keyboard, mouse, dt);
+
+        // Zoom
+        if (keyboard.IsKeyDown(Keys.OemPlus))
+            cameraZoom = Math.Min(cameraZoom + 0.1f, MaxZoom);
+        if (keyboard.IsKeyDown(Keys.OemMinus))
+            cameraZoom = Math.Max(cameraZoom - 0.1f, MinZoom);
+
+        // Zoom mit dem Mausrad — auf den Cursor zu, nicht auf die Bildmitte.
+        // Der Weltpunkt unter dem Zeiger bleibt dabei an Ort und Stelle, so
+        // wie man es von Karten kennt.
+        if (!scrollInitialised)
+        {
+            previousScrollWheel = mouse.ScrollWheelValue;
+            scrollInitialised = true;
+        }
+
+        int wheelDelta = mouse.ScrollWheelValue - previousScrollWheel;
+        previousScrollWheel = mouse.ScrollWheelValue;
+
+        if (wheelDelta != 0)
+            ZoomAt(new Vector2(mouse.X, mouse.Y), wheelDelta > 0 ? ZOOM_STEP : 1f / ZOOM_STEP);
+
+        // Nach einer Änderung der Fenstergröße können die Grenzen enger sein
+        cameraZoom = MathHelper.Clamp(cameraZoom, MinZoom, MaxZoom);
+
+        // Egal ob per Tastatur geschwenkt, per Tastatur oder Mausrad gezoomt:
+        // danach darf der Ausschnitt nicht über den Kartenrand hinausragen.
+        ClampCamera();
     }
 }

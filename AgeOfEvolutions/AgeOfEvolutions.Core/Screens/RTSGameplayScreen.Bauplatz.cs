@@ -3,7 +3,6 @@ using AgeOfEvolutions.Core.Localization;
 using Microsoft.Xna.Framework;
 using AgeOfEvolutions.Core.Simulation;
 using AgeRules = AoE.Core.Economy.AgeRules;
-using BuildingRules = AoE.Core.Economy.BuildingRules;
 using BuildingType = AoE.Core.Entities.BuildingType;
 using CoreVillager = AoE.Core.Entities.Villager;
 
@@ -37,6 +36,9 @@ public partial class RTSGameplayScreen
             ShowHudMessage(Lang.T("Erst einen Dorfbewohner auswählen"));
     }
 
+    /// <summary>Reißt ein eigenes Gebäude ab (Command.Demolish).</summary>
+    private void Demolish(Data.Building b) => sim.Apply(new Command.Demolish(0, b.NetId));
+
     /// <summary>
     /// Ob ein Gebäude dieses Typs mit der linken oberen Ecke auf
     /// <paramref name="cell"/> Platz hat: freie, bebaubare Fläche
@@ -46,47 +48,14 @@ public partial class RTSGameplayScreen
     private bool CanPlace(BuildingType type, Vector2 cell) => sim.CanPlace(0, type, cell);
 
     /// <summary>
-    /// Legt eine Baustelle mit der linken oberen Ecke auf
-    /// <paramref name="cell"/> an und bezahlt sie; die ausgewählten
-    /// Dorfbewohner gehen bauen. Passt das Gebäude nicht hin oder reichen die
-    /// Rohstoffe nicht, bleibt der Setzmodus an und ein Hinweis erscheint.
+    /// Legt eine Baustelle mit der linken oberen Ecke auf <paramref name="cell"/> an; die ausgewählten Dorfbewohner
+    /// gehen bauen (Command.Build). Geht es nicht, bleibt der Setzmodus an, und die Leiste nennt den Grund.
     /// </summary>
     private void PlaceBuilding(BuildingType type, Vector2 cell)
     {
-        // 1) Platz nicht frei: generische Meldung, der Nutzer sieht ja, wo er
-        //    hinwollte.
-        if (!sim.CanPlace(0, type, cell))
-        {
-            ShowHudMessage(Lang.T("Hier kann nicht gebaut werden"));
-            return;
-        }
+        sim.Apply(new Command.Build(0, type, (int)cell.X, (int)cell.Y, SelectedIds()));
         // JZ3: im Winter wird nicht gesät (der Setzmodus kann aus dem Herbst stammen)
         if (type == BuildingType.Farm && !tileMap.CanSow)
-        {
-            ShowHudMessage(sim.WinterFarmMessage());
             placing = null;
-            return;
-        }
-
-        // 2) Rohstoffe fehlen: die fehlenden Mengen benennen, statt
-        //    „Hier kann nicht gebaut werden" zu melden (Nutzer 2026-10-11:
-        //    „Macht keinen Sinn wenn einfach bestimmte Rohstoffe fehlen").
-        var cost = BuildingRules.CostOf(type);
-        if (!player1.Resources.HasEnough(cost))
-        {
-            var fehlt = new System.Collections.Generic.List<string>();
-            foreach (var (res, amt) in cost)
-            {
-                int habe = player1.Resources[res];
-                if (habe < amt)
-                    fehlt.Add($"{amt} {GameSimulation.ResourceName(res)}");
-            }
-            ShowHudMessage(Lang.T("Fehlende Rohstoffe: ") + string.Join(" + ", fehlt));
-            return;
-        }
-
-        // 3) Platz + Rohstoffe ok — bauen lassen (KI-Logik in PlaceBuildingFor).
-        sim.PlaceBuildingFor(0, type, cell,
-                         selectedUnits.Where(u => u.OwnerId == 0).ToList());
     }
 }

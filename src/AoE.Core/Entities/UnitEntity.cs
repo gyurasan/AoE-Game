@@ -131,12 +131,12 @@ public class UnitStats
 /// </summary>
 public abstract class UnitEntity
 {
-    private static int _nextId = 1;
+    private static int _nextId;
     
     /// <summary>
     /// Eindeutige ID der Einheit
     /// </summary>
-    public int Id { get; } = _nextId++;
+    public int Id { get; } = System.Threading.Interlocked.Increment(ref _nextId);   // der Server rechnet mehrere Spiele in eigenen Fäden
     
     /// <summary>
     /// Typ der Einheit

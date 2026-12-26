@@ -24,6 +24,8 @@
     <!-- Player (Data) + Settings + SoundBoard; die dazu nötige
          MonoGame.Framework.dll liefert das Paketreferenz oben. -->
     <ProjectReference Include="..\..\AgeOfEvolutions\AgeOfEvolutions.Core\AgeOfEvolutions.Core.csproj" />
+    <!-- Netzwerkspiel: Protokoll, Lobby und Räume, im selben Prozess -->
+    <ProjectReference Include="..\..\AgeOfEvolutions\AgeOfEvolutions.Server\AgeOfEvolutions.Server.csproj" />
   </ItemGroup>
 
   <ItemGroup>

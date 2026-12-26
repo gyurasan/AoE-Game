@@ -202,11 +202,11 @@ public sealed partial class GameSimulation
     /// - Holt er eine (goal = monk.RelicGoal nicht null): monk.RelicGoal = null. Liegt sie nicht mehr am
     ///   Boden (!goal.OnGround), trägt er schon eine (monk.Relic nicht null) oder steht er weiter als
     ///   RELIC_REACH_TILES * tileMap.TileSize von ihrer Kachelmitte (GridToWorld) weg: Ende. Sonst
-    ///   goal.Carrier = monk; monk.Relic = goal; bei OwnerId 0 ShowHudMessage(Lang.T("Reliquie
+    ///   goal.Carrier = monk; monk.Relic = goal; Notify(monk.OwnerId, Lang.T("Reliquie
     ///   aufgehoben")); dann SendRelicHome(monk); Ende.
     /// - Trägt er eine (monk.Relic nicht null) und steht er an einem eigenen fertigen Kloster (erstes aus
     ///   tileMap.Buildings mit IsMonasteryOf(b, monk.OwnerId) und AtBuilding(monk, b)): relic.Home = b;
-    ///   relic.Carrier = null; monk.Relic = null; bei OwnerId 0 ShowHudMessage(Lang.F("Reliquie im Kloster:
+    ///   relic.Carrier = null; monk.Relic = null; Notify(monk.OwnerId, Lang.F("Reliquie im Kloster:
     ///   {0} Gold je Minute", GoldPerMinute(RelicsIn(b)))).
     ///   Sonst bleibt er mit ihr untätig stehen.
     /// </summary>
@@ -223,8 +223,7 @@ public sealed partial class GameSimulation
                 return;
             goal.Carrier = monk;
             monk.Relic = goal;
-            if (monk.OwnerId == 0)
-                Notify(Lang.T("Reliquie aufgehoben"));
+            Notify(monk.OwnerId, Lang.T("Reliquie aufgehoben"));
             SendRelicHome(monk);
             return;
         }
@@ -236,9 +235,8 @@ public sealed partial class GameSimulation
         relic.Home = home;
         relic.Carrier = null;
         monk.Relic = null;
-        if (monk.OwnerId == 0)
-            Notify(Lang.F("Reliquie im Kloster: {0} Gold je Minute",
-                GoldPerMinute(RelicsIn(home))));
+        Notify(monk.OwnerId, Lang.F("Reliquie im Kloster: {0} Gold je Minute",
+            GoldPerMinute(RelicsIn(home))));
     }
 
     /// <summary>

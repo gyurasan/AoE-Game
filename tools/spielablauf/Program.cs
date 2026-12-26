@@ -109,12 +109,15 @@ using AgeOfEvolutions.Core.Data;
 using static Pruefungen;
 
 const int KARTEN = 3;
-var gruppen = new HashSet<string>(args.Where(a => !a.StartsWith("-") && !a.StartsWith("saat=")).Select(a => a.ToLowerInvariant()));
+var gruppen = new HashSet<string>(args.Where(a => !a.StartsWith("-") && !a.StartsWith("saat=") && !a.StartsWith("dt=")).Select(a => a.ToLowerInvariant()));
 // saat=N: feste Karten (Karte k aus der Saat N + k) - ein Lauf ist wiederholbar, und zwei Stände lassen sich auf
 // denselben Karten vergleichen. Ohne saat sind es jedes Mal neue Zufallskarten.
 // --seed=N ist dasselbe (Schreibweise aus dem Netzwerkspiel-Branch).
 int? saat = args.Select(a => a.TrimStart('-')).Where(a => a.StartsWith("saat=") || a.StartsWith("seed="))
     .Select(a => (int?)int.Parse(a["saat=".Length..])).FirstOrDefault();
+// dt=0.05: die Spielschleife (Welt.LaufeBis) im Takt des Servers statt mit 60 Bildern je Sekunde
+if (args.Select(a => a.TrimStart('-')).FirstOrDefault(a => a.StartsWith("dt=")) is { } schritt)
+    Welt.Dt = float.Parse(schritt[3..], System.Globalization.CultureInfo.InvariantCulture);
 if (gruppen.Count == 0)
     gruppen = new HashSet<string> { "bauen" };
 var verstoesse = new List<string>();

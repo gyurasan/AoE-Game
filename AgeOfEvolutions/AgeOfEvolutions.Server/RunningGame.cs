@@ -1,0 +1,382 @@
+using System.Collections.Concurrent;
+using System.Diagnostics;
+using AgeOfEvolutions.Core.Data;
+using AgeOfEvolutions.Core.Online;
+using AgeOfEvolutions.Core.Simulation;
+using AgeOfEvolutions.Net;
+using AoE.Core.Ai;
+using AoE.Core.Economy;
+using GameOver = AgeOfEvolutions.Net.GameOver;
+using Resource = AoE.Core.Entities.Resource;
+
+namespace AgeOfEvolutions.Server;
+
+/// <summary>Ein Mitspieler: ein Mensch (<paramref name="Human"/>) oder eine KI der Stufe <paramref name="AiLevel"/>.</summary>
+public sealed record Seat(int Owner, string Name, int? AiLevel, Session? Human);
+
+/// <summary>Der Stand eines laufenden Spiels für die Statusseite.</summary>
+public sealed record GameInfo(double GameSeconds, double TickMsAverage, double TickMsP95, double TickMsMax, PlayerInfo[] Players);
+
+/// <summary>
+/// Ein laufendes Spiel: rechnet seine <see cref="GameSimulation"/> in einem eigenen Faden mit festem Takt und verschickt, was jeder
+/// sehen darf. Nur dieser Faden fasst die Simulation an; alles von außen kommt über den Eingang (<c>_inbox</c>).
+/// Ein Fehler beendet dieses Spiel, nicht den Server.
+/// </summary>
+public sealed class RunningGame
+{
+    public const int TICKS_PER_SECOND = 20;
+    private const float DT = 1f / TICKS_PER_SECOND;
+
+    private const int SNAPSHOT_EVERY = 2;      // 10 je Sekunde
+    private const int PRIVATE_EVERY = 4;       // 5 je Sekunde
+    private const int TILES_EVERY = 10;        // 2 je Sekunde
+    private const int PLAYERS_EVERY = 20;      // 1 je Sekunde
+    private const int TERRAIN_EVERY = 100;     // für den Admin höchstens alle 5 s
+
+    /// <summary>Warten bei einem Client mehr Bytes, kommt er nicht nach: Er bekommt vorerst keine Schnappschüsse.</summary>
+    private const int SLOW_CLIENT_BYTES = 48 * 1024;
+
+    private static readonly Resource[] Goods = { Resource.Food, Resource.Wood, Resource.Gold, Resource.Stone };
+
+    private sealed class Client(Session session, PlayerFeed feed)
+    {
+        public readonly Session Session = session;
+        public readonly PlayerFeed Feed = feed;
+        public bool TilesDue = true;
+    }
+
+    private readonly RoomSettings _settings;
+    private readonly IReadOnlyList<Seat> _seats;
+    private readonly ServerOptions _options;
+    private readonly ILogger _log;
+    private readonly string _name;
+    private readonly Action<string?> _ended;
+    private readonly ConcurrentQueue<Action> _inbox = new();
+    private readonly List<Client> _clients = new();
+    private readonly Dictionary<int, PlayerFeed> _feeds = new();   // je Mensch, auch solange er getrennt ist
+    private readonly double[] _tickMs = new double[60 * TICKS_PER_SECOND];
+    private GameSimulation _sim = null!;
+    private WorldFeed _world = null!;
+    private long _ticks;
+    private volatile bool _stop;
+    private volatile GameInfo? _info;
+    private readonly int _room;
+    private volatile GameOverview? _overview;
+    private volatile TerrainOverview? _terrain;
+    private volatile HistoryView? _historyView;
+    private readonly GameHistory _history = new();
+    private readonly HashSet<int> _landmarks = new();
+    private long _overviewTick = -TICKS_PER_SECOND, _terrainTick = -TERRAIN_EVERY;
+    private bool _adminWatches;
+    private volatile bool _finished;
+
+    /// <param name="ended">Ruft der Faden des Spiels zuletzt auf; mit einem Satz für die Spieler, wenn es an einem Fehler lag.</param>
+    public RunningGame(int room, RoomSettings settings, IReadOnlyList<Seat> seats, ServerOptions options, ILogger log, Action<string?> ended)
+    {
+        _settings = settings;
+        _seats = seats;
+        _options = options;
+        _log = log;
+        _room = room;
+        _name = $"Raum {room}";
+        _ended = ended;
+    }
+
+    /// <summary>null, solange die Karte noch entsteht.</summary>
+    public GameInfo? Info => _info;
+
+    public void Start() => new Thread(Run) { IsBackground = true, Name = _name }.Start();
+
+    public void Stop() => _stop = true;
+
+    // ---- von außen, aus jedem Faden ----
+
+    /// <summary>Jemand kommt dazu oder zurück; Mitspieler auf ihren Platz, alle anderen als Zuschauer.</summary>
+    public void Attach(Session session) => _inbox.Enqueue(() =>
+    {
+        _clients.RemoveAll(c => c.Session == session);
+        int owner = OwnerOf(session);
+        if (owner < 0 || !_feeds.TryGetValue(owner, out var feed))
+        {
+            feed = new PlayerFeed(_world, owner);
+            if (owner >= 0)
+                _feeds[owner] = feed;
+        }
+        session.Send(feed.Start());
+        _clients.Add(new Client(session, feed));
+    });
+
+    /// <summary><paramref name="gone"/>: Er hat das Spiel verlassen und kommt nicht wieder - als Mitspieler gibt er damit auf.</summary>
+    public void Detach(Session session, bool gone) => _inbox.Enqueue(() =>
+    {
+        _clients.RemoveAll(c => c.Session == session);
+        if (gone && OwnerOf(session) is >= 0 and var owner)
+            _sim.Surrender(owner);
+    });
+
+    /// <summary>Ein Befehl als Bytes. Unlesbares ist eine <see cref="ProtocolException"/> und trennt den Absender.</summary>
+    public void Command(Session session, byte[] message)
+    {
+        int owner = OwnerOf(session);
+        var command = CommandCodec.Read(Math.Max(owner, 0), message);
+        if (owner >= 0)
+            _inbox.Enqueue(() => _sim.Enqueue(command));
+    }
+
+    public void Autopilot(Session session, int? level)
+    {
+        int owner = OwnerOf(session);
+        if (owner >= 0)
+            _inbox.Enqueue(() =>
+            {
+                if (_sim.players[owner].Defeated)
+                    return;
+                if (level is { } l)
+                    AddAi(owner, l);
+                else
+                    _sim.ActivateAi(null!, owner);
+            });
+    }
+
+    /// <summary>Zuschauer sehen alles. Bei Spielen mit Menschen darf das nur der Admin und wer selbst mitgespielt und aufgegeben hat.</summary>
+    public bool MayWatch(Session session) => session.IsAdmin || _seats.All(s => s.Human == null) || OwnerOf(session) >= 0;
+
+    /// <summary>Der Stand für den Admin, höchstens eine Sekunde alt; nach dem Ende der letzte. null: Das Spiel entsteht noch.</summary>
+    public async Task<GameOverview?> OverviewAsync()
+    {
+        await InGame(() =>
+        {
+            if (_ticks - _overviewTick >= TICKS_PER_SECOND)
+                TakeOverview(ended: false);
+        });
+        return _overview;
+    }
+
+    public async Task<TerrainOverview?> TerrainAsync()
+    {
+        await InGame(() =>
+        {
+            if (_ticks - _terrainTick >= TERRAIN_EVERY)
+                TakeTerrain();
+        });
+        return _terrain;
+    }
+
+    public async Task<HistoryView?> HistoryAsync()
+    {
+        await InGame(() => _historyView = _history.View());
+        return _historyView;
+    }
+
+    /// <summary>Führt etwas im Faden des Spiels aus und wartet darauf. Rechnet der nicht mehr, bleibt der letzte Stand.</summary>
+    private async Task InGame(Action action)
+    {
+        if (_finished)
+            return;
+        var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _inbox.Enqueue(() =>
+        {
+            _adminWatches = true;
+            action();
+            done.SetResult();
+        });
+        await Task.WhenAny(done.Task, Task.Delay(TimeSpan.FromSeconds(1)));
+    }
+
+    private void TakeTerrain()
+    {
+        _terrainTick = _ticks;
+        _terrain = GameOverview.TerrainOf(_sim);
+    }
+
+    /// <summary>Verlauf und Chronik fortschreiben, einmal je Sekunde.</summary>
+    private void TakeHistory(PlayerOverview[] players)
+    {
+        double now = _sim.GameSeconds;
+        bool first = _landmarks.Count == 0;
+        var standing = new HashSet<int>();
+        foreach (var b in _sim.tileMap.Buildings)
+        {
+            if (!b.IsComplete || !GameOverview.IsLandmark(b.Core.BuildingType))
+                continue;
+            standing.Add(b.NetId);
+            if (_landmarks.Add(b.NetId) && !first)
+                _history.Note(now, b.OwnerId, ChronicleKind.Landmark, GameSimulation.BuildingName(b.Core.BuildingType));
+        }
+        _landmarks.IntersectWith(standing);
+        _history.Add(now, players);
+    }
+
+    private PlayerOverview[] TakePlayers() => _seats.Select(s => GameOverview.PlayerOf(_sim, s)).ToArray();
+
+    private void TakeOverview(bool ended)
+    {
+        _overviewTick = _ticks;
+        var seasons = _sim.tileMap.Seasons;
+        _overview = new GameOverview(_room, _settings.Name, MapStyles.Name((MapStyle)_settings.MapStyle), MapSizes.Name((MapSize)_settings.MapSize),
+            _sim.GameSeconds, ended, ended && _sim.Winner is { } w ? _seats[w].Name : null,
+            seasons.Enabled ? seasons.At(_sim.GameSeconds).ToString() : null, seasons.Year(_sim.GameSeconds), TakePlayers(), GameOverview.WorldOf(_sim));
+    }
+
+    private int OwnerOf(Session session) => _seats.FirstOrDefault(s => s.Human == session)?.Owner ?? PlayerFeed.SPECTATOR;
+
+    // ---- der Faden des Spiels ----
+
+    private void Run()
+    {
+        string? error = null;
+        try
+        {
+            Build();
+            Loop();
+            TakeOverview(ended: true);
+            TakeTerrain();
+            TakeHistory(TakePlayers());
+            _historyView = _history.View();
+        }
+        catch (Exception ex)
+        {
+            _log.LogError(ex, "{Room}: Das Spiel ist an einem Fehler gescheitert", _name);
+            error = "Das Spiel ist wegen eines Fehlers auf dem Server zu Ende";
+        }
+        finally
+        {
+            _finished = true;
+            _ended(error);
+        }
+    }
+
+    private void Build()
+    {
+        var size = (MapSize)_settings.MapSize;
+        // 16:9 wie die meisten Bildschirme: Alle spielen auf derselben Karte
+        var (width, height) = MapSizes.Dimensions(size, 16f / 9f);
+        _sim = new GameSimulation(size, (MapStyle)_settings.MapStyle)
+        {
+            EndsWithViewer = false,
+            _unitSpeed = _settings.UnitSpeed / 100f,
+            _gatherSpeed = _settings.GatherSpeed / 100f,
+            _productionSpeed = _settings.ProductionSpeed / 100f,
+            _populationCap = _settings.PopulationCap,
+        };
+        _sim.NewWorld(width, height, _seats.Count, (StartingCapital)_settings.Capital, _settings.YearMinutes);
+        _sim.EnterWorld();
+        foreach (var seat in _seats)
+        {
+            _sim.players[seat.Owner].Name = seat.Name;
+            _sim.tileMap.UpdateFogOfWarForPlayer(seat.Owner, _sim.units);
+            if (seat.AiLevel is { } level)
+                AddAi(seat.Owner, level);
+        }
+        _world = new WorldFeed(_sim);
+    }
+
+    private void AddAi(int owner, int level)
+    {
+        _sim.ActivateAi(new EconomyAi(AiProfile.ForLevel(level)), owner);
+        _sim.Agents[owner].Shift((float)owner / _seats.Count);
+    }
+
+    private void Loop()
+    {
+        var events = new List<SimEvent>();
+        var clock = Stopwatch.StartNew();
+        var next = clock.Elapsed;
+        var lastSeen = clock.Elapsed;
+        var step = TimeSpan.FromSeconds(DT);
+        while (!_stop)
+        {
+            var begin = clock.Elapsed;
+            while (_inbox.TryDequeue(out var action))
+                action();
+            _sim.Step(DT);
+            events.AddRange(_sim.TakeEvents());
+            _ticks++;
+            if (_ticks % SNAPSHOT_EVERY == 0)
+            {
+                Publish(events);
+                events.Clear();
+            }
+            _tickMs[_ticks % _tickMs.Length] = (clock.Elapsed - begin).TotalMilliseconds;
+            if (_ticks % PLAYERS_EVERY == 0)
+            {
+                PublishPlayers();
+                TakeHistory(TakePlayers());
+            }
+
+            if (_sim.GameOver)
+            {
+                Broadcast(Json.Write(MessageType.GameOver, new GameOver(_sim.Winner, _sim.Winner is { } w ? _seats[w].Name : null)));
+                return;
+            }
+            if (_clients.Count > 0 || _adminWatches)
+            {
+                lastSeen = clock.Elapsed;
+                _adminWatches = false;
+            }
+            else if (clock.Elapsed - lastSeen > _options.AbandonedAfter)
+            {
+                _log.LogInformation("{Room}: Niemand ist mehr da, das Spiel endet", _name);
+                return;
+            }
+
+            next += step;
+            var wait = next - clock.Elapsed;
+            if (wait > TimeSpan.Zero)
+                Thread.Sleep(wait);
+            else if (wait < -5 * step)
+                next = clock.Elapsed;   // zu weit zurück: lieber kurz langsamer als alles auf einmal nachholen
+        }
+    }
+
+    private void Publish(List<SimEvent> events)
+    {
+        if (_clients.Count == 0)
+            return;
+        _world.Refresh();
+        if (_ticks % TILES_EVERY == 0)
+        {
+            _world.RefreshTiles();
+            foreach (var c in _clients)
+                c.TilesDue = true;
+        }
+        foreach (var c in _clients)
+        {
+            // Ein langsamer Client bekommt keinen Schnappschuss; der nächste enthält den ganzen Unterschied
+            if ((c.Session.Connection?.PendingBytes ?? 0) < SLOW_CLIENT_BYTES)
+            {
+                c.Session.Send(c.Feed.Snapshot((uint)_ticks, c.TilesDue));
+                c.TilesDue = false;
+            }
+            if (c.Feed.Events(events) is { } mine)
+                c.Session.Send(mine);
+            if (_ticks % PRIVATE_EVERY == 0 && c.Feed.Private() is { } changes)
+                c.Session.Send(changes);
+        }
+    }
+
+    private void PublishPlayers()
+    {
+        var full = _seats.Select(s =>
+        {
+            var p = _sim.players[s.Owner];
+            return new PlayerInfo(s.Owner, s.Name, s.AiLevel, p.Defeated, s.Human?.IsConnected ?? true, s.Human?.PingMs ?? 0,
+                (int)p.Ages.Current, p.PopulationCount, Goods.Select(g => p.Resources[g]).ToArray(),
+                p.Ages.IsResearching ? (int)(p.Ages.Progress * 100) : null, p.Techs.ToState().Researched.Select(t => (int)t).ToArray());
+        }).ToArray();
+        var sorted = _tickMs.Take((int)Math.Min(_ticks, _tickMs.Length)).Order().ToArray();
+        _info = new GameInfo(_sim.GameSeconds, sorted.Average(), sorted[(int)(sorted.Length * 0.95)], sorted[^1], full);
+
+        byte[]? forSpectators = null, forPlayers = null;
+        foreach (var c in _clients)
+            c.Session.Send(c.Feed.Owner == PlayerFeed.SPECTATOR
+                ? forSpectators ??= Json.Write(MessageType.Players, new PlayerList(full))
+                : forPlayers ??= Json.Write(MessageType.Players, new PlayerList(full.Select(p => p with { Age = null, Population = null, Resources = null, Advance = null, Techs = null }).ToArray())));
+    }
+
+    private void Broadcast(byte[] message)
+    {
+        foreach (var c in _clients)
+            c.Session.Send(message);
+    }
+}

@@ -61,7 +61,7 @@ public partial class RTSGameplayScreen
     private void UpdateMusic(float dt)
     {
         _musicFade = Math.Min(1f, _musicFade + Math.Max(0f, dt) / MUSIC_FADE_IN_SECONDS);
-        _music.Update(_gameSeconds, _mapStyle, player1.Ages.Current, GameMusicVolume());
+        _music.Update(_gameSeconds, _mapStyle, Viewed.Ages.Current, GameMusicVolume());
     }
 
     /// <summary>

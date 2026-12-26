@@ -74,7 +74,7 @@ public partial class RTSGameplayScreen
     /// </summary>
     private void DrawPanel(SpriteBatch spriteBatch, Rectangle area)
     {
-        var tex = _panelTex[(int)sim.AgeOf(0)];
+        var tex = _panelTex[(int)sim.AgeOf(_view)];
         if (tex == null)
         {
             spriteBatch.Draw(px, area, new Color(94, 76, 48));
@@ -99,6 +99,11 @@ public partial class RTSGameplayScreen
     /// </summary>
     private (int Left, float Width) InfoArea()
     {
+        if (_watch != null)
+        {
+            int right = WatchCell(players.Length - 1).Right + 24;
+            return (right, MinimapRect().Left - 24 - right);
+        }
         int left = (_buttons.Count > 0 ? _buttons.Max(b => b.Rect.Right) : 10) + 24;
         return (left, MinimapRect().Left - 24 - left);
     }

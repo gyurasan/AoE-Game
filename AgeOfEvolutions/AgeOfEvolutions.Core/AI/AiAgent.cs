@@ -45,6 +45,12 @@ public sealed class AiAgent
     private readonly AiContext _ctx = new(1);
 
     /// <summary>
+    /// Versetzt den Takt um einen Teil (0 bis unter 1) des Abstands zwischen zwei Zügen. Der Server verteilt damit
+    /// bis zu acht KIs auf verschiedene Schritte, sonst dächten alle im selben und er käme aus dem Takt.
+    /// </summary>
+    public void Shift(float part) => _elapsed = _tickInterval * part;
+
+    /// <summary>
     /// Ein Spielframe (im Update aufgerufen). Sammelt die vergangene Zeit und
     /// ruft die KI auf, wenn ihr Takt fällig ist.
     /// </summary>

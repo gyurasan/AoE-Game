@@ -1,0 +1,31 @@
+{
+  "name": "aoe-server-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "test": "vitest run",
+    "bilder": "node werkzeug/bilder.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/alegreya": "^6.0.0",
+    "@fontsource/alegreya-sans": "^6.0.0",
+    "@tanstack/react-query": "^5.108.10",
+    "lucide-react": "^1.96.0",
+    "radix-ui": "^1.10.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "sharp": "^0.35.6",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

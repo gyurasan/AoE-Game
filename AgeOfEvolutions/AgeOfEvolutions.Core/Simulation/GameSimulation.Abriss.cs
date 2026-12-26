@@ -39,7 +39,7 @@ public sealed partial class GameSimulation
         while (b.Training.CancelLast(owner.Resources)) { }
 
         DestroyBuilding(b);
-        Notify(Lang.F("{0} abgerissen", Lang.T(b.Type)));
+        Notify(ownerId, Lang.F("{0} abgerissen", Lang.T(b.Type)));
         return true;
     }
 }

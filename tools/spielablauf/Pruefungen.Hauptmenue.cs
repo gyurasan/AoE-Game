@@ -40,7 +40,7 @@ static partial class Pruefungen
             (int, bool) Maus2(MouseState jetzt, MouseState zuvor)
                 => ((int, bool))Methode("EvaluateMouse").Invoke(menue, new object[] { jetzt, zuvor, bw, bh });
 
-            var platten = Enumerable.Range(0, 8).Select(Platte).ToList();
+            var platten = Enumerable.Range(0, 9).Select(Platte).ToList();
             for (int i = 0; i < platten.Count; i++)
             {
                 var r = platten[i];
@@ -56,14 +56,16 @@ static partial class Pruefungen
 
             var abseits = new Point(2, 2);
             // Einträge: 0 Neues Spiel, 1 Karte, 2 Land, 3 Anzeige, 4 Sprache, 5 Spiel laden (gesperrt),
-            // 6 Einstellungen, 7 Beenden
+            // 6 Online zuschauen, 7 Einstellungen, 8 Beenden
             auswahl.SetValue(menue, 0);
-            if (Maus2(Maus(platten[6].Center, false), Maus(abseits, false)) != (6, false))
+            if (Maus2(Maus(platten[7].Center, false), Maus(abseits, false)) != (7, false))
                 verstoesse.Add($"{fenster}: Zeigen auf „Einstellungen“ wählt sie nicht aus");
-            if (Maus2(Maus(platten[6].Center, false), Maus(platten[6].Center, false)) != (0, false))
+            if (Maus2(Maus(platten[7].Center, false), Maus(platten[7].Center, false)) != (0, false))
                 verstoesse.Add($"{fenster}: ruhende Maus überstimmt die Tastaturauswahl");
-            if (Maus2(Maus(platten[7].Center, false), Maus(platten[7].Center, true)) != (7, true))
+            if (Maus2(Maus(platten[8].Center, false), Maus(platten[8].Center, true)) != (8, true))
                 verstoesse.Add($"{fenster}: Klick auf „Beenden“ startet ihn nicht");
+            if (Maus2(Maus(platten[6].Center, false), Maus(platten[6].Center, true)) != (6, true))
+                verstoesse.Add($"{fenster}: Klick auf „Online zuschauen“ öffnet es nicht");
             if (Maus2(Maus(platten[0].Center, false), Maus(platten[0].Center, true)) != (0, true))
                 verstoesse.Add($"{fenster}: Klick auf „Neues Spiel“ startet es nicht");
             if (Maus2(Maus(platten[1].Center, false), Maus(platten[1].Center, true)) != (1, true))
@@ -95,7 +97,7 @@ static partial class Pruefungen
             verstoesse.Add($"{wer}: Pfeil nach unten von „Sprache“ landet auf {auswahl.GetValue(menue)}, erwartet 6 (über das gesperrte „Spiel laden“ hinweg)");
         Methode("MoveSelection").Invoke(menue, new object[] { -1 });
         if ((int)auswahl.GetValue(menue) != 4)
-            verstoesse.Add($"{wer}: Pfeil nach oben von „Einstellungen“ landet auf {auswahl.GetValue(menue)}, erwartet 4 („Sprache“)");
+            verstoesse.Add($"{wer}: Pfeil nach oben von „Online zuschauen“ landet auf {auswahl.GetValue(menue)}, erwartet 4 („Sprache“)");
 
         // Der Karteneintrag nennt die Größe und wechselt Standard, Kontinent, World im Kreis
         var groesse = typ.GetField("mapSize", F)
@@ -117,7 +119,7 @@ static partial class Pruefungen
             verstoesse.Add($"{wer}: der erste Eintrag heißt nicht mehr „Neues Spiel“");
 
         // Die KI-Stufe steht seit 2026-12-13 nicht mehr im Hauptmenü, sondern in „Einstellungen“
-        if (typ.GetField("aiLevel", F) != null || Enumerable.Range(0, 8).Any(i => ((string)Methode("EntryText").Invoke(menue, new object[] { i })).StartsWith("KI")))
+        if (typ.GetField("aiLevel", F) != null || Enumerable.Range(0, 9).Any(i => ((string)Methode("EntryText").Invoke(menue, new object[] { i })).StartsWith("KI")))
             verstoesse.Add($"{wer}: die KI-Stufe steht noch im Hauptmenü");
 
         // Der Anzeigeeintrag nennt die Darstellung, wie das Spiel gerade läuft

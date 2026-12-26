@@ -20,12 +20,11 @@
 //     mindestens eine setzt Soldaten auf die Gegnerinsel über
 //
 // Exit 0 = alles ok, 1 = Verstöße.
-using System.Reflection;
 using AoE.Core.Ai;
 using AoE.Core.Entities;
 using AgeOfEvolutions.Core.AI;
 using AgeOfEvolutions.Core.Data;
-using AgeOfEvolutions.Core.Screens;
+using AgeOfEvolutions.Core.Simulation;
 using Microsoft.Xna.Framework;
 using BuildingType = AoE.Core.Entities.BuildingType;
 using Resource = AoE.Core.Entities.Resource;
@@ -33,9 +32,6 @@ using UnitState = AoE.Core.Entities.UnitState;
 
 static class Karten
 {
-    const BindingFlags F = BindingFlags.NonPublic | BindingFlags.Instance;
-    static readonly Type T = typeof(RTSGameplayScreen);
-
     public static int Run(string[] args)
     {
         int minuten = args.Select(a => int.TryParse(a, out int m) ? m : 0).FirstOrDefault(m => m > 0);
@@ -82,38 +78,19 @@ static class Karten
         // ---- Welt: wie im Basislauf, nur mit der Landart ----
         var dims = MapSizes.Dimensions(MapSize.Standard, 16f / 9f);
         var map = new TileMap(dims.Width, dims.Height, 32, MapSettings.ForStyle(style, MapSize.Standard), style);
-        var screen = new RTSGameplayScreen(MapSize.Standard, style);
         var units = map.Units;
         var p1 = new Player(0, "P1", "Briten");
         var p2 = new Player(1, "P2", "Azteken");
-        foreach (var u in units)
-            (u.OwnerId == 0 ? p1 : p2).AddUnit(u);
         // Normaler Startvorrat (wie im Spiel) — der Rest muss von der Karte kommen.
         foreach (var p in new[] { p1, p2 })
             foreach (var r in new[] { Resource.Food, Resource.Wood, Resource.Gold, Resource.Stone })
                 p.Resources.Add(r, 100);
 
-        void Set(string name, object wert)
-        {
-            SpielTyp.Schreib(screen, name, wert);
-        }
-        void Invoke0(string name)
-        {
-            if (SpielTyp.Finde(screen, name, 0) is not { } mi) return;
-            try { mi.Methode.Invoke(mi.Ziel, new object[0]); }
-            catch (System.Reflection.TargetInvocationException) { }
-        }
-        Set("tileMap", map);
-        Set("gatherWorld", new TileMapGatherWorld(map));
-        Set("players", new[] { p1, p2 });
-        Set("units", units);
-        map.UpdateFogOfWarForPlayer(0, units);
-        map.UpdateFogOfWarForPlayer(1, units);
-        Invoke0("UpdatePopulationLimits");
+        var sim = Takt.Welt(map, MapSize.Standard, style, p1, p2);
 
-        screen.ActivateAi(new EconomyAi(AiProfile.Aggressive), owner: 0);
-        screen.ActivateAi(new EconomyAi(AiProfile.Aggressive), owner: 1);
-        if (!screen.Agents.ContainsKey(0) || !screen.Agents.ContainsKey(1))
+        sim.ActivateAi(new EconomyAi(AiProfile.Aggressive), owner: 0);
+        sim.ActivateAi(new EconomyAi(AiProfile.Aggressive), owner: 1);
+        if (!sim.Agents.ContainsKey(0) || !sim.Agents.ContainsKey(1))
         {
             Meld("beide KI-Instanzen fehlen");
             return;
@@ -198,9 +175,9 @@ static class Karten
                 wikingProblem = "beide Dorfzentren stehen auf derselben Landmasse - es gibt einen Landweg";
         }
 
-        // ---- Laufschleife: dieselben Update-Rufe wie im Spiel; endet beim Sieg
+        // ---- Laufschleife, Schritt für Schritt wie im Spiel; endet beim Sieg
         //      (Dorfzentrum zerstört) oder beim ersten zerstörten feindlichen Gebäude.
-        const float dt = 1f / 60f;
+        float dt = Takt.Dt;
         double zeit = 0;
         int attackSeenP0 = 0, attackSeenP1 = 0;
         int loser = -1;
@@ -210,31 +187,7 @@ static class Karten
 
         void Schritt()
         {
-            void InvokeOrNull(string name, object a)
-            {
-                if (SpielTyp.Finde(screen, name, 1) is not { } mi) return;
-                try { mi.Methode.Invoke(mi.Ziel, new[] { a }); }
-                catch (System.Reflection.TargetInvocationException) { }
-            }
-            Invoke0("UpdateSheepClaims");
-            InvokeOrNull("UpdateUnits", dt);
-            Invoke0("UpdatePopulationLimits");
-            Invoke0("CheckDefeat");
-            InvokeOrNull("UpdateTraining", dt);
-            InvokeOrNull("UpdateResearch", dt);
-            InvokeOrNull("UpdateAges", dt);
-            InvokeOrNull("UpdateConstruction", dt);
-            map.RegrowCrop(dt);
-            map.UpdateSheep(dt);
-            map.UpdateDeer(dt, units);
-            map.UpdateRabbits(dt);
-            map.UpdateSpoilage(dt);
-            map.UpdateFogOfWarForPlayer(0, units);
-            map.UpdateFogOfWarForPlayer(1, units);
-            Invoke0("DrainOrders");
-            if (screen.Agents.TryGetValue(0, out var a0)) a0.Tick(dt);
-            if (screen.Agents.TryGetValue(1, out var a1)) a1.Tick(dt);
-            InvokeOrNull("PresentStep", dt);   // Etappe 1: Effekte und Ereignisse wie im Spiel
+            Takt.Schritt(sim);
 
             if (loser < 0)
             {
@@ -288,11 +241,11 @@ static class Karten
             if (d1 > maxDeltaP1) maxDeltaP1 = d1;
         }
 
-        for (int i = 0; i < minuten * 60 * 60 && loser < 0; i++)
+        for (int i = 0; i < Takt.Schritte(minuten * 60) && loser < 0; i++)
         {
             zeit += dt;
             Schritt();
-            if (i % 30 == 0)
+            if (i % Takt.HalbeSekunde == 0)
             {
                 var weg = gesehen.Where(b => !map.Buildings.Contains(b)).ToList();
                 zerstoert.AddRange(weg);

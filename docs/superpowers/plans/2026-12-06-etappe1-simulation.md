@@ -213,6 +213,14 @@ Aus `player1`/`player2` wird erst in Etappe 2 eine Spielerliste.
   - Für den Server merken: Meldungen gehen noch an alle (`SimEvent.AnyOwner`), einige Regeln fragen
     `OwnerId == 0` (Mauern, Eiswarnung); die KI rechnet im selben Faden.
 
+- **1d fertig (2026-12-26).** `Simulation/Command.cs`, `GameSimulation.Apply` prüft Besitz, Sicht und Vorräte; die Eingabe des
+  Menschen läuft über `Apply`. Meldungen gehen nur noch an den betroffenen Spieler.
+  - Abweichung vom Plan: Die eingebaute KI ruft weiter die Regeln direkt. Sie läuft im Server und braucht keine Prüfung.
+- **1f fertig (2026-12-26).** `ai-pruefung` läuft ohne Bildschirm, beide Werkzeuge kennen `dt=0.05`.
+  - Abweichung vom Plan: Die Gruppe `simulation` sind xUnit-Tests geworden (`GameSimulationTests`, `CommandTests`): keine
+    Grafiktypen, fremde Befehle abgelehnt, Bau, Ausbildung, Laufen und Zweikampf dauern bei 1/60 und 0,05 gleich lang.
+  - `spielablauf` läuft weiter über den Bildschirm: Die meisten Gruppen prüfen Eingabe, Anzeige und Regeln zusammen.
+
 ## Aufteilung der Arbeit
 
 Architektur, Umzug (Skripte), Einbindung, Abnahme und Doku mache ich selbst; das ist

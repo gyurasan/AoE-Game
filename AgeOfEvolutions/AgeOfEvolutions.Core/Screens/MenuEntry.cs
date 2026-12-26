@@ -22,6 +22,9 @@ class MenuEntry
     }
 
     private bool enabled;
+    /// <summary>Eigene Schriftfarbe, z. B. für eine Meldung; null: wie alle Einträge.</summary>
+    public Color? Tint { get; set; }
+
     /// <summary>
     /// Whether this menu option is enabled or not.
     /// If not it will be displayed but skipped over during navigation

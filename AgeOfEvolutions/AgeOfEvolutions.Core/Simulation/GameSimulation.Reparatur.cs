@@ -87,21 +87,13 @@ public sealed partial class GameSimulation
             var cost = BuildingRules.RepairCostOf(target.Core.BuildingType, target.Health, target.MaxHealth);
             if (!owner.Resources.PayCost(cost))
             {
-                if (ownerId == 0)
-                {
-                    var fehlt = new List<string>();
-                    foreach (var (res, amt) in cost)
-                        if (owner.Resources[res] < amt)
-                            fehlt.Add($"{amt} {ResourceName(res)}");
-                    Notify(Lang.F("Zur Reparatur fehlen: {0}", string.Join(" + ", fehlt)));
-                }
+                Notify(ownerId, Lang.F("Zur Reparatur fehlen: {0}", MissingText(owner, cost)));
                 return false;
             }
             target.Repair = new AoE.Core.Economy.Repair(
                 BuildingRules.RepairSecondsOf(target.Core.BuildingType, target.Health, target.MaxHealth),
                 target.MaxHealth - target.Health);
-            if (ownerId == 0)
-                Notify(Lang.F("{0} wird repariert ({1})", Lang.T(target.Type), CostText(cost)));
+            Notify(ownerId, Lang.F("{0} wird repariert ({1})", Lang.T(target.Type), CostText(cost)));
         }
 
         var villagers = (workers ?? new List<Unit>())

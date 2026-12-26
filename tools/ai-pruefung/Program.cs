@@ -2,10 +2,9 @@
 // Owner 1) spielen, militärisch aufbauen, die Karte erkunden und sich
 // angreifen.
 //
-//   dotnet run --project tools/ai-pruefung
+//   dotnet run --project tools/ai-pruefung            (dt=0.05 dazu: im Takt des Servers statt 60 Schritte/s)
 //
-// Es erzeugt eine Welt (neue RTSGameplayScreen mit per Reflection gesetzten
-// Feldern — gleiche Vorgehensweise wie tools/spielablauf/Welt), schaltet
+// Es erzeugt eine Welt (GameSimulation, ohne Bildschirm - siehe Takt.cs), schaltet
 // die eingebaute KI für beide Owner an und lässt ~300 s Spielzeit laufen.
 // Danach prüft es:
 //   * beide Agenten sind aktiv
@@ -19,14 +18,16 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Reflection;
 using AoE.Core.Ai;
 using AoE.Core.Entities;
 using AgeOfEvolutions.Core.AI;
 using AgeOfEvolutions.Core.Data;
-using AgeOfEvolutions.Core.Screens;
+using AgeOfEvolutions.Core.Simulation;
 using Microsoft.Xna.Framework;
 using UnitState = AoE.Core.Entities.UnitState;
+
+// dt=0.05: alle Gruppen im Takt des Servers rechnen (Takt.cs)
+args = Takt.Lies(args);
 
 // Gruppe gegenwehr: eigene Welten, nur Owner 1 mit KI - siehe Gegenwehr.cs
 if (args.Contains("gegenwehr"))
@@ -48,19 +49,12 @@ if (args.Contains("viele"))
 if (args.Contains("land"))
     return Karten.Run(args);
 
-const BindingFlags F = BindingFlags.NonPublic | BindingFlags.Instance;
-Type T = typeof(RTSGameplayScreen);
-
-var screen = new RTSGameplayScreen(MapSize.Test);
-
-// Welt manuell aufbauen — wie tools/spielablauf/Welt, ohne ScreenManager.
+// Die Welt
 int seite = MapSizes.Side(MapSize.Test);
 var map = new TileMap(seite, seite, 32, MapSettings.ForSize(MapSize.Test));
 var units = map.Units;
 var p1 = new Player(0, "P1", "Briten");
 var p2 = new Player(1, "P2", "Azteken");
-foreach (var u in units)
-    (u.OwnerId == 0 ? p1 : p2).AddUnit(u);
 // Startreserven für beide — die Karten sind sonst knapp
 p1.Resources.Add(Resource.Wood, 1000);
 p1.Resources.Add(Resource.Stone, 500);
@@ -71,29 +65,14 @@ p2.Resources.Add(Resource.Stone, 500);
 p2.Resources.Add(Resource.Gold, 500);
 p2.Resources.Add(Resource.Food, 500);
 
-void Set(string name, object wert)
-{
-    SpielTyp.Schreib(screen, name, wert);
-}
-object Call(string name, params object[] args)
-{
-    return SpielTyp.Rufe(screen, name, args);
-}
-
-Set("tileMap", map);
-Set("gatherWorld", new TileMapGatherWorld(map));
-Set("players", new[] { p1, p2 });
-Set("units", units);
-map.UpdateFogOfWarForPlayer(0, units);
-map.UpdateFogOfWarForPlayer(1, units);
-Call("UpdatePopulationLimits");
+var sim = Takt.Welt(map, MapSize.Test, MapStyle.Europa, p1, p2);
 
 // Eingebaute KI für beide Owner anstellen — genau das, was die Screen
 // (LoadContent) im Spiel mit BothSidesAi-an tut.
 // Aggressives Testprofil: kurze Cooldowns, kleine Wellengröße, hohe Armee
 // — damit auf der halben Karte schnell ein Dorfzentrum fällt.
-screen.ActivateAi(new EconomyAi(AiProfile.Aggressive), owner: 0);
-screen.ActivateAi(new EconomyAi(AiProfile.Aggressive), owner: 1);
+sim.ActivateAi(new EconomyAi(AiProfile.Aggressive), owner: 0);
+sim.ActivateAi(new EconomyAi(AiProfile.Aggressive), owner: 1);
 
 // Debug-Logging der KI-Entscheidungen (nur für diesen Lauf — im Spiel aus).
 var logLines = new System.Collections.Generic.List<string>();
@@ -107,10 +86,10 @@ void AIlog(string msg)
             Console.WriteLine("    " + msg);
     }
 }
-foreach (var ag in screen.Agents.Values) ag.Log = AIlog;
+foreach (var ag in sim.Agents.Values) ag.Log = AIlog;
 
 // ---- Diagnose-Ausgabe: was sieht die Bridge für Owner 1 vor dem Start? ----
-var bridgeDbg = new AiBridge(SpielTyp.SimVon(screen)) { Owner = 1 };
+var bridgeDbg = new AiBridge(sim) { Owner = 1 };
 {
     Console.WriteLine();
     Console.WriteLine("  [BRIDGE Owner 1, vor dem Start]");
@@ -136,11 +115,11 @@ int Verstoesse = 0;
 void Meld(string m) { Console.WriteLine("  X " + m); Verstoesse++; }
 void Ok(string m) => Console.WriteLine("  ok  " + m);
 
-if (screen.ActiveAgent is null && !screen.Agents.ContainsKey(1))
+if (sim.ActiveAgent is null && !sim.Agents.ContainsKey(1))
     Meld("KI ist nicht aktiv — ActivateAi hat keinen Agenten erzeugt");
 else
     Ok("KI als Owner 1 aktiv (Agent erzeugt)");
-if (!screen.Agents.ContainsKey(0))
+if (!sim.Agents.ContainsKey(0))
     Meld("KI für Owner 0 fehlt — BothSides-Aktivierung lief nicht an");
 else
     Ok("KI als Owner 0 aktiv (Agent erzeugt)");
@@ -165,7 +144,7 @@ Console.WriteLine($"  Start Owner 1: Pop {popStartP2}, Gebäude {bldStartP2}, er
 //      1200 statt 600 s seit K8/K9: die KI kennt die Lage des Gegners nicht mehr,
 //      ihr Scout muss die Basis erst finden (Angriff ab ~500 s statt ~270 s), und die
 //      Wellen nehmen sich Gebäude für Gebäude vor statt gleich das TC (gefallen bei 823 s).
-const float dt = 1f / 60f;
+float dt = Takt.Dt;
 double zeit = 0;
 int attackSeenP1 = 0, attackSeenP2 = 0;
 int loser = -1;        // Owner, der verloren hat (-1 = noch offen)
@@ -173,40 +152,7 @@ double timeDefeat = -1;
 
 void Schritt()
 {
-    void InvokeOrNull(string name, object a)
-    {
-        if (SpielTyp.Finde(screen, name, 1) is not { } mi) return;
-        try { mi.Methode.Invoke(mi.Ziel, new[] { a }); }
-        catch (System.Reflection.TargetInvocationException) { }
-    }
-    void Invoke0(string name)
-    {
-        if (SpielTyp.Finde(screen, name, 0) is not { } mi) return;
-        try { mi.Methode.Invoke(mi.Ziel, new object[0]); }
-        catch (System.Reflection.TargetInvocationException) { }
-    }
-
-    Invoke0("UpdateSheepClaims");
-    InvokeOrNull("UpdateUnits", dt);
-    Invoke0("UpdatePopulationLimits");
-    Invoke0("CheckDefeat");
-    InvokeOrNull("UpdateTraining", dt);
-    InvokeOrNull("UpdateResearch", dt);
-    InvokeOrNull("UpdateAges", dt);
-    InvokeOrNull("UpdateConstruction", dt);
-    map.RegrowCrop(dt);
-    // F11: Rehe fliehen vor Einheiten; Wildschweine takten im Screen (UpdatePredators),
-    // Aas verdirbt.
-    map.UpdateSheep(dt); map.UpdateDeer(dt, units); map.UpdateRabbits(dt); map.UpdateSpoilage(dt);
-    map.UpdateFogOfWarForPlayer(0, units);
-    map.UpdateFogOfWarForPlayer(1, units);
-
-    // Order-Queue abarbeiten (enthält die KI-Aktionen).
-    Invoke0("DrainOrders");
-    // Beide KI-Instanzen ticken — genau wie imSpiel im Update-Loop.
-    if (screen.Agents.TryGetValue(0, out var a0)) a0.Tick(dt);
-    if (screen.Agents.TryGetValue(1, out var a1)) a1.Tick(dt);
-    InvokeOrNull("PresentStep", dt);   // Etappe 1: Effekte und Ereignisse wie im Spiel
+    Takt.Schritt(sim);
 
     // Wer hat sein Dorfzentrum verloren? Zählt erst mal — sobald es weg
     // ist, ist das Spiel zu Ende (kein zweites TC möglich).
@@ -258,12 +204,12 @@ void Schritt()
 var gesehen = new HashSet<Building>();
 var zerstoert = new List<Building>();
 double ersteZerstoerung = -1;
-for (int i = 0; i < 1200 * 60; i++)
+for (int i = 0; i < Takt.Schritte(1200); i++)
 {
     zeit += dt;
     Schritt();
     if (loser >= 0) break;          // Dorfzentrum gefallen — Spiel zu Ende
-    if (i % 30 == 0)
+    if (i % Takt.HalbeSekunde == 0)
     {
         zerstoert.AddRange(gesehen.Where(b => !map.Buildings.Contains(b)));
         gesehen.ExceptWith(zerstoert);

@@ -16,7 +16,8 @@ class PauseScreen : MenuScreen
     /// <summary>
     /// Initializes a new instance of the <see cref="PauseScreen"/> class.
     /// </summary>
-    public PauseScreen()
+    /// <param name="canSave">false beim Zuschauen: Das Spiel gehört dem Server.</param>
+    public PauseScreen(bool canSave = true)
         : base(Lang.T("Pause"))
     {
         // Create our menu entries.
@@ -33,7 +34,8 @@ class PauseScreen : MenuScreen
 
         // Add entries to the menu.
         MenuEntries.Add(resumeGameMenuEntry);
-        MenuEntries.Add(saveGameMenuEntry);
+        if (canSave)
+            MenuEntries.Add(saveGameMenuEntry);
         MenuEntries.Add(settingsMenuEntry);
         MenuEntries.Add(quitGameMenuEntry);
     }

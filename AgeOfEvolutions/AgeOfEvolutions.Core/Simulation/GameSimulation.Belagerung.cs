@@ -177,20 +177,12 @@ public sealed partial class GameSimulation
             var owner = PlayerById(ownerId);
             if (!owner.Resources.PayCost(quote.Value.Cost))
             {
-                if (ownerId == 0)
-                {
-                    var fehlt = new List<string>();
-                    foreach (var (res, amt) in quote.Value.Cost)
-                        if (owner.Resources[res] < amt)
-                            fehlt.Add($"{amt} {ResourceName(res)}");
-                    Notify(Lang.F("Zur Reparatur fehlen: {0}", string.Join(" + ", fehlt)));
-                }
+                Notify(ownerId, Lang.F("Zur Reparatur fehlen: {0}", MissingText(owner, quote.Value.Cost)));
                 return false;
             }
             _deviceRepairs[device] =
                 new AoE.Core.Economy.Repair(quote.Value.Seconds, device.MaxHealth - device.Health);
-            if (ownerId == 0)
-                Notify(Lang.F("{0} wird repariert ({1})", Lang.T(device.Name), CostText(quote.Value.Cost)));
+            Notify(ownerId, Lang.F("{0} wird repariert ({1})", Lang.T(device.Name), CostText(quote.Value.Cost)));
         }
 
         foreach (var u in workers ?? new List<Unit>())

@@ -13,11 +13,14 @@ namespace AgeOfEvolutions.Core.Simulation;
 /// </summary>
 public abstract record SimEvent
 {
-    /// <summary>Owner-Wert für „an die Ansicht, wie bisher“: Etappe 1 zeigt jede Meldung an.</summary>
+    /// <summary>Owner-Wert für „geht alle an“.</summary>
     public const int AnyOwner = -1;
 
-    /// <summary>Eine kurze Meldung in der Leiste. <paramref name="Owner"/>: für wen, oder <see cref="AnyOwner"/>.</summary>
-    public sealed record HudMessage(int Owner, string Text) : SimEvent;
+    /// <summary>
+    /// Eine kurze Meldung in der Leiste. <paramref name="Owner"/>: für wen, oder <see cref="AnyOwner"/>. Mit
+    /// <paramref name="At"/> (Weltpixel) gehört sie zu einem Ort: Der Server schickt sie nur denen, die ihn sehen.
+    /// </summary>
+    public sealed record HudMessage(int Owner, string Text, Vector2? At = null) : SimEvent;
 
     /// <summary>Ein Geräusch der Spielwelt an <paramref name="WorldPos"/> (Weltpixel).</summary>
     public sealed record Sound(string Name, Vector2 WorldPos) : SimEvent;

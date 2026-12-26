@@ -11,7 +11,7 @@ public partial class RTSGameplayScreen
     private AoE.Core.Ai.FormationLayout _selectedFormation
     {
         get => sim.FormationOf(0);
-        set => sim.SetFormation(0, value);
+        set => sim.Apply(new Simulation.Command.SetFormation(0, value));
     }
 
     /// <summary>

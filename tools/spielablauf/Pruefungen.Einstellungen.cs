@@ -30,8 +30,8 @@ static partial class Pruefungen
 
             auswahl.SetValue(menue, 4);
             Methode("HandleMenuSelect").Invoke(menue, null);
-            var englisch = new[] { Text(0), Text(1), Text(2), Text(3), Text(4), Text(6), Text(7) };
-            var erwartet = new[] { "New Game", "Map: Standard", "Land: Europe", "Display: Window", "Language: English", "Settings", "Quit" };
+            var englisch = new[] { Text(0), Text(1), Text(2), Text(3), Text(4), Text(6), Text(7), Text(8) };
+            var erwartet = new[] { "New Game", "Map: Standard", "Land: Europe", "Display: Window", "Language: English", "Watch online", "Settings", "Quit" };
             if (!AgeOfEvolutions.Core.Localization.Lang.IsEnglish || !englisch.SequenceEqual(erwartet))
                 verstoesse.Add($"{wer}: nach dem Klick heißen die Einträge {string.Join(" | ", englisch)} statt {string.Join(" | ", erwartet)}");
             if (speicher.Gespeichert?.UiLanguage != 1)

@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Protokoll des Netzwerkspiels: Nachrichten, Bytes, Verbindung. Kennt das Spiel nicht (keine Referenz auf
+       AgeOfEvolutions.Core); Spiel und Server benutzen es beide. -->
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Platforms>AnyCPU</Platforms>
+  </PropertyGroup>
+</Project>

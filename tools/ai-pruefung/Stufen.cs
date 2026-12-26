@@ -30,11 +30,10 @@
 // Je Paarung 2 frisch erzeugte Karten („karten N" ändert das). Ohne Paarung laufen „sparta"
 // (Sparta gegen Normal) und „defense" (Defense gegen Normal);
 // „duell" ist Sparta gegen Defense, „basis" Normal gegen Normal (zum Vergleich der Ausgänge).
-using System.Reflection;
 using AoE.Core.Ai;
 using AgeOfEvolutions.Core.AI;
 using AgeOfEvolutions.Core.Data;
-using AgeOfEvolutions.Core.Screens;
+using AgeOfEvolutions.Core.Simulation;
 using Microsoft.Xna.Framework;
 using Age = AoE.Core.Economy.Age;
 using BuildingType = AoE.Core.Entities.BuildingType;
@@ -43,9 +42,6 @@ using UnitState = AoE.Core.Entities.UnitState;
 
 static class Stufen
 {
-    const BindingFlags F = BindingFlags.NonPublic | BindingFlags.Instance;
-    static readonly Type T = typeof(RTSGameplayScreen);
-
     /// <summary>Messwerte einer Seite über das ganze Spiel.</summary>
     sealed class Seite
     {
@@ -121,7 +117,7 @@ static class Stufen
                 }
                 catch (Exception e)
                 {
-                    var grund = e is TargetInvocationException { InnerException: not null } ti ? ti.InnerException : e;
+                    var grund = e;
                     verstoesse.Add($"{titel}: abgebrochen - {grund.GetType().Name}: {grund.Message}\n{grund.StackTrace}");
                 }
             }
@@ -205,7 +201,6 @@ static class Stufen
     {
         double zeit = 0;
         var uhr = System.Diagnostics.Stopwatch.StartNew();
-        var screen = new RTSGameplayScreen(MapSize.Standard);
         var dims = MapSizes.Dimensions(MapSize.Standard, 16f / 9f);
         var map = _stil == MapStyle.Europa
             ? new TileMap(dims.Width, dims.Height, 32, MapSettings.ForSize(MapSize.Standard))
@@ -213,25 +208,14 @@ static class Stufen
         var units = map.Units;
         var p1 = new Player(0, "P1", "Briten");
         var p2 = new Player(1, "P2", "Azteken");
-        foreach (var u in units)
-            (u.OwnerId == 0 ? p1 : p2).AddUnit(u);
-        void Set(string name, object wert) => SpielTyp.Schreib(screen, name, wert);
-        object Get(string name) => SpielTyp.Lies(screen, name)!;
-        object? Call(string name, params object[] a) => SpielTyp.Rufe(screen, name, a);
-        Set("tileMap", map);
-        Set("gatherWorld", new TileMapGatherWorld(map));
-        Set("players", new[] { p1, p2 });
-        Set("units", units);
-        map.UpdateFogOfWarForPlayer(0, units);
-        map.UpdateFogOfWarForPlayer(1, units);
-        Call("UpdatePopulationLimits");
+        var sim = Takt.Welt(map, MapSize.Standard, _stil, p1, p2);
 
         var seiten = new Seite[2];
         foreach (var (o, p) in new[] { (0, profilA), (1, profilB) })
         {
             var s = new Seite { Owner = o, Profil = p, Name = $"Owner {o} ({StufeName(p)})", Ki = new EconomyAi(p) };
-            screen.ActivateAi(s.Ki, owner: o);
-            var agent = screen.Agents[o];
+            sim.ActivateAi(s.Ki, owner: o);
+            var agent = sim.Agents[o];
             s.Bruecke = agent.Bridge;
             agent.Log = msg =>
             {
@@ -252,35 +236,13 @@ static class Stufen
         var lebend = new HashSet<Unit>(units.Where(u => u.State != UnitState.Dead));
         int tcGefallen = -1;
         double tcZeit = 0;
-        const float dt = 1f / 60f;
-        double nebel = 0, probe = 0;
+        float dt = Takt.Dt;
+        double probe = 0;
         int minute = 0;
         while (minute < minuten && tcGefallen < 0)
         {
             zeit += dt;
-            Set("_gameSeconds", (double)Get("_gameSeconds") + dt);
-            Call("UpdateSheepClaims");
-            Call("UpdateUnits", dt);
-            Call("UpdatePopulationLimits");
-            Call("UpdateTraining", dt);
-            Call("UpdateResearch", dt);
-            Call("UpdateAges", dt);
-            Call("UpdateConstruction", dt);
-            Call("UpdateRepair", dt);
-            map.Market.Update(dt);
-            map.RegrowCrop(dt);
-            map.UpdateSheep(dt); map.UpdateDeer(dt, units); map.UpdateRabbits(dt); map.UpdateSpoilage(dt);
-            nebel -= dt;
-            if (nebel <= 0)
-            {
-                nebel = 0.25;
-                map.UpdateFogOfWarForPlayer(0, units);
-                map.UpdateFogOfWarForPlayer(1, units);
-            }
-            Call("DrainOrders");
-            screen.Agents[0].Tick(dt);
-            screen.Agents[1].Tick(dt);
-            Call("PresentStep", dt);   // Etappe 1: Effekte und Ereignisse wie im Spiel
+            Takt.Schritt(sim);
 
             probe -= dt;
             if (probe <= 0)

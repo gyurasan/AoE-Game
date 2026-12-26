@@ -95,7 +95,7 @@ public partial class RTSGameplayScreen
     /// letzten Bekehrung erholt hat. Ist er erholt, gibt es keinen.</summary>
     private void DrawFaithBar(SpriteBatch spriteBatch, Unit unit, Vector2 screenPos, int size, int sizeY)
     {
-        if (unit.OwnerId != 0 || unit.RestTimer <= 0f)
+        if (unit.OwnerId != 0 && _watch == null || unit.RestTimer <= 0f)
             return;
         int barHeight = Math.Max(3, (int)(3 * cameraZoom));
         var bar = new Rectangle((int)(screenPos.X - size / 2), (int)(screenPos.Y - sizeY) - 2 * barHeight - 3, size, barHeight);

@@ -46,7 +46,7 @@ public sealed partial class GameSimulation
             unit.State = UnitState.Idle;
         }
 
-        Notify(Lang.F("{0} zerstört", Lang.T(b.Type)));
+        NotifyAll(Lang.F("{0} zerstört", Lang.T(b.Type)), BuildingCenter(b));
     }
 
     /// <summary>
@@ -86,7 +86,7 @@ public sealed partial class GameSimulation
         // Die Auswahl lässt sie los (Bildschirm)
         Emit(new SimEvent.UnitRemoved(victim));
 
-        Notify(Lang.F("{0} besiegt", Lang.T(UnitName(victim.Type, victim.OwnerId))));
+        NotifyAll(Lang.F("{0} besiegt", Lang.T(UnitName(victim.Type, victim.OwnerId))), victim.Position);
     }
 
     /// <summary>Steht die Landeinheit auf einer Seekachel, die im Winter zufriert?</summary>
@@ -96,19 +96,20 @@ public sealed partial class GameSimulation
 
     /// <summary>
     /// Das Eis ist gebrochen: jede Landeinheit, die noch auf dem See steht, ertrinkt (beide Seiten).
-    /// Für eigene Einheiten sagt es die Leiste.
+    /// Jedem Betroffenen sagt es die Leiste.
     /// </summary>
     internal void DrownOnBrokenIce()
     {
-        int own = 0;
+        var lost = new int[players.Length];
         foreach (var u in units.Where(OnLake).ToList())
         {
-            if (u.OwnerId == 0) own++;
+            lost[u.OwnerId]++;
             DestroyUnit(u);
         }
-        if (own > 0)
-            Notify(own == 1 ? Lang.T("Das Eis ist gebrochen – eine Einheit ist ertrunken")
-                                    : Lang.F("Das Eis ist gebrochen – {0} Einheiten sind ertrunken", own));
+        for (int owner = 0; owner < lost.Length; owner++)
+            if (lost[owner] > 0)
+                Notify(owner, lost[owner] == 1 ? Lang.T("Das Eis ist gebrochen – eine Einheit ist ertrunken")
+                                               : Lang.F("Das Eis ist gebrochen – {0} Einheiten sind ertrunken", lost[owner]));
     }
 
     /// <summary>

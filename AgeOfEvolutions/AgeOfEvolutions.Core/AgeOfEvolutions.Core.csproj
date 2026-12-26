@@ -21,10 +21,13 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\AoE.Core\AoE.Core.csproj" />
+    <ProjectReference Include="..\AgeOfEvolutions.Net\AgeOfEvolutions.Net.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <!-- Tests und Prüfwerkzeuge dürfen die Regeln der Simulation (internal) direkt aufrufen -->
     <InternalsVisibleTo Include="AoE.Tests" />
+    <InternalsVisibleTo Include="ai-pruefung" />
+    <InternalsVisibleTo Include="AgeOfEvolutions.Server" />
   </ItemGroup>
 </Project>

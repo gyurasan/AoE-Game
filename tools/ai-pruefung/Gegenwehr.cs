@@ -14,17 +14,14 @@
 //
 // Entstanden am 2026-10-11: der Nutzer meldete, dass die KI nicht reagiert, wenn seine
 // Soldaten eines ihrer Gebäude angreifen.
-using System.Reflection;
 using AoE.Core.Ai;
 using AgeOfEvolutions.Core.Data;
-using AgeOfEvolutions.Core.Screens;
+using AgeOfEvolutions.Core.Simulation;
 using Microsoft.Xna.Framework;
 using BuildingType = AoE.Core.Entities.BuildingType;
 
 static class Gegenwehr
 {
-    const BindingFlags F = BindingFlags.NonPublic | BindingFlags.Instance;
-    static readonly Type T = typeof(RTSGameplayScreen);
     const int KARTEN = 3;
     const float FRIST = 30f;
 
@@ -39,7 +36,7 @@ static class Gegenwehr
             }
             catch (Exception e)
             {
-                var grund = e is TargetInvocationException { InnerException: not null } ti ? ti.InnerException : e;
+                var grund = e;
                 verstoesse.Add($"Karte {karte}: abgebrochen - {grund.GetType().Name}: {grund.Message}");
             }
         }
@@ -60,24 +57,12 @@ static class Gegenwehr
         int vorher = verstoesse.Count;
 
         // Welt wie tools/spielablauf/Welt, ohne ScreenManager
-        var screen = new RTSGameplayScreen(MapSize.Standard);
         var dims = MapSizes.Dimensions(MapSize.Standard, 1f);
         var map = new TileMap(dims.Width, dims.Height, 32, MapSettings.ForSize(MapSize.Standard));
         var units = map.Units;
         var p1 = new Player(0, "P1", "Briten");
         var p2 = new Player(1, "P2", "Azteken");
-        foreach (var u in units)
-            (u.OwnerId == 0 ? p1 : p2).AddUnit(u);
-        void Set(string name, object wert) => SpielTyp.Schreib(screen, name, wert);
-        object Get(string name) => SpielTyp.Lies(screen, name);
-        object Call(string name, params object[] args) => SpielTyp.Rufe(screen, name, args);
-        Set("tileMap", map);
-        Set("gatherWorld", new TileMapGatherWorld(map));
-        Set("players", new[] { p1, p2 });
-        Set("units", units);
-        map.UpdateFogOfWarForPlayer(0, units);
-        map.UpdateFogOfWarForPlayer(1, units);
-        Call("UpdatePopulationLimits");
+        var sim = Takt.Welt(map, MapSize.Standard, MapStyle.Europa, p1, p2);
 
         var tc = map.Buildings.FirstOrDefault(b => b.OwnerId == 1 && b.Core.BuildingType == BuildingType.TownCenter);
         if (tc == null)
@@ -89,7 +74,7 @@ static class Gegenwehr
 
         // Eine Kachel, von der aus das Stadtzentrum zu Fuß erreichbar ist: dort stehen die
         // Milizen der KI, und von dort muss ein Weg zum Haus führen
-        var start = (Vector2?)Call("SpawnCell", tc)
+        var start = sim.SpawnCell(tc)
             ?? throw new InvalidOperationException("Testaufbau - kein freier Platz am Stadtzentrum");
         var startWelt = map.GridToWorld(start);
 
@@ -143,7 +128,7 @@ static class Gegenwehr
             p1.AddUnit(m);
             angreifer.Add(m);
         }
-        Call("AttackBuilding", angreifer, haus);
+        sim.AttackBuilding(angreifer, haus);
         if (angreifer.Any(a => a.AttackTarget != haus))
         {
             verstoesse.Add($"{wer}: Testaufbau - die Milizen des Spielers greifen das Haus nicht an");
@@ -153,31 +138,16 @@ static class Gegenwehr
         int hausVoll = haus.Health;
 
         // Nur die KI spielt, mit dem Profil aus dem Spiel
-        screen.ActivateAi(new EconomyAi(), owner: 1);
-        var agent = screen.Agents[1];
+        sim.ActivateAi(new EconomyAi(), owner: 1);
+        var agent = sim.Agents[1];
 
-        const float dt = 1f / 60f;
-        double zeit = 0, nebel = 0;
+        float dt = Takt.Dt;
+        double zeit = 0;
         float? tZiel = null, tTreffer = null;
         while (zeit < FRIST && (tZiel == null || tTreffer == null))
         {
             zeit += dt;
-            Set("_gameSeconds", (double)Get("_gameSeconds") + dt);
-            Call("UpdateSheepClaims");
-            Call("UpdateUnits", dt);
-            Call("UpdatePopulationLimits");
-            Call("UpdateTraining", dt);
-            Call("UpdateConstruction", dt);
-            nebel -= dt;
-            if (nebel <= 0)
-            {
-                nebel = 0.25;
-                map.UpdateFogOfWarForPlayer(0, units);
-                map.UpdateFogOfWarForPlayer(1, units);
-            }
-            Call("DrainOrders");
-            agent.Tick(dt);
-            Call("PresentStep", dt);   // Etappe 1: Effekte und Ereignisse wie im Spiel
+            Takt.Schritt(sim);
 
             if (tZiel == null && verteidiger.Any(v => v.UnitTarget != null && angreifer.Contains(v.UnitTarget)))
                 tZiel = (float)zeit;

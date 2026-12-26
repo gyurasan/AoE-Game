@@ -1,0 +1,41 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/alegreya';
+@import '@fontsource/alegreya-sans/400.css';
+@import '@fontsource/alegreya-sans/500.css';
+@import '@fontsource/alegreya-sans/700.css';
+
+/* Farben aus den Bildern des Spiels: dunkles Fachwerk, Pergament, das Blau der Banner */
+@theme {
+  --font-titel: 'Alegreya Variable', Georgia, serif;
+  --font-text: 'Alegreya Sans', 'Segoe UI', system-ui, sans-serif;
+  --color-grund: #17110c;
+  --color-flaeche: #211913;
+  --color-hoch: #2d231b;
+  --color-linie: #453729;
+  --color-schrift: #f5ecdc;
+  --color-leise: #bfae95;
+  --color-banner: #2f6fd6;
+  --color-banner-hell: #7fb0ff;
+  --color-warnung: #ff9d7a;
+}
+
+@layer base {
+  html { color-scheme: dark; background: var(--color-grund); }
+  body {
+    margin: 0;
+    font: 400 1.0625rem/1.5 var(--font-text);
+    font-variant-numeric: lining-nums;
+    color: var(--color-schrift);
+    overflow-x: clip;
+  }
+  h1, h2, h3 { font-family: var(--font-titel); font-weight: 700; line-height: 1.1; text-wrap: balance; }
+  button { cursor: pointer; }
+  * { scrollbar-width: thin; scrollbar-color: var(--color-linie) transparent; }
+  :focus-visible { outline: 2px solid var(--color-banner-hell); outline-offset: 2px; }
+}
+
+@utility zahlen { font-variant-numeric: lining-nums tabular-nums; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+}

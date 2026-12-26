@@ -231,8 +231,8 @@ public sealed partial class GameSimulation
     /// die Mitte der Gruppe zählt als Zielvorzug. Das Schiff fährt an die Stelle, an der die
     /// meisten Einheiten warten (Gleichstand: die näher an der Mitte). Reicht eine Einheit keine
     /// Anlegestelle, bleibt sie so, wie sie ist (Auftrag läuft weiter), und die Leiste meldet
-    /// SHIP_NO_WALK_MESSAGE (Spieler 0). Reicht keine einzige, meldet die Leiste
-    /// SHIP_NO_SHORE_MESSAGE (Spieler 0) und nichts geschieht. Sonst lässt jede fahrbare Einheit
+    /// SHIP_NO_WALK_MESSAGE. Reicht keine einzige, meldet die Leiste
+    /// SHIP_NO_SHORE_MESSAGE und nichts geschieht. Sonst lässt jede fahrbare Einheit
     /// Auftrag, Baustelle und Ziele fallen, merkt sich das Schiff (BoardShip) und läuft zu ihrer
     /// Landkachel. UpdateShips lässt sie einsteigen.
     /// </summary>
@@ -262,12 +262,11 @@ public sealed partial class GameSimulation
         }
         if (boarders.Count == 0)
         {
-            if (ship.OwnerId == 0)
-                Notify(Lang.T(SHIP_NO_SHORE_MESSAGE));
+            Notify(ship.OwnerId, Lang.T(SHIP_NO_SHORE_MESSAGE));
             return;
         }
-        if (boarders.Count < walkers.Count && ship.OwnerId == 0)
-            Notify(Lang.T(SHIP_NO_WALK_MESSAGE));
+        if (boarders.Count < walkers.Count)
+            Notify(ship.OwnerId, Lang.T(SHIP_NO_WALK_MESSAGE));
 
         // Das Schiff fährt an die Stelle, an der die meisten Einheiten warten
         (Point Water, Point Land) gewaehlt = spots[boarders[0]];
@@ -349,8 +348,7 @@ public sealed partial class GameSimulation
                 else if (u.State == UnitState.Idle && !atMeeting)
                 {
                     u.BoardShip = null;
-                    if (u.OwnerId == 0)
-                        Notify(Lang.T(SHIP_NO_WALK_MESSAGE));
+                    Notify(u.OwnerId, Lang.T(SHIP_NO_WALK_MESSAGE));
                 }
             }
             if (!u.IsShip)
@@ -371,19 +369,19 @@ public sealed partial class GameSimulation
 
         if (boarding != null)
         {
-            bool full = false;
+            var full = new HashSet<int>();   // wessen Schiff voll war
             foreach (var (walker, ship) in boarding)
             {
                 if (ship.Passengers.Count >= CoreTransportShip.CAPACITY)
                 {
                     walker.BoardShip = null;
-                    full |= walker.OwnerId == 0;
+                    full.Add(walker.OwnerId);
                     continue;
                 }
                 Board(walker, ship);
             }
-            if (full)
-                Notify(Lang.T(SHIP_FULL_MESSAGE));
+            foreach (int owner in full)
+                Notify(owner, Lang.T(SHIP_FULL_MESSAGE));
         }
         if (unloading != null)
             foreach (var ship in unloading)
@@ -476,8 +474,7 @@ public sealed partial class GameSimulation
                 tileMap.DropRelic(p.Relic, ship.Position);
         }
         ship.Passengers.Clear();
-        if (ship.OwnerId == 0)
-            Notify(Lang.F("{0} versenkt - {1} Einheiten ertrunken", Lang.T(CoreUnits.GermanName(ship.Type)), drowned));
+        Notify(ship.OwnerId, Lang.F("{0} versenkt - {1} Einheiten ertrunken", Lang.T(CoreUnits.GermanName(ship.Type)), drowned));
     }
 
     /// <summary>

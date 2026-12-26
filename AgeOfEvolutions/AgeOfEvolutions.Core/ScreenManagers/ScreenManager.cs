@@ -134,6 +134,10 @@ public class ScreenManager : DrawableGameComponent
         font = content.Load<SpriteFont>("Fonts/Hud");
         menuFont = TryLoadFont(content, "Fonts/Menu");
         menuFontLarge = TryLoadFont(content, "Fonts/MenuLarge");
+        // Namen aus dem Netz können Zeichen enthalten, die den Schriften fehlen - ohne Ersatz bricht das Zeichnen ab
+        foreach (var f in new[] { font, menuFont, menuFontLarge })
+            if (f != null)
+                f.DefaultCharacter = '?';
         blankTexture = content.Load<Texture2D>("Sprites/blank");
         whitePixel = new Texture2D(GraphicsDevice, 1, 1);
         whitePixel.SetData(new[] { Color.White });

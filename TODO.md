@@ -4,6 +4,16 @@
 
 ## Wiederaufnahme — hier weitermachen
 
+**Als Admin im Spiel zuschauen, neue Weboberfläche** (2026-12-26, Branch `feature/netzwerkspiel`) — Nutzer: „Lokal wird das Spiel gestartet und ich kann mich als admin an laufende spiele Anmelden“, „das UI würde ich nun gern anspruchs voller gestallten“.
+**Jetzt:** Hauptmenü → „Online zuschauen“: Server und Admin-Passwort, laufendes Spiel wählen, zusehen ohne Nebel und ohne eigene Farbe. Weboberfläche mit React/TypeScript/Tailwind. Bedienung und Aufbau: `docs/Server.md`. Protokoll ist jetzt Version 2: Server und Spiel gemeinsam aktualisieren.
+**Prüfung:** `dotnet test` 1558/1558 (4×), beide Clients bauen ohne Warnung, `spielablauf` alle Gruppen außer `api`: rot mit saat=5 nur `anlegen`, `aussenposten`, `bewegen`, `forschung`, zeichengleich mit dem letzten Commit. Im echten Spiel mit Fotos: Anmeldung, Spielauswahl, Zusehen auf Europa. Nicht im Fenster geprüft: Spielende, Ägypten und Wiking beim Zusehen, Bilder/s, Windows.
+**Weiter:** Rest von Etappe 4 – selbst mitspielen (Lobby im Spiel, Befehle senden, Wiederverbinden).
+
+**Netzwerkspiel: Befehle als Daten (1d), Werkzeuge im Server-Takt (1f), Server im Container (Etappe 3), Admin-Seite** (2026-12-26, Branch `feature/netzwerkspiel`) — Nutzer: „ok machen wir mit Punk 1 - 3 weiter“, „ja, deshalb mal nur A bauen“.
+**Jetzt:** `docker compose up --build` startet den Server mit Lobby, Statusseite und `/admin` (laufendes Spiel mit Karte ohne Nebel). Bedienung, Aufbau und Messwerte: `docs/Server.md`.
+**Prüfung:** `dotnet test` 1536/1536 (3×), beide Clients bauen ohne Warnung, `spielablauf` zeichengleich mit dem Stand vor dem Netz-Umbau (rot wie auf `main`: `forschung`, `kampfklang`, `reparatur`, `sichtkontakt`), 13 Spielstände laden, Abnahme zweimal 30 min erfüllt.
+**Nicht geprüft:** Swarm, Cloud, Proxy mit TLS.
+
 **Netzwerkspiel, Etappe 1: Spielregeln laufen ohne Bildschirm (1b, 1c)** (2026-12-26, Branch `feature/netzwerkspiel`) — Nutzer: „erledigt“ (Zusammenführung gepusht).
 **Jetzt:** `Simulation/GameSimulation` hält Karte, Spieler, Einheiten, alle Regeln und die KI; `Step(dt)` ist ein Spielschritt, `NewWorld`/`EnterWorld` starten eine Partie ohne Fenster. `RTSGameplayScreen` nimmt nur noch Eingaben an und zeichnet. Für den Spieler ändert sich nichts.
 **Prüfung:** `dotnet test` 1471/1471 (neu `GameSimulationTests`), Spielabläufe und KI-Partien zeichengleich mit dem Stand davor, `stufen` 4× und `land` ok, alle 13 Spielstände laden, Spiel läuft mit 60 Bildern/s. Nicht mit Fotos geprüft (Bildschirm gesperrt).

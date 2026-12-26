@@ -30,3 +30,10 @@ logs/
 # macOS
 .DS_Store
 tools/bilder/__pycache__/
+
+# Einstellungen des Servers mit Passwörtern (Vorlage: .env.example)
+.env
+
+# Weboberfläche des Servers: Pakete und Bau (Quelltext in web/)
+node_modules/
+AgeOfEvolutions/AgeOfEvolutions.Server/wwwroot/

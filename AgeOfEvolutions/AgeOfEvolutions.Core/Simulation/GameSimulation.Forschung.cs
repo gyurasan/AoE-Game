@@ -65,7 +65,7 @@ public sealed partial class GameSimulation
 
     /// <summary>
     /// Aufstieg aller Spieler fortschreiben. Ist er fertig, gilt das neue
-    /// Zeitalter, und die obere Leiste meldet es für Spieler 0. Bei jedem
+    /// Zeitalter, und die obere Leiste meldet es ihm. Bei jedem
     /// Aufstieg rücken die vorhandenen Trampelpfade zur neuen Weg-Stufe auf
     /// (C12): besser und besser mit jeder Zeit; danach bekommen alle Gebäude
     /// des Spielers ihren Weg bis ans Stadtzentrum (ConnectAllToRoads, C16, C16c).
@@ -78,8 +78,7 @@ public sealed partial class GameSimulation
             var ages = players[owner].Ages;
             if (!ages.Update(dts))
                 continue;
-            if (owner == 0)
-                Notify(Lang.F("{0} erreicht", Lang.T(AgeRules.NameOf(ages.Current))));
+            Notify(owner, Lang.F("{0} erreicht", Lang.T(AgeRules.NameOf(ages.Current))));
             tileMap.UpgradeRoads(TileMap.LevelOfAge(ages.Current));
             ConnectAllToRoads(owner);
         }
@@ -91,8 +90,8 @@ public sealed partial class GameSimulation
     /// b.Research.Update(dt, Techs seines Besitzers, out var tech) true liefert (Besitzer 0 ist
     /// player1, sonst player2): TechEffects.Apply(tech, ...) einmal auf den Core jeder Einheit
     /// in units und jedes Gebäudes in tileMap.Buildings desselben Besitzers (OwnerId gleich
-    /// b.OwnerId) - ab jetzt gilt die Wirkung für alles, was er schon hat. Bei Besitzer 0
-    /// meldet die Leiste "{TechRules.NameOf(tech)} erforscht" (ShowHudMessage).
+    /// b.OwnerId) - ab jetzt gilt die Wirkung für alles, was er schon hat. Dem Besitzer
+    /// meldet die Leiste "{TechRules.NameOf(tech)} erforscht".
     /// </summary>
     internal void UpdateResearch(float dt)
     {
@@ -110,9 +109,7 @@ public sealed partial class GameSimulation
             foreach (var building in tileMap.Buildings.Where(x => x.OwnerId == b.OwnerId))
                 TechEffects.Apply(tech, building.Core);
 
-            // Für Spieler 0 meldet die Leiste die fertige Forschung
-            if (b.OwnerId == 0)
-                Notify(Lang.F("{0} erforscht", Lang.T(TechRules.NameOf(tech))));
+            Notify(b.OwnerId, Lang.F("{0} erforscht", Lang.T(TechRules.NameOf(tech))));
         }
     }
 }

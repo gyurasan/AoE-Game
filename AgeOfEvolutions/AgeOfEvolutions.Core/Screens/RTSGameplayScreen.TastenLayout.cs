@@ -122,7 +122,7 @@ public partial class RTSGameplayScreen
             AddButton(ref x, size, gap, y, "Entf", "Abriss",
                       abriss.IsComplete ? Lang.T("reißt das Gebäude ab, die Hälfte der Kosten kommt zurück")
                                         : Lang.T("reißt die Baustelle ab, Verbautes kommt halb zurück, der Rest ganz"),
-                      () => sim.DemolishBuilding(0, abriss));
+                      () => Demolish(abriss));
         if (builders)
         {
             // Erste Tastenreihe: nur die Einträge mit Row 0

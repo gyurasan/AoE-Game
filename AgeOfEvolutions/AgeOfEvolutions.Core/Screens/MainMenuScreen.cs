@@ -25,8 +25,8 @@ public class MainMenuScreen : GameScreen
     // Entwurfshöhe der Maße unten; UiScale rechnet sie auf das Fenster um
     private const float DESIGN_HEIGHT = 1080f;
     private const int PANEL_WIDTH = 560, PANEL_TOP = 170;
-    // Neun Einträge (mit „Sprache“ und „Update“) passen samt Versionszeile über den Fußtext
-    private const int ENTRY_WIDTH = 440, ENTRY_HEIGHT = 60, ENTRY_STEP = 74, ENTRY_TOP = 296;
+    // Zehn Einträge (mit „Sprache“ und „Update“) passen samt Versionszeile über den Fußtext
+    private const int ENTRY_WIDTH = 440, ENTRY_HEIGHT = 56, ENTRY_STEP = 67, ENTRY_TOP = 296;
 
     Texture2D menuButton;
     SoundEffect soundButton;
@@ -42,6 +42,7 @@ public class MainMenuScreen : GameScreen
         (Lang.N("Anzeige"), true),
         (Lang.N("Sprache"), true),
         (Lang.N("Spiel laden"), false),
+        (Lang.N("Online zuschauen"), true),
         (Lang.N("Einstellungen"), true),
         (Lang.N("Beenden"), true),
         ("Update", false),
@@ -79,13 +80,15 @@ public class MainMenuScreen : GameScreen
 
     // „Spiel laden": öffnet die Liste aller Spielstände (LoadGameScreen)
     private const int LOAD_ENTRY = 5;
-    private const int SETTINGS_ENTRY = 6, EXIT_ENTRY = 7;
+    // „Online zuschauen“ (Nutzer 2026-12-26): als Admin einem laufenden Spiel des Servers zusehen (WatchScreen)
+    private const int WATCH_ENTRY = 6;
+    private const int SETTINGS_ENTRY = 7, EXIT_ENTRY = 8;
 
     // Update (Nutzer 2026-10-18, Aussehen 2026-10-20: „nicht wie die anderen
     // menüs“): ein gewöhnlicher Menüeintrag unter „Beenden“, nur sichtbar, wenn
     // GitHubs neueste Version neuer ist; darunter eine kleine Zeile mit der
     // Version dieser Installation (UpdateService.VersionLine)
-    private const int UPDATE_ENTRY = 8;
+    private const int UPDATE_ENTRY = 9;
     readonly UpdateService updater = new UpdateService();
     bool updateEntryVisible;
     // Nach dem Update (Phase Done) beendet sich diese Version genau einmal
@@ -274,7 +277,7 @@ public class MainMenuScreen : GameScreen
     {
         if (!menuOptions[index].Enabled || !EntryVisible(index))
             return false;
-        if (index == 0 || index == LOAD_ENTRY)
+        if (index is 0 or LOAD_ENTRY or WATCH_ENTRY)
             return !updater.UpdateActive && updater.UpdatePhase != UpdateService.Phase.Done;
         return true;
     }
@@ -391,6 +394,9 @@ public class MainMenuScreen : GameScreen
                 break;
             case LOAD_ENTRY: // Spiel laden: die Liste aller Spielstände
                 ScreenManager.AddScreen(new LoadGameScreen(), ControllingPlayer);
+                break;
+            case WATCH_ENTRY:
+                ScreenManager.AddScreen(new WatchScreen(), ControllingPlayer);
                 break;
             case SETTINGS_ENTRY: // Settings
                 ScreenManager.AddScreen(new SettingsScreen(), ControllingPlayer);

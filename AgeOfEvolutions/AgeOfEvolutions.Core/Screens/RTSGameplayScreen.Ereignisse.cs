@@ -27,15 +27,11 @@ public partial class RTSGameplayScreen
     /// </summary>
     internal void PresentSimEvents()
     {
-        if (sim._simEvents.Count == 0)
-            return;
-        var batch = sim._simEvents.ToArray();
-        sim._simEvents.Clear();
-        foreach (var e in batch)
+        foreach (var e in sim.TakeEvents())
         {
             switch (e)
             {
-                case SimEvent.HudMessage m:
+                case SimEvent.HudMessage { Owner: SimEvent.AnyOwner or 0 } m:
                     ShowHudMessage(m.Text);
                     break;
                 case SimEvent.Sound s:

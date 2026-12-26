@@ -28,68 +28,15 @@ public partial class RTSGameplayScreen
         Train(townCenter, UnitType.Villager);
     }
 
-    /// <summary>
-    /// Bildet im Gebäude <paramref name="b"/> eine Einheit für Spieler 0 aus (P1).
-    /// VERTRAG:
-    /// - Nur in einem fertigen eigenen Gebäude (OwnerId 0, IsComplete), das laut Products
-    ///   diese Einheit ausbildet (Building gleich b.Core.BuildingType, Unit gleich unit),
-    ///   und erst ab deren Zeitalter (From kleiner oder gleich player1.Ages.Current); sonst
-    ///   false, ohne Meldung.
-    /// - Ist die Warteschlange voll (b.Training.Count >= TrainingQueue&lt;UnitType&gt;.MAX_LENGTH):
-    ///   ShowHudMessage("Warteschlange voll"), false.
-    /// - Sonst b.Training.Enqueue(unit, Cost, Seconds, player1.Resources); scheitert das an den
-    ///   Rohstoffen: ShowHudMessage($"Nicht genug Rohstoffe ({CostText(Cost)})"), false.
-    ///   Gelingt es: true.
-    /// </summary>
-    internal bool Train(Data.Building b, UnitType unit)
-    {
-        // Nur in einem fertigen eigenen Gebäude, das laut Products diese Einheit
-        // ausbildet, und erst ab deren Zeitalter - sonst ohne Meldung
-        var entry = GameSimulation.Products.FirstOrDefault(p => p.Building == b.Core.BuildingType && p.Unit == unit);
-        if (b.OwnerId != 0 || !b.IsComplete || entry == default || entry.From > player1.Ages.Current)
-            return false;
-
-        if (b.Training.Count >= AoE.Core.Economy.TrainingQueue<UnitType>.MAX_LENGTH)
-        {
-            sim.Notify(Lang.T("Warteschlange voll"));
-            return false;
-        }
-
-        if (!b.Training.Enqueue(unit, entry.Cost, entry.Seconds, player1.Resources))
-        {
-            sim.Notify(Lang.F("Nicht genug Rohstoffe ({0})", GameSimulation.CostText(entry.Cost)));
-            return false;
-        }
-        return true;
-    }
+    /// <summary>Bildet im Gebäude <paramref name="b"/> eine Einheit aus (Command.Train).</summary>
+    internal bool Train(Data.Building b, UnitType unit) => sim.Apply(new Command.Train(0, b.NetId, unit)) > 0;
 
     /// <summary>
-    /// Bricht im Gebäude <paramref name="b"/> bis zu <paramref name="count"/> eingereihte
-    /// Einheiten der Art <paramref name="unit"/> für Spieler 0 ab - Klick auf ein
-    /// Warteschlangen-Feld oder Rechtsklick auf die Ausbildungstaste (wie AoE II).
-    /// VERTRAG:
-    /// - Nur in einem eigenen Gebäude (b nicht null, OwnerId 0); sonst 0, nichts ändert sich.
-    /// - Von hinten nach vorn, von der Stelle Math.Min(last, Training.Count - 1) bis zur Stelle
-    ///   Math.Max(first, 0): jede Einheit der Art unit nimmt Training.CancelAt heraus und
-    ///   erstattet ihre Kosten voll an player1.Resources, bis count abgebrochen sind. Die gerade
-    ///   ausgebildete (Stelle 0) kommt so zuletzt an die Reihe; erst ihr Abbruch kostet
-    ///   den Fortschritt.
-    /// - Rückgabe: die Zahl der abgebrochenen Einheiten.
+    /// Bricht im Gebäude <paramref name="b"/> eingereihte Einheiten ab - Klick auf ein Warteschlangen-Feld oder
+    /// Rechtsklick auf die Ausbildungstaste (Command.CancelTraining).
     /// </summary>
     internal int CancelTraining(Data.Building b, UnitType unit, int count, int first = 0, int last = int.MaxValue)
-    {
-        if (b == null || b.OwnerId != 0)
-            return 0;
-        // Von hinten nach vorn: was vor der Stelle i liegt, behält seine Stelle
-        var queued = b.Training.Units;
-        int cancelled = 0;
-        for (int i = Math.Min(last, queued.Count - 1); i >= Math.Max(first, 0) && cancelled < count; i--)
-        {
-            if (queued[i] == unit && b.Training.CancelAt(i, player1.Resources))
-                cancelled++;
-        }
-        return cancelled;
-    }
+        => sim.Apply(new Command.CancelTraining(0, b.NetId, unit, count, first, last));
 
     /// <summary>
     /// Liegt <paramref name="cursor"/> auf einem Warteschlangen-Feld (QueueSlots), bricht

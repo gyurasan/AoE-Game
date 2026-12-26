@@ -233,8 +233,8 @@ public sealed partial class GameSimulation
             }
         }
 
-        if (fieldFull && ownerId == 0)
-            Notify(Lang.T(FIELD_FULL_MESSAGE));
+        if (fieldFull)
+            Notify(ownerId, Lang.T(FIELD_FULL_MESSAGE));
     }
 
     /// <summary>Meldung, wenn für einen Bauern keine Feldkachel mehr frei ist.</summary>

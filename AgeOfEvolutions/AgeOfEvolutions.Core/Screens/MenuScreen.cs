@@ -222,6 +222,8 @@ abstract class MenuScreen : GameScreen
             selectedEntry = Math.Max(0, menuEntries.Count - 1);
     }
 
+    protected int SelectedEntry => selectedEntry;
+
     /// <summary>Stellt die Auswahl auf einen Eintrag, z. B. auf die Wahl vom letzten Mal.</summary>
     protected void SelectEntry(int index)
     {
@@ -341,7 +343,8 @@ abstract class MenuScreen : GameScreen
                                 isSelected ? MenuStyle.PlateSelected : MenuStyle.Plate,
                                 MenuStyle.Gold, isSelected ? Math.Max(2, (int)(2 * ui)) : 0, alpha);
 
-            Color color = !entry.Enabled ? MenuStyle.TextDisabled
+            Color color = entry.Tint is { } tint ? tint
+                        : !entry.Enabled ? MenuStyle.TextDisabled
                         : isSelected ? MenuStyle.Gold
                                      : MenuStyle.Text;
             MenuStyle.DrawText(ScreenManager, entry.Text, plate.Center.ToVector2(), ENTRY_TEXT_HEIGHT * ui,

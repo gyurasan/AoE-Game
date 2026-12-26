@@ -1,0 +1,13 @@
+# Nur der Quelltext des Servers und des Test-Clients geht in den Bau
+*
+!Directory.Build.props
+!src/AoE.Core
+!AgeOfEvolutions/AgeOfEvolutions.Core
+!AgeOfEvolutions/AgeOfEvolutions.Net
+!AgeOfEvolutions/AgeOfEvolutions.Server
+!tools/netz-bot
+**/bin
+**/obj
+**/node_modules
+AgeOfEvolutions/AgeOfEvolutions.Server/wwwroot
+AgeOfEvolutions/AgeOfEvolutions.Core/Content

@@ -3122,9 +3122,10 @@ public partial class TileMap
     /// Testschalter (tools/ai-pruefung, 2026-11-27): fester Startwert für Kartenerzeugung und Wild
     /// (<c>_random</c>, <c>_wildRng</c>). Gilt für jede danach erzeugte Karte; mit fester KI-Saat
     /// (AiContext) wird ein Spiel KI gegen KI damit wiederholbar — Stufen und Varianten lassen sich
-    /// auf denselben Karten vergleichen. Standard: null (zufällig, wie im Spiel).
+    /// auf denselben Karten vergleichen. Standard: null (zufällig, wie im Spiel). Gilt nur im Faden, der ihn setzt:
+    /// Sonst bekämen gleichzeitig laufende Tests dieselbe Saat ab.
     /// </summary>
-    public static int? TestSeed = null;
+    [ThreadStatic] public static int? TestSeed;
     private static bool _testNoFog => TestNoFog;
 }
 

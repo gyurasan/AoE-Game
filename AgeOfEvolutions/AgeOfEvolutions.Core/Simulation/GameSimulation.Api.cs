@@ -188,33 +188,6 @@ public sealed partial class GameSimulation
     }
 
     /// <summary>
-    /// Gibt den eigenen Einheiten mit den angegebenen Ids einen Befehl.
-    /// Es werden nur eigene Einheiten mit u.NetId in ids und State ungleich UnitState.Dead berücksichtigt.
-    /// Gibt es welche und liegt (x, y) auf der Karte, bekommen sie zusammen IssueCommand(ownerId, liste, new Vector2(x, y)).
-    /// Auf einen Gegner ist das ein Angriff, auf eine Quelle ein Sammelauftrag, sonst ein Laufbefehl in Aufstellung.
-    /// </summary>
-    /// <param name="ownerId">Der Spieler (0 oder 1).</param>
-    /// <param name="ids">Die Hash-Codes der Einheiten-Ids.</param>
-    /// <param name="x">Ziel-X-Koordinate.</param>
-    /// <param name="y">Ziel-Y-Koordinate.</param>
-    /// <returns>Die Anzahl der befohlenen Einheiten, sonst 0.</returns>
-    internal int CommandUnits(int ownerId, IReadOnlyCollection<int> ids, int x, int y)
-    {
-        if (x < 0 || x >= tileMap.Width || y < 0 || y >= tileMap.Height)
-            return 0;
-
-        var selectedUnits = units
-            .Where(u => u.OwnerId == ownerId && ids.Contains(u.NetId) && u.State != UnitState.Dead)
-            .ToList();
-
-        if (selectedUnits.Count == 0)
-            return 0;
-
-        IssueCommand(ownerId, selectedUnits, new Vector2(x, y));
-        return selectedUnits.Count;
-    }
-
-    /// <summary>
     /// Erzeugt für jede Kartenzeile y einen Text mit einem Zeichen je x - das, was der Spieler weiß.
     /// Regeln in dieser Reihenfolge, die erste zutreffende gilt:
     /// '?' nicht erkundet (IsTileExplored);
@@ -270,12 +243,12 @@ public sealed partial class GameSimulation
                     symbol = '?';
                 }
                 // Tier, das nicht sichtbar ist
-                else if ((tile.Animal != null || (tile.Food != null && tile.Food.IsWild())) && !tileMap.IsTileVisible(x, y, ownerId))
+                else if ((tile.Animal != null || tile.Food.IsWild()) && !tileMap.IsTileVisible(x, y, ownerId))
                 {
                     symbol = '.';
                 }
                 // 'r' lebendes Raubtier
-                else if (tile.Food != null && tile.Food.IsPredator() && tile.ResourceType == null)
+                else if (tile.Food.IsPredator() && tile.ResourceType == null)
                 {
                     symbol = 'r';
                 }

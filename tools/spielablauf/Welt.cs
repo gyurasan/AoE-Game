@@ -272,9 +272,12 @@ class Welt
     /// in denen der Gegner nichts von selbst tun soll.</summary>
     public bool SichtSpieler1 { get; set; } = true;
 
+    /// <summary>Die Schrittweite von <see cref="LaufeBis"/>: ein Bild, mit dem Schalter dt=0.05 der Takt des Servers.</summary>
+    public static float Dt { get; set; } = 1f / 60f;
+
     public float LaufeBis(Func<bool> bedingung, float sekunden)
     {
-        const float dt = 1f / 60f;
+        float dt = Dt;
         int bilder = 0;
         while (bilder * dt < sekunden)
         {

@@ -60,7 +60,7 @@ static partial class Pruefungen
         string Text(MainMenuScreen m, int i) => (string)Methode("EntryText").Invoke(m, new object[] { i });
         bool Sichtbar(MainMenuScreen m, int i) => (bool)Methode("EntryVisible").Invoke(m, new object[] { i });
         void Pfeil(MainMenuScreen m, int von) { auswahl.SetValue(m, von); Methode("MoveSelection").Invoke(m, new object[] { 1 }); }
-        const int UPDATE = 8, BEENDEN = 7, EINSTELLUNGEN = 6;
+        const int UPDATE = 9, BEENDEN = 8, EINSTELLUNGEN = 7;
 
         var up = Neu(out _);
         string aktuell = up.CurrentVersionText;

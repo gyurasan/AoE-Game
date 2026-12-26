@@ -272,7 +272,8 @@ und Schnappschuss wären zu viel. Befehle und Schnappschüsse verweisen nur übe
   Spieler gerade sieht; im Nebel bleibt der zuletzt gesehene Stand.
 - **Private Spielerdaten** (Vorräte, Bevölkerung, Zeitalter und Aufstieg, Forschungen,
   Warteschlangen) gehen nur an ihren Besitzer, zuverlässig, bei Änderung.
-- **Zuschauer** (Besiegte, oder wer einem reinen KI-Spiel zusieht) bekommen alles, ohne Nebel.
+- **Zuschauer** (Besiegte, oder wer einem reinen KI-Spiel zusieht) bekommen alles, ohne Nebel. Bei Spielen mit Menschen
+  lässt der Server niemanden sonst zusehen.
 - **Schutz:** Befehle je Client begrenzt (z. B. 50 pro Sekunde), Nachrichten mit Größenlimit,
   fehlerhafte Nachrichten trennen nur diesen Client. Ein Fehler in einem Raum beendet nur diesen
   Raum, nicht den Server.
@@ -326,6 +327,7 @@ und Schnappschuss wären zu viel. Befehle und Schnappschüsse verweisen nur übe
   genau diese Schnittstelle ab.
 - `GET /health` – für den Container-Healthcheck.
 - Nur Anzeige; keine Aktionen.
+- `GET /admin` (seit 2026-12-26) – nach Anmeldung mit `ADMIN_PASSWORD` ein laufendes Spiel ansehen, siehe Wunsch unten.
 
 ### 6.10 Client
 
@@ -364,6 +366,17 @@ Jede Etappe endet mit einem lauffähigen Spiel, grünen Tests (`dotnet test`), g
    sofortige Rückmeldung, Zuschauen, Wiederverbinden.
    *Abnahme:* auf einem Rechner 2 Clients plus KI gegen den lokalen Docker-Server, ein Spiel bis
    zum Sieg; Wiederverbinden nach Trennung; Weboberfläche zeigt Ping und Stand je Spieler.
+
+### Wunsch vom 2026-12-26: als Admin zusehen
+
+Der Nutzer möchte auf der Weboberfläche als Admin ein laufendes Spiel auswählen, eine Übersicht darüber bekommen und es dann
+bei sich im echten Spiel öffnen: ohne Nebel des Krieges, ohne eigene Farbe, nur zusehen, wie KIs und Spieler spielen.
+
+- **Teil A, Weboberfläche: fertig (2026-12-26).** Admin-Anmeldung mit eigenem Passwort, Karte und Zahlen je Spiel.
+- **Teil B, Zusehen im Spiel: fertig (2026-12-26).** Nutzer: „Lokal wird das Spiel gestartet und ich kann mich als admin an laufende
+  spiele Anmelden.“ Deshalb ein Menüpunkt im Spiel („Online zuschauen“) statt eines Knopfs im Web. Spiegelwelt, Interpolation und
+  Verbindung sind damit für den Rest von Etappe 4 vorhanden.
+- Zuschauer bekommen vom Server schon heute alles ohne Nebel (`PlayerFeed.SPECTATOR`).
 
 ## 8. Später (nicht in diesen Etappen)
 

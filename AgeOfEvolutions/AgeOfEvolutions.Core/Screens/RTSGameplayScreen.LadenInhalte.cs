@@ -42,11 +42,12 @@ public partial class RTSGameplayScreen
             // Spiel laden: die gespeicherte Welt statt einer neuen Karte
             RestoreWorld(_loadedSave);
         }
-        else
+        else if (_watch == null)
         {
             sim.NewWorld(mapDims.Width, mapDims.Height, _playerCount, _capital, _seasonYearMinutes);
         }
-        sim.EnterWorld();
+        if (_watch == null)
+            sim.EnterWorld();
 
         // Eingebaute KI als Gegner aktivieren — Solo-Spiel bekommt automatisch
         // seine spielenden Gegner (Owner ab 1). Die KI tickt im Update-Loop
@@ -398,6 +399,8 @@ public partial class RTSGameplayScreen
         // Spiel laden: die gespeicherte Kamera statt des Startblicks
         if (_loadedSave != null)
             RestoreCamera(_loadedSave);
+        if (_watch != null)
+            ViewPlayer(0);
 
         // Testmodus (--test): so weit heraus, dass die Karte das Fenster gerade
         // füllt (FillZoom), auch bei großen Karten. Nebel bleibt per TileMap.TestNoFog aus.

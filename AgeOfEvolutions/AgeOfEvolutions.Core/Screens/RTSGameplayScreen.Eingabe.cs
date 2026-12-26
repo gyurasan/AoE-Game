@@ -1,6 +1,7 @@
 using System.Linq;
 using AgeOfEvolutions.Core.Data;
 using AgeOfEvolutions.Core.Inputs;
+using AgeOfEvolutions.Core.Simulation;
 using AgeOfEvolutions.Screens;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
@@ -106,7 +107,7 @@ public partial class RTSGameplayScreen
             // mehr. Ein Schließen hinterließe einen leeren Stack — schwarzes
             // Bild ohne Rückweg. Das Pausenmenü bietet Fortsetzen und einen
             // sauberen Rückweg ins Hauptmenü.
-            ScreenManager.AddScreen(new PauseScreen(), ControllingPlayer);
+            ScreenManager.AddScreen(new PauseScreen(canSave: _watch == null), ControllingPlayer);
         }
     }
 
@@ -117,7 +118,7 @@ public partial class RTSGameplayScreen
     /// Bauarbeiter vom Bau ab. Ohne Auswahl wählt er das Gebäude darunter aus.
     /// VERTRAG (K5, K5b) - nur mit ausgewählten Einheiten (selectedUnits.Count größer 0):
     /// - Liegt unter dem Klick die Figur eines sichtbaren Gegners (EnemyUnitUnder(worldPos)),
-    ///   greift die Auswahl ihn an: AttackUnit(selectedUnits, gegner). Geprüft gleich nach dem
+    ///   greift die Auswahl ihn an: Command.AttackUnit. Geprüft gleich nach dem
     ///   Setzen eines Gebäudes, also VOR der eigenen Einheit (K5b, Nutzer 2026-10-11: "Wenn
     ///   einer meiner Leute selektiert ist und ich klicke auf den Gegner, muss dieser
     ///   angegriffen werden" - stand ein eigener Kämpfer davor, wählte der Klick bis K5b ihn
@@ -138,7 +139,7 @@ public partial class RTSGameplayScreen
             // Mit ausgewählten Einheiten: ein Klick auf die Figur eines sichtbaren
             // Gegners schickt die Auswahl gegen ihn - auch wenn ein eigener
             // Kämpfer davor steht (K5b). Ausgewählte Mönche bekehren ihn (F16).
-            sim.EngageUnit(0, selectedUnits, enemy);
+            sim.Apply(new Command.AttackUnit(0, SelectedIds(), enemy.NetId));
         else if (OwnUnitAt(worldPos) is { Type: UnitType.TransportShip } && selectedUnits.Any(u => !u.IsShip))
             // B2 (Nutzer 2026-11-08): Linksklick auf das eigene Transportschiff mit
             // ausgewählten Landeinheiten (Dorfbewohner, Soldaten) = sie steigen ein
@@ -149,7 +150,7 @@ public partial class RTSGameplayScreen
             // F16: mit ausgewählten Mönchen ist der Klick auf eine eigene verwundete Einheit
             // ein Heilauftrag statt der Auswahl - wie der Klick aufs Transportschiff (B2).
             // Die übrigen Ausgewählten behalten ihren Auftrag.
-            sim.HealUnit(SelectedMonks(), patient);
+            sim.Apply(new Command.Heal(0, Ids(SelectedMonks()), patient.NetId));
         else if (OwnUnitAt(worldPos) != null)
             SelectSingleUnit(worldPos);
         else if (selectedUnits.Count == 0 && BuildingUnder(worldPos) is { } building)
@@ -159,7 +160,7 @@ public partial class RTSGameplayScreen
         else if (selectedUnits.Count > 0 && BuildingUnder(worldPos) is { OwnerId: not 0 } foreign)
             // Sonst ein Klick auf ein fremdes Gebäude (auch aufs Dach): die
             // Auswahl greift es an
-            sim.AttackBuilding(selectedUnits, foreign);
+            sim.Apply(new Command.AttackBuilding(0, SelectedIds(), foreign.NetId));
         else
             // Ein Klick auf die Krone über der Baumkachel gilt dem Baum (TreeClickCell)
             IssueCommand(TreeClickCell(gridPos));

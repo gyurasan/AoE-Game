@@ -20,8 +20,8 @@ public sealed partial class GameSimulation
         if (monks.Count == 0)
             return;
         ConvertUnits(monks, enemy);
-        if (ownerId == 0 && monks.Count == attackers.Count && !AoE.Core.Combat.MonkRules.CanConvert(enemy.Core))
-            Notify(Lang.T(CONVERT_IMPOSSIBLE_MESSAGE));
+        if (monks.Count == attackers.Count && !AoE.Core.Combat.MonkRules.CanConvert(enemy.Core))
+            Notify(ownerId, Lang.T(CONVERT_IMPOSSIBLE_MESSAGE));
     }
 
     /// <summary>
@@ -126,8 +126,7 @@ public sealed partial class GameSimulation
             // AttackBuilding), und die Leiste sagt es dem Spieler.
             if (AoE.Core.Combat.SiegeRules.OnlyBuildings(a.Core.Type))
             {
-                if (a.OwnerId == 0)
-                    Notify(Lang.T(TRIBOK_BUILDINGS_ONLY));
+                Notify(a.OwnerId, Lang.T(TRIBOK_BUILDINGS_ONLY));
                 continue;
             }
 

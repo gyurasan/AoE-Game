@@ -151,6 +151,7 @@ public partial class RTSGameplayScreen
 
     public override void UnloadContent()
     {
+        _watch?.Dispose();
         _music.Stop();            // vor dem Menü, das seine Musik neu startet
         UnloadSeasonOverlays();   // Herbst- und Schneeauflagen (JZ7)
         tileTexture?.Dispose();

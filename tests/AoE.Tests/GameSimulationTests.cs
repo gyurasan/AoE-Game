@@ -85,4 +85,77 @@ public class GameSimulationTests
         Assert.Equal(sim.GameSeconds, geladen.GameSeconds);
         Assert.Equal(sim.players.Select(p => p.PopulationCount), geladen.players.Select(p => p.PopulationCount));
     }
+
+    /// <summary>Der Server rechnet mit 20 Schritten je Sekunde, der Einzelspieler mit jedem Bild: es muss dasselbe Spiel sein.</summary>
+    [Theory]
+    [InlineData(1f / 60f)]
+    [InlineData(0.05f)]
+    public void Bauen_Ausbilden_und_Laufen_dauern_in_jedem_Takt_gleich_lang(float dt)
+    {
+        var (haus, mann, weg) = Ablauf(dt);
+        var (haus60, mann60, weg60) = Ablauf(1f / 60f);
+        Assert.InRange(haus, haus60 - 0.3, haus60 + 0.3);
+        Assert.InRange(mann, mann60 - 0.1, mann60 + 0.1);
+        Assert.InRange(weg, weg60 - 0.2, weg60 + 0.2);
+    }
+
+    private static (double Haus, double Mann, double Weg) Ablauf(float dt)
+    {
+        var sim = new GameSimulation(MapSize.Test);
+        TestSaat.Mit(4711, () => sim.NewWorld(64, 64, 2, StartingCapital.Reich, 0));
+        sim.EnterWorld();
+        sim.tileMap.UpdateFogOfWarForPlayer(0, sim.units);
+        var tc = sim.TownCenterOf(0);
+        var leute = sim.units.Where(u => u.OwnerId == 0 && u.Type == UnitType.Villager).ToList();
+        // Zwei Plätze um das Stadtzentrum: einer für das Haus, einer als Ziel des Läufers
+        var platz = (from r in Enumerable.Range(4, 20) from dx in Enumerable.Range(-r, 2 * r + 1) from dy in Enumerable.Range(-r, 2 * r + 1)
+                     where Math.Max(Math.Abs(dx), Math.Abs(dy)) == r
+                     let c = new Microsoft.Xna.Framework.Vector2(tc.X + dx, tc.Y + dy)
+                     where sim.CanPlace(0, AoE.Core.Entities.BuildingType.House, c)
+                     select c).ToList();
+        Assert.Equal(1, sim.Apply(new Command.Train(0, tc.NetId, UnitType.Villager)));
+        Assert.Equal(1, sim.Apply(new Command.Build(0, AoE.Core.Entities.BuildingType.House, (int)platz[0].X, (int)platz[0].Y, new[] { leute[0].NetId })));
+        var haus = sim.tileMap.Buildings[^1];
+        Assert.Equal(1, sim.Apply(new Command.Order(0, new[] { leute[1].NetId }, (int)platz[^1].X, (int)platz[^1].Y)));
+        double tHaus = -1, tMann = -1, tWeg = -1;
+        int zahl = sim.units.Count(u => u.OwnerId == 0);
+        while (sim.GameSeconds < 120 && (tHaus < 0 || tMann < 0 || tWeg < 0))
+        {
+            sim.Step(dt);
+            if (tHaus < 0 && haus.IsComplete) tHaus = sim.GameSeconds;
+            if (tMann < 0 && sim.units.Count(u => u.OwnerId == 0) > zahl) tMann = sim.GameSeconds;
+            if (tWeg < 0 && leute[1].State != AoE.Core.Entities.UnitState.Moving) tWeg = sim.GameSeconds;
+        }
+        Assert.True(tHaus > 0 && tMann > 0 && tWeg > 0, $"nicht fertig: Haus {tHaus}, Mann {tMann}, Weg {tWeg}");
+        return (tHaus, tMann, tWeg);
+    }
+
+    [Fact]
+    public void Ein_Zweikampf_dauert_in_jedem_Takt_gleich_lang()
+    {
+        static double Kampf(float dt)
+        {
+            var sim = new GameSimulation(MapSize.Test);
+            TestSaat.Mit(4711, () => sim.NewWorld(64, 64, 2, StartingCapital.Reich, 0));
+            sim.EnterWorld();
+            sim.tileMap.RevealTo(0);
+            var tc = sim.TownCenterOf(0);
+            var platz = (from r in Enumerable.Range(4, 20) from dx in Enumerable.Range(-r, 2 * r + 1) from dy in Enumerable.Range(-r, 2 * r + 1)
+                         let c = new Microsoft.Xna.Framework.Vector2(tc.X + dx, tc.Y + dy)
+                         where sim.CanPlace(0, AoE.Core.Entities.BuildingType.House, c)
+                         select c).First();
+            var kaempfer = new[] { 0, 1 }.Select(o =>
+            {
+                var u = sim.tileMap.AddUnit(UnitType.Militia, (int)platz.X + o, (int)platz.Y, o);
+                sim.players[o].AddUnit(u);
+                return u;
+            }).ToArray();
+            Assert.Equal(1, sim.Apply(new Command.AttackUnit(0, new[] { kaempfer[0].NetId }, kaempfer[1].NetId)));
+            while (sim.GameSeconds < 60 && kaempfer.All(sim.units.Contains)) sim.Step(dt);
+            Assert.False(kaempfer.All(sim.units.Contains), "nach 60 s steht noch keiner als Sieger fest");
+            return sim.GameSeconds;
+        }
+        double bild = Kampf(1f / 60f), server = Kampf(0.05f);
+        Assert.InRange(server, bild * 0.9 - 0.2, bild * 1.1 + 0.2);
+    }
 }
