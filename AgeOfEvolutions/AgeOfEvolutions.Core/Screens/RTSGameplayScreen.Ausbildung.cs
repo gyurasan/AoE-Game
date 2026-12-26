@@ -29,14 +29,14 @@ public partial class RTSGameplayScreen
     }
 
     /// <summary>Bildet im Gebäude <paramref name="b"/> eine Einheit aus (Command.Train).</summary>
-    internal bool Train(Data.Building b, UnitType unit) => sim.Apply(new Command.Train(0, b.NetId, unit)) > 0;
+    internal bool Train(Data.Building b, UnitType unit) => Issue(new Command.Train(0, b.NetId, unit)) > 0;
 
     /// <summary>
     /// Bricht im Gebäude <paramref name="b"/> eingereihte Einheiten ab - Klick auf ein Warteschlangen-Feld oder
     /// Rechtsklick auf die Ausbildungstaste (Command.CancelTraining).
     /// </summary>
     internal int CancelTraining(Data.Building b, UnitType unit, int count, int first = 0, int last = int.MaxValue)
-        => sim.Apply(new Command.CancelTraining(0, b.NetId, unit, count, first, last));
+        => Issue(new Command.CancelTraining(0, b.NetId, unit, count, first, last));
 
     /// <summary>
     /// Liegt <paramref name="cursor"/> auf einem Warteschlangen-Feld (QueueSlots), bricht

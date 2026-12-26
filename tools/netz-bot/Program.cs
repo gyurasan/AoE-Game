@@ -3,6 +3,8 @@
 //   dotnet run --project tools/netz-bot -- [adresse URL] [spieler N] [minuten M] [land europa|egypten|wiking]
 //                                          [karte standard|kontinent|world] [stufe 0..2] [passwort P]
 //
+//   dotnet run --project tools/netz-bot -- [adresse URL] demo land:karte:anzahl:stufe,...   hält KI-Spiele dauerhaft am Laufen (Demo.cs)
+//
 //   adresse   Vorgabe http://localhost:8090
 //   spieler   so viele Clients spielen mit, die KI füllt auf acht Plätze auf. 0: ein Zuschauer sieht acht KIs zu.
 //             Die Clients überlassen ihren Platz der Server-KI (Server mit ALLOW_AUTOPILOT=1), damit sich die Welt entwickelt
@@ -31,9 +33,14 @@ var adresse = new Uri(Wert("adresse", "http://localhost:8090"));
 int spieler = int.Parse(Wert("spieler", "8")), stufe = int.Parse(Wert("stufe", "2"));
 double minuten = double.Parse(Wert("minuten", "30"), System.Globalization.CultureInfo.InvariantCulture);
 var land = Enum.Parse<MapStyle>(Wert("land", "europa"), true);
-var karte = Wert("karte", "world") switch { "standard" => MapSize.Standard, "kontinent" => MapSize.Continent, _ => MapSize.World };
+var karte = Demo.Karte(Wert("karte", "world"));
 string? passwort = Wert("passwort", "") is { Length: > 0 } p ? p : null;
 var ws = new UriBuilder(adresse) { Scheme = adresse.Scheme == "https" ? "wss" : "ws", Path = Protocol.PATH }.Uri;
+if (Wert("demo", "") is { Length: > 0 } liste)
+{
+    await Demo.Laufen(ws, passwort, liste);
+    return 0;
+}
 
 var clients = Enumerable.Range(0, Math.Max(1, spieler)).Select(i => new Bot($"Bot {i + 1}", ws, passwort, spieler > 0 ? stufe : null)).ToArray();
 foreach (var c in clients)

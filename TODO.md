@@ -4,15 +4,29 @@
 
 ## Wiederaufnahme — hier weitermachen
 
+**Laufen auf der Stelle, Dachklick, Panzerung je Stufe** (2026-12-26, Branch `feature/netzwerkspiel`) — Nutzer: „der Dorbewohner bewegt sich sehr schnell aber nicht von der Stelle“, „und ich kann gebäude mehr reparieren“ (gemeint: nicht mehr), „weiterentwickelte Soldaten sollten sich dann auch etwas weniger schnell besiegen lassen. Sie sind je nach entwicklung immer besser gepanzert“.
+**Laufen:** Bei 200 % Tempo war ein Server-Schritt länger als das Fenster, in dem ein Wegpunkt als erreicht gilt; die Figur sprang ewig darüber hin und her. `StepTo` geht nie über den Punkt hinaus (auch Schiffe).
+**Reparieren:** Ein Klick aufs Dach (Turm: anderthalb Kacheln über der Grundfläche) schickte die Dorfbewohner dahinter, obwohl das Gebäude schon aufleuchtete. Klick und Hervorhebung fragen jetzt beide `RepairTargetUnder`.
+**Panzerung:** Jede Stufe jeder Soldatenlinie bringt Rüstung +1 (`UnitLine.ARMOR_PER_STAGE`), auch beim Laden alter Spielstände. Gegen gleich weit Entwickelte hält ein Soldat 0 bis 3 Treffer mehr aus, gegen Unentwickelte deutlich mehr. Der Plänkler trifft Schützen dafür mit +4 statt +3, sonst wäre er kein Konter gegen Armbrustschützen mehr.
+**Prüfung:** `dotnet test` 1585/1585 (neu `LaufschrittTests`, `ReparaturLaufTests`, `UnitLinesTests.Jede_Stufe_ist_besser_gepanzert_und_haelt_mehr_aus`), Spielablauf `reparatur` (mit Dachklick), `milizlinie`, `schuetzenlinie`, `einheitenlinien`, `konter`, `bewegen`, `hover`, `hafen`; Laufen und Dachklick mit Gegenprobe.
+**KI-Stufen** (40 min, gleiche Karten mit und ohne Panzerung, 4× Sparta gegen Standard, 2× Defense gegen Standard): erste Angriffe zur selben Zeit, Stufenprüfung besteht. In diesen Spielen fiel mit und ohne Panzerung kein Dorfzentrum.
+**Swarm:** seit 2026-12-26 auf `raspi4`, vier KI-Spiele.
+
+**Online selbst spielen, Schritt 1: ein Mensch gegen KIs** (2026-12-26, Branch `feature/netzwerkspiel`) — Nutzer: „was wir noch planen müssen wie ich lokal ein online spiel starten kann“, „Spielername sollte editierbar sein. Ebenso der Name des spiels. sonst sehen die Vorschläge gut aus“.
+**Jetzt:** Hauptmenü → „Neues Spiel“ → „Online“ (Nutzer: „Online Spielen unter neues Spiel als submenü“), daneben „Offline“: Server, Spielername, neues Spiel mit eigenem Namen anlegen, spielen, aufgeben. Der Server beendet Spiele, in denen kein Mensch mehr ist. Bedienung: `docs/Server.md`.
+**Prüfung:** `dotnet test` 1572/1572, darunter die Welt des Mitspielers gegen die des Servers auf drei Ländern; im Fenster gegen einen lokalen Server gespielt (anlegen, ausbilden, bauen, Menü).
+**Verzögerung** (Nutzer: „der delay ist etwas mühsam, vorallem wenn man bedenkt das es aktuell lokal läuft“): Mitspieler bekommen 20 statt 10 Bilder je Sekunde, Vorräte und Warteschlangen ohne Umweg, der Rückstand richtet sich nach der Verbindung statt fest 0,3 s. Klick bis Loslaufen 479 → 191 ms, Ausbildung 304 → 63 ms. Offen: Last auf dem Pi mit einem Mitspieler messen.
+**Weiter:** Schritt 2 Lobby/Raum für mehrere Menschen (auch Server-Passwort eingeben), 3 Wiederverbinden mit KI-Vertretung nach 2 Minuten, 4 Abnahme. Danach Etappe 5: mehrere Knoten mit Master (Entwurf in der Spezifikation). Meldungen des Servers sind immer deutsch.
+
 **Als Admin im Spiel zuschauen, neue Weboberfläche** (2026-12-26, Branch `feature/netzwerkspiel`) — Nutzer: „Lokal wird das Spiel gestartet und ich kann mich als admin an laufende spiele Anmelden“, „das UI würde ich nun gern anspruchs voller gestallten“.
-**Jetzt:** Hauptmenü → „Online zuschauen“: Server und Admin-Passwort, laufendes Spiel wählen, zusehen ohne Nebel und ohne eigene Farbe. Weboberfläche mit React/TypeScript/Tailwind. Bedienung und Aufbau: `docs/Server.md`. Protokoll ist jetzt Version 2: Server und Spiel gemeinsam aktualisieren.
-**Prüfung:** `dotnet test` 1558/1558 (4×), beide Clients bauen ohne Warnung, `spielablauf` alle Gruppen außer `api`: rot mit saat=5 nur `anlegen`, `aussenposten`, `bewegen`, `forschung`, zeichengleich mit dem letzten Commit. Im echten Spiel mit Fotos: Anmeldung, Spielauswahl, Zusehen auf Europa. Nicht im Fenster geprüft: Spielende, Ägypten und Wiking beim Zusehen, Bilder/s, Windows.
+**Jetzt:** Hauptmenü → „Online zuschauen“: Server und Admin-Passwort, laufendes Spiel wählen, zusehen ohne Nebel und ohne eigene Farbe. Weboberfläche mit React/TypeScript/Tailwind. Bedienung und Aufbau: `docs/Server.md`. Der Admin kann Spiele auch beenden (Web und Pausenmenü). Protokoll ist jetzt Version 2: Server und Spiel gemeinsam aktualisieren.
+**Prüfung:** `dotnet test` 1561/1561, beide Clients bauen ohne Warnung, `spielablauf` alle Gruppen außer `api`: rot mit saat=5 nur `anlegen`, `aussenposten`, `bewegen`, `forschung`, zeichengleich mit dem letzten Commit. Im echten Spiel mit Fotos: Anmeldung, Spielauswahl, Zusehen auf Europa. Nicht im Fenster geprüft: Spielende, Ägypten und Wiking beim Zusehen, Bilder/s, Windows.
 **Weiter:** Rest von Etappe 4 – selbst mitspielen (Lobby im Spiel, Befehle senden, Wiederverbinden).
 
 **Netzwerkspiel: Befehle als Daten (1d), Werkzeuge im Server-Takt (1f), Server im Container (Etappe 3), Admin-Seite** (2026-12-26, Branch `feature/netzwerkspiel`) — Nutzer: „ok machen wir mit Punk 1 - 3 weiter“, „ja, deshalb mal nur A bauen“.
 **Jetzt:** `docker compose up --build` startet den Server mit Lobby, Statusseite und `/admin` (laufendes Spiel mit Karte ohne Nebel). Bedienung, Aufbau und Messwerte: `docs/Server.md`.
 **Prüfung:** `dotnet test` 1536/1536 (3×), beide Clients bauen ohne Warnung, `spielablauf` zeichengleich mit dem Stand vor dem Netz-Umbau (rot wie auf `main`: `forschung`, `kampfklang`, `reparatur`, `sichtkontakt`), 13 Spielstände laden, Abnahme zweimal 30 min erfüllt.
-**Nicht geprüft:** Swarm, Cloud, Proxy mit TLS.
+**Nicht geprüft:** Cloud, Proxy mit TLS. Im Swarm läuft er seit 2026-12-26 (`docs/Server.md`).
 
 **Netzwerkspiel, Etappe 1: Spielregeln laufen ohne Bildschirm (1b, 1c)** (2026-12-26, Branch `feature/netzwerkspiel`) — Nutzer: „erledigt“ (Zusammenführung gepusht).
 **Jetzt:** `Simulation/GameSimulation` hält Karte, Spieler, Einheiten, alle Regeln und die KI; `Step(dt)` ist ein Spielschritt, `NewWorld`/`EnterWorld` starten eine Partie ohne Fenster. `RTSGameplayScreen` nimmt nur noch Eingaben an und zeichnet. Für den Spieler ändert sich nichts.

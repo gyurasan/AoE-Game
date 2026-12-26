@@ -103,6 +103,14 @@ public partial class RTSGameplayScreen
     }
 
     /// <summary>
+    /// Das eigene fertige, beschädigte Gebäude unter <paramref name="worldPos"/> (auch sein Dach), wenn ein
+    /// Dorfbewohner ausgewählt ist, der es reparieren kann; sonst null. Klick und Hervorhebung fragen beide hier.
+    /// </summary>
+    internal Data.Building RepairTargetUnder(Vector2 worldPos)
+        => selectedUnits.Any(u => u.OwnerId == 0 && u.Core is AoE.Core.Entities.Villager)
+           && BuildingUnder(worldPos) is { IsComplete: true, OwnerId: 0 } b && b.Health < b.MaxHealth ? b : null;
+
+    /// <summary>
     /// Das Gebäude, das unter <paramref name="worldPos"/> gezeichnet ist, oder null.
     /// VERTRAG:
     /// - Getroffen ist ein Gebäude, wenn der Punkt waagrecht in seiner Grundfläche liegt

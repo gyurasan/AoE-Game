@@ -24,7 +24,7 @@ public static class Protocol
 public enum MessageType : byte
 {
     // Client → Server, JSON
-    Hello = 1, CreateRoom = 2, JoinRoom = 3, LeaveRoom = 4, UpdateRoom = 5, Ready = 6, StartGame = 7, Autopilot = 8,
+    Hello = 1, CreateRoom = 2, JoinRoom = 3, LeaveRoom = 4, UpdateRoom = 5, Ready = 6, StartGame = 7, Autopilot = 8, EndGame = 9,
     // Client → Server, binär
     Command = 20, Pong = 21,
 

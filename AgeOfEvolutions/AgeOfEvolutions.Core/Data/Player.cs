@@ -15,6 +15,10 @@ public class Player
     public const int MAX_PLAYERS = 8;
 
     public int Id { get; set; }
+
+    /// <summary>Nummer der Farbe (<see cref="PlayerColours"/>). Online ist man in der eigenen Welt immer Spieler 0, behält aber die Farbe, die alle sehen.</summary>
+    public int Colour { get; set; }
+
     public string Name { get; set; }
     public string Civilization { get; set; }
 
@@ -59,6 +63,7 @@ public class Player
                   AoE.Core.Economy.StartingCapital capital = AoE.Core.Economy.StartingCapital.Normal)
     {
         Id = id;
+        Colour = id;
         Name = name;
         Civilization = civilization;
 

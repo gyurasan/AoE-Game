@@ -109,21 +109,19 @@ public sealed partial class GameSimulation
         while (unit.Path.Count >= 2 && tileMap.IsSegmentNavigable(unit.Position, unit.Path[1], 8f))
             unit.Path.RemoveAt(0);
 
-        var direction = unit.Path[0] - unit.Position;
-        float distance = direction.Length();
+        float distance = Vector2.Distance(unit.Position, unit.Path[0]);
         if (distance < 2f)
         {
             unit.Path.RemoveAt(0);
             return false;
         }
-        direction /= distance;
         float remaining = distance;
         for (int i = 1; i < unit.Path.Count; i++)
             remaining += Vector2.Distance(unit.Path[i - 1], unit.Path[i]);
         unit.Pace = Gait.Approach(unit.Pace, Gait.ArrivalSpeed(remaining), dt);
 
         var before = tileMap.WorldToGrid(unit.Position);
-        var next = unit.Position + direction * unit.MovementSpeed * 40 * unit.Pace * dt * _unitSpeed;
+        var next = StepTo(unit.Position, unit.Path[0], unit.MovementSpeed * 40 * unit.Pace * dt * _unitSpeed);
         var nextCell = tileMap.WorldToGrid(next);
         if (nextCell != before && !tileMap.IsNavigable((int)nextCell.X, (int)nextCell.Y))
         {
@@ -131,6 +129,7 @@ public sealed partial class GameSimulation
             return unit.Path.Count == 0;
         }
         unit.Position = next;
+        PassWaypoint(unit);
         return false;
     }
 

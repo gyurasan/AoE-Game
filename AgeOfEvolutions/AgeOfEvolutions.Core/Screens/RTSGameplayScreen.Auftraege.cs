@@ -15,10 +15,22 @@ public partial class RTSGameplayScreen
     /// was die Einheit vorher tat (Command.Order).
     /// </summary>
     private void IssueCommand(Vector2 gridPos)
-        => sim.Apply(new Command.Order(0, SelectedIds(), (int)gridPos.X, (int)gridPos.Y));
+        => Issue(new Command.Order(0, SelectedIds(), (int)gridPos.X, (int)gridPos.Y));
 
     /// <summary>Die NetIds der Auswahl, in ihrer Reihenfolge.</summary>
     private int[] SelectedIds() => Ids(selectedUnits);
 
     private static int[] Ids(List<Unit> chosen) => chosen.Select(u => u.NetId).ToArray();
+
+    /// <summary>
+    /// Jeder Befehl des Spielers geht hier durch. Im eigenen Spiel wirkt er sofort (<see cref="GameSimulation.Apply"/>, dessen
+    /// Rückgabe), online geht er an den Server - dann heißt 1 nur: unterwegs.
+    /// </summary>
+    private int Issue(Command command)
+    {
+        if (_online == null)
+            return sim.Apply(command);
+        _online.Send(command);
+        return 1;
+    }
 }

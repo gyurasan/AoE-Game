@@ -5,7 +5,7 @@ Clients schicken nur Befehle und bekommen nur, was ihr Spieler sieht. Entwurf un
 [Netzwerkspiel – Design](superpowers/specs/2026-11-28-netzwerkspiel-design.md).
 
 **Mitspielen geht im Spiel noch nicht** (Etappe 4), bis dahin spielt der Test-Client `tools/netz-bot`. **Zuschauen geht:** siehe
-„Im Spiel zuschauen“.
+„Online spielen und zuschauen“.
 
 ## Starten
 
@@ -41,8 +41,21 @@ sie von selbst.
 
 Im Internet gehört ein Proxy mit TLS davor, der `/ws` als WebSocket durchreicht (`wss://`): Der Server selbst spricht nur
 unverschlüsselt, auch das Passwort. Räume liegen nur im Speicher: Ein Neustart beendet laufende Spiele, und es darf nur **eine**
-Instanz laufen (im Swarm `replicas: 1`). Image für amd64 und arm64: Zeile oben im `Dockerfile`. Swarm und Cloud sind noch nicht
-ausprobiert.
+Instanz laufen (im Swarm `replicas: 1`). Image für amd64 und arm64: Zeile oben im `Dockerfile`. Die Cloud ist noch nicht ausprobiert.
+
+## Im Swarm
+
+Stack-Datei: `aoe/aoe-stack.yml` im Swarm-Repo, läuft seit 2026-12-26: http://aoegame.lan oder http://10.0.0.43:8090.
+
+- `aoe_server` auf `raspi4`: der Server, höchstens sechs Räume, drei Kerne, 2 GB.
+- `aoe_demo` auf `raspi2`: hält vier KI-Spiele am Laufen (`netz-bot … demo land:karte:anzahl:stufe,…`, siehe `tools/netz-bot/Demo.cs`).
+  Nach einem Sieg beginnt das Spiel neu. Was der Admin beendet, bleibt aus, bis der Dienst neu startet
+  (`docker service update --force aoe_demo`). Alle Spiele aus: `docker service scale aoe_demo=0`.
+
+Eine neue Version: beide Images bauen (`docker buildx build --platform linux/arm64 --target server -t 10.0.0.56:5000/aoe-server:<version>
+--load .`, ebenso `--target netz-bot` als `aoe-netz-bot`), mit `docker save … | ssh raspi2 docker load` hinüberbringen, dort
+`docker push`, Version in der Stack-Datei ändern und `docker stack deploy --resolve-image never -c aoe-stack.yml aoe`. Das beendet
+laufende Spiele.
 
 ## Aufbau
 
@@ -53,21 +66,31 @@ ausprobiert.
 - `AgeOfEvolutions.Server/web`: die Weboberfläche, siehe unten. Der Bau liegt in `wwwroot/` (nicht in Git).
 
 **Zuschauen:** Ein Zuschauer sieht alles ohne Nebel. Bei Spielen mit Menschen darf das deshalb nur, wer selbst mitgespielt und
-aufgegeben hat; bei reinen KI-Spielen jeder. Der Admin sieht auf `/admin` jedes Spiel. Solange er zusieht, läuft es auch ohne Clients weiter.
+aufgegeben hat; bei reinen KI-Spielen jeder. Der Admin sieht auf `/admin` jedes Spiel. Er kann es auch beenden, dort mit „Beenden“ oder im Spiel im Pausenmenü (Esc) mit „Spiel für alle beenden“; einen Sieger gibt es dann nicht. Solange er zusieht, läuft es auch ohne Clients weiter.
 
-## Im Spiel zuschauen
+## Online spielen und zuschauen
 
-Hauptmenü → „Online zuschauen“: Serveradresse (Vorgabe `localhost:8090`) und Admin-Passwort (`ADMIN_PASSWORD` des Servers)
-eingeben oder mit Strg/⌘+V einfügen, Enter, laufendes Spiel wählen. Zu sehen ist das echte Spiel ohne Nebel und ohne eigene Farbe;
-Befehle gibt es nicht. Links unten stehen alle Spieler: Ein Klick oder die Tasten 1 bis 8 fliegen zur Stadt und zeigen oben deren
-Vorräte. Ein Klick auf eine Einheit oder ein Gebäude sagt, was es ist und wem es gehört.
+Hauptmenü → „Neues Spiel“ → „Online“: Serveradresse (z. B. `aoegame.lan` oder `localhost:8090`) und Spielername eintippen, Enter verbindet.
+Land und Karte aus dem Hauptmenü sind für ein neues Spiel schon vorgewählt. Adresse und Name bleiben in den Einstellungen. Das Admin-Passwort (`ADMIN_PASSWORD` des Servers) ist freiwillig und wird nie
+gespeichert.
 
-Die Adresse merkt sich das Spiel, das Passwort nie. Spiel und Server müssen dieselbe Protokollversion haben (`Protocol.VERSION`).
-Das Bild läuft dem Server gut eine halbe Sekunde nach, damit Bewegungen glatt bleiben. Für Tests:
-`AOE_ADMIN_PASSWORD=… AgeOfEvolutions --zuschauen localhost:8090` zeigt gleich die laufenden Spiele zur Auswahl.
+- **Neues Spiel anlegen:** Name des Spiels, Land, Karte, Startkapital und je Platz eine KI mit ihrer Stufe oder leer. Bevölkerungsgrenze,
+  Jahreslänge und Tempos kommen aus den eigenen Einstellungen. Bisher spielt ein Mensch gegen KIs; mehrere Menschen folgen.
+- **Im Spiel:** wie allein, aber ohne Speichern und ohne Pause. „Aufgeben und verlassen“ (Esc) beendet es; sind alle Menschen
+  ausgeschieden, endet das Spiel auf dem Server, die KIs spielen nicht unter sich weiter.
+- **Zuschauen:** bei jedem Spiel ohne Menschen, mit dem Admin-Passwort bei allen. Ohne Nebel, ohne eigene Farbe. Der Admin kann das Spiel
+  im Menü (Esc) für alle beenden.
+  Links unten stehen alle Spieler: Ein Klick oder die Tasten 1 bis 8 fliegen zur Stadt und zeigen oben deren Vorräte. Ein Klick auf eine
+  Einheit oder ein Gebäude sagt, was es ist und wem es gehört.
 
-Aufbau: `Online/SpectatorClient` (Verbindung), `Online/MirrorWorld` (Welt aus den Schnappschüssen), `Online/PlaybackClock` (Uhr),
-`Screens/WatchScreen` (Anmeldung), `Screens/RTSGameplayScreen.Zuschauen.cs` (Bild).
+Spiel und Server müssen dieselbe Protokollversion haben (`Protocol.VERSION`). Das Bild läuft dem Server etwas nach, damit Bewegungen
+glatt bleiben: beim Zuschauen 0,6 Sekunden, beim Spielen nur so viel, wie die
+Verbindung schwankt (`PlaybackClock`, höchstens 0,3).
+
+`AOE_ADMIN_PASSWORD=… AgeOfEvolutions --zuschauen localhost:8090` meldet sich gleich an.
+
+Aufbau: `OnlineClient` (Verbindung), `MirrorWorld` (die Welt nach den Schnappschüssen; man selbst ist darin immer Spieler 0),
+`RTSGameplayScreen.Issue` (jeder Befehl: allein sofort, online an den Server).
 
 ## Weboberfläche
 

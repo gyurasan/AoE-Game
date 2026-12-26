@@ -51,7 +51,7 @@ public partial class RTSGameplayScreen
             2 => AoE.Core.Economy.StartingCapital.Reich,
             _ => AoE.Core.Economy.StartingCapital.Normal,
         };
-        if (_watch != null)
+        if (_online != null)
             return;   // die Regeln dieses Spiels bestimmt der Server
         sim._populationCap = Math.Max(1, s.PopulationCap);
         sim._unitSpeed = Math.Max(0.1f, s.UnitSpeed / 100f);

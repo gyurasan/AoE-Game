@@ -378,15 +378,38 @@ bei sich im echten Spiel öffnen: ohne Nebel des Krieges, ohne eigene Farbe, nur
   Verbindung sind damit für den Rest von Etappe 4 vorhanden.
 - Zuschauer bekommen vom Server schon heute alles ohne Nebel (`PlayerFeed.SPECTATOR`).
 
+### Entschieden am 2026-12-26: selbst online spielen
+
+Schritte: 1. selbst spielen gegen KIs, 2. Lobby und Raum für mehrere Menschen, 3. Wiederverbinden, 4. Abnahme.
+
+- Spielername und Name des Spiels sind frei editierbar.
+- Verliert jemand die Verbindung, übernimmt nach 2 Minuten eine KI, bis er zurück ist (Schritt 3).
+- Im Heimnetz darf jeder Spiele anlegen; ein Passwort erst fürs Internet.
+- Neben Spielen mit Menschen laufen im Swarm nur 3 bis 4 KI-Spiele.
+- Auf dem eigenen Rechner ist man in der Welt immer Spieler 0: `MirrorWorld` tauscht die Nummern beim Empfang, die Farbe
+  (`Player.Colour`) bleibt die des Servers.
+
+### Etappe 5 (Wunsch vom 2026-12-26): mehrere Knoten mit einem Master
+
+Nutzer: „das man wie in swarm oder kubernetes üblich mehrere nodes für Spiel-Server benutzen kann. Dafür brauchen wir dann noch einen
+Master der weiss welche server am laufen sind“. Entwurf, noch nicht begonnen:
+
+- **Master** (eigener Dienst, eine Instanz): die eine Adresse, die Spieler und Weboberfläche kennen. Führt die Liste der Spiel-Server
+  und aller Räume, wählt für ein neues Spiel den Server mit der meisten Reserve. Rechnet selbst keine Spiele.
+- **Spiel-Server** (beliebig viele): melden sich beim Start selbst beim Master an und schicken regelmäßig ein Lebenszeichen mit
+  Räumen und Rechenzeit. Bleibt es aus, nimmt der Master den Server aus der Liste. So geht es in Swarm und Kubernetes gleich.
+- **Weg der Spieldaten:** zu entscheiden. Über den Master (eine Adresse, ein Port, ein Zertifikat, dafür läuft aller Verkehr durch ihn)
+  oder direkt zum Spiel-Server (weniger Last und Verzögerung, dafür braucht jeder Knoten eine erreichbare Adresse).
+- Ein laufendes Spiel bleibt auf seinem Knoten, denn es lebt im Speicher; fällt er aus, ist es verloren. Beim Aktualisieren nimmt ein
+  Server erst keine neuen Spiele mehr an und endet, wenn seine letzten vorbei sind.
+- Ein einzelner Server ohne Master muss weiter gehen (eigener Rechner).
+
 ## 8. Später (nicht in diesen Etappen)
 
 - Vorhersage der eigenen Bewegung mit Server-Korrektur, falls es übers Internet träge wirkt.
-- Mehrere Container: Lobby als eigener Dienst, der die Container über `/api/status` kennt und
-  Spieler auf sie verteilt.
 - Teams (4 gegen 4), gemeinsame Sicht im Team.
 - Spieler hostet im eigenen Spiel (Server im Prozess).
 - Konten, Admin-Aktionen in der Weboberfläche, Chat.
-- KI übernimmt nach längerem Verbindungsabbruch.
 
 ## 9. Offene Fragen an den Nutzer
 

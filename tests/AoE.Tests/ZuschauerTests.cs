@@ -110,14 +110,14 @@ public class ZuschauerTests
         WebSocketConnection? spieler = null;
         try
         {
-            using (var falsch = new SpectatorClient(ziel, "Admin", "falsch"))
+            using (var falsch = new OnlineClient(ziel, "Admin", "falsch"))
             {
-                await Bis(falsch, c => c.State == SpectatorState.Closed);
+                await Bis(falsch, c => c.State == OnlineState.Closed);
                 Assert.Equal("Falsches Admin-Passwort", falsch.Message);
             }
 
-            using var client = new SpectatorClient(ziel, "Admin", "geheim");
-            await Bis(client, c => c.State == SpectatorState.Lobby);
+            using var client = new OnlineClient(ziel, "Admin", "geheim");
+            await Bis(client, c => c.State == OnlineState.Lobby);
 
             spieler = await WebSocketConnection.ConnectAsync(ziel, CancellationToken.None);
             _ = Task.Run(async () => { while (await spieler.ReceiveAsync(CancellationToken.None) != null) { } });
@@ -129,8 +129,8 @@ public class ZuschauerTests
 
             await MaskeFuehrtZurListe(port);
 
-            client.Join(client.Rooms.Single().Id);
-            await Bis(client, c => c.State == SpectatorState.Watching && c.Players.Count == 2 && c.World.Time > 2);
+            client.Watch(client.Rooms.Single().Id);
+            await Bis(client, c => c.State == OnlineState.Playing && c.Players.Count == 2 && c.World.Time > 2);
             Assert.True(client.World.Sim.units.Count >= 6);
             Assert.True(client.World.Sim.tileMap.IsTileVisible(0, 0));
             Assert.Equal("Mensch", client.World.Sim.players[0].Name);
@@ -140,8 +140,23 @@ public class ZuschauerTests
             AuskunftBeimZuschauen(client);
 
             spieler.Send(Json.Write(MessageType.LeaveRoom, new LeaveRoom()));   // gibt damit auf
-            await Bis(client, c => c.State == SpectatorState.Over);
+            await Bis(client, c => c.State == OnlineState.Over);
             Assert.Equal(1, client.Winner);
+
+            // Ein zweites Spiel beendet der Admin selbst, aus dem Spiel heraus
+            await using var gast = await WebSocketConnection.ConnectAsync(ziel, CancellationToken.None);
+            _ = Task.Run(async () => { while (await gast.ReceiveAsync(CancellationToken.None) != null) { } });
+            gast.Send(Json.Write(MessageType.Hello, new Hello(Protocol.VERSION, "Gast", "nur Spieler")));
+            gast.Send(Json.Write(MessageType.CreateRoom, new CreateRoom(new RoomSettings("Zwei", 0, 0, 1, 200, 0, 100, 100, 100,
+                Enumerable.Range(0, 8).Select(i => new Slot(i < 2 ? SlotKind.Ai : SlotKind.Closed)).ToArray()))));
+            gast.Send(Json.Write(MessageType.StartGame, new StartGame()));
+            using var zweiter = new OnlineClient(ziel, "Admin", "geheim");
+            await Bis(zweiter, c => c.Rooms.Any(r => r.Name == "Zwei" && r.State == RoomState.Running));
+            zweiter.Watch(zweiter.Rooms.Single(r => r.Name == "Zwei").Id);
+            await Bis(zweiter, c => c.State == OnlineState.Playing);
+            zweiter.EndGame();
+            await Bis(zweiter, c => c.State == OnlineState.Over);
+            Assert.Null(zweiter.Winner);
         }
         finally
         {
@@ -151,7 +166,7 @@ public class ZuschauerTests
         }
     }
 
-    private static async Task Bis(SpectatorClient c, Func<SpectatorClient, bool> soweit)
+    internal static async Task Bis(OnlineClient c, Func<OnlineClient, bool> soweit)
     {
         for (var ende = DateTime.UtcNow.AddSeconds(30); !soweit(c); await Task.Delay(15))
         {
@@ -164,32 +179,37 @@ public class ZuschauerTests
     private static async Task MaskeFuehrtZurListe(int port)
     {
         const BindingFlags F = BindingFlags.NonPublic | BindingFlags.Instance;
-        var maske = new WatchScreen($"127.0.0.1:{port}");
-        object? Ruf(string name, params object?[] werte) => typeof(WatchScreen).GetMethod(name, F)!.Invoke(maske, werte);
-        T? Feld<T>(string name) => (T?)typeof(WatchScreen).GetField(name, F)!.GetValue(maske);
+        var maske = new OnlineScreen($"127.0.0.1:{port}");
+        object? Ruf(string name, params object?[] werte) => typeof(OnlineScreen).GetMethod(name, F)!.Invoke(maske, werte);
+        T? Feld<T>(string name) => (T?)typeof(OnlineScreen).GetField(name, F)!.GetValue(maske);
         void Tippe(string text)
         {
             foreach (char c in text)
                 Ruf("OnTextInput", null, new TextInputEventArgs(c));
         }
 
+        var waehle = typeof(MenuScreen).GetMethod("SelectEntry", F)!;
+        Tippe("Ädmin");
+        waehle.Invoke(maske, new object[] { 2 });
         Tippe("falsch");
         Ruf("ShowTexts", false);
-        Assert.Equal("Admin-Passwort: ******", Feld<MenuEntry>("_passwordEntry")!.Text);
+        Assert.Equal("Spielername: Ädmin", Feld<MenuEntry>("_nameEntry")!.Text);
+        Assert.Equal("Admin-Passwort (freiwillig): ******", Feld<MenuEntry>("_passwordEntry")!.Text);
         Ruf("Login");
-        for (int i = 0; i < 500 && Feld<SpectatorClient>("_client") != null; i++) { Ruf("Follow"); await Task.Delay(10); }
+        for (int i = 0; i < 500 && Feld<OnlineClient>("_client") != null; i++) { Ruf("Follow"); await Task.Delay(10); }
         Assert.Equal("Falsches Admin-Passwort", Feld<string>("_problem"));
 
+        waehle.Invoke(maske, new object[] { 2 });
         Tippe(new string('\b', 6) + "geheim");
         Ruf("Login");
         for (int i = 0; i < 500 && Feld<RoomSummary[]>("_shown") is not { Length: 1 }; i++) { Ruf("Follow"); await Task.Delay(10); }
         Ruf("ShowTexts", false);
-        Assert.StartsWith("Test - Europa", Feld<RoomSummary[]>("_shown") is { Length: 1 } ? ((IList<MenuEntry>)typeof(MenuScreen).GetProperty("MenuEntries", F)!.GetValue(maske)!)[0].Text : "");
-        Feld<SpectatorClient>("_client")!.Dispose();
+        Assert.StartsWith("Zuschauen: Test - Europa", ((IList<MenuEntry>)typeof(MenuScreen).GetProperty("MenuEntries", F)!.GetValue(maske)!)[1].Text);
+        Feld<OnlineClient>("_client")!.Dispose();
     }
 
     /// <summary>Ein Klick auf Fremdes sagt, was es ist und wem es gehört - ohne Fenster.</summary>
-    private static void AuskunftBeimZuschauen(SpectatorClient client)
+    private static void AuskunftBeimZuschauen(OnlineClient client)
     {
         var bild = new RTSGameplayScreen(client);
         var waehle = typeof(RTSGameplayScreen).GetMethod("WatchSelect", BindingFlags.NonPublic | BindingFlags.Instance)!;
@@ -202,7 +222,23 @@ public class ZuschauerTests
         Assert.Contains(welt.PlayerLabel(0), bild.WatchInfo());
     }
 
-    private static int FreierPort()
+    /// <summary>Wer das Zuschauen selbst verlässt, trennt die Verbindung: Das darf kein „Verbindung abgebrochen“ auslösen.</summary>
+    [Fact]
+    public void Verlassen_ist_kein_Verbindungsabbruch()
+    {
+        var sim = new GameSimulation(MapSize.Test, MapStyle.Europa);
+        sim.NewWorld(64, 64, 2, StartingCapital.Normal, 12);
+        sim.EnterWorld();
+        var client = new OnlineClient(new Uri("ws://127.0.0.1:1/ws"), "Admin", "x");
+        typeof(OnlineClient).GetProperty("World")!.SetValue(client, new MirrorWorld(GameStart.Decode(new PlayerFeed(new WorldFeed(sim), PlayerFeed.SPECTATOR).Start())));
+        var bild = new RTSGameplayScreen(client);
+        typeof(GameScreen).GetProperty("IsExiting")!.SetValue(bild, true);
+        client.Dispose();
+        typeof(RTSGameplayScreen).GetMethod("CheckOnlineEnd", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(bild, null);
+        Assert.False((bool)typeof(RTSGameplayScreen).GetField("_watchEnded", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(bild)!);
+    }
+
+    internal static int FreierPort()
     {
         using var l = new System.Net.Sockets.TcpListener(IPAddress.Loopback, 0);
         l.Start();
@@ -210,6 +246,7 @@ public class ZuschauerTests
     }
 
     [Theory]
+    [InlineData("aoegame.lan", "ws://aoegame.lan:8090/ws")]
     [InlineData("localhost:8090", "ws://localhost:8090/ws")]
     [InlineData(" localhost ", "ws://localhost:8090/ws")]
     [InlineData("192.168.1.20", "ws://192.168.1.20:8090/ws")]
@@ -253,6 +290,32 @@ public class ZuschauerTests
         uhr.Receive(server + 60);
         uhr.Advance(1 / 60.0);
         Assert.Equal(PlaybackClock.DELAY, uhr.Latest - uhr.Now, 3);
+    }
+
+    [Theory]
+    [InlineData(0.0, 0.03, 0.09)]    // gleichmäßig, wie auf dem eigenen Rechner
+    [InlineData(0.1, 0.1, 0.22)]     // schwankt um bis zu 100 ms
+    [InlineData(0.8, 0.2, 0.3)]      // schlecht: höchstens MAX_PLAYER_DELAY
+    public void Beim_Mitspielen_richtet_sich_der_Rueckstand_nach_der_Verbindung(double schwankung, double von, double bis)
+    {
+        var uhr = PlaybackClock.ForPlayer();
+        var zufall = new Random(1);
+        var unterwegs = new Queue<(double An, double Zeit)>();
+        double an = 0, zeit = 0;
+        for (int bild = 0; bild < 60 * 20; bild++)
+        {
+            double jetzt = bild / 60.0;
+            for (; zeit <= jetzt; zeit += 0.05)
+                unterwegs.Enqueue((an = Math.Max(an, zeit + zufall.NextDouble() * schwankung), zeit));
+            while (unterwegs.TryPeek(out var n) && n.An <= jetzt)
+                uhr.Receive(unterwegs.Dequeue().Zeit);
+            double vorher = uhr.Now;
+            uhr.Advance(1 / 60.0);
+            Assert.True(uhr.Now >= vorher);
+            if (schwankung < 0.5 && bild > 300)
+                Assert.True(uhr.Now > vorher, $"steht bei {jetzt:0.00}");
+        }
+        Assert.InRange(uhr.Delay, von, bis);
     }
 
     [Fact]

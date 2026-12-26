@@ -19,6 +19,9 @@ public interface ILobby
 
     /// <summary>Verlauf und Chronik seit dem Start. Nur für den Admin.</summary>
     Task<HistoryView?> HistoryAsync(int room);
+
+    /// <summary>Beendet ein Spiel ohne Sieger, einen noch offenen Raum schließt es. false: Es läuft nicht (mehr). Nur für den Admin.</summary>
+    bool EndGame(int room);
 }
 
 public sealed record PlayerStatus(int Owner, string Name, string Colour, int? AiLevel, bool Connected, int PingMs, string? Age, int? Population, bool Defeated);

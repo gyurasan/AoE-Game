@@ -119,6 +119,7 @@ public static class AdminEndpoints
         admin.MapGet("/games/{id:int}", async (int id, ILobby lobby) => await lobby.OverviewAsync(id) is { } o ? Results.Ok(o) : Results.NotFound());
         admin.MapGet("/games/{id:int}/terrain", async (int id, ILobby lobby) => await lobby.TerrainAsync(id) is { } t ? Results.Ok(t) : Results.NotFound());
         admin.MapGet("/games/{id:int}/history", async (int id, ILobby lobby) => await lobby.HistoryAsync(id) is { } h ? Results.Ok(h) : Results.NotFound());
+        admin.MapPost("/games/{id:int}/end", (int id, ILobby lobby) => lobby.EndGame(id) ? Results.NoContent() : Results.NotFound());
         // Damit die Oberfläche beim Laden weiß, ob noch jemand angemeldet ist
         admin.MapGet("/me", () => Results.NoContent());
     }

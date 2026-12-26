@@ -85,6 +85,38 @@ public class AdminTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Unauthorized, (await alt.GetAsync("/api/admin/games/1")).StatusCode);
     }
 
+    private async Task<HttpStatusCode> Beende(int raum) => (await _http.PostAsync($"/api/admin/games/{raum}/end", null)).StatusCode;
+
+    [Fact]
+    public async Task Nur_der_Admin_beendet_Spiele_und_alle_erfahren_es()
+    {
+        await using var c = await Verbinde("Gast");
+        c.Send(Json.Write(MessageType.CreateRoom, new CreateRoom(Raum(0, 2))));
+        int raum = Json.Read<CurrentRoom>(await Warte(c, MessageType.Room)).Room!.Id;
+        c.Send(Json.Write(MessageType.StartGame, new StartGame()));
+        await Warte(c, MessageType.Snapshot);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, await Beende(raum));
+        c.Send(Json.Write(MessageType.EndGame, new EndGame()));
+        Assert.Equal("Das darf nur der Admin", Json.Read<Notice>(await Warte(c, MessageType.Notice)).Text);
+        await Warte(c, MessageType.Snapshot);   // läuft weiter
+
+        Assert.Equal(HttpStatusCode.NoContent, await Melde("geheim"));
+        Assert.Equal(HttpStatusCode.NotFound, await Beende(raum + 1));
+        Assert.Equal(HttpStatusCode.NoContent, await Beende(raum));
+        Assert.Equal("Der Admin hat das Spiel beendet", Json.Read<Notice>(await Warte(c, MessageType.Notice)).Text);
+        Assert.Null(Json.Read<GameOver>(await Warte(c, MessageType.GameOver)).Winner);
+        while (Json.Read<CurrentRoom>(await Warte(c, MessageType.Room)).Room!.State != RoomState.Ended) { }
+        Assert.Equal(HttpStatusCode.NotFound, await Beende(raum));   // schon beendet
+
+        // Einen Raum, der noch wartet, schließt es ganz
+        await using var d = await Verbinde("Zweiter");
+        d.Send(Json.Write(MessageType.CreateRoom, new CreateRoom(Raum(1, 1))));
+        int offen = Json.Read<CurrentRoom>(await Warte(d, MessageType.Room)).Room!.Id;
+        Assert.Equal(HttpStatusCode.NoContent, await Beende(offen));
+        Assert.Null(Json.Read<CurrentRoom>(await Warte(d, MessageType.Room)).Room);
+    }
+
     [Fact]
     public async Task Ohne_eingerichtetes_Passwort_gibt_es_keinen_Admin()
     {

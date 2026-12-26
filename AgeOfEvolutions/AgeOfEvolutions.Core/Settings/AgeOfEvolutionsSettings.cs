@@ -36,6 +36,7 @@ public class AgeOfEvolutionsSettings : INotifyPropertyChanged
     private int seasonYearMinutes = 20;
     private int opponents = 1;
     private string watchServer = "localhost:8090";
+    private string playerName = "";
     private int uiLanguage = 0;
 
     /// <summary>
@@ -298,7 +299,7 @@ public class AgeOfEvolutionsSettings : INotifyPropertyChanged
         }
     }
 
-    /// <summary>Adresse des Servers, auf dem zuletzt jemand zugeschaut hat. Das Passwort dazu wird nie gespeichert.</summary>
+    /// <summary>Adresse des Servers, auf dem man zuletzt war. Das Passwort dazu wird nie gespeichert.</summary>
     public string WatchServer
     {
         get => watchServer;
@@ -307,6 +308,20 @@ public class AgeOfEvolutionsSettings : INotifyPropertyChanged
             if (watchServer != value)
             {
                 watchServer = value;
+                OnPropertyChanged();
+            }
+        }
+    }
+
+    /// <summary>Der Name, unter dem man online spielt. Leer: noch keiner gewählt.</summary>
+    public string PlayerName
+    {
+        get => playerName;
+        set
+        {
+            if (playerName != value)
+            {
+                playerName = value;
                 OnPropertyChanged();
             }
         }

@@ -10,5 +10,5 @@ public partial class RTSGameplayScreen
     /// (Command.Trade). Rückgabe: die Zahl der gehandelten Lose.
     /// </summary>
     internal int TradeAtMarket(Data.Building b, Resource good, bool buy, int lots)
-        => sim.Apply(new Command.Trade(0, b.NetId, good, buy, lots));
+        => Issue(new Command.Trade(0, b.NetId, good, buy, lots));
 }

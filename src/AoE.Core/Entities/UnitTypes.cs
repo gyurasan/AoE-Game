@@ -244,7 +244,8 @@ public sealed class Skirmisher : UnitEntity
             VisionRange = 5
         };
         // Spezial: Bonus gegen Bogenschützen
-        stats.AddAttackBonus(UnitClass.Archer, 3);
+        // 4 statt 3, seit Armbrustschützen Rüstung tragen: er bleibt auch gegen sie der Konter (2026-12-26)
+        stats.AddAttackBonus(UnitClass.Archer, 4);
         stats.AddArmorBonus(UnitClass.Archer, 3);
         return stats;
     }

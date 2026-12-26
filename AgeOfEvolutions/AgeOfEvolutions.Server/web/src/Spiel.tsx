@@ -1,6 +1,7 @@
 import { ArrowLeft, Crown, Hourglass, Landmark, Skull } from 'lucide-react'
 import { ToggleGroup } from 'radix-ui'
 import { useMemo, useRef, useState } from 'react'
+import { Beenden } from './Beenden'
 import { Fehler, useBoden, useUebersicht, useVerlauf, type Ereignis, type Messgroesse, type Spieler, type Uebersicht } from './daten'
 import { art, ganz, spielzeit } from './format'
 import { Karte, type KartenGriff } from './karte/Karte'
@@ -100,6 +101,7 @@ function Kopf({ spiel, zurueck, veraltet }: { spiel: Uebersicht; zurueck: () => 
       </div>
       {spiel.ended && <p className="flex items-center gap-2 text-lg font-bold"><Crown size={20} />{spiel.winner ? `${spiel.winner} hat gewonnen` : 'Beendet'}</p>}
       {zeit && <p className="flex items-center gap-2 text-leise"><img src={`/bild/icon/${zeit[1]}.webp`} alt="" className="size-8 object-contain" /><span className="max-sm:sr-only">{zeit[0]}, Jahr {spiel.year}</span></p>}
+      {!spiel.ended && <Beenden id={spiel.room} name={spiel.name} />}
       <p className="zahlen pr-3 font-titel text-3xl" aria-label="Spielzeit">{spielzeit(spiel.gameSeconds)}</p>
     </header>
   )

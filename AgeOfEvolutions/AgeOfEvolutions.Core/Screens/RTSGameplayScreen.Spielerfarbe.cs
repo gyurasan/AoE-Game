@@ -15,16 +15,23 @@ public partial class RTSGameplayScreen
     private int _teamDrawn;
 
     /// <summary>
-    /// Spieler ab <see cref="PlayerColours.FIRST_RECOLOURED"/> zeichnen mit den blauen Bildern von Spieler 0.
+    /// Spieler mit einer Farbe ab <see cref="PlayerColours.FIRST_RECOLOURED"/> zeichnen mit den blauen Bildern.
     /// Nach allen Bildern aufrufen, vor der Winter- und Landeskleidung - die sucht zu jedem Bild ihres.
     /// </summary>
     private void ShareBlueSprites()
     {
         void Share<TKey, T>(Dictionary<TKey, T> sprites, Func<TKey, int> ownerOf, Func<TKey, int, TKey> forOwner)
         {
-            foreach (var (key, sprite) in sprites.Where(s => ownerOf(s.Key) == 0).ToList())
-                for (int owner = PlayerColours.FIRST_RECOLOURED; owner < players.Length; owner++)
-                    sprites[forOwner(key, owner)] = sprite;
+            var painted = sprites.ToList();
+            for (int owner = 0; owner < players.Length; owner++)
+            {
+                int source = players[owner].Colour == 1 ? 1 : 0;   // Rot hat eigene Bilder
+                if (source == owner)
+                    continue;
+                foreach (var (key, sprite) in painted)
+                    if (ownerOf(key) == source)
+                        sprites[forOwner(key, owner)] = sprite;
+            }
         }
         Share(_villagerSprites, k => k.Owner, (k, o) => (k.Age, o));
         Share(_villagerWalk, k => k.Owner, (k, o) => (k.Age, o));
@@ -41,13 +48,16 @@ public partial class RTSGameplayScreen
         Share(_relicMonk, k => k, (_, o) => o);
     }
 
+    private const int NO_COLOUR = -1;
+
     /// <summary>
     /// Was danach in den offenen Batch kommt, trägt die Farbe von <paramref name="owner"/>. Der Batch wechselt nur,
-    /// wenn die Farbe wechselt - bei Blau und Rot nie. Am Ende <c>DrawInColourOf(spriteBatch, 0)</c>.
+    /// wenn die Farbe wechselt - bei Blau und Rot nie. Am Ende <c>DrawInColourOf(spriteBatch, NO_COLOUR)</c>.
     /// </summary>
     private void DrawInColourOf(SpriteBatch spriteBatch, int owner)
     {
-        int team = _teamEffect != null && owner >= PlayerColours.FIRST_RECOLOURED ? owner : 0;
+        int colour = owner == NO_COLOUR ? 0 : players[owner].Colour;
+        int team = _teamEffect != null && colour >= PlayerColours.FIRST_RECOLOURED ? colour : 0;
         if (team == _teamDrawn)
             return;
         spriteBatch.End();

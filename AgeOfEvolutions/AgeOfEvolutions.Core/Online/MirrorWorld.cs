@@ -15,9 +15,11 @@ using UnitState = AoE.Core.Entities.UnitState;
 namespace AgeOfEvolutions.Core.Online;
 
 /// <summary>
-/// Die Welt eines Zuschauers: eine <see cref="GameSimulation"/>, die nie selbst rechnet, sondern den Schnappschüssen des Servers
+/// Die Welt eines Clients: eine <see cref="GameSimulation"/>, die nie selbst rechnet, sondern den Schnappschüssen des Servers
 /// folgt. So zeichnet der Spielbildschirm sie wie jedes andere Spiel. Zwischen zwei Schnappschüssen laufen nur Bewegung, Schlagtakt
 /// und Jahreszeit weiter. Gegenstück zu <see cref="WorldFeed"/>.
+/// Ein Zuschauer sieht alles. Ein Mitspieler (<see cref="IsPlayer"/>) sieht wie im eigenen Spiel nur, was sein Volk sieht, und ist hier
+/// immer Spieler 0, denn der ganze Bildschirm meint damit den Menschen davor: Alle Nummern des Servers gehen durch <see cref="Local"/>.
 /// </summary>
 public sealed class MirrorWorld
 {
@@ -49,6 +51,18 @@ public sealed class MirrorWorld
     private readonly Dictionary<int, Beast> _beasts = new();
     private readonly Dictionary<int, Unit> _fallen = new();        // eben verschwunden: Ihr Ereignis kommt erst nach dem Schnappschuss
     private readonly Dictionary<int, Building> _ruins = new();
+    private readonly int _me;
+
+    // Nur als Mitspieler. Was im Nebel liegt, meldet der Server nicht mehr; gemerkt bleibt es, bis man die Stelle sieht und nichts da ist
+    private const int FORGET_AFTER = 10;   // Schnappschüsse, eine Sekunde: die eigene Sicht läuft der des Servers etwas nach
+    private readonly Dictionary<int, Building> _remembered = new();
+    private readonly Dictionary<int, int> _missed = new();
+    private readonly Dictionary<Point, int> _relicSpots = new();
+    private float _fogTimer;
+    private int[] _privateNumbers = Array.Empty<int>();
+    private PrivateState _own;
+    private bool _ownIncomplete;
+
     private double _before, _latest;   // Spielzeit der beiden letzten Schnappschüsse
 
     /// <summary>Hat der Server schon gesagt, was auf der Karte steht?</summary>
@@ -57,18 +71,27 @@ public sealed class MirrorWorld
     /// <summary>Spielzeit des letzten angewandten Schnappschusses.</summary>
     public double Time => _latest;
 
+    /// <summary>false: Zuschauer.</summary>
+    public bool IsPlayer => _me >= 0;
+
+    /// <summary>Die Nummer eines Spielers in dieser Welt zu seiner Nummer auf dem Server, und umgekehrt: Man selbst tauscht mit Spieler 0.</summary>
+    public int Local(int owner) => _me <= 0 ? owner : owner == _me ? 0 : owner == 0 ? _me : owner;
+
     /// <exception cref="ProtocolException">Der Spielstart passt nicht zu diesem Spiel.</exception>
     public MirrorWorld(GameStart start)
     {
         if (!Enum.IsDefined((MapSize)start.MapSize) || !Enum.IsDefined((MapStyle)start.MapStyle) || start.Players.Length is < 1 or > Player.MAX_PLAYERS)
             throw new ProtocolException("unbekannte Karte");
+        if (start.Owner < PlayerFeed.SPECTATOR || start.Owner >= start.Players.Length)
+            throw new ProtocolException("unbekannter Spieler");
+        _me = start.Owner;
         var (size, style) = ((MapSize)start.MapSize, (MapStyle)start.MapStyle);
         _state = new SnapshotDecoder(start.Tiles);
         _map = TileMap.CreateBlank(start.Width, start.Height, start.TileSize, MapSettings.ForStyle(style, size), style);
         Sim = new GameSimulation(size, style)
         {
             tileMap = _map,
-            players = start.Players.Select((p, i) => new Player(i, p.Name, p.Civilization)).ToArray(),
+            players = start.Players.Select((_, i) => new Player(i, start.Players[Local(i)].Name, start.Players[Local(i)].Civilization) { Colour = Local(i) }).ToArray(),
             EndsWithViewer = false,
             _populationCap = start.PopulationCap,
             _gameSeconds = start.GameSeconds,
@@ -77,8 +100,11 @@ public sealed class MirrorWorld
             ApplyTile(i);
         _map.InvalidateNavigation();
         _map.StartSeasons(new AoE.Core.World.SeasonClock((float)start.YearSeconds), start.GameSeconds);
-        _map.RevealTo(0);   // die Ansicht gehört Spieler 0: Zuschauer sehen ohne Nebel
+        if (!IsPlayer)
+            _map.RevealTo(0);   // die Ansicht gehört Spieler 0: Zuschauer sehen ohne Nebel
         Sim.EnterWorld();
+        if (IsPlayer)
+            _map.RestoreExplored(0, string.Concat(start.Explored.Select(e => e ? '1' : '0')));
         _before = _latest = start.GameSeconds;
     }
 
@@ -100,6 +126,11 @@ public sealed class MirrorWorld
                 _fallen[id] = w.Unit;
             else if (_buildings.Remove(id, out var b))
             {
+                if (IsPlayer && !info.Gone.Contains(id))
+                {
+                    _remembered[id] = b;
+                    continue;
+                }
                 _ruins[id] = b;
                 Demolish(b, bare);
                 built = true;
@@ -118,6 +149,7 @@ public sealed class MirrorWorld
             else if (e.Kind == EntityKind.Unit)
                 Update(e);
         }
+        built |= Forget(bare);
         // Erst alle Kacheln räumen, dann besetzen: Ein Tier kann dorthin ziehen, wo eben noch eines stand
         foreach (var e in _state.Entities.Values)
             if (e.Kind == EntityKind.Animal && _beasts.TryGetValue(e.NetId, out var a)
@@ -140,7 +172,102 @@ public sealed class MirrorWorld
             Aim(w.Unit, _state.Entities[id].Fields);
         if (built)
             Sim.UpdatePopulationLimits();
+        if (_own != null && (built || _ownIncomplete))
+            ShowOwn();
         IsFilled = true;
+    }
+
+    /// <summary>Räumt gemerkte Gebäude ab, deren Platz man sieht und die der Server trotzdem nicht meldet: Sie sind im Nebel gefallen.</summary>
+    private bool Forget(HashSet<int> bare)
+    {
+        bool changed = false;
+        foreach (var (id, b) in _remembered.ToList())
+        {
+            bool seen = Enumerable.Range(0, b.Width * b.Height).Any(i => _map.IsTileVisible(b.X + i % b.Width, b.Y + i / b.Width, 0));
+            _missed[id] = seen ? _missed.GetValueOrDefault(id) + 1 : 0;
+            if (_missed[id] < FORGET_AFTER)
+                continue;
+            Drop(id, b, bare);
+            changed = true;
+        }
+        return changed;
+    }
+
+    private void Drop(int id, Building b, HashSet<int> bare)
+    {
+        _remembered.Remove(id);
+        _missed.Remove(id);
+        Demolish(b, bare);
+    }
+
+    /// <summary>Die Daten, die nur der eigene Spieler bekommt (<see cref="PrivateState"/>).</summary>
+    public void ApplyPrivate(byte[] message)
+    {
+        _privateNumbers = IntDelta.Decode(MessageType.PrivateState, _privateNumbers, message);
+        _own = PrivateState.Read(_privateNumbers);
+        if (!IsPlayer || !Enum.IsDefined(_own.Age) || !Enum.IsDefined(_own.Formation) || !_own.Techs.All(t => Enum.IsDefined(t))
+            || _own.Work.Any(w => w.Training.Length > TrainingQueue<UnitType>.MAX_LENGTH || w.Research is { } r && !Enum.IsDefined(r)))
+            throw new ProtocolException("private Daten passen nicht");
+        ShowOwn();
+    }
+
+    private void ShowOwn()
+    {
+        var p = Sim.players[0];
+        Stock(p, _own.Resources);
+        p.PopulationCount = _own.Population;
+        p.PopulationLimit = _own.PopulationLimit;
+        p.Ages.Restore(new AgeProgressState(_own.Age, _own.NextAge, _own.NextAge is { } next ? AgeRules.ResearchSecondsOf(next) * _own.AgeProgress / 100f : 0f));
+        Sim.SetFormation(0, _own.Formation);
+        _map.Market.Restore(new MarketPricesState(PriceOf(_own.Market[0]), PriceOf(_own.Market[1]), PriceOf(_own.Market[2])));
+
+        var pending = _own.Work.Where(w => w.Research != null).Select(w => w.Research.Value).ToList();
+        var known = p.Techs.ToState();
+        if (!known.Researched.SequenceEqual(_own.Techs) || !known.Pending.SequenceEqual(pending))
+            p.Techs.Restore(new TechProgressState(_own.Techs.ToList(), pending, known.Version + 1));
+
+        var work = _own.Work.ToDictionary(w => w.NetId);
+        _ownIncomplete = false;
+        foreach (var b in _buildings.Values)
+        {
+            if (b.OwnerId != 0)
+                continue;
+            if (work.Remove(b.NetId, out var w))
+                ShowWork(b, w);
+            else if (b.Training.Count > 0 || b.Research.IsBusy)
+                ShowWork(b, new BuildingWork(b.NetId, Array.Empty<UnitType>(), 0, false, null, 0));
+        }
+        _ownIncomplete = work.Count > 0;   // das Gebäude kommt erst mit dem nächsten Schnappschuss
+    }
+
+    private static void ShowWork(Building b, BuildingWork w)
+    {
+        var entries = w.Training.Select(u =>
+        {
+            var product = GameSimulation.Products.FirstOrDefault(x => x.Unit == u);
+            return product.Cost == null ? throw new ProtocolException("unbekannte Ausbildung") : new TrainingEntry<UnitType>(u, product.Cost, product.Seconds);
+        }).ToList();
+        b.Training.Restore(new TrainingQueueState<UnitType>(entries, entries.Count > 0 ? entries[0].Seconds * w.TrainingProgress / 100f : 0f));
+        if (w.Blocked)
+            b.Training.Update(0f, 1, 0, out _);   // kein Platz: Die Schlange merkt sich, dass sie wartet
+        b.Research.Restore(new ResearchSlotState(w.Research, w.Research is { } tech ? TechRules.SecondsOf(tech) * w.ResearchProgress / 100f : 0f));
+    }
+
+    /// <summary>Der Kurs, der gerundet genau diesen Kauf- und Verkaufspreis ergibt.</summary>
+    private static float PriceOf((int Buy, int Sell) shown)
+    {
+        const double buy = 1.0 + MarketPrices.COMMISSION, sell = 1.0 - MarketPrices.COMMISSION;
+        double from = Math.Max((shown.Buy - 0.5) / buy, (shown.Sell - 0.5) / sell), to = Math.Min((shown.Buy + 0.5) / buy, (shown.Sell + 0.5) / sell);
+        return (float)((from + to) / 2);
+    }
+
+    private static void Stock(Player p, int[] goods)
+    {
+        for (int i = 0; i < Goods.Length; i++)
+        {
+            p.Resources.Remove(Goods[i], p.Resources[Goods[i]]);
+            p.Resources.Add(Goods[i], Math.Max(0, goods[i]));
+        }
     }
 
     public void Apply(PlayerList list)
@@ -149,15 +276,11 @@ public sealed class MirrorWorld
         {
             if (info.Owner < 0 || info.Owner >= Sim.players.Length)
                 continue;
-            var p = Sim.players[info.Owner];
+            var p = Sim.players[Local(info.Owner)];
             p.Defeated = info.Defeated;
             p.PopulationCount = info.Population ?? p.PopulationCount;
             if (info.Resources is { Length: 4 } goods)
-                for (int i = 0; i < Goods.Length; i++)
-                {
-                    p.Resources.Remove(Goods[i], p.Resources[Goods[i]]);
-                    p.Resources.Add(Goods[i], Math.Max(0, goods[i]));
-                }
+                Stock(p, goods);
             if (info.Age is { } age && Enum.IsDefined((Age)age))
             {
                 var next = info.Advance == null ? null : AgeRules.Next((Age)age);
@@ -188,6 +311,10 @@ public sealed class MirrorWorld
                 return new SimEvent.HudMessage(SimEvent.AnyOwner, e.Text);
             case NetEventKind.Sound when v.Length >= 2 && e.Text != null:
                 return new SimEvent.Sound(e.Text, At(0));
+            case NetEventKind.DamageTaken when v.Length >= 3:
+                return new SimEvent.DamageTaken(0, At(0), Sim.GameSeconds, v[2] != 0);
+            case NetEventKind.BuildingPlaced when v.Length >= 1:
+                return new SimEvent.BuildingPlaced(0, (BuildingType)v[0]);
             case NetEventKind.BuildingDestroyed when v.Length >= 6:
                 return _ruins.TryGetValue(v[0], out var ruin) || _buildings.TryGetValue(v[0], out ruin) ? new SimEvent.BuildingDestroyed(ruin) : null;
             case NetEventKind.UnitDied when v.Length >= 5:
@@ -245,6 +372,12 @@ public sealed class MirrorWorld
             if (u.RestTimer > 0f)
                 u.RestTimer = Math.Max(0.1f, u.RestTimer - dt);
         }
+        _fogTimer -= dt;
+        if (IsPlayer && _fogTimer <= 0f)
+        {
+            _fogTimer = GameSimulation.FOG_INTERVAL;
+            _map.UpdateFogOfWarForPlayer(0, Sim.units);
+        }
         foreach (var a in _beasts.Values)
         {
             a.Animal.Glide = Math.Max(0f, a.Animal.Glide - dt);
@@ -260,7 +393,7 @@ public sealed class MirrorWorld
     private void Update(Entity e)
     {
         var f = e.Fields;
-        var (type, owner) = ((UnitType)f[UnitField.Type], f[UnitField.Owner]);
+        var (type, owner) = ((UnitType)f[UnitField.Type], Local(f[UnitField.Owner]));
         if (!Enum.IsDefined(type) || owner < 0 || owner >= Sim.players.Length)
             throw new ProtocolException("unbekannte Einheit");
         var to = ToWorld(f[UnitField.X], f[UnitField.Y]);
@@ -297,7 +430,7 @@ public sealed class MirrorWorld
         u.PreyTarget = null;
         if (target > 0)
         {
-            if (_buildings.TryGetValue(target, out var building))
+            if (_buildings.TryGetValue(target, out var building) || _remembered.TryGetValue(target, out building))
             {
                 if (building.OwnerId == u.OwnerId) u.BuildSite = building;
                 else u.AttackTarget = building;
@@ -357,8 +490,13 @@ public sealed class MirrorWorld
     private bool Update(Entity e, HashSet<int> bare)
     {
         var f = e.Fields;
-        var (type, owner, x, y, size) = ((BuildingType)f[BuildingField.Type], f[BuildingField.Owner], f[BuildingField.X], f[BuildingField.Y], f[BuildingField.Size]);
+        var (type, owner, x, y, size) = ((BuildingType)f[BuildingField.Type], Local(f[BuildingField.Owner]), f[BuildingField.X], f[BuildingField.Y], f[BuildingField.Size]);
         bool changed = false;
+        if (_remembered.Remove(e.NetId, out var seenBefore))
+        {
+            _missed.Remove(e.NetId);
+            _buildings[e.NetId] = seenBefore;
+        }
         if (_buildings.TryGetValue(e.NetId, out var b) && (b.Core.BuildingType != type || b.OwnerId != owner || b.X != x || b.Y != y || b.Width != size))
         {
             Demolish(b, bare);
@@ -368,6 +506,10 @@ public sealed class MirrorWorld
         {
             if (!Enum.IsDefined(type) || owner < 0 || owner >= Sim.players.Length || size < 1 || x < 0 || y < 0 || x + size > _map.Width || y + size > _map.Height)
                 throw new ProtocolException("unbekanntes Gebäude");
+            // Steht hier noch ein gemerktes, ist es im Nebel gefallen
+            var area = new Rectangle(x, y, size, size);
+            foreach (var (id, old) in _remembered.Where(r => new Rectangle(r.Value.X, r.Value.Y, r.Value.Width, r.Value.Height).Intersects(area)).ToList())
+                Drop(id, old, bare);
             _buildings[e.NetId] = b = _map.AddBuilding(x, y, GameSimulation.BuildingName(type), owner, size);
             b.NetId = e.NetId;
             changed = true;
@@ -450,6 +592,8 @@ public sealed class MirrorWorld
                 var relic = new Relic { X = e.Fields[RelicField.X], Y = e.Fields[RelicField.Y] };
                 relic.Seen[0] = new Point(relic.X, relic.Y);
                 _map.Relics.Add(relic);
+                if (IsPlayer)
+                    _relicSpots[new Point(relic.X, relic.Y)] = -1;
             }
             else if (e.Kind == EntityKind.Unit && ((UnitFlags)e.Fields[UnitField.Flags]).HasFlag(UnitFlags.HasRelic))
             {
@@ -458,6 +602,19 @@ public sealed class MirrorWorld
             }
             else if (e.Kind == EntityKind.Building && ((BuildingFlags)e.Fields[BuildingField.Flags]).HasFlag(BuildingFlags.HasRelic))
                 _map.Relics.Add(new Relic { Home = _buildings[e.NetId] });
+        }
+        // Reliquien im Nebel kennt man weiter, bis man hinsieht und keine mehr da ist
+        foreach (var (spot, missed) in _relicSpots.ToList())
+        {
+            _relicSpots[spot] = missed < 0 || !_map.IsTileVisible(spot.X, spot.Y, 0) ? 0 : missed + 1;
+            if (missed >= FORGET_AFTER)
+                _relicSpots.Remove(spot);
+            else if (missed >= 0)
+            {
+                var relic = new Relic { X = spot.X, Y = spot.Y };
+                relic.Seen[0] = spot;
+                _map.Relics.Add(relic);
+            }
         }
     }
 

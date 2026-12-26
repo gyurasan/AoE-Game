@@ -24,7 +24,7 @@ public partial class RTSGameplayScreen
     /// (Command.BuildWall). Der Setzmodus bleibt an.
     /// </summary>
     private void PlaceWall(BuildingType type, Vector2 from, Vector2 to)
-        => sim.Apply(new Command.BuildWall(0, type, (int)from.X, (int)from.Y, (int)to.X, (int)to.Y, SelectedIds()));
+        => Issue(new Command.BuildWall(0, type, (int)from.X, (int)from.Y, (int)to.X, (int)to.Y, SelectedIds()));
 
     /// <summary>Die geplante Mauer beim Ziehen: grün, wo gebaut wird, gelb, wo die Rohstoffe fehlen, sonst rot.</summary>
     private void DrawWallGhost(SpriteBatch sb, BuildingType type)

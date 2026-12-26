@@ -72,6 +72,31 @@ static partial class Pruefungen
         if (arbeiter[1].BuildSite == haus)
             verstoesse.Add($"{wer}: nach der Fertigstellung fehlt der Arbeiter");
 
+        // 1b) Klick aufs Dach des Turms, über der Grundfläche: repariert ebenso (Nutzer 2026-12-26)
+        var turmplatz = w.Bauplatz(BuildingType.Tower, arbeiter[1], 3);
+        var turm = w.Map.AddBuilding((int)turmplatz.X, (int)turmplatz.Y, "Wachturm", 0, 2);
+        turm.Health = turm.MaxHealth * 9 / 10;
+        w.P1.Resources.Add(Resource.Wood, 100);
+        w.P1.Resources.Add(Resource.Stone, 100);
+        w.Waehle(new List<Unit> { arbeiter[1] });
+        // Das Prüfprogramm lädt keine Bilder: ein leeres in der Größe von wachturm_blau.png (256 x 455)
+        var bild = (Microsoft.Xna.Framework.Graphics.Texture2D)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(Microsoft.Xna.Framework.Graphics.Texture2D));
+        GC.SuppressFinalize(bild);
+        foreach (var (feld, wert) in new[] { ("width", 256), ("height", 455) })
+            typeof(Microsoft.Xna.Framework.Graphics.Texture2D).GetField(feld, BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(bild, wert);
+        var bilder = (System.Collections.IDictionary)w.Wert("_buildingSprites");
+        foreach (var zeitalter in Enum.GetValues<AoE.Core.Economy.Age>())
+            bilder[(turm.Type, zeitalter, 0)] = bild;
+        float dach = (turm.Y + turm.Height) * w.Map.TileSize - (float)w.Call("BuildingSpriteHeight", turm) + 4;
+        if (dach >= turm.Y * w.Map.TileSize)
+            verstoesse.Add($"{wer}: der Turm hat kein überstehendes Dach - Dachklick nicht geprüft");
+        w.Linksklick(new Vector2((turm.X + 1.5f) * w.Map.TileSize, dach));
+        w.LaufeBis(() => turm.Health >= turm.MaxHealth, 60f);
+        if (turm.Health < turm.MaxHealth)
+            verstoesse.Add($"{wer}: ein Klick aufs Dach repariert den Turm nicht ({turm.Health}/{turm.MaxHealth} LP)");
+        bilder.Clear();
+        w.LaufeBis(() => false, 0.5f);
+
         // 2) Mehr Reparateure sind schneller (2 + n-2)/3 = (n + 2) / 3 schnell).
         w.Waehle(new List<Unit> { arbeiter[0] });
         var platzB = w.Bauplatz(BuildingType.House, arbeiter[0], 3, nahAn: platz, hoechstens: 8);

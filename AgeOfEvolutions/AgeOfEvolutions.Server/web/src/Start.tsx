@@ -1,4 +1,5 @@
 import { Eye, LogIn, LogOut } from 'lucide-react'
+import { Beenden } from './Beenden'
 import type { Raum, Status } from './daten'
 import { anzahl, art, dauer, ganz, ms, spielzeit } from './format'
 
@@ -64,11 +65,14 @@ function Spielkarte({ raum, admin, oeffne }: { raum: Raum; admin: boolean; oeffn
         {raum.tickMsAverage !== null && raum.tickMsP95 !== null && (
           <p className="zahlen text-leise" title="So lange rechnet der Server an einem Spielschritt. Ab 50 ms stockt das Spiel.">Rechenzeit {ms(raum.tickMsAverage)}, Spitzen {ms(raum.tickMsP95)}</p>
         )}
+        <div className="mt-auto flex flex-wrap gap-2 pt-2">
         {raum.state !== 'Open' && (
-          <button type="button" onClick={oeffne} className="mt-auto flex h-11 items-center gap-2 rounded-lg bg-banner px-5 font-bold text-white hover:brightness-110">
+          <button type="button" onClick={oeffne} className="flex h-11 items-center gap-2 rounded-lg bg-banner px-5 font-bold text-white hover:brightness-110">
             <Eye size={18} />{admin ? 'Zusehen' : 'Als Admin zusehen'}
           </button>
         )}
+        {admin && raum.state !== 'Ended' && <Beenden id={raum.id} name={raum.name} />}
+        </div>
       </div>
       <ul className="grid content-start gap-2.5">
         {spieler.map(p => (

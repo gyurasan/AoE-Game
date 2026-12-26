@@ -4,6 +4,7 @@ using System.Reflection;
 using AgeOfEvolutions.Core.Data;
 using AgeOfEvolutions.Core.Screens;
 using AgeOfEvolutions.Core.Settings;
+using AgeOfEvolutions.Screens;
 using Xunit;
 using DataPlayer = AgeOfEvolutions.Core.Data.Player;
 
@@ -13,14 +14,17 @@ namespace AoE.Tests;
 public class GegnerzahlTests
 {
     private const BindingFlags F = BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static;
-    private static readonly Type Frage = typeof(RTSGameplayScreen).Assembly.GetType("AgeOfEvolutions.Screens.NewGameScreen")!;
 
-    private static string[] Eintraege(MapSize karte)
+    private static string[] Eintraege(MapSize karte, string maske = "NewGameScreen")
     {
-        var frage = Activator.CreateInstance(Frage, karte, MapStyle.Europa)!;
-        var liste = (System.Collections.IEnumerable)Frage.BaseType!.GetField("menuEntries", F)!.GetValue(frage)!;
+        var frage = Activator.CreateInstance(typeof(RTSGameplayScreen).Assembly.GetType("AgeOfEvolutions.Screens." + maske)!, karte, MapStyle.Europa)!;
+        var liste = (System.Collections.IEnumerable)typeof(MenuScreen).GetField("menuEntries", F)!.GetValue(frage)!;
         return liste.Cast<object>().Select(e => (string)e.GetType().GetProperty("Text")!.GetValue(e)!).ToArray();
     }
+
+    [Fact]
+    public void Neues_Spiel_fragt_zuerst_ob_offline_oder_online()
+        => Assert.Equal(new[] { "Offline", "Online", "Zurück" }, Eintraege(MapSize.Standard, "GameModeScreen"));
 
     [Fact]
     public void Der_Start_fragt_nach_einem_bis_sieben_Gegnern()

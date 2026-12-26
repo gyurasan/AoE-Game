@@ -312,7 +312,7 @@ public partial class RTSGameplayScreen
             }
         }
 
-        DrawInColourOf(spriteBatch, 0);
+        DrawInColourOf(spriteBatch, NO_COLOUR);
 
         // Lebensbalken der Gebäude über allen Bildern der Tiefenschicht -
         // das ausgewählte Gebäude und jedes fertige, beschädigte; fremde nur,

@@ -98,4 +98,13 @@ export async function anmelden(passwort: string): Promise<string | null> {
   }
 }
 
+export async function beende(id: number): Promise<string | null> {
+  try {
+    const { status } = await fetch(`/api/admin/games/${id}/end`, { method: 'POST' })
+    return status === 204 || status === 404 ? null : status === 401 ? 'Du bist nicht mehr angemeldet.' : 'Das Spiel ließ sich nicht beenden.'
+  } catch {
+    return 'Der Server ist nicht erreichbar.'
+  }
+}
+
 export const abmelden = () => fetch('/api/admin/logout', { method: 'POST' })

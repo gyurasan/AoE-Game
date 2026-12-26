@@ -178,7 +178,7 @@ public partial class RTSGameplayScreen
                 continue;
             var p = MinimapPoint(ux, uy, r);
             sb.Draw(px, new Rectangle((int)p.X - 1, (int)p.Y - 1, 3, 3),
-                    u.OwnerId == 0 && _watch == null ? Color.White : Data.PlayerColours.Of(u.OwnerId));
+                    u.OwnerId == 0 && _watch == null ? Color.White : Data.PlayerColours.Of(players[u.OwnerId].Colour));
         }
 
         // Reliquien am Boden (F16)

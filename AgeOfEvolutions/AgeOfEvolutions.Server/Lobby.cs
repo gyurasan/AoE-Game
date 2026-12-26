@@ -144,6 +144,12 @@ public sealed class Lobby(ServerOptions options, AdminAccess admin, ILogger<Lobb
                 case MessageType.UpdateRoom: Update(session, Json.Read<UpdateRoom>(message).Settings); break;
                 case MessageType.Ready: SetReady(session, Json.Read<Ready>(message).IsReady); break;
                 case MessageType.StartGame: Start(session); break;
+                case MessageType.EndGame:
+                    if (!session.IsAdmin)
+                        Tell(session, "Das darf nur der Admin");
+                    else if (session.Room is { } watched)
+                        EndGame(watched.Id);
+                    break;
                 case MessageType.Autopilot: SetAutopilot(session, Json.Read<Autopilot>(message).Level); break;
                 default: throw new ProtocolException($"Nachricht {message[0]} gibt es nicht");
             }
@@ -291,6 +297,23 @@ public sealed class Lobby(ServerOptions options, AdminAccess admin, ILogger<Lobb
             throw new ProtocolException($"KI-Stufe {level} gibt es nicht");
         else
             session.Room?.Game?.Autopilot(session, level);
+    }
+
+    public bool EndGame(int id)
+    {
+        lock (_lock)
+        {
+            if (_rooms.FirstOrDefault(r => r.Id == id) is not { State: not RoomState.Ended } room)
+                return false;
+            log.LogInformation("Der Admin beendet Raum {Room}", id);
+            foreach (var m in room.Members)
+                Tell(m, "Der Admin hat das Spiel beendet");
+            if (room.Game is { } game)
+                game.End();
+            else
+                Close(room);
+            return true;
+        }
     }
 
     /// <summary>Der Faden eines Spiels ist fertig (Sieg, Fehler oder verlassen).</summary>

@@ -278,17 +278,17 @@ public static class TechRules
     ///   Fletching       "Bogenschützen Angriff +1, Reichweite +1"
     ///   ScaleMailArmor  "Infanterie Rüstung +1"
     ///   Masonry         "Gebäude +10 % LP, Rüstung +1"
-    ///   ManAtArms       "Miliz wird Krieger: +5 LP, Angriff +2"
-    ///   Swordsman       "Krieger werden Schwertkämpfer: +10 LP, Angriff +3"
-    ///   LongSwordsman   "Schwertkämpfer werden Langschwertkämpfer: +5 LP, Angriff +2"
-    ///   Crossbowman     "Bogenschützen werden Armbrustschützen: +10 LP, Angriff +1, Reichweite +1"
-    ///   EliteSkirmisher "Plänkler werden Elite-Plänkler: +10 LP, Angriff +1, Reichweite +1"
-    ///   HeavyCrossbowman "Armbrustschützen werden Schwere Armbrustschützen: +10 LP, Angriff +1"
-    ///   Pikeman         "Speerkämpfer werden Pikeniere: +10 LP, Angriff +1, gegen Reiter +7"
-    ///   Halberdier      "Pikeniere werden Hellebardiere: +5 LP, Angriff +2, gegen Reiter +4"
-    ///   LightCavalry    "Späher werden Leichte Kavallerie: +15 LP, Angriff +4"
-    ///   Cavalier        "Ritter werden Kavaliere: +20 LP, Angriff +2"
-    ///   Paladin         "Kavaliere werden Paladine: +40 LP, Angriff +2, Rüstung gegen Pfeile +1"
+    ///   ManAtArms       "Miliz wird Krieger: +5 LP, Angriff +2, Rüstung +1"
+    ///   Swordsman       "Krieger werden Schwertkämpfer: +10 LP, Angriff +3, Rüstung +1"
+    ///   LongSwordsman   "Schwertkämpfer werden Langschwertkämpfer: +5 LP, Angriff +2, Rüstung +1"
+    ///   Crossbowman     "Bogenschützen werden Armbrustschützen: +10 LP, Angriff +1, Reichweite +1, Rüstung +1"
+    ///   EliteSkirmisher "Plänkler werden Elite-Plänkler: +10 LP, Angriff +1, Reichweite +1, Rüstung +1"
+    ///   HeavyCrossbowman "Armbrustschützen werden Schwere Armbrustschützen: +10 LP, Angriff +1, Rüstung +1"
+    ///   Pikeman         "Speerkämpfer werden Pikeniere: +10 LP, Angriff +1, gegen Reiter +7, Rüstung +1"
+    ///   Halberdier      "Pikeniere werden Hellebardiere: +5 LP, Angriff +2, gegen Reiter +4, Rüstung +1"
+    ///   LightCavalry    "Späher werden Leichte Kavallerie: +15 LP, Angriff +4, Rüstung +1"
+    ///   Cavalier        "Ritter werden Kavaliere: +20 LP, Angriff +2, Rüstung +1"
+    ///   Paladin         "Kavaliere werden Paladine: +40 LP, Angriff +2, Rüstung +1, gegen Pfeile +2"
     ///   Faith           "eigene Einheiten 50 % schwerer zu bekehren"
     ///   HerbalMedicine  "Mönche heilen doppelt so schnell"
     ///   Sanctity        "Mönche +15 LP"
@@ -308,17 +308,17 @@ public static class TechRules
         Tech.Fletching => "Bogenschützen Angriff +1, Reichweite +1",
         Tech.ScaleMailArmor => "Infanterie Rüstung +1",
         Tech.Masonry => "Gebäude +10 % LP, Rüstung +1",
-        Tech.ManAtArms => "Miliz wird Krieger: +5 LP, Angriff +2",
-        Tech.Swordsman => "Krieger werden Schwertkämpfer: +10 LP, Angriff +3",
-        Tech.LongSwordsman => "Schwertkämpfer werden Langschwertkämpfer: +5 LP, Angriff +2",
-        Tech.Crossbowman => "Bogenschützen werden Armbrustschützen: +10 LP, Angriff +1, Reichweite +1",
-        Tech.EliteSkirmisher => "Plänkler werden Elite-Plänkler: +10 LP, Angriff +1, Reichweite +1",
-        Tech.HeavyCrossbowman => "Armbrustschützen werden Schwere Armbrustschützen: +10 LP, Angriff +1",
-        Tech.Pikeman => "Speerkämpfer werden Pikeniere: +10 LP, Angriff +1, gegen Reiter +7",
-        Tech.Halberdier => "Pikeniere werden Hellebardiere: +5 LP, Angriff +2, gegen Reiter +4",
-        Tech.LightCavalry => "Späher werden Leichte Kavallerie: +15 LP, Angriff +4",
-        Tech.Cavalier => "Ritter werden Kavaliere: +20 LP, Angriff +2",
-        Tech.Paladin => "Kavaliere werden Paladine: +40 LP, Angriff +2, Rüstung gegen Pfeile +1",
+        Tech.ManAtArms => "Miliz wird Krieger: +5 LP, Angriff +2, Rüstung +1",
+        Tech.Swordsman => "Krieger werden Schwertkämpfer: +10 LP, Angriff +3, Rüstung +1",
+        Tech.LongSwordsman => "Schwertkämpfer werden Langschwertkämpfer: +5 LP, Angriff +2, Rüstung +1",
+        Tech.Crossbowman => "Bogenschützen werden Armbrustschützen: +10 LP, Angriff +1, Reichweite +1, Rüstung +1",
+        Tech.EliteSkirmisher => "Plänkler werden Elite-Plänkler: +10 LP, Angriff +1, Reichweite +1, Rüstung +1",
+        Tech.HeavyCrossbowman => "Armbrustschützen werden Schwere Armbrustschützen: +10 LP, Angriff +1, Rüstung +1",
+        Tech.Pikeman => "Speerkämpfer werden Pikeniere: +10 LP, Angriff +1, gegen Reiter +7, Rüstung +1",
+        Tech.Halberdier => "Pikeniere werden Hellebardiere: +5 LP, Angriff +2, gegen Reiter +4, Rüstung +1",
+        Tech.LightCavalry => "Späher werden Leichte Kavallerie: +15 LP, Angriff +4, Rüstung +1",
+        Tech.Cavalier => "Ritter werden Kavaliere: +20 LP, Angriff +2, Rüstung +1",
+        Tech.Paladin => "Kavaliere werden Paladine: +40 LP, Angriff +2, Rüstung +1, gegen Pfeile +2",
         Tech.Faith => "eigene Einheiten 50 % schwerer zu bekehren",
         Tech.HerbalMedicine => "Mönche heilen doppelt so schnell",
         Tech.Sanctity => "Mönche +15 LP",
@@ -628,6 +628,7 @@ public static class TechEffects
     /// - LightCavalry, Späher (Scout), und Cavalier, Paladin, Ritter (Knight): Lebenspunkte und Angriff
     ///   +15/+4, +20/+2, +40/+2 (<see cref="UnitLine.StrengthenRider"/>); der Paladin dazu Sicht und
     ///   Rüstung gegen Pfeile je +1.
+    ///   Jede Stufe jeder dieser Linien bringt dazu Rüstung +1 (<see cref="UnitLine.ARMOR_PER_STAGE"/>).
     /// - Sanctity (F16), Mönche (Monk): Stats.HitPoints und CurrentHp je
     ///   +<see cref="AoE.Core.Combat.MonkRules.SANCTITY_HP"/>.
     /// - Architecture (F17), Gebäude (BuildingEntity): genau dasselbe wie Masonry, gerechnet von den

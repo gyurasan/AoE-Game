@@ -27,8 +27,8 @@ public sealed class RunningGame
     public const int TICKS_PER_SECOND = 20;
     private const float DT = 1f / TICKS_PER_SECOND;
 
-    private const int SNAPSHOT_EVERY = 2;      // 10 je Sekunde
-    private const int PRIVATE_EVERY = 4;       // 5 je Sekunde
+    // Wer mitspielt, bekommt jeden Schritt: Sein Befehl soll sofort zu sehen sein
+    private const int SPECTATOR_EVERY = 2;     // 10 je Sekunde
     private const int TILES_EVERY = 10;        // 2 je Sekunde
     private const int PLAYERS_EVERY = 20;      // 1 je Sekunde
     private const int TERRAIN_EVERY = 100;     // für den Admin höchstens alle 5 s
@@ -47,6 +47,7 @@ public sealed class RunningGame
 
     private readonly RoomSettings _settings;
     private readonly IReadOnlyList<Seat> _seats;
+    private readonly bool _hasHumans;
     private readonly ServerOptions _options;
     private readonly ILogger _log;
     private readonly string _name;
@@ -75,6 +76,7 @@ public sealed class RunningGame
     {
         _settings = settings;
         _seats = seats;
+        _hasHumans = seats.Any(s => s.Human != null);
         _options = options;
         _log = log;
         _room = room;
@@ -88,6 +90,13 @@ public sealed class RunningGame
     public void Start() => new Thread(Run) { IsBackground = true, Name = _name }.Start();
 
     public void Stop() => _stop = true;
+
+    /// <summary>Der Admin beendet das Spiel: Alle erfahren es, einen Sieger gibt es nicht.</summary>
+    public void End() => _inbox.Enqueue(() =>
+    {
+        Broadcast(Json.Write(MessageType.GameOver, new GameOver(null, null)));
+        _stop = true;
+    });
 
     // ---- von außen, aus jedem Faden ----
 
@@ -289,10 +298,12 @@ public sealed class RunningGame
             var begin = clock.Elapsed;
             while (_inbox.TryDequeue(out var action))
                 action();
+            if (_stop)
+                return;
             _sim.Step(DT);
             events.AddRange(_sim.TakeEvents());
             _ticks++;
-            if (_ticks % SNAPSHOT_EVERY == 0)
+            if (_ticks % SPECTATOR_EVERY == 0 || _clients.Any(c => c.Feed.Owner != PlayerFeed.SPECTATOR))
             {
                 Publish(events);
                 events.Clear();
@@ -307,6 +318,13 @@ public sealed class RunningGame
             if (_sim.GameOver)
             {
                 Broadcast(Json.Write(MessageType.GameOver, new GameOver(_sim.Winner, _sim.Winner is { } w ? _seats[w].Name : null)));
+                return;
+            }
+            // Wie im Einzelspiel: Sind alle Menschen ausgeschieden, spielen die KIs es nicht unter sich aus
+            if (_hasHumans && _seats.All(s => s.Human == null || _sim.players[s.Owner].Defeated))
+            {
+                PublishPlayers();
+                Broadcast(Json.Write(MessageType.GameOver, new GameOver(null, null)));
                 return;
             }
             if (_clients.Count > 0 || _adminWatches)
@@ -342,15 +360,16 @@ public sealed class RunningGame
         }
         foreach (var c in _clients)
         {
+            bool plays = c.Feed.Owner != PlayerFeed.SPECTATOR;
             // Ein langsamer Client bekommt keinen Schnappschuss; der nächste enthält den ganzen Unterschied
-            if ((c.Session.Connection?.PendingBytes ?? 0) < SLOW_CLIENT_BYTES)
+            if ((plays || _ticks % SPECTATOR_EVERY == 0) && (c.Session.Connection?.PendingBytes ?? 0) < SLOW_CLIENT_BYTES)
             {
                 c.Session.Send(c.Feed.Snapshot((uint)_ticks, c.TilesDue));
                 c.TilesDue = false;
             }
             if (c.Feed.Events(events) is { } mine)
                 c.Session.Send(mine);
-            if (_ticks % PRIVATE_EVERY == 0 && c.Feed.Private() is { } changes)
+            if (plays && c.Feed.Private() is { } changes)
                 c.Session.Send(changes);
         }
     }

@@ -42,11 +42,11 @@ public partial class RTSGameplayScreen
             // Spiel laden: die gespeicherte Welt statt einer neuen Karte
             RestoreWorld(_loadedSave);
         }
-        else if (_watch == null)
+        else if (_online == null)
         {
             sim.NewWorld(mapDims.Width, mapDims.Height, _playerCount, _capital, _seasonYearMinutes);
         }
-        if (_watch == null)
+        if (_online == null)
             sim.EnterWorld();
 
         // Eingebaute KI als Gegner aktivieren — Solo-Spiel bekommt automatisch
@@ -399,7 +399,7 @@ public partial class RTSGameplayScreen
         // Spiel laden: die gespeicherte Kamera statt des Startblicks
         if (_loadedSave != null)
             RestoreCamera(_loadedSave);
-        if (_watch != null)
+        if (_online != null)
             ViewPlayer(0);
 
         // Testmodus (--test): so weit heraus, dass die Karte das Fenster gerade

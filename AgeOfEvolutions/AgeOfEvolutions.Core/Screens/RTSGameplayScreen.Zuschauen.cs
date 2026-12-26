@@ -15,15 +15,20 @@ using UnitState = AoE.Core.Entities.UnitState;
 namespace AgeOfEvolutions.Core.Screens;
 
 /// <summary>
-/// Der Admin sieht einem Spiel des Servers zu: ohne Nebel, ohne eigene Farbe, ohne Befehle. Die Welt kommt vom
-/// <see cref="SpectatorClient"/>; gezeichnet wird sie wie jedes andere Spiel. Wo die Leiste sonst den eigenen Spieler zeigt,
+/// Spiele des Servers. Als Mitspieler (nur <see cref="_online"/>) spielt man wie allein, die Befehle gehen an den Server
+/// (<see cref="Issue"/>). Als Zuschauer (auch <see cref="_watch"/>): ohne Nebel, ohne eigene Farbe, ohne Befehle. Die Welt kommt vom
+/// <see cref="OnlineClient"/>; gezeichnet wird sie wie jedes andere Spiel. Wo die Leiste sonst den eigenen Spieler zeigt,
 /// zeigt sie den gewählten (<see cref="_view"/>), und statt der Befehlstasten stehen dort alle Spieler.
 /// </summary>
 public partial class RTSGameplayScreen
 {
     private const int WATCH_COLUMNS = 2, WATCH_CELL_WIDTH = 250, WATCH_CELL_HEIGHT = 40, WATCH_GAP = 6;
 
-    private readonly SpectatorClient _watch;
+    // Die Verbindung zum Server, null im eigenen Spiel; als Mitspieler ist man auch dort Spieler 0 (MirrorWorld)
+    private readonly OnlineClient _online;
+
+    // Dieselbe Verbindung, aber nur, wer zuschaut
+    private readonly OnlineClient _watch;
     private bool _watchEnded;
 
     // Wessen Vorräte, Bevölkerung und Zeitalter die obere Leiste zeigt; im eigenen Spiel immer Spieler 0
@@ -31,12 +36,13 @@ public partial class RTSGameplayScreen
 
     private Data.Player Viewed => players[_view];
 
-    /// <summary>Zeigt ein Spiel des Servers. <paramref name="watch"/> hat die Welt schon und gehört ab jetzt diesem Bildschirm.</summary>
-    internal RTSGameplayScreen(SpectatorClient watch)
-        : this(watch.World.Sim._mapSize, watch.World.Sim._mapStyle)
+    /// <summary>Zeigt ein Spiel des Servers. <paramref name="online"/> hat die Welt schon und gehört ab jetzt diesem Bildschirm.</summary>
+    internal RTSGameplayScreen(OnlineClient online)
+        : this(online.World.Sim._mapSize, online.World.Sim._mapStyle)
     {
-        _watch = watch;
-        sim = watch.World.Sim;
+        _online = online;
+        _watch = online.World.IsPlayer ? null : online;
+        sim = online.World.Sim;
         AiEnabled = false;
     }
 
@@ -135,23 +141,33 @@ public partial class RTSGameplayScreen
     }
 
     /// <summary>Ist das Spiel zu Ende oder die Verbindung weg, geht es zurück ins Hauptmenü - mit einem Satz dazu.</summary>
-    private void CheckWatchEnd()
+    private void CheckOnlineEnd()
     {
-        if (_watchEnded || _watch.State is not (SpectatorState.Over or SpectatorState.Closed))
+        // Wer ausscheidet, ist fertig, auch wenn andere weiterspielen
+        bool lost = _watch == null && players[0].Defeated;
+        // Beim Verlassen trennt UnloadContent selbst: kein Abbruch, sonst sperrte ein leerer Hinweis sechs Sekunden das Menü
+        if (_watchEnded || IsExiting || _online.State is not (OnlineState.Over or OnlineState.Closed) && !lost)
             return;
         _watchEnded = true;
-        if (_watch.State == SpectatorState.Closed)
+        if (_online.State == OnlineState.Closed)
         {
             LoadingScreen.Load(ScreenManager, false, null, new BackgroundScreen(), new MainMenuScreen(),
-                               new MessageBoxScreen(_watch.Message ?? "", false, TimeSpan.FromSeconds(6), true));
+                               new MessageBoxScreen(_online.Message ?? "", false, TimeSpan.FromSeconds(6), true));
             return;
         }
         // Das Ende könnte hinter dem Pausenmenü liegen: Das schließt sich dann
         foreach (var screen in ScreenManager.GetScreens())
             if (screen != this)
                 screen.ExitScreen();
-        _music.PlayEinspieler(GameMusic.SIEG, GameMusicVolume());
-        string title = _watch.Winner is { } winner && winner >= 0 && winner < players.Length
+        if (_watch == null && (lost || _online.Winner != null))
+        {
+            _music.PlayEinspieler(_online.Winner == 0 ? GameMusic.SIEG : GameMusic.NIEDERLAGE, GameMusicVolume());
+            ScreenManager.AddScreen(EndScreen(_online.Winner), null);
+            return;
+        }
+        if (_online.Winner != null)
+            _music.PlayEinspieler(GameMusic.SIEG, GameMusicVolume());
+        string title = _online.Winner is { } winner && winner >= 0 && winner < players.Length
             ? Lang.F("{0} gewonnen!", sim.PlayerLabel(winner)) : Lang.T("Spiel beendet");
         ScreenManager.AddScreen(new GameOverScreen(title, "", true), null);
     }
@@ -174,7 +190,7 @@ public partial class RTSGameplayScreen
             if (chosen)
                 DrawMinimapFrame(sb, r, MenuStyle.Gold);
             float fade = p.Defeated ? 0.45f : 1f;
-            sb.Draw(px, new Rectangle(r.X + 4, r.Y + 4, 8, r.Height - 8), PlayerColours.Of(i) * fade);
+            sb.Draw(px, new Rectangle(r.X + 4, r.Y + 4, 8, r.Height - 8), PlayerColours.Of(p.Colour) * fade);
 
             string right = p.Defeated ? Lang.T("besiegt") : p.PopulationCount.ToString();
             float scale = 0.8f, rightWidth = font.MeasureString(right).X * scale;
@@ -228,7 +244,7 @@ public partial class RTSGameplayScreen
         {
             var (from, to) = (MinimapPoint(b.X, b.Y, r), MinimapPoint(b.X + b.Width, b.Y + b.Height, r));
             sb.Draw(px, new Rectangle((int)from.X, (int)from.Y, Math.Max(2, (int)to.X - (int)from.X), Math.Max(2, (int)to.Y - (int)from.Y)),
-                    PlayerColours.Of(b.OwnerId));
+                    PlayerColours.Of(players[b.OwnerId].Colour));
         }
     }
 }

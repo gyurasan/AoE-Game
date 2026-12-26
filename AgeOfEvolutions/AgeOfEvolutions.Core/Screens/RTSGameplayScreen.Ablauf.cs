@@ -26,8 +26,8 @@ public partial class RTSGameplayScreen
         // auch im Pausenmenü und beim Verlassen: die Musik blendet ein und aus
         UpdateMusic((float)gameTime.ElapsedGameTime.TotalSeconds);
 
-        // Beim Zuschauen geht das Spiel auf dem Server auch hinter dem Pausenmenü weiter
-        if (!IsActive && _watch == null)
+        // Auf dem Server geht das Spiel auch hinter dem Pausenmenü weiter
+        if (!IsActive && _online == null)
             return;
 
         // Keep the HUD and selection maths in sync with window resizes.
@@ -43,7 +43,7 @@ public partial class RTSGameplayScreen
         // hört aber nicht auf Maus und Tasten - die gelten dann einem anderen Programm
         if (_watch != null && IsActive && ScreenManager.Game.IsActive)
             HandleWatchInput(gameTime);
-        else if (_watch == null && ScreenManager?.Game.IsActive != false)
+        else if (_watch == null && IsActive && ScreenManager?.Game.IsActive != false)
             HandleRtsInput(gameTime);
         // Was die Befehle des Spielers gemeldet haben, gleich anzeigen (Setzmodus, Meldungen)
         PresentSimEvents();
@@ -54,16 +54,16 @@ public partial class RTSGameplayScreen
             Simulate(gameTime);
         MeasureUpdate(uhr.Elapsed.TotalMilliseconds);
         GlideCamera();
-        if (_watch != null)
-            CheckWatchEnd();
+        if (_online != null)
+            CheckOnlineEnd();
     }
 
     /// <summary>Ein Schritt: erst die Welt (GameSimulation.Step), dann alles, was nur zum Ansehen da ist.</summary>
     private void Simulate(GameTime gameTime)
     {
         float dt = (float)gameTime.ElapsedGameTime.TotalSeconds;
-        if (_watch != null)
-            _watch.Advance(dt);
+        if (_online != null)
+            _online.Advance(dt);
         else
             sim.Step(dt);
 

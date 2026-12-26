@@ -8,7 +8,7 @@ using Microsoft.Xna.Framework;
 namespace AgeOfEvolutions.Screens;
 
 /// <summary>
-/// Die Frage nach „Neues Spiel“ (Nutzer 2026-12-25: „das gefragt wird wenn man ein Spiel startet (lokal) wieviele
+/// Die Frage nach „Neues Spiel“ → „Offline“ (Nutzer 2026-12-25: „das gefragt wird wenn man ein Spiel startet (lokal) wieviele
 /// Gegner es haben soll“): 1 bis 7 Gegner, darunter „Zurück“. Die Wahl startet das Spiel und wird gemerkt.
 /// Passen so viele Spieler nicht auf die gewählte Karte, startet „Kontinent“ - der Eintrag sagt es vorher.
 /// </summary>

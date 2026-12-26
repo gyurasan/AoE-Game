@@ -112,19 +112,19 @@ public class UnitLinesTests
     public void Werte_je_Stufe()
     {
         Assert.Equal((45, 45, 3, 0, 0, 4), Werte(Speer()));
-        Assert.Equal((55, 55, 4, 0, 0, 4), Werte(Pikenier()));
-        Assert.Equal((60, 60, 6, 0, 0, 4), Werte(Hellebardier()));
+        Assert.Equal((55, 55, 4, 1, 0, 4), Werte(Pikenier()));
+        Assert.Equal((60, 60, 6, 2, 0, 4), Werte(Hellebardier()));
         Assert.Equal((45, 45, 3, 0, 0, 7), Werte(new Scout(0, Ort)));
-        Assert.Equal((60, 60, 7, 0, 0, 7), Werte(Leichte()));
+        Assert.Equal((60, 60, 7, 1, 0, 7), Werte(Leichte()));
         Assert.Equal((120, 120, 12, 0, 0, 5), Werte(Ritter()));
-        Assert.Equal((140, 140, 14, 0, 0, 5), Werte(Kavalier()));
-        Assert.Equal((180, 180, 16, 0, 0, 6), Werte(Paladin()));
+        Assert.Equal((140, 140, 14, 1, 0, 5), Werte(Kavalier()));
+        Assert.Equal((180, 180, 16, 2, 0, 6), Werte(Paladin()));
         // der Schwere Armbrustschütze: noch einmal +10 LP wie beim Armbrustschützen, Reichweite und Sicht bleiben
-        Assert.Equal((50, 50, 6, 0, 5, 6), Werte(Schwerer()));
+        Assert.Equal((50, 50, 6, 2, 5, 6), Werte(Schwerer()));
         // der Paladin hält als einziger Reiter Pfeile besser ab
-        Assert.Equal(0, Kavalier().Stats.GetTotalArmor(UnitClass.Infantry, true));
-        Assert.Equal(1, Paladin().Stats.GetTotalArmor(UnitClass.Infantry, true));
-        Assert.Equal(0, Paladin().Stats.GetTotalArmor(UnitClass.Infantry, false));
+        Assert.Equal(1, Kavalier().Stats.GetTotalArmor(UnitClass.Infantry, true));
+        Assert.Equal(3, Paladin().Stats.GetTotalArmor(UnitClass.Infantry, true));
+        Assert.Equal(2, Paladin().Stats.GetTotalArmor(UnitClass.Infantry, false));
     }
 
     [Fact]
@@ -182,6 +182,27 @@ public class UnitLinesTests
             foreach (var klasse in new[] { UnitClass.Cavalry, UnitClass.Archer, UnitClass.Infantry })
                 Assert.Equal(a.Stats.GetTotalAttack(klasse), b.Stats.GetTotalAttack(klasse));
         }
+    }
+
+    /// <summary>
+    /// Nutzer 2026-12-26: „weiterentwickelte Soldaten sollten sich dann auch etwas weniger schnell besiegen lassen. Sie sind je
+    /// nach entwicklung immer besser gepanzert“ - jede Stufe hält gegen dieselben Angreifer mehr Treffer aus als die vorige.
+    /// </summary>
+    [Fact]
+    public void Jede_Stufe_ist_besser_gepanzert_und_haelt_mehr_aus()
+    {
+        foreach (var (neu, linie) in new (Func<UnitEntity>, UnitLine)[]
+                 {
+                     (() => new Militia(1, Ort), UnitLine.Militia), (() => Speer(1), UnitLine.Spearman), (() => new Archer(1, Ort), UnitLine.Archer),
+                     (() => new Skirmisher(1, Ort), UnitLine.Skirmisher), (() => new Scout(1, Ort), UnitLine.Scout), (() => Ritter(1), UnitLine.Knight),
+                 })
+            for (int stufe = 1; stufe <= linie.Upgrades.Count; stufe++)
+            {
+                UnitEntity vorher = Mit(neu(), linie.Upgrades.Take(stufe - 1).ToArray()), jetzt = Mit(neu(), linie.Upgrades.Take(stufe).ToArray());
+                Assert.Equal(vorher.Stats.BaseArmor + 1, jetzt.Stats.BaseArmor);
+                foreach (var angreifer in new UnitEntity[] { new Militia(0, Ort), Speer(), new Archer(0, Ort), Ritter() })
+                    Assert.True(SchlaegeBisTod(angreifer, jetzt) > SchlaegeBisTod(angreifer, vorher) || angreifer is Knight, $"{linie.NameOf(stufe)} gegen {angreifer.Type}");
+            }
     }
 
     // --- Kräfteverhältnis (Nutzer 2026-10-18) -------------------------------------------

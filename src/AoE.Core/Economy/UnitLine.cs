@@ -27,6 +27,12 @@ public sealed class UnitLine
     /// <summary>Die Ritter-Linie: Ritter → Kavalier → Paladin.</summary>
     public static readonly UnitLine Knight = new("Ritter", Tech.Cavalier, Tech.Paladin);
 
+    /// <summary>
+    /// So viel Rüstung bringt jede Stufe jeder Linie, gegen Hiebe wie Pfeile: weiterentwickelte Soldaten sind
+    /// besser gepanzert und fallen langsamer (Nutzer 2026-12-26).
+    /// </summary>
+    public const int ARMOR_PER_STAGE = 1;
+
     /// <summary>Der Name der Stufe 0.</summary>
     public string BaseName { get; }
 
@@ -84,6 +90,7 @@ public sealed class UnitLine
 
         entity.Stats.HitPoints += hitPoints;
         entity.CurrentHp += hitPoints;
+        entity.Stats.BaseArmor += ARMOR_PER_STAGE;
 
         // Der Schadensrechner zählt den Grundangriff gegen Reiter doppelt;
         // ohne den Abzug träfe schon der Krieger Reiter härter als der Speerkämpfer,
@@ -108,6 +115,7 @@ public sealed class UnitLine
 
         entity.Stats.HitPoints += hitPoints;
         entity.CurrentHp += hitPoints;
+        entity.Stats.BaseArmor += ARMOR_PER_STAGE;
         int bonus = entity.Stats.GetTotalAttack(UnitClass.Cavalry) - entity.Stats.BaseAttack;
         entity.Stats.BaseAttack += attack;
         entity.Stats.AddAttackBonus(UnitClass.Cavalry, bonus + cavalryBonus);
@@ -128,6 +136,7 @@ public sealed class UnitLine
 
         entity.Stats.HitPoints += hitPoints;
         entity.CurrentHp += hitPoints;
+        entity.Stats.BaseArmor += ARMOR_PER_STAGE;
         entity.Stats.BaseAttack += attack;
 
         return true;
@@ -148,6 +157,7 @@ public sealed class UnitLine
         // 40 Lebenspunkte statt der 35 aus AoE II (Nutzer 2026-12-18)
         entity.Stats.HitPoints += 10;
         entity.CurrentHp += 10;
+        entity.Stats.BaseArmor += ARMOR_PER_STAGE;
         if (farther)
         {
             entity.Stats.VisionRange += 1;

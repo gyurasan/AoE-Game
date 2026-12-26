@@ -7,7 +7,7 @@ namespace AgeOfEvolutions.Core.Screens;
 public partial class RTSGameplayScreen
 {
     /// <summary>Beginnt im Gebäude <paramref name="b"/> eine Forschung (Command.Research).</summary>
-    internal bool Research(Data.Building b, Tech tech) => sim.Apply(new Command.Research(0, b.NetId, tech)) > 0;
+    internal bool Research(Data.Building b, Tech tech) => Issue(new Command.Research(0, b.NetId, tech)) > 0;
 
     /// <summary>
     /// Startet den Aufstieg ins nächste Zeitalter (Taste A) - nur mit ausgewähltem Stadtzentrum, nicht immer im
@@ -18,6 +18,6 @@ public partial class RTSGameplayScreen
         if (SelectedOwnTownCenter() == null)
             ShowHudMessage(Lang.T("Erst das Stadtzentrum auswählen"));
         else
-            sim.Apply(new Command.AdvanceAge(0));
+            Issue(new Command.AdvanceAge(0));
     }
 }

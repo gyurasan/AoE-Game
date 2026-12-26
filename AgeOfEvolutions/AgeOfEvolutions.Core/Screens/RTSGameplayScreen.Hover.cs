@@ -89,8 +89,7 @@ public partial class RTSGameplayScreen
         bool hasVillager = selectedUnits.Any(u => u.OwnerId == 0 && u.Core is CoreVillager);
 
         // Eigenes beschädigtes Gebäude mit Dorfbewohnern in der Auswahl: der Klick repariert (C15)
-        if (BuildingUnder(worldPos) is { IsComplete: true, OwnerId: 0 } dmg
-            && dmg.Health < dmg.MaxHealth && hasVillager)
+        if (RepairTargetUnder(worldPos) is { } dmg)
             return HoverTarget.Of(dmg);
 
         // Lebendes Raubtier: der Klick befiehlt den Angriff (RT)

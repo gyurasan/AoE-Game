@@ -126,7 +126,7 @@ public class MilitiaLineTests
         Assert.Equal(lp, miliz.Stats.HitPoints);
         Assert.Equal(lp, miliz.CurrentHp);
         Assert.Equal(angriff, miliz.Stats.BaseAttack);
-        Assert.Equal(0, miliz.Stats.BaseArmor);
+        Assert.Equal(stufe, miliz.Stats.BaseArmor);   // je Stufe eine (Nutzer 2026-12-26)
         Assert.Equal(angriff, DamageCalculator.CalculateDamage(miliz, new SpearMan(1, Ort)));
     }
 

@@ -37,7 +37,7 @@ public partial class RTSGameplayScreen
     }
 
     /// <summary>Reißt ein eigenes Gebäude ab (Command.Demolish).</summary>
-    private void Demolish(Data.Building b) => sim.Apply(new Command.Demolish(0, b.NetId));
+    private void Demolish(Data.Building b) => Issue(new Command.Demolish(0, b.NetId));
 
     /// <summary>
     /// Ob ein Gebäude dieses Typs mit der linken oberen Ecke auf
@@ -53,7 +53,7 @@ public partial class RTSGameplayScreen
     /// </summary>
     private void PlaceBuilding(BuildingType type, Vector2 cell)
     {
-        sim.Apply(new Command.Build(0, type, (int)cell.X, (int)cell.Y, SelectedIds()));
+        Issue(new Command.Build(0, type, (int)cell.X, (int)cell.Y, SelectedIds()));
         // JZ3: im Winter wird nicht gesät (der Setzmodus kann aus dem Herbst stammen)
         if (type == BuildingType.Farm && !tileMap.CanSow)
             placing = null;

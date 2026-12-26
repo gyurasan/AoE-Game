@@ -58,7 +58,7 @@ public partial class RTSGameplayScreen
     /// </summary>
     private bool TryToggleSiegeDeploy()
     {
-        return sim.Apply(new Command.ToggleSiege(0, SelectedIds())) > 0;
+        return Issue(new Command.ToggleSiege(0, SelectedIds())) > 0;
     }
 
     private static float SiegeAspect(UnitType type)

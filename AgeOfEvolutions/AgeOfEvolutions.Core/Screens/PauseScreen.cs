@@ -1,3 +1,4 @@
+using System;
 using AgeOfEvolutions.Core.Localization;
 using AgeOfEvolutions.Core.Screens;
 
@@ -13,12 +14,20 @@ namespace AgeOfEvolutions.Screens;
 /// </summary>
 class PauseScreen : MenuScreen
 {
-    /// <summary>
-    /// Initializes a new instance of the <see cref="PauseScreen"/> class.
-    /// </summary>
-    /// <param name="canSave">false beim Zuschauen: Das Spiel gehört dem Server.</param>
-    public PauseScreen(bool canSave = true)
-        : base(Lang.T("Pause"))
+    /// <summary>Im eigenen Spiel.</summary>
+    public PauseScreen() : this(false, false, null)
+    {
+    }
+
+    /// <summary>In einem Spiel des Servers: Es läuft weiter, und gespeichert wird nicht.</summary>
+    /// <param name="plays">Als Mitspieler - wer geht, gibt auf. Sonst als Zuschauer.</param>
+    /// <param name="endForAll">Nur für den Admin beim Zuschauen: beendet das Spiel auf dem Server.</param>
+    public PauseScreen(bool plays, Action endForAll) : this(true, plays, endForAll)
+    {
+    }
+
+    private PauseScreen(bool online, bool plays, Action endForAll)
+        : base(online ? Lang.T("Das Spiel läuft weiter") : Lang.T("Pause"))
     {
         // Create our menu entries.
         MenuEntry resumeGameMenuEntry = new MenuEntry(Lang.T("Fortsetzen"));
@@ -30,13 +39,29 @@ class PauseScreen : MenuScreen
         resumeGameMenuEntry.Selected += OnCancel;
         saveGameMenuEntry.Selected += SaveGameMenuEntrySelected;
         settingsMenuEntry.Selected += SettingsMenuEntrySelected;
-        quitGameMenuEntry.Selected += QuitGameMenuEntrySelected;
+        if (plays)
+            quitGameMenuEntry.Selected += AskToSurrender;
+        else
+            quitGameMenuEntry.Selected += QuitGameMenuEntrySelected;
 
         // Add entries to the menu.
         MenuEntries.Add(resumeGameMenuEntry);
-        if (canSave)
+        if (!online)
             MenuEntries.Add(saveGameMenuEntry);
         MenuEntries.Add(settingsMenuEntry);
+        if (online)
+            quitGameMenuEntry.Text = plays ? Lang.T("Aufgeben und verlassen") : Lang.T("Zuschauen beenden");
+        if (endForAll != null)
+        {
+            var end = new MenuEntry(Lang.T("Spiel für alle beenden"));
+            end.Selected += (_, e) =>
+            {
+                var ask = new MessageBoxScreen(Lang.T("Spiel für alle beenden?") + "\n" + Lang.T("Dies lässt sich nicht rückgängig machen."));
+                ask.Accepted += (_, _) => endForAll();
+                ScreenManager.AddScreen(ask, e.PlayerIndex);
+            };
+            MenuEntries.Add(end);
+        }
         MenuEntries.Add(quitGameMenuEntry);
     }
 
@@ -74,5 +99,13 @@ class PauseScreen : MenuScreen
     private void QuitGameMenuEntrySelected(object sender, PlayerIndexEventArgs e)
     {
         LoadingScreen.Load(ScreenManager, false, null, new BackgroundScreen(), new MainMenuScreen());
+    }
+
+    // Anders als im eigenen Spiel mit Rückfrage: Zurück kann man nicht
+    private void AskToSurrender(object sender, PlayerIndexEventArgs e)
+    {
+        var ask = new MessageBoxScreen(Lang.T("Aufgeben und das Spiel verlassen?") + "\n" + Lang.T("Dies lässt sich nicht rückgängig machen."));
+        ask.Accepted += QuitGameMenuEntrySelected;
+        ScreenManager.AddScreen(ask, e.PlayerIndex);
     }
 }

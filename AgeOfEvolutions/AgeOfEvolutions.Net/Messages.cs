@@ -23,6 +23,8 @@ public sealed record LeaveRoom;
 public sealed record UpdateRoom(RoomSettings Settings);
 public sealed record Ready(bool IsReady);
 public sealed record StartGame;
+/// <summary>Beendet das Spiel, dem der Absender zusieht, für alle. Nur der Admin.</summary>
+public sealed record EndGame;
 /// <summary>Die KI spielt den eigenen Platz weiter, null = wieder selbst. Nur, wenn der Server es erlaubt (Tests).</summary>
 public sealed record Autopilot(int? Level);
 

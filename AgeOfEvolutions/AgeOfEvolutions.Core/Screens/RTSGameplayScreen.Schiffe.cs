@@ -62,7 +62,7 @@ public partial class RTSGameplayScreen
         float w = length * cameraZoom, h = length * 0.18f * cameraZoom;
         var hull = new Rectangle((int)(keel.X - w / 2), (int)(keel.Y - h), (int)w, (int)h);
         spriteBatch.Draw(px, hull, hover ? new Color(150, 100, 60) : new Color(110, 70, 40));
-        var sailColor = Data.PlayerColours.Of(unit.OwnerId);
+        var sailColor = Data.PlayerColours.Of(players[unit.OwnerId].Colour);
         float sh = length * 0.45f * cameraZoom, sw = length * 0.4f * cameraZoom;
         spriteBatch.Draw(px, new Rectangle((int)(keel.X - 1), (int)(hull.Y - sh - 4 * cameraZoom), Math.Max(1, (int)(2 * cameraZoom)), (int)(sh + 4 * cameraZoom)), new Color(70, 45, 25));
         spriteBatch.Draw(px, new Rectangle((int)(keel.X - sw / 2), (int)(hull.Y - sh), (int)sw, (int)(sh * 0.8f)), sailColor);

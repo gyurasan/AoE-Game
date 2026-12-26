@@ -100,9 +100,9 @@ public class ArcherLineTests
     public void Werte_je_Stufe()
     {
         Assert.Equal((30, 30, 4, 0, 4, 5), Werte(new Archer(0, Ort)));
-        Assert.Equal((40, 40, 5, 0, 5, 6), Werte(Armbrust()));
+        Assert.Equal((40, 40, 5, 1, 5, 6), Werte(Armbrust()));
         Assert.Equal((30, 30, 2, 0, 4, 5), Werte(new Skirmisher(0, Ort)));
-        Assert.Equal((40, 40, 3, 0, 5, 6), Werte(Elite()));
+        Assert.Equal((40, 40, 3, 1, 5, 6), Werte(Elite()));
     }
 
     [Fact]
@@ -174,8 +174,8 @@ public class ArcherLineTests
                 Assert.True(trifft * 2 <= faellt, $"Plänkler {trifft} Treffer, Schütze {faellt}");
             }
         // der Elite-Plänkler trifft Schützen härter und hält mehr Pfeile aus als der Plänkler
-        Assert.Equal(7, Schlag(new Skirmisher(0, Ort), Armbrust(1)));
-        Assert.Equal(10, Schlag(Elite(), Armbrust(1)));
+        Assert.Equal(6, Schlag(new Skirmisher(0, Ort), Armbrust(1)));
+        Assert.Equal(9, Schlag(Elite(), Armbrust(1)));
         Assert.Equal(2, Schlag(Armbrust(1), new Skirmisher(0, Ort)));
         Assert.Equal(1, Schlag(Armbrust(1), Elite()));
     }

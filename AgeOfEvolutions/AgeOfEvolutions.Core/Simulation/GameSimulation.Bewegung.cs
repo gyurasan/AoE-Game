@@ -110,7 +110,6 @@ public sealed partial class GameSimulation
             return false;
         }
 
-        direction.Normalize();
         // anfahren, vor dem Ziel abbremsen
         float remaining = distance;
         for (int i = 1; i < unit.Path.Count; i++)
@@ -125,7 +124,8 @@ public sealed partial class GameSimulation
         float schnee = unit.IsShip || unterFuss is null or { Type: TileType.Water } ? 1f
             : SeasonRules.SpeedFactor(tileMap.SnowCover, unterFuss.RoadLevel >= 1 || unterFuss.IsPath, tileMap.Climate);
         // B3: Gleichschritt — das Tempo bleibt unter dem Marsch-Faktor
-        var next = unit.Position + direction * unit.MovementSpeed * 40 * MarchPace(unit, unit.Pace) * dt * _unitSpeed * wegBonus * schnee;
+        float step = unit.MovementSpeed * 40 * MarchPace(unit, unit.Pace) * dt * _unitSpeed * wegBonus * schnee;
+        var next = StepTo(unit.Position, nextPosition, step);
         var nextCell = tileMap.WorldToGrid(next);
         // dort ist etwas, das die Einheit erst jetzt sieht: nicht betreten, neuen Weg suchen
         if (nextCell != before && !tileMap.IsWalkable((int)nextCell.X, (int)nextCell.Y))
@@ -135,6 +135,25 @@ public sealed partial class GameSimulation
             return false;
         }
         unit.Position = next;
+        PassWaypoint(unit);
         return false;
+    }
+
+    /// <summary>
+    /// Ein Schritt auf <paramref name="point"/> zu, nie darüber hinaus: Der Server rechnet 20 Schritte je Sekunde, bei hohem Tempo
+    /// sprang die Figur sonst ewig über den Punkt hin und her (Nutzer 2026-12-26: „bewegt sich sehr schnell aber nicht von der Stelle“).
+    /// </summary>
+    private static Vector2 StepTo(Vector2 from, Vector2 point, float step)
+    {
+        var way = point - from;
+        float distance = way.Length();
+        return step >= distance ? point : from + way / distance * step;
+    }
+
+    /// <summary>Genau auf einem Zwischenpunkt geht es im nächsten Schritt gleich weiter, ohne dort einen Schritt lang zu stehen.</summary>
+    private static void PassWaypoint(Unit unit)
+    {
+        if (unit.Path.Count >= 2 && unit.Position == unit.Path[0])
+            unit.Path.RemoveAt(0);
     }
 }
