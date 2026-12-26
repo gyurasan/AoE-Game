@@ -41,13 +41,12 @@ public class MehrSpielerTests
         var screen = new RTSGameplayScreen();
         foreach (var (name, wert) in new (string, object)[]
                  { ("tileMap", map), ("players", spieler), ("units", map.Units), ("gatherWorld", new TileMapGatherWorld(map)) })
-            typeof(RTSGameplayScreen).GetField(name, F)!.SetValue(screen, wert);
+            SpielTyp.Schreib(screen, name, wert);
         return screen;
     }
 
     private static object? Rufe(RTSGameplayScreen screen, string name, params object[] args)
-        => typeof(RTSGameplayScreen).GetMethods(F).First(m => m.Name == name && m.GetParameters().Length == args.Length)
-            .Invoke(screen, args);
+        => SpielTyp.Rufe(screen, name, args);
 
     [Fact]
     public void Spielstand_mit_vier_Spielern_ergibt_nach_dem_Laden_denselben_Stand()
@@ -89,7 +88,7 @@ public class MehrSpielerTests
 
         var neu = new RTSGameplayScreen();
         Rufe(neu, "RestoreWorld", stand);
-        Assert.Equal(new[] { "Spieler 0", "Spieler 1", "Spieler 2" }, ((DataPlayer[])typeof(RTSGameplayScreen).GetField("players", F)!.GetValue(neu)!).Select(p => p.Name));
+        Assert.Equal(new[] { "Spieler 0", "Spieler 1", "Spieler 2" }, ((DataPlayer[])SpielTyp.Lies(neu, "players")).Select(p => p.Name));
     }
 
     [Fact]
@@ -119,7 +118,7 @@ public class MehrSpielerTests
     public void Treffer_zaehlen_nur_fuer_den_Getroffenen()
     {
         var screen = Bildschirm(Karte(4), Spieler(4));
-        typeof(RTSGameplayScreen).GetField("_gameSeconds", F)!.SetValue(screen, 42.0);
+        SpielTyp.SimVon(screen).GetType().GetField("_gameSeconds", F)!.SetValue(SpielTyp.SimVon(screen), 42.0);
         Rufe(screen, "RegisterDamageTaken", 2, Vector2.Zero, false);
         Assert.Equal(42.0, Rufe(screen, "LastDamageReceivedAt", 2));
         Assert.All(new[] { 0, 1, 3 }, o => Assert.Equal(0.0, Rufe(screen, "LastDamageReceivedAt", o)));
@@ -233,7 +232,7 @@ public class MehrSpielerTests
         map.AddBuilding(10, 3, "Haus", 2);
         map.UpdateFogOfWarForPlayer(0, map.Units);
         var screen = Bildschirm(map, Spieler(3));
-        var welt = new AgeOfEvolutions.Core.AI.AiBridge(screen) { Owner = 0 };
+        var welt = new AgeOfEvolutions.Core.AI.AiBridge(SpielTyp.SimVon(screen)) { Owner = 0 };
         Assert.Equal(new[] { 2 }, welt.VisibleEnemies().Where(e => e.IsBuilding).Select(e => e.Owner));
     }
 

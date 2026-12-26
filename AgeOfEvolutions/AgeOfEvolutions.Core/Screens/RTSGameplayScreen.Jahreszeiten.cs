@@ -5,6 +5,7 @@ using System.Runtime.InteropServices;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using AoE.Core.World;
+using AgeOfEvolutions.Core.Simulation;
 
 namespace AgeOfEvolutions.Core.Screens;
 
@@ -328,47 +329,27 @@ public partial class RTSGameplayScreen
         float unit = sprite.Width * cameraZoom / area.Width;
         return SeasonOverlayOf(sprite, SeasonOverlay.Snow, unit, depth: depth);
     }
-
-    // --- Erfrorenes Getreide (JZ6) --------------------------------------------------------
-
-    // Nach dem Frost steht das Getreide noch so lange (Spielsekunden): in den ersten
-    // FROST_BROWN_SECONDS wird es grau-braun, ab FROST_FADE_FROM verschwindet es
-    internal const float FROST_WITHER_SECONDS = 8f;
     private const float FROST_BROWN_SECONDS = 1.5f;
     private const float FROST_FADE_FROM = 2f;
     private static readonly Color FrostWithered = new(150, 128, 100);
 
-    private Dictionary<(int X, int Y), float> _frostWheat;   // Deckkraft je Feldkachel vor dem Frost
-    private double _frostAt;
-
-    /// <summary>Merkt sich vor dem Frost, wie dicht das Getreide auf jeder Feldkachel stand.</summary>
-    private void RememberWheatBeforeFrost()
-    {
-        _frostWheat = new Dictionary<(int, int), float>();
-        _frostAt = _gameSeconds;
-        for (int x = 0; x < tileMap.Width; x++)
-            for (int y = 0; y < tileMap.Height; y++)
-                if (tileMap.GetTile(x, y) is { Farm: true } tile && WheatLook(tile).Growth is > 0f and var g)
-                    _frostWheat[(x, y)] = g;
-    }
-
     /// <summary>
     /// Das erfrorene Getreide einer Feldkachel kurz nach dem Frost, oder null.
     /// VERTRAG: null, wenn die Kachel vor dem letzten Frost kein Getreide trug oder der Frost
-    /// <see cref="FROST_WITHER_SECONDS"/> oder länger her ist. Sonst die Deckkraft von vorher,
+    /// <see cref="GameSimulation.FROST_WITHER_SECONDS"/> oder länger her ist. Sonst die Deckkraft von vorher,
     /// ab <see cref="FROST_FADE_FROM"/> s weich bis 0 bei FROST_WITHER_SECONDS, und ein Ton, der
     /// in den ersten <see cref="FROST_BROWN_SECONDS"/> s von Weiß (das Bild wie es ist) zu
     /// grau-braun wechselt. Nur Aussehen: das Getreide ist mit dem Frost schon weg.
     /// </summary>
     internal (float Growth, Color Tint)? FrostWither(int x, int y)
     {
-        if (_frostWheat == null || !_frostWheat.TryGetValue((x, y), out float g0))
+        if (sim._frostWheat == null || !sim._frostWheat.TryGetValue((x, y), out float g0))
             return null;
-        float t = (float)(_gameSeconds - _frostAt);
-        if (t < 0f || t >= FROST_WITHER_SECONDS)
+        float t = (float)(_gameSeconds - sim._frostAt);
+        if (t < 0f || t >= GameSimulation.FROST_WITHER_SECONDS)
             return null;
         float braun = MathHelper.SmoothStep(0f, 1f, MathHelper.Clamp(t / FROST_BROWN_SECONDS, 0f, 1f));
-        float weg = MathHelper.SmoothStep(0f, 1f, MathHelper.Clamp((t - FROST_FADE_FROM) / (FROST_WITHER_SECONDS - FROST_FADE_FROM), 0f, 1f));
+        float weg = MathHelper.SmoothStep(0f, 1f, MathHelper.Clamp((t - FROST_FADE_FROM) / (GameSimulation.FROST_WITHER_SECONDS - FROST_FADE_FROM), 0f, 1f));
         return (g0 * (1f - weg), Color.Lerp(Color.White, FrostWithered, braun));
     }
 

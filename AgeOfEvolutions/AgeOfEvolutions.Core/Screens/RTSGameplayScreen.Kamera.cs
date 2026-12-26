@@ -216,14 +216,4 @@ public partial class RTSGameplayScreen
             screenPos.X / cameraZoom - cameraPosition.X,
             screenPos.Y / cameraZoom - cameraPosition.Y);
     }
-
-    private Vector2 WorldToGrid(Vector2 worldPos)
-    {
-        return tileMap.WorldToGrid(worldPos);
-    }
-
-    private Vector2 GridToWorld(Vector2 gridPos)
-    {
-        return tileMap.GridToWorld(gridPos);
-    }
 }

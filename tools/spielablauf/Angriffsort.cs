@@ -193,7 +193,7 @@ static class Angriffsort
         try
         {
             var w = NeueWelt();
-            RTSGameplayScreen.TestBombard = true;   // die Welt baut ohne Beschuss (F1)
+            AgeOfEvolutions.Core.Simulation.GameSimulation.TestBombard = true;   // die Welt baut ohne Beschuss (F1)
             var p = Raubtiere.Platz(w);
             var turm = w.Map.AddBuilding(p.X, p.Y, "Wachturm", 1, 2);
             var dorf = Neu(w, UnitType.Villager, 0, p.X + p.D * 4, p.Y);
@@ -210,7 +210,7 @@ static class Angriffsort
         }
         finally
         {
-            RTSGameplayScreen.TestBombard = false;
+            AgeOfEvolutions.Core.Simulation.GameSimulation.TestBombard = false;
             TileMap.TestNoFog = false;
         }
     }

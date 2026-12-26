@@ -36,6 +36,9 @@ public abstract record SimEvent
     /// <summary>Eine Einheit ist gestorben und aus der Welt genommen.</summary>
     public sealed record UnitRemoved(Unit Unit) : SimEvent;
 
+    /// <summary>Eine Einheit hat die Seite gewechselt (F16) und gehört jetzt einem anderen Spieler.</summary>
+    public sealed record UnitConverted(Unit Unit) : SimEvent;
+
     /// <summary>Eine Einheit ist an Bord eines Schiffs gegangen und steht nicht mehr auf der Karte.</summary>
     public sealed record UnitBoarded(Unit Unit, Unit Ship) : SimEvent;
 

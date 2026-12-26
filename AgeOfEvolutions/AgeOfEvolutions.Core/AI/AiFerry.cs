@@ -2,8 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using AgeOfEvolutions.Core.Data;
-using AgeOfEvolutions.Core.Screens;
 using Microsoft.Xna.Framework;
+using AgeOfEvolutions.Core.Simulation;
 using BuildingType = AoE.Core.Entities.BuildingType;
 using Resource = AoE.Core.Entities.Resource;
 using UnitState = AoE.Core.Entities.UnitState;
@@ -56,11 +56,11 @@ public sealed class AiFerry
     /// <summary>Holz, das nach einem Kauf übrig bleiben soll - die Wirtschaft braucht es weiter.</summary>
     private const int WOOD_RESERVE = 50;
 
-    private readonly RTSGameplayScreen _screen;
+    private readonly GameSimulation _sim;
 
-    public AiFerry(RTSGameplayScreen screen, int owner)
+    public AiFerry(GameSimulation sim, int owner)
     {
-        _screen = screen ?? throw new ArgumentNullException(nameof(screen));
+        _sim = sim ?? throw new ArgumentNullException(nameof(sim));
         Owner = owner;
     }
 
@@ -122,7 +122,7 @@ public sealed class AiFerry
     /// </summary>
     public bool NeedsFerry(Unit unit, int x, int y)
     {
-        var map = _screen.tileMap;
+        var map = _sim.tileMap;
         if (unit.IsShip) return false;
         var at = map.WorldToGrid(unit.Position);
         int from = map.LandRegionAround((int)at.X, (int)at.Y);
@@ -132,7 +132,7 @@ public sealed class AiFerry
     }
 
     /// <summary>Die Einheit will nach (x, y) auf einer anderen Insel; ein neuer Wunsch ersetzt den alten.</summary>
-    public void Request(Unit unit, int x, int y) => _wanted[unit] = _screen.tileMap.LandBeside(x, y);
+    public void Request(Unit unit, int x, int y) => _wanted[unit] = _sim.tileMap.LandBeside(x, y);
 
     /// <summary>Die Einheit hat einen Befehl auf ihrer eigenen Insel bekommen - sie fährt nicht mehr mit
     /// und läuft auch nicht mehr zum Schiff.</summary>
@@ -166,8 +166,8 @@ public sealed class AiFerry
     /// </summary>
     public void Tick(float dt)
     {
-        var map = _screen.tileMap;
-        var units = _screen.units;
+        var map = _sim.tileMap;
+        var units = _sim.units;
 
         // 1. Aufräumen
         foreach (var (unit, target) in _wanted.ToList())
@@ -246,7 +246,7 @@ public sealed class AiFerry
                     .OrderBy(u => Vector2.DistanceSquared(u.Position, lead.Position))
                     .Take(CoreTransportShip.CAPACITY)
                     .ToList();
-                _screen.BoardUnits(group, ship);
+                _sim.BoardUnits(group, ship);
                 var boarding = group.Where(u => u.BoardShip == ship).ToList();
                 waiting.RemoveAll(group.Contains);
                 if (boarding.Count == 0)
@@ -292,10 +292,10 @@ public sealed class AiFerry
     /// </summary>
     private void ScoutSea()
     {
-        var map = _screen.tileMap;
-        var units = _screen.units;
+        var map = _sim.tileMap;
+        var units = _sim.units;
         // Ist der gefundene Gegner ausgeschieden, sucht das Schiff den nächsten
-        if (_sightedFoe is { } foe && _screen.PlayerById(foe).Defeated)
+        if (_sightedFoe is { } foe && _sim.PlayerById(foe).Defeated)
             _sightedFoe = null;
         _sightedFoe ??= map.Buildings.FirstOrDefault(b => b.OwnerId != Owner && Seen(b))?.OwnerId;
         if (_sightedFoe != null)
@@ -344,13 +344,13 @@ public sealed class AiFerry
         best ??= near;
         _scoutTarget = best;
         if (best is { } next)
-            _screen.CommandShips(new List<Unit> { ship }, new Vector2(next.X, next.Y));
+            _sim.CommandShips(new List<Unit> { ship }, new Vector2(next.X, next.Y));
     }
 
     /// <summary>Ob eine Kachel des Gebäudes für den Owner gerade sichtbar ist.</summary>
     private bool Seen(Building b)
     {
-        var map = _screen.tileMap;
+        var map = _sim.tileMap;
         for (int x = b.X; x < b.X + b.Width; x++)
             for (int y = b.Y; y < b.Y + b.Height; y++)
                 if (map.IsTileVisible(x, y, Owner))
@@ -368,8 +368,8 @@ public sealed class AiFerry
     /// </summary>
     private void SailStranded(float dt)
     {
-        var map = _screen.tileMap;
-        foreach (var ship in _screen.units.Where(s => s.OwnerId == Owner && s.Type == UnitType.TransportShip).ToList())
+        var map = _sim.tileMap;
+        foreach (var ship in _sim.units.Where(s => s.OwnerId == Owner && s.Type == UnitType.TransportShip).ToList())
         {
             if (ship.Passengers.Count == 0 || ship.State == UnitState.Dead)
             {
@@ -426,7 +426,7 @@ public sealed class AiFerry
                 break;
             }
         }
-        _screen.CommandShips(new List<Unit> { ship }, new Vector2(trip.Target.X, trip.Target.Y));
+        _sim.CommandShips(new List<Unit> { ship }, new Vector2(trip.Target.X, trip.Target.Y));
         trip.Sailing = true;
         trip.Landings++;
         Log?.Invoke($"Fähre: legt mit {ship.Passengers.Count} an Bord ab nach ({trip.Target.X},{trip.Target.Y})");
@@ -435,7 +435,7 @@ public sealed class AiFerry
     /// <summary>Inselkarte: das eigene und das gegnerische Stadtzentrum liegen auf verschiedenen Landmassen.</summary>
     private bool IsIslandMap()
     {
-        var map = _screen.tileMap;
+        var map = _sim.tileMap;
         var own = map.Buildings.FirstOrDefault(b => b.OwnerId == Owner && b.Core.BuildingType == BuildingType.TownCenter);
         var foe = map.Buildings.FirstOrDefault(b => b.OwnerId != Owner && b.Core.BuildingType == BuildingType.TownCenter);
         if (own == null || foe == null) return false;
@@ -453,13 +453,13 @@ public sealed class AiFerry
     /// </summary>
     private void UpdateShipyard()
     {
-        var map = _screen.tileMap;
-        var player = _screen.PlayerById(Owner);
+        var map = _sim.tileMap;
+        var player = _sim.PlayerById(Owner);
         var docks = map.Buildings.Where(b => b.OwnerId == Owner && b.Core.BuildingType == BuildingType.Dock).ToList();
         int wood = player.Resources[Resource.Wood];
         if (docks.Count == 0)
         {
-            var villagers = _screen.units.Where(u => u.OwnerId == Owner && u.Type == UnitType.Villager).ToList();
+            var villagers = _sim.units.Where(u => u.OwnerId == Owner && u.Type == UnitType.Villager).ToList();
             var cost = AoE.Core.Economy.BuildingRules.CostOf(BuildingType.Dock);
             if (villagers.Count < DOCK_VILLAGERS || wood < cost[Resource.Wood] + WOOD_RESERVE)
                 return;
@@ -474,7 +474,7 @@ public sealed class AiFerry
             var center = new Vector2((site.X + 1.5f) * map.TileSize, (site.Y + 1.5f) * map.TileSize);
             var builders = villagers.Where(v => reach.Contains(Cell(v)))
                                     .OrderBy(v => Vector2.DistanceSquared(v.Position, center)).Take(2).ToList();
-            if (_screen.PlaceBuildingFor(Owner, BuildingType.Dock, new Vector2(site.X, site.Y), builders))
+            if (_sim.PlaceBuildingFor(Owner, BuildingType.Dock, new Vector2(site.X, site.Y), builders))
                 Log?.Invoke($"Fähre: Hafen bei ({site.X},{site.Y})");
             return;
         }
@@ -482,25 +482,25 @@ public sealed class AiFerry
         var dock = docks.FirstOrDefault(d => d.IsComplete);
         if (dock == null || dock.Training.Count > 0)
             return;
-        int transports = _screen.units.Count(u => u.OwnerId == Owner && u.Type == UnitType.TransportShip);
-        int soldiers = _screen.units.Count(u => u.OwnerId == Owner && !u.IsShip && u.Type != UnitType.Villager && u.State != UnitState.Dead);
+        int transports = _sim.units.Count(u => u.OwnerId == Owner && u.Type == UnitType.TransportShip);
+        int soldiers = _sim.units.Count(u => u.OwnerId == Owner && !u.IsShip && u.Type != UnitType.Villager && u.State != UnitState.Dead);
         if (transports < TransportsFor(soldiers))
         {
             if (wood >= 125 + WOOD_RESERVE)
-                _screen.TrainSoldierForOwner(Owner, dock, UnitType.TransportShip);
+                _sim.TrainSoldierForOwner(Owner, dock, UnitType.TransportShip);
             return;
         }
-        int boats = _screen.units.Count(u => u.OwnerId == Owner && u.Type == UnitType.FishingBoat);
+        int boats = _sim.units.Count(u => u.OwnerId == Owner && u.Type == UnitType.FishingBoat);
         if (boats < FISHING_BOATS && HasFishNear(dock))
         {
             if (wood >= 75 + WOOD_RESERVE)
-                _screen.TrainSoldierForOwner(Owner, dock, UnitType.FishingBoat);
+                _sim.TrainSoldierForOwner(Owner, dock, UnitType.FishingBoat);
             return;
         }
-        int warships = _screen.units.Count(u => u.OwnerId == Owner && u.Type == UnitType.WarShip);
+        int warships = _sim.units.Count(u => u.OwnerId == Owner && u.Type == UnitType.WarShip);
         if (warships < WARSHIPS && player.Ages.Current >= AoE.Core.Economy.Age.Feudal
             && wood >= 90 + WOOD_RESERVE && player.Resources[Resource.Gold] >= 30)
-            _screen.TrainSoldierForOwner(Owner, dock, UnitType.WarShip);
+            _sim.TrainSoldierForOwner(Owner, dock, UnitType.WarShip);
     }
 
     /// <summary>
@@ -509,12 +509,12 @@ public sealed class AiFerry
     /// </summary>
     private bool HasFishNear(Building dock)
     {
-        var map = _screen.tileMap;
+        var map = _sim.tileMap;
         for (int x = dock.X - 1; x <= dock.X + dock.Width; x++)
             for (int y = dock.Y - 1; y <= dock.Y + dock.Height; y++)
                 if (map.IsNavigable(x, y))
-                    return _screen.BoatWorld.FindNearestSource(new AoE.Core.Entities.Position(x, y), Resource.Food,
-                                                               RTSGameplayScreen.BOAT_FISH_SEARCH) != null;
+                    return _sim.BoatWorld.FindNearestSource(new AoE.Core.Entities.Position(x, y), Resource.Food,
+                                                               GameSimulation.BOAT_FISH_SEARCH) != null;
         return false;
     }
 
@@ -524,9 +524,9 @@ public sealed class AiFerry
     /// </summary>
     private void SendIdleBoats()
     {
-        foreach (var boat in _screen.units.Where(u => u.OwnerId == Owner && u.Type == UnitType.FishingBoat
+        foreach (var boat in _sim.units.Where(u => u.OwnerId == Owner && u.Type == UnitType.FishingBoat
                                                        && u.State == UnitState.Idle && u.Job == null).ToList())
-            _screen.SendBoatFishing(boat);
+            _sim.SendBoatFishing(boat);
     }
 
     /// <summary>
@@ -538,7 +538,7 @@ public sealed class AiFerry
     /// </summary>
     public Point? FindDockSite(Unit walker)
     {
-        var map = _screen.tileMap;
+        var map = _sim.tileMap;
         var tc = map.Buildings.FirstOrDefault(b => b.OwnerId == Owner && b.Core.BuildingType == BuildingType.TownCenter);
         if (tc == null || walker == null) return null;
         int cx = tc.X + tc.Width / 2, cy = tc.Y + tc.Height / 2;
@@ -552,7 +552,7 @@ public sealed class AiFerry
             {
                 int dx = x + size / 2 - cx, dy = y + size / 2 - cy;
                 int dist = dx * dx + dy * dy;
-                if (dist >= bestDist || !_screen.CanPlace(Owner, BuildingType.Dock, new Vector2(x, y)))
+                if (dist >= bestDist || !_sim.CanPlace(Owner, BuildingType.Dock, new Vector2(x, y)))
                     continue;
                 if (!TouchesLand(x, y, size, reach))
                     continue;
@@ -577,7 +577,7 @@ public sealed class AiFerry
 
     private Point Cell(Unit u)
     {
-        var c = _screen.tileMap.WorldToGrid(u.Position);
+        var c = _sim.tileMap.WorldToGrid(u.Position);
         return new Point((int)c.X, (int)c.Y);
     }
 
@@ -585,7 +585,7 @@ public sealed class AiFerry
     /// Richtungen, seine eigene Kachel eingeschlossen), höchstens radius Kacheln von ihm.</summary>
     public HashSet<Point> Reachable(Unit walker, int radius)
     {
-        var map = _screen.tileMap;
+        var map = _sim.tileMap;
         var start = Cell(walker);
         var seen = new HashSet<Point> { start };
         var queue = new Queue<Point>();

@@ -22,4 +22,9 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\AoE.Core\AoE.Core.csproj" />
   </ItemGroup>
+
+  <ItemGroup>
+    <!-- Tests und Prüfwerkzeuge dürfen die Regeln der Simulation (internal) direkt aufrufen -->
+    <InternalsVisibleTo Include="AoE.Tests" />
+  </ItemGroup>
 </Project>

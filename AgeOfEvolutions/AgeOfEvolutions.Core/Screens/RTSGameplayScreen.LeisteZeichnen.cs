@@ -5,6 +5,7 @@ using AgeOfEvolutions.Core.Localization;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
+using AgeOfEvolutions.Core.Simulation;
 using AgeRules = AoE.Core.Economy.AgeRules;
 using BuildingRules = AoE.Core.Economy.BuildingRules;
 using Resource = AoE.Core.Entities.Resource;
@@ -102,7 +103,7 @@ public partial class RTSGameplayScreen
         // Mitte der oberen Leiste: Hinweis oder Ausbildung im Stadtzentrum
         string centerText = null;
         var centerColor = Color.White;
-        var townCenter = TownCenterOf(0);
+        var townCenter = sim.TownCenterOf(0);
         if (hudMessageTimer > 0f)
         {
             centerText = hudMessage;
@@ -145,13 +146,13 @@ public partial class RTSGameplayScreen
         int barY = screenBounds.Height - HUD_BOTTOM_HEIGHT;
         var bottomBarRect = new Rectangle(0, barY, screenBounds.Width, HUD_BOTTOM_HEIGHT);
         DrawPanel(spriteBatch, bottomBarRect);
-        spriteBatch.Draw(px, new Rectangle(0, barY, screenBounds.Width, 2), PanelEdge[(int)AgeOf(0)]);
+        spriteBatch.Draw(px, new Rectangle(0, barY, screenBounds.Width, 2), PanelEdge[(int)sim.AgeOf(0)]);
 
         // Die erhöhte Fläche hinter der Minimap, im Stoff der Leiste mit heller Kante
         var minimapPanel = MinimapPanel();
         DrawPanel(spriteBatch, minimapPanel);
-        spriteBatch.Draw(px, new Rectangle(minimapPanel.X, minimapPanel.Y, minimapPanel.Width, 2), PanelEdge[(int)AgeOf(0)]);
-        spriteBatch.Draw(px, new Rectangle(minimapPanel.X, minimapPanel.Y, 2, minimapPanel.Height), PanelEdge[(int)AgeOf(0)]);
+        spriteBatch.Draw(px, new Rectangle(minimapPanel.X, minimapPanel.Y, minimapPanel.Width, 2), PanelEdge[(int)sim.AgeOf(0)]);
+        spriteBatch.Draw(px, new Rectangle(minimapPanel.X, minimapPanel.Y, 2, minimapPanel.Height), PanelEdge[(int)sim.AgeOf(0)]);
 
         var minimapRect = MinimapRect();
         DrawMinimap(spriteBatch, minimapRect);
@@ -173,7 +174,7 @@ public partial class RTSGameplayScreen
         {
             // Zeiger auf einem Warteschlangen-Feld: was ein Klick dort tut
             var slot = queueSlots[slotIndex];
-            infoLine = Lang.F("{0}: {1} in der Warteschlange", Lang.T(UnitName(slot.Unit, 0)), slot.Count)
+            infoLine = Lang.F("{0}: {1} in der Warteschlange", Lang.T(sim.UnitName(slot.Unit, 0)), slot.Count)
                      + "   " + Lang.F("Klick bricht eine Ausbildung ab   Shift+Klick {0}   die Kosten kommen voll zurück", CANCEL_BATCH);
         }
         else if (hovered.Name != null)
@@ -190,10 +191,10 @@ public partial class RTSGameplayScreen
         else if (selectedUnits.Count == 1)
         {
             var u = selectedUnits[0];
-            infoLine = Lang.T(UnitName(u.Type, u.OwnerId)) + "  " + Lang.F("{0}/{1} LP", u.Health, u.MaxHealth)
+            infoLine = Lang.T(sim.UnitName(u.Type, u.OwnerId)) + "  " + Lang.F("{0}/{1} LP", u.Health, u.MaxHealth)
                        + MonkStatus(u);
             if (u.Job != null)
-                infoLine += "   " + Lang.F("Traglast {0}/{1} {2}", u.CarryingAmount, u.Job.Capacity, ResourceName(u.Job.Resource));
+                infoLine += "   " + Lang.F("Traglast {0}/{1} {2}", u.CarryingAmount, u.Job.Capacity, GameSimulation.ResourceName(u.Job.Resource));
             if (u.BuildSite is { IsComplete: false } site)
                 infoLine += "   " + Lang.F("baut {0} {1} %", Lang.T(site.Type), (int)(site.Construction.Progress * 100));
             if (u.Type == UnitType.TransportShip)
@@ -201,8 +202,7 @@ public partial class RTSGameplayScreen
         }
         else if (placing != null)
         {
-            var entry = BuildMenu.First(e => e.Type == placing.Value);
-            infoLine = Lang.F("{0} setzen: Linksklick ({1})   Abbrechen: Rechtsklick", Lang.T(entry.Name), CostText(BuildingRules.CostOf(entry.Type)));
+            infoLine = Lang.F("{0} setzen: Linksklick ({1})   Abbrechen: Rechtsklick", Lang.T(GameSimulation.BuildingName(placing.Value)), GameSimulation.CostText(BuildingRules.CostOf(placing.Value)));
         }
         else
         {
@@ -217,7 +217,7 @@ public partial class RTSGameplayScreen
         // Dunkles Feld hinter dem Hilfetext: auf hellem Stein und Marmor bliebe weiße Schrift sonst kaum lesbar
         var infoField = new Rectangle(infoLeft - 10, barY + 10, (int)infoWidth + 20, HUD_BOTTOM_HEIGHT - 20);
         spriteBatch.Draw(px, infoField, new Color(0, 0, 0) * 0.45f);
-        spriteBatch.Draw(px, new Rectangle(infoField.X, infoField.Bottom - 1, infoField.Width, 1), PanelEdge[(int)AgeOf(0)] * 0.6f);
+        spriteBatch.Draw(px, new Rectangle(infoField.X, infoField.Bottom - 1, infoField.Width, 1), PanelEdge[(int)sim.AgeOf(0)] * 0.6f);
         for (int i = 0; i < lines.Count; i++)
             spriteBatch.DrawString(ScreenManager.Font, lines[i],
                 new Vector2(infoLeft, barY + 18 + i * ScreenManager.Font.LineSpacing), Color.White);

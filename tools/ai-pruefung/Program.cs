@@ -110,7 +110,7 @@ void AIlog(string msg)
 foreach (var ag in screen.Agents.Values) ag.Log = AIlog;
 
 // ---- Diagnose-Ausgabe: was sieht die Bridge für Owner 1 vor dem Start? ----
-var bridgeDbg = new AiBridge(screen) { Owner = 1 };
+var bridgeDbg = new AiBridge(SpielTyp.SimVon(screen)) { Owner = 1 };
 {
     Console.WriteLine();
     Console.WriteLine("  [BRIDGE Owner 1, vor dem Start]");
@@ -173,7 +173,6 @@ double timeDefeat = -1;
 
 void Schritt()
 {
-    var gt = new GameTime(TimeSpan.FromSeconds(zeit), TimeSpan.FromSeconds(dt));
     void InvokeOrNull(string name, object a)
     {
         if (SpielTyp.Finde(screen, name, 1) is not { } mi) return;
@@ -188,14 +187,13 @@ void Schritt()
     }
 
     Invoke0("UpdateSheepClaims");
-    InvokeOrNull("UpdateUnits", gt);
+    InvokeOrNull("UpdateUnits", dt);
     Invoke0("UpdatePopulationLimits");
     Invoke0("CheckDefeat");
     InvokeOrNull("UpdateTraining", dt);
     InvokeOrNull("UpdateResearch", dt);
     InvokeOrNull("UpdateAges", dt);
     InvokeOrNull("UpdateConstruction", dt);
-    InvokeOrNull("UpdateResources", gt);
     map.RegrowCrop(dt);
     // F11: Rehe fliehen vor Einheiten; Wildschweine takten im Screen (UpdatePredators),
     // Aas verdirbt.

@@ -1,12 +1,12 @@
 using System;
 using AoE.Core.Ai;
-using AgeOfEvolutions.Core.Screens;
+using AgeOfEvolutions.Core.Simulation;
 
 namespace AgeOfEvolutions.Core.AI;
 
 /// <summary>
 /// Der KI-Agent für einen Spieler. Hält:
-///  • die Brücke zwischen <see cref="RTSGameplayScreen"/> und
+///  • die Brücke zwischen <see cref="GameSimulation"/> und
 ///    <see cref="IAi"/> (AoE.Core.Ai),
 ///  • die konkrete KI-Instanz,
 ///  • den Takt (Standard: 1 Takt alle 0,5 s — eine wirtschaftliche KI
@@ -19,13 +19,13 @@ namespace AgeOfEvolutions.Core.AI;
 ///
 /// Externe Steuerung (REST-API, Netzwerk-KI) ruft <b>nicht</b> über den
 /// Agenten: die Bridge ist für den synchronen Spiel-Faden gebaut. Für andere
-/// Fäden steht <see cref="RTSGameplayScreen.EnqueueOrder"/> bereit.
+/// Fäden steht <see cref="GameSimulation.EnqueueOrder"/> bereit.
 /// </summary>
 public sealed class AiAgent
 {
-    public AiAgent(RTSGameplayScreen screen, IAi ai, int owner = 1, float tickInterval = 0.5f)
+    public AiAgent(GameSimulation sim, IAi ai, int owner = 1, float tickInterval = 0.5f)
     {
-        _bridge = new AiBridge(screen) { Owner = owner, UseFerry = true };
+        _bridge = new AiBridge(sim) { Owner = owner, UseFerry = true };
         _ai = ai ?? throw new ArgumentNullException(nameof(ai));
         _tickInterval = Math.Max(0.05f, tickInterval);
     }

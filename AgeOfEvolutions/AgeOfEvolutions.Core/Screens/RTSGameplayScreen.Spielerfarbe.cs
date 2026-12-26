@@ -60,8 +60,4 @@ public partial class RTSGameplayScreen
         _teamEffect.Parameters["Recolour"].SetValue(PlayerColours.Recolour(team));
         spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, null, null, null, _teamEffect);
     }
-
-    /// <summary>Name eines Spielers für Meldungen; ab drei Spielern mit seiner Farbe: „Player 3 (Grün)“.</summary>
-    internal string PlayerLabel(int owner)
-        => players.Length > 2 ? $"{players[owner].Name} ({PlayerColours.Name(owner)})" : players[owner].Name;
 }

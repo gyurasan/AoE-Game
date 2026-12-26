@@ -66,7 +66,6 @@ public partial class RTSGameplayScreen
         return (new Vector2(middle.X, crest.Bottom + 6), true);
     }
 
-
     /// <summary>
     /// Zeichnet eine Leistenflaeche im Stoff des Zeitalters von Spieler 0. Fehlt das Bild,
     /// bleibt die Flaeche wie bisher einfarbig braun. Das kachelbare Bild wird in Kacheln
@@ -75,7 +74,7 @@ public partial class RTSGameplayScreen
     /// </summary>
     private void DrawPanel(SpriteBatch spriteBatch, Rectangle area)
     {
-        var tex = _panelTex[(int)AgeOf(0)];
+        var tex = _panelTex[(int)sim.AgeOf(0)];
         if (tex == null)
         {
             spriteBatch.Draw(px, area, new Color(94, 76, 48));
@@ -118,7 +117,7 @@ public partial class RTSGameplayScreen
         sb.Draw(px, new Rectangle(r.Left - 1, r.Top - 1, r.Width + 2, r.Height + 2), new Color(38, 28, 16));
         sb.Draw(px, r, hover ? new Color(140, 116, 76) : new Color(118, 94, 58));
         var font = ScreenManager.Font;
-        string name = UnitName(slot.Unit, 0);
+        string name = sim.UnitName(slot.Unit, 0);
         if (_nameIcons.TryGetValue(name, out var icon))
         {
             sb.Draw(icon, new Rectangle(r.Left + 2, r.Top + 2, r.Width - 4, r.Height - 4),

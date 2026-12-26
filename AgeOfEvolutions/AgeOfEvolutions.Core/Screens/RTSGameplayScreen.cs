@@ -59,23 +59,49 @@ public partial class RTSGameplayScreen : GameScreen
     private const float CAMERA_PAN_SPEED = 800f;   // Bildschirmpixel pro Sekunde
     private Rectangle screenBounds;
 
-    // Game state
-    internal TileMap tileMap;
-    /// <summary>Alle Spieler, Index = OwnerId: 0 ist der Mensch, danach die Gegner (2 bis
-    /// <see cref="Data.Player.MAX_PLAYERS"/>).</summary>
-    internal Data.Player[] players = new Data.Player[2];
-    internal Data.Player player1 { get => players[0]; set => players[0] = value; }
-    internal Data.Player player2 { get => players[1]; set => players[1] = value; }
+    // ------------------------------------------------------------------
+    // Die Spielwelt mit allen Regeln (Netzwerkspiel, Etappe 1). Der Bildschirm nimmt Eingaben an
+    // und zeichnet; was er ständig von der Welt braucht, reicht er hier durch.
+    // ------------------------------------------------------------------
+    internal readonly Simulation.GameSimulation sim;
+
+    internal TileMap tileMap { get => sim.tileMap; set => sim.tileMap = value; }
+    internal Data.Player[] players { get => sim.players; set => sim.players = value; }
+    internal Data.Player player1 => sim.players[0];
+    internal List<Unit> units { get => sim.units; set => sim.units = value; }
+    internal TileMapGatherWorld gatherWorld { get => sim.gatherWorld; set => sim.gatherWorld = value; }
+    private double _gameSeconds => sim._gameSeconds;
+    private MapStyle _mapStyle => sim._mapStyle;
+    private MapSize _mapSize => sim._mapSize;
+    internal double GameSeconds => sim.GameSeconds;
+    internal int? Winner => sim.Winner;
+    internal bool GameOver => sim.GameOver;
+
+    /// <inheritdoc cref="Simulation.GameSimulation.BothSidesAi"/>
+    public bool BothSidesAi { get => sim.BothSidesAi; set => sim.BothSidesAi = value; }
+
+    /// <inheritdoc cref="Simulation.GameSimulation.EndsWithViewer"/>
+    public bool EndsWithViewer { get => sim.EndsWithViewer; set => sim.EndsWithViewer = value; }
+
+    /// <inheritdoc cref="Simulation.GameSimulation.Agents"/>
+    public IReadOnlyDictionary<int, AgeOfEvolutions.Core.AI.AiAgent> Agents => sim.Agents;
+
+    /// <inheritdoc cref="Simulation.GameSimulation.ActiveAgent"/>
+    public AgeOfEvolutions.Core.AI.AiAgent ActiveAgent => sim.ActiveAgent;
+
+    /// <inheritdoc cref="Simulation.GameSimulation.ActivateAi"/>
+    public void ActivateAi(AoE.Core.Ai.IAi ai, int owner = 1, float tickInterval = 0.5f) => sim.ActivateAi(ai, owner, tickInterval);
+
+    /// <inheritdoc cref="Simulation.GameSimulation.EnqueueOrder"/>
+    public void EnqueueOrder(Action order) => sim.EnqueueOrder(order);
+
+    internal Data.Player PlayerById(int ownerId) => sim.PlayerById(ownerId);
+    private Data.Player PlayerOf(Unit unit) => sim.PlayerOf(unit);
+    private Vector2 WorldToGrid(Vector2 worldPos) => sim.WorldToGrid(worldPos);
+    private void Emit(Simulation.SimEvent e) => sim.Emit(e);
 
     // So viele Spieler hat ein neues Spiel (2 bis MapSizes.MaxPlayers der Kartengröße)
     private readonly int _playerCount;
-
-    // Die Völker, den Spielern reihum zugeteilt
-    private static readonly string[] Civilizations = { "Briten", "Azteken", "Franken", "Mongolen" };
-
-    /// <summary>Der Spieler mit dieser OwnerId.</summary>
-    internal Data.Player PlayerById(int ownerId) => players[ownerId];
-    internal List<Unit> units;
 
     // Selection
     private List<Unit> selectedUnits = new List<Unit>();
@@ -93,18 +119,6 @@ public partial class RTSGameplayScreen : GameScreen
     private Texture2D[,] waterTex = new Texture2D[0, 0];
     private Texture2D[] crownTex = Array.Empty<Texture2D>();
     private List<Unit> drawList = new();
-
-    // Sammeln: die Karte aus Sicht der Sammelaufträge (GatherJob, AoE.Core)
-    internal TileMapGatherWorld gatherWorld;
-
-    /// <summary>Alle aktiven KI-Instanzen, je eine pro Owner (0 oder 1).</summary>
-    public IReadOnlyDictionary<int, AgeOfEvolutions.Core.AI.AiAgent> Agents => _agents;
-
-    /// <summary>Für Tests/Reflexion: der Owner-1-Agent (der „Gegner"), oder null.</summary>
-    public AgeOfEvolutions.Core.AI.AiAgent ActiveAgent
-        => _agents.TryGetValue(1, out var a) ? a
-         : _agents.TryGetValue(0, out var b) ? b
-         : null;
 
     // Höhe der oberen und unteren Leiste aus DrawUI — Klicks dort gelten
     // nicht der Karte. Die untere Leiste trägt Befehlstasten, Einheiteninfo
@@ -136,7 +150,6 @@ public partial class RTSGameplayScreen : GameScreen
     // ein Warnsignal erklingt. Cooldown, damit im Dauerfeuer nicht jeder
     // einzelne Schlag neu alarmiert.
     private float _underAttackTimer;
-    private double _gameSeconds;
 
     // Angriffsorte für die Minikarte (AM1): jeder Treffer gegen Spieler 0 meldet seinen Ort
     // (RegisterDamageTaken), die Minikarte zeichnet je Ort einen kleinen roten Kreis.
@@ -155,7 +168,6 @@ public partial class RTSGameplayScreen : GameScreen
     private List<CommandButton> _buttons = new();
     private Rectangle _minimapRect;      // das gezeichnete Minimap-Feld (Klickfläche)
     private BuildingType? placing;   // was gerade gesetzt wird, oder null
-    private readonly MapStyle _mapStyle; // Landart aus dem Hauptmenü (Europa, Ägypten, Wiking)
 
     /// <summary>
     /// Eingebaute KI als Gegner (Spieler 1). Standardmäßig an — so hat ein
@@ -164,19 +176,10 @@ public partial class RTSGameplayScreen : GameScreen
     /// </summary>
     public bool AiEnabled { get; set; } = true;
 
-    /// <summary>
-    /// Wenn an, bekommen auch Spieler 0 und Spieler 1 eine KI — beide Seiten
-    /// werden von der KI gespielt (zwei <see cref="EconomyAi"/>-Instanzen),
-    /// statt nur die Gegnerseite. Damit kann man die KI als Gegenpartei testen.
-    /// Hat <c>AiEnabled</c> Vorrang; ist es aus, bleibt beides aus.
-    /// </summary>
-    public bool BothSidesAi { get; set; } = false;
-
     public RTSGameplayScreen(MapSize mapSize = MapSize.Standard, MapStyle style = MapStyle.Europa, int playerCount = 2)
     {
         _playerCount = Math.Clamp(playerCount, 2, MapSizes.MaxPlayers(mapSize));
-        _mapSize = mapSize;
-        _mapStyle = style;
+        sim = new Simulation.GameSimulation(mapSize, style);
         TransitionOnTime = TimeSpan.FromSeconds(1.5);
         TransitionOffTime = TimeSpan.FromSeconds(0.5);
     }
@@ -187,37 +190,14 @@ public partial class RTSGameplayScreen : GameScreen
         : this(save?.MapSize ?? MapSize.Standard, save?.MapStyle ?? MapStyle.Europa)
     {
         _loadedSave = save ?? throw new ArgumentNullException(nameof(save));
+        sim._restored = save;
     }
-
-    /// <summary>
-    /// Anhalt-Abstand in Kacheln (Zentrum zu Zentrum): Nahkampf 0.5 Kachel
-    /// (bei 32-Pixel-Kacheln 16 px — die Figuren stehen fast berührungnah,
-    /// Waffe an Waffe; Nutzer 2026-10-11: „mach lieber 0.5 Kacheln"),
-    /// Bogenschützen ihre volle Bogenvorlage (Stats.Range).
-    /// </summary>
-    private const float MELEE_STOP_TILES = 0.5f;
-
-    /// <summary>Abstand zwischen zwei Kämpfern (Zentrum zu Zentrum,
-    /// bei 32-Pixel-Kacheln 0.5 Kachel), ob Verbündete oder Gegner — damit
-    /// im Kampf niemand auf einem anderen steht (Nutzer 2026-10-11: „Abstand
-    /// nicht nur zu den eigenen Soldaten sondern auch zu den Gegern"), aber
-    /// das Gefecht dicht zusammenbleibt. Gleiche Größe wie der Nahkampf-
-    /// Anhalt. Dient auch als Rand für die Verbands-Ausweichung, damit die
-    /// Einheit in der (stop + spacing)-Reichweite bleiben kann.</summary>
-    private const float COMBAT_SPACING_TILES = 0.5f;
-    private readonly float _combatSpacingTiles = COMBAT_SPACING_TILES;
-    private float _unitSpeed = 1f;
-    private float _productionSpeed = 1f;
     private float _soundVolume = SoundBoard.VOLUME;
 
     /// <summary>Die für dieses Spiel gültige KI-Schwierigkeit (Menü-Option).</summary>
     internal AoE.Core.Ai.AiProfile AiProfile => _aiProfile;
 
     private readonly GameMusic _music = new GameMusic();
-
-    /// <summary>Aktuelle Spielzeit in Sekunden — die Zeitskala, auf der
-    /// <see cref="LastDamageReceivedAt(int)"/> und die KI-Welt laufen.</summary>
-    internal double GameSeconds => _gameSeconds;
 
     /// <summary>Ob der Boden aus dem Bodenshader kommt (Effects/Boden geladen).</summary>
     private bool GroundShaded => _groundControl != null;

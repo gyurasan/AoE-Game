@@ -1,5 +1,6 @@
 using AgeOfEvolutions.Core.Data;
 using AgeOfEvolutions.Core.Screens;
+using AgeOfEvolutions.Core.Simulation;
 using Microsoft.Xna.Framework;
 using BuildingType = AoE.Core.Entities.BuildingType;
 using CorePosition = AoE.Core.Entities.Position;

@@ -43,7 +43,7 @@ public partial class RTSGameplayScreen
         int ts = tileMap.TileSize;
         foreach (var b in tileMap.Buildings)
         {
-            if (DoorRoadOf(b) is not { } door)
+            if (sim.DoorRoadOf(b) is not { } door)
                 continue;
             int x = (int)door.DoorTile.X, y = (int)door.DoorTile.Y;
             int links = (int)Math.Round((x + 0.5f - halbe) * ts);

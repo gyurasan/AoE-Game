@@ -49,12 +49,12 @@ public partial class RTSGameplayScreen
             return gridPos;
         // Die angeklickte Kachel muss leer sein - sonst gilt der Klick, was dort ist
         if (IsGatherSource(gx, gy, 0)
-            || BuildingAt(gridPos) != null
+            || sim.BuildingAt(gridPos) != null
             || tileMap.KnownRelics(0).Contains(new Point(gx, gy))
-            || PredatorAt(gridPos, 0) != null
-            || EnemyUnitAt(gridPos, 0) != null
-            || DamagedDeviceAt(gridPos, 0) != null
-            || OwnTransportAt(gridPos, 0) != null)
+            || sim.PredatorAt(gridPos, 0) != null
+            || sim.EnemyUnitAt(gridPos, 0) != null
+            || sim.DamagedDeviceAt(gridPos, 0) != null
+            || sim.OwnTransportAt(gridPos, 0) != null)
             return gridPos;
         return new Vector2(gx, gy + 1);
     }

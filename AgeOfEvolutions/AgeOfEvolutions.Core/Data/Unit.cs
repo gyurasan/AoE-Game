@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using AgeOfEvolutions.Core.Simulation;
 using Microsoft.Xna.Framework;
 using Resource = AoE.Core.Entities.Resource;
 using UnitEntity = AoE.Core.Entities.UnitEntity;

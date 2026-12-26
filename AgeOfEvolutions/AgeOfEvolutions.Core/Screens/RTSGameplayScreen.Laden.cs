@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using AgeOfEvolutions.Core.Simulation;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 
@@ -263,24 +264,6 @@ public partial class RTSGameplayScreen
     /// </summary>
     private Texture2D[] VillagerWalkCycle(Texture2D stand, string folder, string colour)
         => stand != null ? LoadWalk(folder + "dorfbewohner", colour) : null;
-
-    /// <summary>Das Bild asset im Ordner des Zeitalters age: aus Gebaeude/haus wird Gebaeude/feudal/haus.</summary>
-    private static string AgeAsset(string asset, int age)
-        => asset.Replace("Gebaeude/", "Gebaeude/" + AgeFolders[age] + "/");
-
-    /// <summary>
-    /// Das Bild asset im ägyptischen Satz des Zeitalters age (AG, Nutzer 2026-12-21: „in Egypt als Wunder eine
-    /// Pyramide … und die Gebäude mehr nach egypten aussehen“): aus Gebaeude/haus wird Gebaeude/aegypten/feudal/haus.
-    /// </summary>
-    private static string EgyptAsset(string asset, int age)
-        => asset.Replace("Gebaeude/", "Gebaeude/aegypten/" + AgeFolders[age] + "/");
-
-    /// <summary>
-    /// Der Name, unter dem Tür, Fahne und Kamin des im Zeitalter age gezeichneten Gebäudebilds stehen: auf der
-    /// Ägypten-Karte EgyptAsset, sonst AgeAsset.
-    /// </summary>
-    private string StyleAgeAsset(string asset, int age)
-        => _mapStyle == Data.MapStyle.Egypten ? EgyptAsset(asset, age) : AgeAsset(asset, age);
 
     /// <summary>
     /// Lädt die Haufenbilder samt ihren Abbaustufen (R2): je vollem Bild, das es gibt, ein Feld

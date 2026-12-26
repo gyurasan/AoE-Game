@@ -248,10 +248,9 @@ public class LangTests
         }
         foreach (var n in new[] { "Stadtzentrum", "Zeitalter", "Untätig", "Angriff", "Verteidigung" }) yield return n;
         // Die Gebäudenamen der Bautasten - zugleich die Gebäudetypen der Karte
-        var feld = typeof(RTSGameplayScreen).GetField("BuildMenu", BindingFlags.NonPublic | BindingFlags.Static);
-        Assert.NotNull(feld);
-        foreach (var eintrag in (Array)feld!.GetValue(null)!)
-            yield return (string)eintrag.GetType().GetField("Item3")!.GetValue(eintrag)!;
+        foreach (var name in ((IDictionary<AoE.Core.Entities.BuildingType, string>)SpielTyp.Beide
+                     .GetField("BuildingNames", BindingFlags.NonPublic | BindingFlags.Static).GetValue(null)!).Values)
+            yield return name;
     }
 
     [Fact]

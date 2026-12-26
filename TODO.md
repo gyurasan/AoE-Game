@@ -4,6 +4,11 @@
 
 ## Wiederaufnahme — hier weitermachen
 
+**Netzwerkspiel, Etappe 1: Spielregeln laufen ohne Bildschirm (1b, 1c)** (2026-12-26, Branch `feature/netzwerkspiel`) — Nutzer: „erledigt“ (Zusammenführung gepusht).
+**Jetzt:** `Simulation/GameSimulation` hält Karte, Spieler, Einheiten, alle Regeln und die KI; `Step(dt)` ist ein Spielschritt, `NewWorld`/`EnterWorld` starten eine Partie ohne Fenster. `RTSGameplayScreen` nimmt nur noch Eingaben an und zeichnet. Für den Spieler ändert sich nichts.
+**Prüfung:** `dotnet test` 1471/1471 (neu `GameSimulationTests`), Spielabläufe und KI-Partien zeichengleich mit dem Stand davor, `stufen` 4× und `land` ok, alle 13 Spielstände laden, Spiel läuft mit 60 Bildern/s. Nicht mit Fotos geprüft (Bildschirm gesperrt).
+**Weiter:** 1d – Befehle als Daten (`Commands.cs`, `Apply`), dann 1f, danach der Server (Etappe 3). Plan: `docs/superpowers/plans/2026-12-06-etappe1-simulation.md`.
+
 **Branch `feature/netzwerkspiel` mit `main` (`4bddc46`, bis zu acht Spieler) zusammengeführt** (2026-12-26) — Nutzer: „ist gepusht“, „ok, dann websocket“.
 **Zusammengeführt:** Spielerliste aus `main`, Ereignisse aus dem Branch. `SimEvent.GameOver.Winner` darf null sein (Spieler hat verloren, mehrere Gegner übrig). Neu `EndsWithViewer` (Vorgabe an): aus spielen im Netzwerkspiel die übrigen Menschen weiter, wenn Spieler 0 verliert.
 **Entwurf:** WebSocket statt UDP, ein Port (8090), Hosting in drei Stufen (eigener Rechner, Swarm, Internet), siehe `docs/superpowers/specs/2026-11-28-netzwerkspiel-design.md`.

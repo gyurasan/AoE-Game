@@ -80,7 +80,7 @@ static class Aussenposten
             w.P2.AddUnit(u);
         }
         w.Call("UpdatePopulationLimits");
-        return new AiAgent(w.Screen, new EconomyAi(AiProfile.Standard), owner: 1);
+        return new AiAgent(SpielTyp.SimVon(w.Screen), new EconomyAi(AiProfile.Standard), owner: 1);
     }
 
     private static string Lage(Welt w, AiAgent ki, List<string> log)
@@ -294,7 +294,7 @@ static class Aussenposten
         }
         map.AddBuilding(h.X, h.Y, "Hafen", 0, 3);
         var mitte = new Point(h.X + 1, h.Y + 1);
-        var bruecke = new AiBridge(w.Screen) { Owner = 1, UseFerry = true };
+        var bruecke = new AiBridge(SpielTyp.SimVon(w.Screen)) { Owner = 1, UseFerry = true };
         var wasser = Enumerable.Range(0, map.Width).SelectMany(x => Enumerable.Range(0, map.Height).Select(y => new Point(x, y)))
             .Where(p => map.IsNavigable(p.X, p.Y) && map.OpenWater(p.X, p.Y))
             .OrderBy(p => (p.X - tc2.X) * (p.X - tc2.X) + (p.Y - tc2.Y) * (p.Y - tc2.Y)).First();

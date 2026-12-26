@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using AgeOfEvolutions.Core.Data;
+using AgeOfEvolutions.Core.Simulation;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using CoreVillager = AoE.Core.Entities.Villager;
@@ -41,7 +42,7 @@ public partial class RTSGameplayScreen
         // Gehphasen: die eines Dorfbewohners kommen wie bisher aus _villagerWalk,
         // die anderer Einheiten aus _unitWalk (P1)
         var walk = unit.Core is CoreVillager
-            ? _villagerWalk.GetValueOrDefault((AgeOf(unit.OwnerId), unit.OwnerId))
+            ? _villagerWalk.GetValueOrDefault((sim.AgeOf(unit.OwnerId), unit.OwnerId))
             : _unitWalk.GetValueOrDefault(FigureOf(unit));
         // Ein Mönch mit Reliquie trägt sie im Arm (F16)
         if (unit.Relic != null && _relicMonk.TryGetValue(unit.OwnerId, out var carrier))
@@ -59,7 +60,7 @@ public partial class RTSGameplayScreen
         // Werkzeug zusammen gehen (AR1) - dann zeichnet DrawTool kein Werkzeug dazu
         var stand = figure;
         var workFrames = working && WorkFor(unit) is { } work
-            ? _villagerWork.GetValueOrDefault((AgeOf(unit.OwnerId), unit.OwnerId, work))
+            ? _villagerWork.GetValueOrDefault((sim.AgeOf(unit.OwnerId), unit.OwnerId, work))
             : null;
 
         float bob = 0f, tilt = 0f, stretch = 1f, hub = 0f;

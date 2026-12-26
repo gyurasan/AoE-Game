@@ -1,6 +1,5 @@
 using System;
 using AgeOfEvolutions.Core.Data;
-using SeasonClock = AoE.Core.World.SeasonClock;
 
 namespace AgeOfEvolutions.Core.Screens;
 
@@ -28,7 +27,7 @@ public partial class RTSGameplayScreen
     internal SaveGame CaptureSave()
     {
         // Spielstand aus der Welt (Simulation); die Welt bleibt unangetastet
-        var save = CaptureWorld();
+        var save = sim.CaptureWorld();
         save.SavedAt = DateTime.Now;
         save.AnimationTime = animationTime;
         // KI-Schwierigkeit rückwärts aus dem Profil (die Profile sind feste Instanzen)
@@ -41,25 +40,9 @@ public partial class RTSGameplayScreen
         save.CameraCenterY = HUD_TOP_HEIGHT / cameraZoom + FreeHeight / (2f * cameraZoom) - cameraPosition.Y;
         // Das Lagebild jeder KI-Instanz in den Stand (F2): die KI nach dem Laden
         // sofort weiterkontern lassen. Je Owner das Bild seiner EconomyAi.
-        foreach (var (owner, agent) in _agents)
+        foreach (var (owner, agent) in sim._agents)
             if (agent.Ai is AoE.Core.Ai.EconomyAi economy && owner < save.Players.Count)
                 save.Players[owner].AiSeen = economy.Seen;
-        return save;
-    }
-
-    /// <summary>
-    /// Der Weltteil des Spielstands (Netzwerkspiel, Etappe 1: gehört der Simulation):
-    /// SaveGameMapper.Capture(tileMap, players, _mapSize), GameSeconds =
-    /// _gameSeconds, die Jahreslänge (JZ2) und der Fluchtzustand fliehender Dorfbewohner
-    /// (CaptureFlee). Ansicht, Zeitpunkt und KI ergänzt <see cref="CaptureSave"/>.
-    /// </summary>
-    internal SaveGame CaptureWorld()
-    {
-        var save = SaveGameMapper.Capture(tileMap, players, _mapSize);
-        save.GameSeconds = _gameSeconds;
-        save.YearSeconds = tileMap.Seasons.YearSeconds;   // JZ2: die Jahreszeit folgt aus GameSeconds
-        // Wer gerade flieht, flieht geladen weiter (Raubflucht, B2)
-        CaptureFlee(save);
         return save;
     }
 
@@ -77,7 +60,7 @@ public partial class RTSGameplayScreen
     private void RestoreWorld(SaveGame save)
     {
         // Die gespeicherte Welt statt einer neuen Karte (Simulation)
-        RestoreWorldState(save);
+        sim.RestoreWorldState(save);
         animationTime = save.AnimationTime;
         // KI-Schwierigkeit wie in ApplyGameSettings (ältere Spielstände: 3 Extrem = Sparta)
         _aiProfile = AoE.Core.Ai.AiProfile.ForLevel(save.AiDifficulty);
@@ -86,22 +69,8 @@ public partial class RTSGameplayScreen
         // Das gespeicherte Lagebild (F2) geht wieder in die KI-Instanzen, die schon
         // stehen. (Auf dem Ladepfad steht noch keine: die Agenten aktiviert
         // LoadContent erst nach RestoreWorld.)
-        foreach (var (owner, agent) in _agents)
+        foreach (var (owner, agent) in sim._agents)
             if (agent.Ai is AoE.Core.Ai.EconomyAi economy && owner < save.Players.Count)
                 economy.Seen = save.Players[owner].AiSeen;
-    }
-
-    /// <summary>
-    /// Der Weltteil von <see cref="RestoreWorld"/> (Netzwerkspiel, Etappe 1: gehört der
-    /// Simulation): (tileMap, players) = SaveGameMapper.RestoreAll(save); _gameSeconds =
-    /// save.GameSeconds; die Jahreszeiten (JZ2; ältere Stände ohne Jahreslänge: aus); zuletzt
-    /// RestoreFlee(save) (fliehende Dorfbewohner fliehen weiter).
-    /// </summary>
-    internal void RestoreWorldState(SaveGame save)
-    {
-        (tileMap, players) = SaveGameMapper.RestoreAll(save);
-        _gameSeconds = save.GameSeconds;
-        tileMap.StartSeasons(new SeasonClock(save.YearSeconds), _gameSeconds);
-        RestoreFlee(save);
     }
 }

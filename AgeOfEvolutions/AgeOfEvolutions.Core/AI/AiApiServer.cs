@@ -8,7 +8,6 @@ using System.Threading;
 using AoE.Core.Ai;
 using AoE.Core.Entities;
 using AgeOfEvolutions.Core.Screens;
-using Age = AoE.Core.Economy.Age;
 using UnitType = AgeOfEvolutions.Core.Data.UnitType;
 using Tech = AoE.Core.Economy.Tech;
 
@@ -227,10 +226,10 @@ public sealed class AiApiServer : IDisposable
         }
 
         string[] rows;
-        if (!OnGame(() => _screen.MapRows(owner), out rows))
+        if (!OnGame(() => _screen.sim.MapRows(owner), out rows))
         {
             // Spiel steht - direkt aufrufen
-            rows = _screen.MapRows(owner);
+            rows = _screen.sim.MapRows(owner);
         }
 
         int width = rows.Length > 0 ? rows[0].Length : 0;
@@ -287,7 +286,7 @@ public sealed class AiApiServer : IDisposable
             return;
         }
 
-        if (!OnGame(() => _screen.FindPlaceFor(owner, type, x, y, radius), out var place))
+        if (!OnGame(() => _screen.sim.FindPlaceFor(owner, type, x, y, radius), out var place))
         {
             Send(ctx, 503, new { error = "Das Spiel steht (Pause, Menü oder Partie vorbei)." });
             return;
@@ -531,13 +530,13 @@ public sealed class AiApiServer : IDisposable
     private OrderResult Execute(int owner, OrderBody order)
     {
         var action = order.Action.ToLowerInvariant();
-        var a = new AiBridge(_screen) { Owner = owner };
+        var a = new AiBridge(_screen.sim) { Owner = owner };
 
         switch (action)
         {
             case "gather" or "move" or "attack":
                 var ids = order.Units ?? (order.Unit.HasValue ? new[] { order.Unit.Value } : Array.Empty<int>());
-                int commanded = _screen.CommandUnits(owner, ids, order.X!.Value, order.Y!.Value);
+                int commanded = _screen.sim.CommandUnits(owner, ids, order.X!.Value, order.Y!.Value);
                 if (commanded == 0)
                     return new OrderResult { ok = false, error = "Keine dieser Einheiten gehört dir (oder das Ziel liegt neben der Karte)." };
                 return new OrderResult { ok = true, count = commanded };
@@ -568,7 +567,7 @@ public sealed class AiApiServer : IDisposable
                 int trained = 0;
                 for (int i = 0; i < cnt; i++)
                 {
-                    if (!_screen.TrainVillager(owner))
+                    if (!_screen.sim.TrainVillager(owner))
                         break;
                     trained++;
                 }
@@ -579,14 +578,14 @@ public sealed class AiApiServer : IDisposable
             case "trainsoldier":
                 var utype = Enum.Parse<UnitType>(order.Type!, true);
                 int count = order.Count ?? 1;
-                int soldiers = _screen.TrainSoldiers(owner, utype, count);
+                int soldiers = _screen.sim.TrainSoldiers(owner, utype, count);
                 if (soldiers == 0)
                     return new OrderResult { ok = false, error = "Kein freies Gebäude dafür, Zeitalter zu früh, Warteschlange voll oder zu wenig Rohstoffe." };
                 return new OrderResult { ok = true, count = soldiers };
 
             case "research":
                 var tech = Enum.Parse<Tech>(order.Tech!, true);
-                if (!_screen.ResearchForOwner(owner, tech))
+                if (!_screen.sim.ResearchForOwner(owner, tech))
                     return new OrderResult { ok = false, error = "Forschung abgelehnt." };
                 return new OrderResult { ok = true };
 
@@ -597,7 +596,7 @@ public sealed class AiApiServer : IDisposable
                 int traded = 0;
                 for (int i = 0; i < lots; i++)
                 {
-                    if (!_screen.TradeForOwner(owner, res, buy))
+                    if (!_screen.sim.TradeForOwner(owner, res, buy))
                         break;
                     traded++;
                 }
@@ -606,7 +605,7 @@ public sealed class AiApiServer : IDisposable
                 return new OrderResult { ok = true, count = traded };
 
             case "age":
-                if (!_screen.AdvanceAge(owner))
+                if (!_screen.sim.AdvanceAge(owner))
                     return new OrderResult { ok = false, error = "Zeitalter-Aufstieg abgelehnt." };
                 return new OrderResult { ok = true };
 
@@ -638,7 +637,7 @@ public sealed class AiApiServer : IDisposable
 
     private StateDto BuildState(int owner, bool running)
     {
-        var s = new AiBridge(_screen) { Owner = owner };
+        var s = new AiBridge(_screen.sim) { Owner = owner };
         
         // Dictionary für Unit-Typen bauen
         var unitTypes = new Dictionary<int, UnitType>();

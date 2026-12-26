@@ -17,7 +17,7 @@ static partial class Pruefungen
         w.Set("cameraZoom", 1f);
         w.Set("cameraPosition", Vector2.Zero);
         TileMap.TestNoFog = true;
-        RTSGameplayScreen.TestBombard = true;   // die Welt baut ohne Beschuss (F1)
+        AgeOfEvolutions.Core.Simulation.GameSimulation.TestBombard = true;   // die Welt baut ohne Beschuss (F1)
         try
         {
             // freie, weit genug von beiden Stadtzentren abliegende Kacheln (die Zentren
@@ -175,7 +175,7 @@ static partial class Pruefungen
         finally
         {
             TileMap.TestNoFog = false;
-            RTSGameplayScreen.TestBombard = false;
+            AgeOfEvolutions.Core.Simulation.GameSimulation.TestBombard = false;
         }
     }
 }

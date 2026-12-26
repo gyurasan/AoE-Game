@@ -510,7 +510,7 @@ static class Jahreszeiten
         var insel = Setze(sx, sy);
         var eis = Setze(sx + 1, sy);
         Zeit(w, UHR.StartOf(Season.Spring) + UHR.YearSeconds + 0.5);
-        var bruecke = new AgeOfEvolutions.Core.AI.AiBridge(w.Screen) { Owner = 1 };
+        var bruecke = new AgeOfEvolutions.Core.AI.AiBridge(SpielTyp.SimVon(w.Screen)) { Owner = 1 };
         var ziele = bruecke.OnThawingIce;
         foreach (var (u, wo) in new[] { (insel, "auf dem Inselchen"), (eis, "auf dem Eis daneben") })
         {
@@ -626,7 +626,7 @@ static class Jahreszeiten
         if (eigen.State == UnitState.Dead || !m.IsWalkable(sx, sy))
             verstoesse.Add($"{wer}: das Eis bricht schon bei Frühlingsbeginn statt {bricht - fruehling:0} s danach");
         // Bugliste 2026-12-23: die KI kennt das tauende Eis - ihre Brücke nennt den Fremden und eine Kachel am Ufer
-        var bruecke = new AgeOfEvolutions.Core.AI.AiBridge(w.Screen) { Owner = 1 };
+        var bruecke = new AgeOfEvolutions.Core.AI.AiBridge(SpielTyp.SimVon(w.Screen)) { Owner = 1 };
         var gefahr = bruecke.OnThawingIce;
         if (!bruecke.IceThaws || gefahr.Count != 1 || m.IsFreezingLake(gefahr[0].X, gefahr[0].Y) || !m.IsWalkable(gefahr[0].X, gefahr[0].Y)
             || Math.Abs(gefahr[0].X - sx) > 4 || Math.Abs(gefahr[0].Y - sy) > 4)

@@ -4,6 +4,7 @@ using System.Linq;
 using AgeOfEvolutions.Core.Data;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using AgeOfEvolutions.Core.Simulation;
 using Resource = AoE.Core.Entities.Resource;
 
 namespace AgeOfEvolutions.Core.Screens;
@@ -278,7 +279,7 @@ public partial class RTSGameplayScreen
                         break;
                     }
                     if (unit.Type == UnitType.Villager
-                        && _villagerSprites.TryGetValue((AgeOf(unit.OwnerId), unit.OwnerId), out var figure))
+                        && _villagerSprites.TryGetValue((sim.AgeOf(unit.OwnerId), unit.OwnerId), out var figure))
                     {
                         DrawVillager(spriteBatch, unit, figure, screenPos, size, unitHover);
                     }
@@ -339,7 +340,7 @@ public partial class RTSGameplayScreen
             // Schiffe und Belagerungswaffen: Rahmen und Balken über die ganze Trefferfläche
             // (ShipWorldRect, SiegeWorldRect)
             int sizeY = size;
-            if (unit.IsShip || IsSiegeType(unit.Type))
+            if (unit.IsShip || GameSimulation.IsSiegeType(unit.Type))
             {
                 var area = UnitWorldRect(unit);
                 size = (int)(area.Width * cameraZoom);

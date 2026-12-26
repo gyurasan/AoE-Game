@@ -1,13 +1,15 @@
+#nullable disable
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using AgeOfEvolutions.Core.Screens;
+using AgeOfEvolutions.Core.Simulation;
 
 /// <summary>
 /// Reflexion auf den Spielbildschirm mit Rückfall auf die Simulation (Netzwerkspiel,
-/// Etappe 1b): Zustand und Regeln ziehen aus <see cref="RTSGameplayScreen"/> in
-/// <c>AgeOfEvolutions.Core.Simulation.GameSimulation</c> um. Wer ein statisches Mitglied beim
+/// Etappe 1b): Zustand und Regeln sind aus <see cref="RTSGameplayScreen"/> in
+/// <see cref="GameSimulation"/> umgezogen. Wer ein statisches Mitglied beim
 /// Namen sucht, findet es in beiden - erst im Bildschirm, dann in der Simulation. Die Aufrufe
 /// heißen wie bei <see cref="Type"/>, damit die Gruppen nur <c>typeof(RTSGameplayScreen)</c>
 /// gegen <see cref="Beide"/> tauschen.
@@ -17,21 +19,14 @@ sealed class SpielTyp
     public static readonly SpielTyp Beide = new();
     public static readonly Type Bildschirm = typeof(RTSGameplayScreen);
 
-    /// <summary>Die Simulation, oder null, solange es sie noch nicht gibt.</summary>
-    public static readonly Type Simulation =
-        Bildschirm.Assembly.GetType("AgeOfEvolutions.Core.Simulation.GameSimulation");
+    public static readonly Type Simulation = typeof(GameSimulation);
 
-    static IEnumerable<Type> Typen()
-    {
-        yield return Bildschirm;
-        if (Simulation != null)
-            yield return Simulation;
-    }
+    static IEnumerable<Type> Typen() => new[] { Bildschirm, Simulation };
 
-    /// <summary>Die Simulation hinter einem Spielbildschirm (Feld <c>sim</c>), oder null.</summary>
-    public static object SimVon(object bildschirm)
-        => Bildschirm.GetField("sim", BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance)
-            ?.GetValue(bildschirm);
+    static readonly FieldInfo SimFeld = Bildschirm.GetField("sim", BindingFlags.NonPublic | BindingFlags.Instance);
+
+    /// <summary>Die Simulation hinter einem Spielbildschirm (Feld <c>sim</c>).</summary>
+    public static GameSimulation SimVon(object bildschirm) => (GameSimulation)SimFeld.GetValue(bildschirm);
 
     public MethodInfo GetMethod(string name, BindingFlags bf)
         => Typen().Select(t => t.GetMethod(name, bf)).FirstOrDefault(m => m != null);
@@ -83,7 +78,12 @@ sealed class SpielTyp
 
     public static void Schreib(object bildschirm, string name, object wert)
     {
-        switch (Instanz(bildschirm, name))
+        var ort = Instanz(bildschirm, name);
+        // Nur lesbar durchgereicht (etwa die Spielzeit): an der Simulation selbst setzen
+        if (ort.Mitglied is PropertyInfo { CanWrite: false }
+            && Simulation.GetField(name, BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance) is { } feld)
+            ort = (SimVon(bildschirm), feld);
+        switch (ort)
         {
             case (var z, FieldInfo f): f.SetValue(z, wert); break;
             case (var z, PropertyInfo p): p.SetValue(z, wert); break;

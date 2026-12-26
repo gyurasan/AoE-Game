@@ -83,7 +83,7 @@ static class Leistung
     /// <summary>Dieselben Aufrufe wie Simulate, einzeln gestoppt: Summe, Mittel und längster Aufruf je Teil.</summary>
     static void Teile(Welt w, string wer)
     {
-        const float DT = 1 / 60f; var gt = new GameTime(TimeSpan.Zero, TimeSpan.FromSeconds(DT)); var m = w.Map; var uhr = new Stopwatch();
+        const float DT = 1 / 60f; var m = w.Map; var uhr = new Stopwatch();
         var summe = new Dictionary<string, (double Summe, double Max, int Bild)>(); int bild = 0;
         void T(string name, Action a)
         {
@@ -94,14 +94,13 @@ static class Leistung
         const int BILDER = 60 * 40;
         for (; bild < BILDER; bild++)
         {
-            T("UpdateUnits", () => w.Call("UpdateUnits", gt)); T("UpdateUnitMotion", () => w.Call("UpdateUnitMotion", DT));
+            T("UpdateUnits", () => w.Call("UpdateUnits", DT)); T("UpdateUnitMotion", () => w.Call("UpdateUnitMotion", DT));
             T("Ausbildung, Bau, Grenzen", () => { w.Call("UpdatePopulationLimits"); w.Call("UpdateTraining", DT); w.Call("UpdateResearch", DT); w.Call("UpdateAges", DT); w.Call("UpdateConstruction", DT); w.Call("UpdateRepair", DT); });
             T("RegrowCrop", () => m.RegrowCrop(DT));
             T("Tiere", () => { w.Call("UpdateSheepClaims"); m.UpdateSheep(DT); m.UpdateDeer(DT, m.Units); m.UpdateRabbits(DT); m.UpdateSpoilage(DT); });
             if (bild % 15 == 0) T("Nebel (alle 15 Bilder)", () => { m.UpdateFogOfWarForPlayer(0, m.Units); m.UpdateFogOfWarForPlayer(1, m.Units); });
             T("DrainOrders", () => w.Call("DrainOrders"));
             T("KI-Takt", () => { foreach (var a in agenten) a.GetType().GetMethod("Tick").Invoke(a, new object[] { DT }); });
-            T("UpdateResources", () => w.Call("UpdateResources", gt));
         }
         foreach (var (name, v) in summe.OrderByDescending(e => e.Value.Summe))
             Console.WriteLine($"      {wer}: {name,-26} {v.Summe / BILDER,7:0.00} ms je Schritt, längster {v.Max,6:0} ms (Bild {v.Bild})");

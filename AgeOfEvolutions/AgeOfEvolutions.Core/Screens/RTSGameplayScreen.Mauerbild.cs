@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Microsoft.Xna.Framework.Graphics;
+using AgeOfEvolutions.Core.Simulation;
 using Age = AoE.Core.Economy.Age;
 using BuildingType = AoE.Core.Entities.BuildingType;
 
@@ -27,11 +28,11 @@ public partial class RTSGameplayScreen
         foreach (var (type, name) in new[] { (BuildingType.PalisadeWall, "palisade"), (BuildingType.StoneWall, "steinmauer") })
         {
             Texture2D[] current = null;
-            for (int age = 0; age < AgeFolders.Length; age++)
+            for (int age = 0; age < GameSimulation.AgeFolders.Length; age++)
             {
                 var set = new Texture2D[16];
                 int loaded = 0;
-                while (loaded < 16 && LoadQuiet($"Gebaeude/{AgeFolders[age]}/mauer/{name}_{loaded:00}") is { } sprite)
+                while (loaded < 16 && LoadQuiet($"Gebaeude/{GameSimulation.AgeFolders[age]}/mauer/{name}_{loaded:00}") is { } sprite)
                     set[loaded++] = sprite;
                 if (loaded == 16)
                     current = set;
@@ -64,13 +65,13 @@ public partial class RTSGameplayScreen
 
     /// <summary>Das Bild eines Mauerstücks zu seinen Nachbarn; null, wenn b keine Mauer ist oder Bilder fehlen.</summary>
     private Texture2D WallSpriteOf(Data.Building b)
-        => IsWallType(b.Core.BuildingType) && _wallSprites.TryGetValue((b.Core.BuildingType, AgeOf(b.OwnerId)), out var set)
+        => IsWallType(b.Core.BuildingType) && _wallSprites.TryGetValue((b.Core.BuildingType, sim.AgeOf(b.OwnerId)), out var set)
             ? set[WallMask(b)] : null;
 
     /// <summary>Das Bild eines fertigen Gebäudes: bei Mauern das zu den Nachbarn passende, sonst das des Zeitalters.</summary>
     private bool TryGetBuildingSprite(Data.Building b, out Texture2D sprite)
     {
         sprite = WallSpriteOf(b);
-        return sprite != null || _buildingSprites.TryGetValue((b.Type, AgeOf(b.OwnerId), b.OwnerId), out sprite);
+        return sprite != null || _buildingSprites.TryGetValue((b.Type, sim.AgeOf(b.OwnerId), b.OwnerId), out sprite);
     }
 }

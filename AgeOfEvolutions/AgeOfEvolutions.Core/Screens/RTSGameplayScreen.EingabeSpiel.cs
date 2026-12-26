@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
+using AgeOfEvolutions.Core.Simulation;
 using BuildingType = AoE.Core.Entities.BuildingType;
 using TechRules = AoE.Core.Economy.TechRules;
 
@@ -57,9 +58,10 @@ public partial class RTSGameplayScreen
         // Q: Einheit im ausgewählten Gebäude ausbilden, einmal je Tastendruck.
         // Die Taste gehört dem ausgewählten Gebäude (Products); ist keines
         // ausgewählt, bildet Q wie bisher im Stadtzentrum den Dorfbewohner aus.
-        foreach (var entry in Products)
+        foreach (var entry in GameSimulation.Products)
         {
-            if (!keyboard.IsKeyDown(entry.Key) || !previousKeyboard.IsKeyUp(entry.Key))
+            var key = ProductKeys[entry.Unit];
+            if (!keyboard.IsKeyDown(key) || !previousKeyboard.IsKeyUp(key))
                 continue;
             if (selectedBuilding != null && selectedBuilding.Core.BuildingType == entry.Building)
                 Train(selectedBuilding, entry.Unit);
@@ -118,7 +120,7 @@ public partial class RTSGameplayScreen
         if (selectedBuilding != null
             && (keyboard.IsKeyDown(Keys.Delete) && previousKeyboard.IsKeyUp(Keys.Delete)
                 || keyboard.IsKeyDown(Keys.Back) && previousKeyboard.IsKeyUp(Keys.Back)))
-            DemolishBuilding(0, selectedBuilding);
+            sim.DemolishBuilding(0, selectedBuilding);
 
         // F15: S baut aufgestellte Triboks der Auswahl ab und aufgebaute auf —
         // nur wenn überhaupt ein Tribok ausgewählt ist, sonst gehört S wie bisher

@@ -89,14 +89,6 @@ public partial class RTSGameplayScreen
     }
 
     /// <summary>
-    /// Die Spielregeln melden ein Geräusch der Spielwelt an <paramref name="worldPos"/>
-    /// (Weltpixel); hörbar macht es <see cref="PlaySound"/>, sobald der Bildschirm die
-    /// Ereignisse darstellt.
-    /// </summary>
-    internal void EmitSound(string name, Vector2 worldPos)
-        => Emit(new Simulation.SimEvent.Sound(name, worldPos));
-
-    /// <summary>
     /// Ein Geräusch der Spielwelt an <paramref name="worldPos"/> (Weltpixel) hörbar machen.
     /// VERTRAG: zuerst SoundLog?.Add((name, worldPos)) - immer, auch ohne Ton. Dann nur,
     /// wenn _sounds nicht null ist und Spieler 0 die Kachel unter worldPos gerade sieht

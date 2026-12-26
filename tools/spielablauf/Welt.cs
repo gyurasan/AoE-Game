@@ -41,7 +41,7 @@ class Welt
         // F1: Wachtürme, Stadtzentren und Burgen schießen - viele Szenarien stehen
         // neben dem Start-Stadtzentrum und würden beschossen. Die Gruppe beschuss
         // schaltet den Beschuss für sich wieder an.
-        RTSGameplayScreen.TestBombard = false;
+        AgeOfEvolutions.Core.Simulation.GameSimulation.TestBombard = false;
         // Bären und Wölfe der Kartenerzeugung (RT) beißen sonst zufällig in andere Abläufe -
         // etwa die Auto-Antwort in der Kartenmitte. Die Gruppe raubtiere stellt ihre eigenen auf.
         for (int x = 0; x < Map.Width; x++)
@@ -73,7 +73,7 @@ class Welt
     public Welt(SaveGame stand)
     {
         Call("RestoreWorld", stand);
-        RTSGameplayScreen.TestBombard = false;    // wie im Hauptbauer (F1)
+        AgeOfEvolutions.Core.Simulation.GameSimulation.TestBombard = false;    // wie im Hauptbauer (F1)
         Map = (TileMap)Get("tileMap");
         P1 = ((Player[])Get("players"))[0];
         P2 = ((Player[])Get("players"))[1];
@@ -177,7 +177,7 @@ class Welt
     public IEnumerable<Unit> Dorfbewohner() => _units.Where(u => u.OwnerId == 0 && u.Core is CoreVillager);
 
     /// <summary>Die KI-Brücke des Spiels für <paramref name="owner"/> - wie AiAgent sie anlegt (F8).</summary>
-    public AgeOfEvolutions.Core.AI.AiBridge KiBruecke(int owner) => new(_screen) { Owner = owner };
+    public AgeOfEvolutions.Core.AI.AiBridge KiBruecke(int owner) => new(SpielTyp.SimVon(_screen)) { Owner = owner };
 
     /// <summary>Die HTTP-Schnittstelle (AiApiServer) vor dieser Welt.</summary>
     public AgeOfEvolutions.Core.AI.AiApiServer Api(int port) => new(_screen, port);
@@ -280,8 +280,7 @@ class Welt
         {
             _zeit += dt;
             bilder++;
-            var gt = new GameTime(TimeSpan.FromSeconds(_zeit), TimeSpan.FromSeconds(dt));
-            Roh("UpdateUnits", gt);
+            Roh("UpdateUnits", dt);
             Roh("UpdatePopulationLimits");
             Roh("UpdateTraining", dt);
             if (UpdateResearch != null) Roh("UpdateResearch", dt);

@@ -1,10 +1,6 @@
-using System;
-using System.Collections.Generic;
 using System.Linq;
 using AgeOfEvolutions.Core.Data;
 using Microsoft.Xna.Framework;
-using Microsoft.Xna.Framework.Graphics;
-using Resource = AoE.Core.Entities.Resource;
 using CoreVillager = AoE.Core.Entities.Villager;
 
 namespace AgeOfEvolutions.Core.Screens;
@@ -98,7 +94,7 @@ public partial class RTSGameplayScreen
             return HoverTarget.Of(dmg);
 
         // Lebendes Raubtier: der Klick befiehlt den Angriff (RT)
-        if (PredatorAt(gridPos, 0) is { } beast)
+        if (sim.PredatorAt(gridPos, 0) is { } beast)
             return HoverTarget.Tile(beast.X, beast.Y);
 
         // Reliquie am Boden mit Mönch in der Auswahl: der Klick schickt ihn sie holen (F16)

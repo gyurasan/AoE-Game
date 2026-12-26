@@ -2,7 +2,6 @@ using System.Collections.Generic;
 using AgeOfEvolutions.Core.Data;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
-using Age = AoE.Core.Economy.Age;
 using BuildingType = AoE.Core.Entities.BuildingType;
 using Resource = AoE.Core.Entities.Resource;
 
@@ -10,52 +9,24 @@ namespace AgeOfEvolutions.Core.Screens;
 
 public partial class RTSGameplayScreen
 {
-    // Ausbildung im Stadtzentrum, Werte laut Spezifikation (Kapitel
-    // „Der Dorfbewohner-Loop"): 25 Nahrung, rund 25 Sekunden
-    private static readonly Dictionary<Resource, int> VillagerCost = new() { [Resource.Food] = 25 };
-
-    // Was ein ausgewähltes eigenes Gebäude ausbildet (P1): Taste, Einheit, Kosten,
-    // Sekunden und ab welchem Zeitalter. Kosten und Zeiten nach AoE II
-    private static readonly (BuildingType Building, Keys Key, UnitType Unit, Dictionary<Resource, int> Cost, float Seconds, Age From)[] Products =
+    // Die Ausbildungstaste je Einheit, solange ihr Gebäude ausgewählt ist (Products)
+    private static readonly Dictionary<UnitType, Keys> ProductKeys = new()
     {
-        (BuildingType.TownCenter, Keys.Q, UnitType.Villager, VillagerCost, VILLAGER_TRAIN_SECONDS, Age.Dark),
-        (BuildingType.Barracks, Keys.Q, UnitType.Militia,
-         new Dictionary<Resource, int> { [Resource.Food] = 60, [Resource.Gold] = 20 }, 21f, Age.Dark),
-        (BuildingType.ArcheryRange, Keys.Q, UnitType.Archer,
-         new Dictionary<Resource, int> { [Resource.Wood] = 25, [Resource.Gold] = 45 }, 35f, Age.Feudal),
-        (BuildingType.Stable, Keys.Q, UnitType.Scout,
-         new Dictionary<Resource, int> { [Resource.Food] = 80 }, 30f, Age.Feudal),
-        // Konter-Einheiten (F2, Nutzer 2026-12-17), Taste W, Kosten und Zeiten wie in AoE II:
-        // Speerkämpfer und Plänkler ab der Feudalzeit, der Ritter ab der Ritterzeit
-        (BuildingType.Barracks, Keys.W, UnitType.SpearMan,
-         new Dictionary<Resource, int> { [Resource.Food] = 35, [Resource.Wood] = 25 }, 22f, Age.Feudal),
-        (BuildingType.ArcheryRange, Keys.W, UnitType.Skirmisher,
-         new Dictionary<Resource, int> { [Resource.Food] = 25, [Resource.Wood] = 35 }, 22f, Age.Feudal),
-        (BuildingType.Stable, Keys.W, UnitType.Cavalry,
-         new Dictionary<Resource, int> { [Resource.Food] = 60, [Resource.Gold] = 75 }, 30f, Age.Castle),
-        // Belagerung (F15): Rammbock und Katapult (Mangonel) ab der Ritterzeit in der Werkstatt.
-        (BuildingType.SiegeWorkshop, Keys.Q, UnitType.Ram,
-         new Dictionary<Resource, int> { [Resource.Wood] = 160, [Resource.Gold] = 75 }, 36f, Age.Castle),
-        (BuildingType.SiegeWorkshop, Keys.W, UnitType.Catapult,
-         new Dictionary<Resource, int> { [Resource.Wood] = 160, [Resource.Gold] = 135 }, 46f, Age.Castle),
-        // Burg (F17): Langbogenschütze ab der Ritterzeit, den Tribok gibt es nur hier
-        (BuildingType.Castle, Keys.Q, UnitType.Longbowman,
-         new Dictionary<Resource, int> { [Resource.Wood] = 35, [Resource.Gold] = 40 }, 18f, Age.Castle),
-        (BuildingType.Castle, Keys.W, UnitType.Trebuchet,
-         new Dictionary<Resource, int> { [Resource.Wood] = 200, [Resource.Gold] = 200 }, 50f, Age.Imperial),
-        // Hafen (Wiking-Karte, Nutzer 2026-11-07): Transportschiff schon in der Dunklen Zeit (AoE II:
-        // 125 Holz, 46 s), das Kriegsschiff (Galeere: 90 Holz + 30 Gold, 60 s) ab der Feudalzeit
-        (BuildingType.Dock, Keys.Q, UnitType.TransportShip,
-         new Dictionary<Resource, int> { [Resource.Wood] = 125 }, 46f, Age.Dark),
-        (BuildingType.Dock, Keys.W, UnitType.WarShip,
-         new Dictionary<Resource, int> { [Resource.Wood] = 90, [Resource.Gold] = 30 }, 60f, Age.Feudal),
-        // Fischerboot (Nutzer 2026-12-16): wie in AoE II 75 Holz, 40 s, schon in der Dunklen Zeit
-        (BuildingType.Dock, Keys.E, UnitType.FishingBoat,
-         new Dictionary<Resource, int> { [Resource.Wood] = 75 }, 40f, Age.Dark),
-        // Mönch (F16, Nutzer 2026-12-17): im Kloster ab der Ritterzeit, wie in AoE II 100 Gold, 51 s;
-        // er heilt eigene Verwundete (RTSGameplayScreen.Kloster)
-        (BuildingType.Monastery, Keys.Q, UnitType.Monk,
-         new Dictionary<Resource, int> { [Resource.Gold] = 100 }, 51f, Age.Castle),
+        [UnitType.Villager] = Keys.Q,
+        [UnitType.Militia] = Keys.Q,
+        [UnitType.Archer] = Keys.Q,
+        [UnitType.Scout] = Keys.Q,
+        [UnitType.SpearMan] = Keys.W,
+        [UnitType.Skirmisher] = Keys.W,
+        [UnitType.Cavalry] = Keys.W,
+        [UnitType.Ram] = Keys.Q,
+        [UnitType.Catapult] = Keys.W,
+        [UnitType.Longbowman] = Keys.Q,
+        [UnitType.Trebuchet] = Keys.W,
+        [UnitType.TransportShip] = Keys.Q,
+        [UnitType.WarShip] = Keys.W,
+        [UnitType.FishingBoat] = Keys.E,
+        [UnitType.Monk] = Keys.Q,
     };
 
     // Bilder der Soldaten (Content/Einheiten): Stand und zwei Laufbilder je Spielerfarbe,
@@ -93,30 +64,30 @@ public partial class RTSGameplayScreen
     };
 
     // Bauen (C5): Dorfbewohner wählen, Taste drücken, Bauplatz anklicken.
-    // Kosten, Bauzeit und Größe kommen aus AoE.Core (BuildingRules); der Name
-    // ist zugleich der Gebäudetyp der Karte (TileMap.AddBuilding).
+    // Kosten, Bauzeit und Größe kommen aus AoE.Core (BuildingRules), der
+    // Name aus BuildingNames.
     // Row: 0 = erste Tastenreihe, 1 = zweite Reihe darunter.
-    private static readonly (Keys Key, BuildingType Type, string Name, int Row)[] BuildMenu =
+    private static readonly (Keys Key, BuildingType Type, int Row)[] BuildMenu =
     {
-        (Keys.H, BuildingType.House, "Haus", 0),
-        (Keys.M, BuildingType.Mill, "Mühle", 0),
-        (Keys.F, BuildingType.LumberCamp, "Holzfällerlager", 0),
-        (Keys.B, BuildingType.MiningCamp, "Bergbaulager", 0),
-        (Keys.G, BuildingType.Farm, "Farm", 0),
-        (Keys.T, BuildingType.Tower, "Wachturm", 0),   // ab der Feudalzeit
-        (Keys.D, BuildingType.Dock, "Hafen", 0),       // am Strand, halb im Wasser (Wiking-Karte)
-        (Keys.K, BuildingType.Barracks, "Kaserne", 1),
-        (Keys.P, BuildingType.PalisadeWall, "Palisadenmauer", 1),
-        (Keys.S, BuildingType.ArcheryRange, "Schießstand", 1),
-        (Keys.L, BuildingType.Stable, "Stall", 1),
-        (Keys.E, BuildingType.Blacksmith, "Schmiede", 1),
-        (Keys.R, BuildingType.Market, "Markt", 1),
-        (Keys.W, BuildingType.StoneWall, "Steinmauer", 1),
-        (Keys.Z, BuildingType.TownCenter, "Stadtzentrum", 1),
-        (Keys.X, BuildingType.SiegeWorkshop, "Belagerungswerkstatt", 1),
-        (Keys.U, BuildingType.University, "Universität", 1),
-        (Keys.O, BuildingType.Monastery, "Kloster", 1),
-        (Keys.C, BuildingType.Castle, "Burg", 1),
-        (Keys.N, BuildingType.Wonder, "Wunder", 1),
+        (Keys.H, BuildingType.House, 0),
+        (Keys.M, BuildingType.Mill, 0),
+        (Keys.F, BuildingType.LumberCamp, 0),
+        (Keys.B, BuildingType.MiningCamp, 0),
+        (Keys.G, BuildingType.Farm, 0),
+        (Keys.T, BuildingType.Tower, 0),   // ab der Feudalzeit
+        (Keys.D, BuildingType.Dock, 0),       // am Strand, halb im Wasser (Wiking-Karte)
+        (Keys.K, BuildingType.Barracks, 1),
+        (Keys.P, BuildingType.PalisadeWall, 1),
+        (Keys.S, BuildingType.ArcheryRange, 1),
+        (Keys.L, BuildingType.Stable, 1),
+        (Keys.E, BuildingType.Blacksmith, 1),
+        (Keys.R, BuildingType.Market, 1),
+        (Keys.W, BuildingType.StoneWall, 1),
+        (Keys.Z, BuildingType.TownCenter, 1),
+        (Keys.X, BuildingType.SiegeWorkshop, 1),
+        (Keys.U, BuildingType.University, 1),
+        (Keys.O, BuildingType.Monastery, 1),
+        (Keys.C, BuildingType.Castle, 1),
+        (Keys.N, BuildingType.Wonder, 1),
     };
 }

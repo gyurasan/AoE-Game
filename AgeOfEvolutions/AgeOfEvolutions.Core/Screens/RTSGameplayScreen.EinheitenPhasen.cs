@@ -1,5 +1,6 @@
 using System;
 using AgeOfEvolutions.Core.Data;
+using AgeOfEvolutions.Core.Simulation;
 using Microsoft.Xna.Framework;
 using GatherPhase = AoE.Core.Economy.GatherPhase;
 using UnitState = AoE.Core.Entities.UnitState;
@@ -72,7 +73,7 @@ public partial class RTSGameplayScreen
             if (unit.Path.Count > 0)
                 toward = unit.Path[unit.Path.Count - 1] - unit.Position;
             else if (unit.Job?.Phase == GatherPhase.Gathering)
-                toward = GridToWorld(new Vector2(unit.Job.Source.X, unit.Job.Source.Y)) - unit.Position;
+                toward = sim.GridToWorld(new Vector2(unit.Job.Source.X, unit.Job.Source.Y)) - unit.Position;
             else if (unit.State == UnitState.Attacking && unit.AttackTarget is { } target)
             {
                 // Blickrichtung zum Ziel: Mitte der Grundfläche des Gebäudes
@@ -85,10 +86,10 @@ public partial class RTSGameplayScreen
                 // Blickrichtung zum angegriffenen Gegner (K7)
                 toward = foe.Position - unit.Position;
             }
-            else if (unit.State == UnitState.Attacking && LivePrey(unit) is { } prey)
+            else if (unit.State == UnitState.Attacking && sim.LivePrey(unit) is { } prey)
             {
                 // Blickrichtung zum angegriffenen Raubtier (RT)
-                toward = PreyCenter(prey.X, prey.Y) - unit.Position;
+                toward = sim.PreyCenter(prey.X, prey.Y) - unit.Position;
             }
             else if (unit.State == UnitState.Healing && unit.HealTarget is { } patient)
             {
@@ -126,7 +127,7 @@ public partial class RTSGameplayScreen
         => unit.State == UnitState.Attacking
            && (unit.AttackTarget != null
                || (unit.UnitTarget is { } foe && foe.State != UnitState.Dead)
-               || LivePrey(unit) != null);
+               || sim.LivePrey(unit) != null);
 
     /// <summary>
     /// Welches Laufbild eine Figur zeigt, die walked Welteinheiten gegangen ist:

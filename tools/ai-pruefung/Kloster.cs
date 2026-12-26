@@ -106,9 +106,8 @@ static class Kloster
         {
             zeit += dt;
             Set("_gameSeconds", zeit);
-            var gt = new GameTime(TimeSpan.FromSeconds(zeit), TimeSpan.FromSeconds(dt));
             Call("UpdateSheepClaims");
-            Call("UpdateUnits", gt);
+            Call("UpdateUnits", dt);
             Call("UpdatePopulationLimits");
             Call("UpdateTraining", dt);
             Call("UpdateResearch", dt);

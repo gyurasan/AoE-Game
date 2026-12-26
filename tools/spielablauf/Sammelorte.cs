@@ -47,7 +47,7 @@ static class Sammelorte
         var map = w.Map;
         var heim = Mitte(map, 1);
         int daheim = map.LandRegion(heim.X, heim.Y), gegner = map.LandRegion(Mitte(map, 0).X, Mitte(map, 0).Y);
-        var ki = new AiBridge(w.Screen) { Owner = 1, UseFerry = true };
+        var ki = new AiBridge(SpielTyp.SimVon(w.Screen)) { Owner = 1, UseFerry = true };
         // Ein Platz für ein Holzfällerlager auf einer neutralen Insel, daneben Holz
         var platz = Kacheln(map).Where(p => map.LandRegion(p.X, p.Y) is var r && r != 0 && r != daheim && r != gegner
                                             && Enumerable.Range(-1, 5).All(dx => Enumerable.Range(-1, 5).All(dy =>
@@ -99,7 +99,7 @@ static class Sammelorte
         var see = Kacheln(map).Where(p => map.IsNavigable(p.X, p.Y) && map.OpenWater(p.X, p.Y))
             .OrderBy(p => (p.X - hafen.X) * (p.X - hafen.X) + (p.Y - hafen.Y) * (p.Y - hafen.Y)).First();
         w.P2.AddUnit(map.AddUnit(UnitType.TransportShip, see.X, see.Y, 1));
-        var ki = new AiBridge(w.Screen) { Owner = 1, UseFerry = true };
+        var ki = new AiBridge(SpielTyp.SimVon(w.Screen)) { Owner = 1, UseFerry = true };
         int da = w.P2.Resources[Resource.Wood];
         w.P2.Resources.Add(Resource.Wood, 60 - da);
         ki.Ferry.Tick(0.5f);   // erst der Fährdienst erkennt die Inselkarte

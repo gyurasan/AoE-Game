@@ -195,6 +195,24 @@ Aus `player1`/`player2` wird erst in Etappe 2 eine Spielerliste.
   `animationTime`, Leistenmaße – alle nur über `CaptureSave`/`RestoreWorld` – und
   `_selectedFormation` über `FormArmyMove`. Alles andere ist Simulation.
 
+- **1b und 1c fertig (2026-12-26).** 322 Mitglieder, rund 5.000 Zeilen, liegen in
+  `Simulation/GameSimulation[.Teil].cs`; der Umzug lief über den C#-Compiler (Roslyn, Kopplung und
+  Umschreiben nach Symbolen, Werkzeug nur im Scratchpad).
+  - Der Bildschirm hält `sim` und reicht nur durch, was er ständig liest (`tileMap`, `players`, `units`,
+    Spielzeit, …); alles andere heißt `sim.X` bzw. `GameSimulation.X`. `AiBridge`, `AiAgent`, `AiFerry`
+    und `AiOutpost` hängen an der Simulation, `AiApiServer` noch am Bildschirm (Kamera, Tempo, Bilder/s).
+  - `Step(dt)` ist ein Schritt der Welt samt Nebel, Befehlsschlange und KI. `NewWorld`/`EnterWorld` bauen
+    eine Partie ohne Bildschirm auf, `CaptureWorld`/`RestoreWorldState` speichern und laden sie.
+  - Vorher getrennt: Tasten von Regeln (`ProductKeys`, `BuildMenu` gegen `Products`, `BuildingNames`),
+    neues Ereignis `UnitConverted`, `UpdateUnits(float)`.
+  - Nachweis: 117 Gruppen auf saat=500 und KI-Partien mit festem Startwert zeichengleich mit dem Stand
+    davor, solange die Werkzeuge `dt` wie früher auf 100 ns runden (`GameTime`); ohne diese Rundung andere
+    Nachkommastellen, dieselben Ergebnisse. Alle 13 Spielstände des Nutzers laden.
+  - Noch im Bildschirm, für 1d: die Befehle des Menschen (`Train`, `Research`, `AdvanceAge`,
+    `TradeAtMarket`, `PlaceWall`, …), fest auf Spieler 0.
+  - Für den Server merken: Meldungen gehen noch an alle (`SimEvent.AnyOwner`), einige Regeln fragen
+    `OwnerId == 0` (Mauern, Eiswarnung); die KI rechnet im selben Faden.
+
 ## Aufteilung der Arbeit
 
 Architektur, Umzug (Skripte), Einbindung, Abnahme und Doku mache ich selbst; das ist

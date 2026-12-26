@@ -1,10 +1,9 @@
 using System.Collections.Generic;
-using System.Linq;
 using AgeOfEvolutions.Core.Localization;
+using AgeOfEvolutions.Core.Simulation;
 using AgeRules = AoE.Core.Economy.AgeRules;
 using BuildingType = AoE.Core.Entities.BuildingType;
 using MarketPrices = AoE.Core.Economy.MarketPrices;
-using Resource = AoE.Core.Entities.Resource;
 using TechRules = AoE.Core.Economy.TechRules;
 
 namespace AgeOfEvolutions.Core.Screens;
@@ -35,10 +34,10 @@ public partial class RTSGameplayScreen
     internal string BuildingStatus(Data.Building b)
     {
         // Name, bei fremden Gebäuden mit Hinweis auf den Gegner
-        string text = Lang.T(b.Type) + (b.OwnerId == 0 ? "" : players.Length > 2 ? " - " + PlayerLabel(b.OwnerId) : Lang.T(" (Gegner)"));
+        string text = Lang.T(b.Type) + (b.OwnerId == 0 ? "" : players.Length > 2 ? " - " + sim.PlayerLabel(b.OwnerId) : Lang.T(" (Gegner)"));
         text += "   " + Lang.F("{0}/{1} LP", b.Health, b.MaxHealth);
         // Abriss: eigene Gebäude und Baustellen, nur nicht das letzte Stadtzentrum
-        if (b.OwnerId == 0 && CanDemolish(b))
+        if (b.OwnerId == 0 && sim.CanDemolish(b))
             text += "   " + Lang.T("Entf oder Rücktaste: abreißen");
 
         // Baustelle: Bau-Fortschritt
@@ -54,7 +53,7 @@ public partial class RTSGameplayScreen
 
         // Fertiges Stadtzentrum, dessen Besitzer gerade aufsteigt
         var ages = PlayerById(b.OwnerId).Ages;
-        if (IsAdvancing(b) && ages.Target is { } target)
+        if (sim.IsAdvancing(b) && ages.Target is { } target)
         {
             text += "   " + Lang.F("Aufstieg in die {0} {1} %", Lang.T(AgeRules.NameOf(target)), (int)(ages.Progress * 100));
             return text;
@@ -77,7 +76,7 @@ public partial class RTSGameplayScreen
             else
             {
                 // Der Name kommt aus CoreUnits (P1: auch Miliz, Bogenschütze, Späher)
-                string unitName = UnitName(b.Training.Units[0], b.OwnerId);
+                string unitName = sim.UnitName(b.Training.Units[0], b.OwnerId);
                 text += "   " + Lang.F("bildet aus: {0} {1} %", Lang.T(unitName), (int)(b.Training.Progress * 100));
                 if (b.Training.Count > 1)
                     text += "   " + Lang.F("+{0} in der Warteschlange", b.Training.Count - 1);
@@ -90,17 +89,13 @@ public partial class RTSGameplayScreen
             var m = tileMap.Market;
             text += "   " + Lang.T("je 100 kaufen/verkaufen:");
             foreach (var good in MarketPrices.Goods)
-                text += "   " + Lang.F("{0} {1}/{2} Gold", ResourceName(good), m.BuyCost(good), m.SellGain(good));
+                text += "   " + Lang.F("{0} {1}/{2} Gold", GameSimulation.ResourceName(good), m.BuyCost(good), m.SellGain(good));
         }
         // Fertiges eigenes Kloster (F16): seine Reliquien - fremde verrät die Leiste nicht
         if (b.OwnerId == 0)
             text += RelicStatus(b);
         return text;
     }
-
-    /// <summary>Kosten als Text, etwa „275 Holz, 100 Stein".</summary>
-    private static string CostText(Dictionary<Resource, int> cost)
-        => string.Join(", ", cost.Select(c => $"{c.Value} {ResourceName(c.Key)}"));
 
     /// <summary>
     /// Zerlegt einen Leistentext an seinen Dreifach-Leerzeichen in Zeilen von

@@ -25,4 +25,9 @@
          MonoGame.Framework.dll liefert das Paketreferenz oben. -->
     <ProjectReference Include="..\..\AgeOfEvolutions\AgeOfEvolutions.Core\AgeOfEvolutions.Core.csproj" />
   </ItemGroup>
+
+  <ItemGroup>
+    <!-- Reflexion auf den Spielbildschirm mit Rückfall auf die Simulation, wie in den Werkzeugen -->
+    <Compile Include="..\..\tools\spielablauf\SpielTyp.cs" Link="SpielTyp.cs" />
+  </ItemGroup>
 </Project>

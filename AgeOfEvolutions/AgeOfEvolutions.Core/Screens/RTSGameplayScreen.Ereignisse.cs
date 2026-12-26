@@ -1,32 +1,12 @@
-using System.Collections.Generic;
-using System.Linq;
 using AgeOfEvolutions.Core.Audio;
-using AgeOfEvolutions.Core.Data;
 using AgeOfEvolutions.Core.Localization;
 using AgeOfEvolutions.Core.Simulation;
-using Age = AoE.Core.Economy.Age;
 using BuildingType = AoE.Core.Entities.BuildingType;
-using MarketPrices = AoE.Core.Economy.MarketPrices;
-using Resource = AoE.Core.Entities.Resource;
-using ResourcePool = AoE.Core.Economy.ResourcePool;
 
 namespace AgeOfEvolutions.Core.Screens;
 
 public partial class RTSGameplayScreen
 {
-    // ------------------------------------------------------------------
-    // Ereignisse der Spielregeln (Netzwerkspiel, Etappe 1): die Regeln fassen
-    // Leiste, Klang, Auswahl und Effekte nicht mehr direkt an, sondern melden
-    // ein SimEvent. PresentSimEvents stellt die gemeldeten Ereignisse dar.
-    // ------------------------------------------------------------------
-    private readonly List<SimEvent> _simEvents = new();
-
-    /// <summary>Meldet ein Ereignis an die Darstellung.</summary>
-    private void Emit(SimEvent e) => _simEvents.Add(e);
-
-    /// <summary>Eine Meldung der Spielregeln für die Leiste (Etappe 1: an die Ansicht, wie bisher).</summary>
-    private void Notify(string text) => Emit(new SimEvent.HudMessage(SimEvent.AnyOwner, text));
-
     /// <summary>
     /// Nach jedem Simulationsschritt: erst altern die Effekte (Pfeile, Einstürze, erlegte Wölfe),
     /// dann kommen die neuen aus den Ereignissen dazu - ein eben abgeschossener Pfeil altert so
@@ -47,10 +27,10 @@ public partial class RTSGameplayScreen
     /// </summary>
     internal void PresentSimEvents()
     {
-        if (_simEvents.Count == 0)
+        if (sim._simEvents.Count == 0)
             return;
-        var batch = _simEvents.ToArray();
-        _simEvents.Clear();
+        var batch = sim._simEvents.ToArray();
+        sim._simEvents.Clear();
         foreach (var e in batch)
         {
             switch (e)
@@ -80,6 +60,9 @@ public partial class RTSGameplayScreen
                     break;
                 case SimEvent.UnitRemoved r:
                     Deselect(r.Unit);
+                    break;
+                case SimEvent.UnitConverted c:
+                    Deselect(c.Unit);
                     break;
                 case SimEvent.UnitBoarded bo:
                     Deselect(bo.Unit);
@@ -122,7 +105,7 @@ public partial class RTSGameplayScreen
         try
         {
             ShowHudMessage(winnerId is { } winner
-                ? Lang.F("{0} hat verloren - {1} gewonnen!", PlayerLabel(loser), PlayerLabel(winner))
+                ? Lang.F("{0} hat verloren - {1} gewonnen!", sim.PlayerLabel(loser), sim.PlayerLabel(winner))
                 : Lang.T("Du hast verloren"));
             ScreenManager?.AddScreen(EndScreen(winnerId), null);
         }

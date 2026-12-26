@@ -1,6 +1,7 @@
 using System.Linq;
 using AgeOfEvolutions.Core.Data;
 using Microsoft.Xna.Framework;
+using AgeOfEvolutions.Core.Simulation;
 using BuildingType = AoE.Core.Entities.BuildingType;
 
 namespace AgeOfEvolutions.Core.Screens;
@@ -22,9 +23,9 @@ public partial class RTSGameplayScreen
     {
         // Schiffe sind etwa zwei Kacheln lang (RTSGameplayScreen.Schiffe)
         if (unit.IsShip)
-            return ShipWorldRect(unit);
+            return GameSimulation.ShipWorldRect(unit);
         // Belagerungswaffen so groß wie ihr Standbild (RTSGameplayScreen.Belagerung)
-        if (IsSiegeType(unit.Type))
+        if (GameSimulation.IsSiegeType(unit.Type))
             return SiegeWorldRect(unit);
         // Maßstab der Figur aus SoldierSprites (der Späher zu Pferd 1,35);
         // ohne Eintrag gilt 1

@@ -176,20 +176,12 @@ public class KonterKiTests
         Assert.Contains("soldier(Barracks,Spearman)", welt.Log);
     }
 
-    private static void Set(RTSGameplayScreen screen, string name, object value)
-        => typeof(RTSGameplayScreen)
-            .GetField(name, BindingFlags.NonPublic | BindingFlags.Instance)!
-            .SetValue(screen, value);
+    private static void Set(RTSGameplayScreen screen, string name, object value) => SpielTyp.Schreib(screen, name, value);
 
-    private static T Invoke<T>(RTSGameplayScreen screen, string name)
-        => (T)typeof(RTSGameplayScreen)
-            .GetMethod(name, BindingFlags.NonPublic | BindingFlags.Instance)!
-            .Invoke(screen, null)!;
+    private static T Invoke<T>(RTSGameplayScreen screen, string name) => (T)SpielTyp.Rufe(screen, name, Array.Empty<object>());
 
     private static void RestoreWorld(RTSGameplayScreen screen, SaveGame save)
-        => typeof(RTSGameplayScreen)
-            .GetMethod("RestoreWorld", BindingFlags.NonPublic | BindingFlags.Instance)!
-            .Invoke(screen, new object[] { save });
+        => SpielTyp.Rufe(screen, "RestoreWorld", new object[] { save });
 
     [Fact]
     public void Sparta_Rueckfall_Miliz_kontert_ebenso()

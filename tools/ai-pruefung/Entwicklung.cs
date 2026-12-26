@@ -107,7 +107,7 @@ static class Entwicklung
         // Nur die KI spielt, mit der gewählten Stufe (ohne --profil: Normal wie im Spiel)
         screen.ActivateAi(new EconomyAi(_profil), owner: 1);
         var agent = screen.Agents[1];
-        var bridge = new AgeOfEvolutions.Core.AI.AiBridge(screen) { Owner = 1 };
+        var bridge = new AgeOfEvolutions.Core.AI.AiBridge(SpielTyp.SimVon(screen)) { Owner = 1 };
 
         const float dt = 1f / 60f;
         double zeit = 0, nebel = 0;
@@ -118,9 +118,8 @@ static class Entwicklung
         {
             zeit += dt;
             Set("_gameSeconds", (double)Get("_gameSeconds") + dt);
-            var gt = new GameTime(TimeSpan.FromSeconds(zeit), TimeSpan.FromSeconds(dt));
             Call("UpdateSheepClaims");
-            Call("UpdateUnits", gt);
+            Call("UpdateUnits", dt);
             Call("UpdatePopulationLimits");
             Call("UpdateTraining", dt);
             Call("UpdateResearch", dt);

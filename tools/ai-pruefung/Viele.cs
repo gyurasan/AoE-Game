@@ -61,15 +61,15 @@ static class Viele
         var players = Enumerable.Range(0, n).Select(i => new Player(i, $"Player {i + 1}", i % 2 == 0 ? "Briten" : "Azteken")).ToArray();
         foreach (var u in map.Units) players[u.OwnerId].AddUnit(u);
         var screen = new RTSGameplayScreen(groesse, style) { BothSidesAi = true };
-        void Set(string name, object wert) => (T.GetField(name, F) ?? throw new InvalidOperationException($"Feld {name} fehlt")).SetValue(screen, wert);
+        void Set(string name, object wert) => SpielTyp.Schreib(screen, name, wert);
         var winner = T.GetProperty("Winner", F) ?? throw new InvalidOperationException("Winner fehlt");
         int? Sieger() => (int?)winner.GetValue(screen);
-        var methoden = new Dictionary<string, MethodInfo>();
+        var methoden = new Dictionary<string, (object Ziel, MethodInfo Methode)>();
         void Call(string name, params object[] a)
         {
             if (!methoden.TryGetValue(name, out var mi))
-                methoden[name] = mi = T.GetMethod(name, F) ?? throw new InvalidOperationException($"Methode {name} fehlt");
-            try { mi.Invoke(screen, a); }
+                methoden[name] = mi = SpielTyp.Finde(screen, name, a.Length) ?? throw new InvalidOperationException($"Methode {name} fehlt");
+            try { mi.Methode.Invoke(mi.Ziel, a); }
             catch (TargetInvocationException ex) { Meld($"{name} wirft {ex.InnerException?.GetType().Name}: {ex.InnerException?.Message} {ex.InnerException?.StackTrace?.Split('\n').FirstOrDefault()?.Trim()}"); }
         }
         Set("tileMap", map); Set("gatherWorld", new TileMapGatherWorld(map)); Set("players", players); Set("units", map.Units);
@@ -86,15 +86,13 @@ static class Viele
         var uhr = System.Diagnostics.Stopwatch.StartNew();
         for (long schritt = 0; zeit < minuten * 60 && Sieger() == null; schritt++, zeit += dt)
         {
-            var gt = new GameTime(TimeSpan.FromSeconds(zeit), TimeSpan.FromSeconds(dt));
             Set("_gameSeconds", zeit);
             var vorher = players.Select(p => p.Defeated).ToArray();
             Call("UpdateSheepClaims");
-            Call("UpdateUnits", gt);
+            Call("UpdateUnits", dt);
             Call("UpdatePopulationLimits");
             Call("CheckDefeat");
             Call("UpdateTraining", dt); Call("UpdateResearch", dt); Call("UpdateAges", dt); Call("UpdateConstruction", dt);
-            Call("UpdateResources", gt);
             map.RegrowCrop(dt); map.UpdateSheep(dt); map.UpdateDeer(dt, map.Units); map.UpdateRabbits(dt); map.UpdateSpoilage(dt); map.RegrowRoads(dt); Call("PresentStep", dt);
             // im Spiel im selben Takt (FOG_INTERVAL)
             if (schritt % 12 == 0)

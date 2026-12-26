@@ -5,8 +5,8 @@ using AgeOfEvolutions.Core.Data;
 using AgeOfEvolutions.Core.Localization;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using AgeOfEvolutions.Core.Simulation;
 using MonkRules = AoE.Core.Combat.MonkRules;
-using RelicRules = AoE.Core.Economy.RelicRules;
 using UnitState = AoE.Core.Entities.UnitState;
 using UnitType = AgeOfEvolutions.Core.Data.UnitType;
 
@@ -81,7 +81,7 @@ public partial class RTSGameplayScreen
         foreach (var monk in units)
         {
             if (monk.State != UnitState.Converting || monk.ConvertTarget is not { } target || monk.ConvertTime <= 0f
-                || !InConvertRange(monk, target))
+                || !sim.InConvertRange(monk, target))
                 continue;
             var cell = tileMap.WorldToGrid(target.Position);
             if (target.OwnerId != 0 && !tileMap.IsTileVisible((int)cell.X, (int)cell.Y, 0))
@@ -129,7 +129,7 @@ public partial class RTSGameplayScreen
             return "   " + Lang.T("trägt eine Reliquie");
         if (u.ConvertTarget is { } target)
         {
-            string name = Lang.T(UnitName(target.Type, target.OwnerId));
+            string name = Lang.T(sim.UnitName(target.Type, target.OwnerId));
             if (u.RestTimer <= 0f)
                 return "   " + Lang.F("bekehrt: {0}", name);
         }
@@ -138,16 +138,14 @@ public partial class RTSGameplayScreen
         if (u.RelicGoal != null)
             return "   " + Lang.T("holt eine Reliquie");
         if (u.HealTarget is { } patient)
-            return "   " + Lang.F("heilt: {0}", Lang.T(UnitName(patient.Type, patient.OwnerId)));
+            return "   " + Lang.F("heilt: {0}", Lang.T(sim.UnitName(patient.Type, patient.OwnerId)));
         return "";
     }
 
     /// <summary>Der Zusatz eines fertigen Klosters in der Infozeile: seine Reliquien und ihr Gold; leer ohne.</summary>
     private string RelicStatus(Building b)
     {
-        int n = RelicsIn(b);
-        return n == 0 ? "" : "   " + Lang.F("Reliquien: {0} (+{1} Gold je Minute)", n, GoldPerMinute(n));
+        int n = sim.RelicsIn(b);
+        return n == 0 ? "" : "   " + Lang.F("Reliquien: {0} (+{1} Gold je Minute)", n, GameSimulation.GoldPerMinute(n));
     }
-
-    private static int GoldPerMinute(int relics) => (int)MathF.Round(relics * RelicRules.GOLD_PER_SECOND * 60f);
 }

@@ -2,10 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using AgeOfEvolutions.Core.Data;
-using AgeOfEvolutions.Core.Screens;
 using AoE.Core.Ai;
 using AoE.Core.Economy;
 using Microsoft.Xna.Framework;
+using AgeOfEvolutions.Core.Simulation;
 using BuildingType = AoE.Core.Entities.BuildingType;
 using Resource = AoE.Core.Entities.Resource;
 using UnitState = AoE.Core.Entities.UnitState;
@@ -23,9 +23,9 @@ namespace AgeOfEvolutions.Core.AI;
 /// </summary>
 public sealed class AiOutpost
 {
-    public AiOutpost(RTSGameplayScreen screen, AiFerry ferry, int owner)
+    public AiOutpost(GameSimulation sim, AiFerry ferry, int owner)
     {
-        _screen = screen ?? throw new ArgumentNullException(nameof(screen));
+        _sim = sim ?? throw new ArgumentNullException(nameof(sim));
         _ferry = ferry ?? throw new ArgumentNullException(nameof(ferry));
         Owner = owner;
     }
@@ -60,7 +60,7 @@ public sealed class AiOutpost
     /// <summary>Die Einheit gehört zur Mannschaft der laufenden Expedition, und es steht noch keine Baustelle.</summary>
     public bool IsReserved(Unit unit) => Active is { Building: null } e && e.Team.Contains(unit);
 
-    private readonly RTSGameplayScreen _screen;
+    private readonly GameSimulation _sim;
     private readonly AiFerry _ferry;
     private float _time;
     private float _planTimer;
@@ -85,11 +85,11 @@ public sealed class AiOutpost
         TryStart();
     }
 
-    private Player OwnerPlayer => _screen.PlayerById(Owner);
+    private Player OwnerPlayer => _sim.PlayerById(Owner);
 
     private Point Cell(Unit u)
     {
-        var c = _screen.tileMap.WorldToGrid(u.Position);
+        var c = _sim.tileMap.WorldToGrid(u.Position);
         return new Point((int)c.X, (int)c.Y);
     }
 
@@ -97,11 +97,11 @@ public sealed class AiOutpost
     private int RegionOf(Unit u)
     {
         var c = Cell(u);
-        return _screen.tileMap.LandRegionAround(c.X, c.Y);
+        return _sim.tileMap.LandRegionAround(c.X, c.Y);
     }
 
     /// <summary>Die Einheit sitzt in einem Schiff.</summary>
-    private bool Aboard(Unit u) => _screen.units.Any(s => s.IsShip && s.Passengers.Contains(u));
+    private bool Aboard(Unit u) => _sim.units.Any(s => s.IsShip && s.Passengers.Contains(u));
 
     /// <summary>
     /// VERTRAG: Die Summe von ResourceAmount über alle Kacheln (x, y) der Karte (tileMap.Width, tileMap.Height,
@@ -109,7 +109,7 @@ public sealed class AiOutpost
     /// </summary>
     private int HomeAmount(Resource r, int region)
     {
-        var map = _screen.tileMap;
+        var map = _sim.tileMap;
         int sum = 0;
         for (int y = 0; y < map.Height; y++)
             for (int x = 0; x < map.Width; x++)
@@ -130,7 +130,7 @@ public sealed class AiOutpost
     /// </summary>
     private bool HasOutpost(Resource r, int home)
     {
-        var map = _screen.tileMap;
+        var map = _sim.tileMap;
         var camp = OutpostPlanner.CampFor(r);
         foreach (var b in map.Buildings)
         {
@@ -157,9 +157,9 @@ public sealed class AiOutpost
     /// </summary>
     private HashSet<int> Excluded()
     {
-        var map = _screen.tileMap;
+        var map = _sim.tileMap;
         var result = _failedUntil.Where(f => f.Value > _time).Select(f => f.Key).ToHashSet();
-        bool manyIdle = _screen.units.Count(u => u.OwnerId == Owner && u.Type == UnitType.Villager && u.State == UnitState.Idle
+        bool manyIdle = _sim.units.Count(u => u.OwnerId == Owner && u.Type == UnitType.Villager && u.State == UnitState.Idle
                                                  && u.Job == null && u.BuildSite == null) >= EconomyAi.IdleVillagersStop;
         foreach (var b in map.Buildings)
             if (b.OwnerId != Owner && map.IsTileExplored(b.X, b.Y, Owner)
@@ -170,7 +170,7 @@ public sealed class AiOutpost
 
     /// <summary>
     /// VERTRAG: Die Kandidaten für die Mannschaft. Leert die Liste units und füllt sie mit jeder Einheit u aus
-    /// _screen.units, für die gilt: u.OwnerId == Owner, u.Type == UnitType.Villager, u.State != UnitState.Dead,
+    /// _sim.units, für die gilt: u.OwnerId == Owner, u.Type == UnitType.Villager, u.State != UnitState.Dead,
     /// RegionOf(u) == home und !_ferry.IsWaiting(u). Zu jeder Einheit ein TeamCandidate in derselben
     /// Reihenfolge: Id = ihr Index in units, X und Y = Cell(u), Role: u.BuildSite != null → TeamRole.Busy;
     /// sonst u.State == UnitState.Idle → TeamRole.Idle; sonst u.Job != null und u.State ist Gathering,
@@ -181,7 +181,7 @@ public sealed class AiOutpost
     {
         units.Clear();
         var result = new List<TeamCandidate>();
-        foreach (var u in _screen.units)
+        foreach (var u in _sim.units)
         {
             if (u.OwnerId != Owner || u.Type != UnitType.Villager || u.State == UnitState.Dead
                 || RegionOf(u) != home || _ferry.IsWaiting(u))
@@ -206,7 +206,7 @@ public sealed class AiOutpost
     ///    Core.BuildingType == BuildingType.TownCenter); keins: return. home = tileMap.LandRegion(tc.X + tc.Width / 2,
     ///    tc.Y + tc.Height / 2).
     /// 2. dock = ein eigener fertiger Hafen (Core.BuildingType == BuildingType.Dock und IsComplete) oder null.
-    ///    hasTransport = in _screen.units gibt es eine eigene Einheit mit Type == UnitType.TransportShip und
+    ///    hasTransport = in _sim.units gibt es eine eigene Einheit mit Type == UnitType.TransportShip und
     ///    State != UnitState.Dead (Unit hat kein IsDead). Ohne dock: return. dx = dock.X + dock.Width / 2, dy = dock.Y + dock.Height / 2.
     /// 3. Für jeden Rohstoff r in OutpostPlanner.Order: camp = OutpostPlanner.CampFor(r); canAfford =
     ///    OwnerPlayer.Resources.HasEnough(BuildingRules.CostOf(camp)). Ist OutpostPlanner.NeedsOutpost(r,
@@ -217,7 +217,7 @@ public sealed class AiOutpost
     ///    null: continue. Sonst t = target.Value (ChooseTarget liefert (int X, int Y)?).
     /// 5. region = tileMap.LandRegion(t.X, t.Y); site = OutpostPlanner.CampSite(t.X, t.Y,
     ///    BuildingRules.SizeOf(camp), tileMap.Width, tileMap.Height,
-    ///    (x, y) => _screen.CanPlace(Owner, camp, new Vector2(x, y)), tileMap.LandRegion). null:
+    ///    (x, y) => _sim.CanPlace(Owner, camp, new Vector2(x, y)), tileMap.LandRegion). null:
     ///    nächste Quelle, die weiter als BlindSpot von den vergeblichen liegt, höchstens SiteTries. Gibt es
     ///    keine: jede versuchte Insel sperren (_failedUntil = _time + OutpostPlanner.Retry), Log "Außenposten:
     ///    kein Bauplatz an {Anzahl} Quellen ({r}), Insel {region} gesperrt", continue. Sonst s = der Bauplatz.
@@ -234,13 +234,13 @@ public sealed class AiOutpost
     {
         WoodHold = 0;
         if (!_ferry.IslandMap) return;
-        var map = _screen.tileMap;
+        var map = _sim.tileMap;
         var tc = map.Buildings.FirstOrDefault(b => b.OwnerId == Owner && b.Core.BuildingType == BuildingType.TownCenter);
         if (tc == null) return;
         int home = map.LandRegion(tc.X + tc.Width / 2, tc.Y + tc.Height / 2);
         var dock = map.Buildings.FirstOrDefault(b => b.OwnerId == Owner && b.Core.BuildingType == BuildingType.Dock && b.IsComplete);
         if (dock == null) return;
-        bool hasTransport = _screen.units.Any(u => u.OwnerId == Owner && u.Type == UnitType.TransportShip
+        bool hasTransport = _sim.units.Any(u => u.OwnerId == Owner && u.Type == UnitType.TransportShip
                                                    && u.State != UnitState.Dead);
         int dx = dock.X + dock.Width / 2, dy = dock.Y + dock.Height / 2;
         foreach (var r in OutpostPlanner.Order)
@@ -265,7 +265,7 @@ public sealed class AiOutpost
                 t = next;
                 region = map.LandRegion(t.X, t.Y);
                 if (OutpostPlanner.CampSite(t.X, t.Y, BuildingRules.SizeOf(camp), map.Width, map.Height,
-                        (x, y) => _screen.CanPlace(Owner, camp, new Vector2(x, y)), map.LandRegion) is { } place)
+                        (x, y) => _sim.CanPlace(Owner, camp, new Vector2(x, y)), map.LandRegion) is { } place)
                 {
                     s = place;
                     found = true;
@@ -309,18 +309,18 @@ public sealed class AiOutpost
     /// <summary>
     /// VERTRAG: Ein Takt der laufenden Expedition e = Active. In dieser Reihenfolge:
     /// 1. e.Age += dt. Aus e.Team fällt jede Einheit u mit u.State == UnitState.Dead (kein IsDead), mit u.OwnerId != Owner
-    ///    (bekehrt) oder die weder in _screen.units steht noch Aboard(u) ist.
+    ///    (bekehrt) oder die weder in _sim.units steht noch Aboard(u) ist.
     /// 2. Ist e.Building == null (noch keine Baustelle):
     ///    a. e.Team leer: Fail("Mannschaft verloren"); return. e.Age &gt;= OutpostPlanner.Timeout:
     ///       Fail("keine Baustelle nach 240 s"); return.
-    ///    b. landed = die Einheiten u aus e.Team, die in _screen.units stehen und RegionOf(u) == e.Region haben,
+    ///    b. landed = die Einheiten u aus e.Team, die in _sim.units stehen und RegionOf(u) == e.Region haben,
     ///       als neue List&lt;Unit&gt;. Leer: return.
-    ///    c. Gelingt _screen.PlaceBuildingFor(Owner, e.Camp, new Vector2(e.Site.X, e.Site.Y), landed): e.Building =
+    ///    c. Gelingt _sim.PlaceBuildingFor(Owner, e.Camp, new Vector2(e.Site.X, e.Site.Y), landed): e.Building =
     ///       das Gebäude b in tileMap.Buildings mit b.OwnerId == Owner, b.X == e.Site.X, b.Y == e.Site.Y und
     ///       b.Core.BuildingType == e.Camp (oder null); Log "Außenposten: Baustelle bei (X,Y)"; return.
     ///    d. Sonst: ist OwnerPlayer.Resources.HasEnough(BuildingRules.CostOf(e.Camp)) falsch: return (warten).
     ///       Sonst neuer Platz = OutpostPlanner.CampSite(e.Target.X, e.Target.Y, BuildingRules.SizeOf(e.Camp),
-    ///       tileMap.Width, tileMap.Height, (x, y) => _screen.CanPlace(Owner, e.Camp, new Vector2(x, y)),
+    ///       tileMap.Width, tileMap.Height, (x, y) => _sim.CanPlace(Owner, e.Camp, new Vector2(x, y)),
     ///       tileMap.LandRegion) - das ist ein (int X, int Y)?. null: Fail("kein Bauplatz"). Sonst
     ///       e.Site = new Point(platz.Value.X, platz.Value.Y) und Log
     ///       "Außenposten: neuer Bauplatz (X,Y)". return.
@@ -330,10 +330,10 @@ public sealed class AiOutpost
     /// </summary>
     private void Advance(float dt)
     {
-        var map = _screen.tileMap;
+        var map = _sim.tileMap;
         var e = Active!;
         e.Age += dt;
-        e.Team.RemoveAll(u => u.State == UnitState.Dead || u.OwnerId != Owner || (!_screen.units.Contains(u) && !Aboard(u)));
+        e.Team.RemoveAll(u => u.State == UnitState.Dead || u.OwnerId != Owner || (!_sim.units.Contains(u) && !Aboard(u)));
         if (e.Building == null)
         {
             if (e.Team.Count == 0)
@@ -346,9 +346,9 @@ public sealed class AiOutpost
                 Fail("keine Baustelle nach 240 s");
                 return;
             }
-            var landed = e.Team.Where(u => _screen.units.Contains(u) && RegionOf(u) == e.Region).ToList();
+            var landed = e.Team.Where(u => _sim.units.Contains(u) && RegionOf(u) == e.Region).ToList();
             if (landed.Count == 0) return;
-            if (_screen.PlaceBuildingFor(Owner, e.Camp, new Vector2(e.Site.X, e.Site.Y), landed))
+            if (_sim.PlaceBuildingFor(Owner, e.Camp, new Vector2(e.Site.X, e.Site.Y), landed))
             {
                 e.Building = map.Buildings.FirstOrDefault(b => b.OwnerId == Owner && b.X == e.Site.X && b.Y == e.Site.Y
                                                                && b.Core.BuildingType == e.Camp);
@@ -357,7 +357,7 @@ public sealed class AiOutpost
             }
             if (!OwnerPlayer.Resources.HasEnough(BuildingRules.CostOf(e.Camp))) return;
             var spot = OutpostPlanner.CampSite(e.Target.X, e.Target.Y, BuildingRules.SizeOf(e.Camp), map.Width, map.Height,
-                (x, y) => _screen.CanPlace(Owner, e.Camp, new Vector2(x, y)), map.LandRegion);
+                (x, y) => _sim.CanPlace(Owner, e.Camp, new Vector2(x, y)), map.LandRegion);
             if (spot is not { } next)
             {
                 Fail("kein Bauplatz");

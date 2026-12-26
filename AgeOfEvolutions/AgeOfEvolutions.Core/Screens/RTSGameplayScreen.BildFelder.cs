@@ -76,8 +76,6 @@ public partial class RTSGameplayScreen
 
     private readonly Dictionary<string, Texture2D> _buttonIcons = new();
 
-    private static readonly string[] AgeFolders = { "dunkel", "feudal", "ritter", "imperial" };   // Index = Age
-
     // Leisten im Stoff des Zeitalters (tools/bilder, Gruppe leiste), Index = Age: rohe Holzbohlen
     // in der Dunklen Zeit, beschlagene Eichenbohlen in der Feudalzeit, Burgmauer in der
     // Ritterzeit, dunkler Marmor mit Goldfugen in der Imperialzeit. Die Bilder sind kachelbar
@@ -152,7 +150,6 @@ public partial class RTSGameplayScreen
 
     private static readonly string[] CattleAssets = { "Tiere/rind", "Tiere/rind2" };
 
-
     // Sandsorten (2026-12-16): Dünenrippeln und Kies mischen sich im Bodenshader in den Sand
     private Texture2D _sandDuneTex;
 
@@ -216,7 +213,6 @@ public partial class RTSGameplayScreen
 
     private Texture2D[] _cattleSprites = Array.Empty<Texture2D>();
 
-
     // Laufbilder je Standbild (Tiere/<name>_lauf1, _lauf2), deckungsgleich mit ihm
     // zugeschnitten: Schritt, Stand, Gegenschritt, Stand
     private readonly Dictionary<Texture2D, Texture2D[]> _animalWalk = new();
@@ -231,7 +227,6 @@ public partial class RTSGameplayScreen
     private Texture2D _boarMeat;
 
     private Texture2D _cattleMeat;
-
 
     // F11: Aasstufen - das geschrumpfte Fleisch je verderbender Art (Reh, Wildschwein,
     // Bär) bei drei Vierteln, der Hälfte und dem letzten Viertel der vollen Nahrung
@@ -251,8 +246,6 @@ public partial class RTSGameplayScreen
     // Wege (C16): eigener Durchgang über dem Boden (Effects/Wege) mit einer Wegkarte, ein Texel je
     // Kachel - _roadMapData ist das von Spieler 0 Gesehene, _roadDrawData das Hochgeladene
     private Effect _roadEffect;
-
-    private readonly MapSize _mapSize;   // Kartengröße aus dem Hauptmenü
 
     // JZ2: Jahreslänge eines neuen Spiels in Minuten (Einstellung), 0 = keine Jahreszeiten
     private int _seasonYearMinutes = (int)(SeasonClock.STANDARD_YEAR_SECONDS / 60f);

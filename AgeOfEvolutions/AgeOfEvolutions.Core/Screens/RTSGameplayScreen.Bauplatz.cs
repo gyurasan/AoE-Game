@@ -1,6 +1,7 @@
 using System.Linq;
 using AgeOfEvolutions.Core.Localization;
 using Microsoft.Xna.Framework;
+using AgeOfEvolutions.Core.Simulation;
 using AgeRules = AoE.Core.Economy.AgeRules;
 using BuildingRules = AoE.Core.Economy.BuildingRules;
 using BuildingType = AoE.Core.Entities.BuildingType;
@@ -29,7 +30,7 @@ public partial class RTSGameplayScreen
         if (!AgeRules.IsUnlocked(type, player1.Ages.Current))
             ShowHudMessage(Lang.F("Erst ab der {0}", Lang.T(AgeRules.NameOf(AgeRules.RequiredAgeOf(type)))));
         else if (type == BuildingType.Farm && !tileMap.CanSow)
-            ShowHudMessage(WinterFarmMessage());
+            ShowHudMessage(sim.WinterFarmMessage());
         else if (VillagerSelected())
             placing = type;
         else
@@ -42,28 +43,7 @@ public partial class RTSGameplayScreen
     /// (TileMap.CanPlaceBuilding), schon einmal gesehen und ohne Einheit
     /// darauf. Ruft mit <c>ownerId = 0</c>.
     /// </summary>
-    private bool CanPlace(BuildingType type, Vector2 cell) => CanPlace(0, type, cell);
-
-    /// <summary>
-    /// Owner-generic Version — die KI-Schnittstelle.
-    /// </summary>
-    internal bool CanPlace(int ownerId, BuildingType type, Vector2 cell)
-    {
-        int x = (int)cell.X, y = (int)cell.Y, size = BuildingRules.SizeOf(type);
-        // Der Hafen steht am Strand, halb im Wasser (TileMap.CanPlaceDock), alles andere auf Land
-        if (type == BuildingType.Dock ? !DockFits(cell, size) : !tileMap.CanPlaceBuilding(x, y, size))
-            return false;
-        for (int bx = x; bx < x + size; bx++)
-            for (int by = y; by < y + size; by++)
-                if (!tileMap.IsTileExplored(bx, by, ownerId) || tileMap.RelicAt(bx, by) != null)
-                    return false;   // nie Gesehenes; und auf einer Reliquie (F16) steht nichts
-        return !units.Any(u =>
-        {
-            if (u.OwnerId != ownerId) return false;
-            var c = WorldToGrid(u.Position);
-            return c.X >= x && c.X < x + size && c.Y >= y && c.Y < y + size;
-        });
-    }
+    private bool CanPlace(BuildingType type, Vector2 cell) => sim.CanPlace(0, type, cell);
 
     /// <summary>
     /// Legt eine Baustelle mit der linken oberen Ecke auf
@@ -75,7 +55,7 @@ public partial class RTSGameplayScreen
     {
         // 1) Platz nicht frei: generische Meldung, der Nutzer sieht ja, wo er
         //    hinwollte.
-        if (!CanPlace(0, type, cell))
+        if (!sim.CanPlace(0, type, cell))
         {
             ShowHudMessage(Lang.T("Hier kann nicht gebaut werden"));
             return;
@@ -83,7 +63,7 @@ public partial class RTSGameplayScreen
         // JZ3: im Winter wird nicht gesät (der Setzmodus kann aus dem Herbst stammen)
         if (type == BuildingType.Farm && !tileMap.CanSow)
         {
-            ShowHudMessage(WinterFarmMessage());
+            ShowHudMessage(sim.WinterFarmMessage());
             placing = null;
             return;
         }
@@ -99,28 +79,14 @@ public partial class RTSGameplayScreen
             {
                 int habe = player1.Resources[res];
                 if (habe < amt)
-                    fehlt.Add($"{amt} {ResourceName(res)}");
+                    fehlt.Add($"{amt} {GameSimulation.ResourceName(res)}");
             }
             ShowHudMessage(Lang.T("Fehlende Rohstoffe: ") + string.Join(" + ", fehlt));
             return;
         }
 
         // 3) Platz + Rohstoffe ok — bauen lassen (KI-Logik in PlaceBuildingFor).
-        PlaceBuildingFor(0, type, cell,
+        sim.PlaceBuildingFor(0, type, cell,
                          selectedUnits.Where(u => u.OwnerId == 0).ToList());
     }
-
-    /// <summary>
-    /// Name eines Gebäudetyps aus dem Baumenü, oder null, falls das Gebäude
-    /// (noch) nicht im Menü ist — dann kann die KI es nicht bauen.
-    /// </summary>
-    private static string BuildingNameOrNull(BuildingType type)
-    {
-        foreach (var entry in BuildMenu)
-            if (entry.Type == type) return entry.Name;
-        return null;
-    }
-
-    /// <summary>Name eines Gebäudetyps aus dem Baumenü, etwa „Mühle".</summary>
-    private static string BuildingName(BuildingType type) => BuildMenu.First(e => e.Type == type).Name;
 }

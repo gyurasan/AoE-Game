@@ -210,7 +210,6 @@ static class Karten
 
         void Schritt()
         {
-            var gt = new GameTime(TimeSpan.FromSeconds(zeit), TimeSpan.FromSeconds(dt));
             void InvokeOrNull(string name, object a)
             {
                 if (SpielTyp.Finde(screen, name, 1) is not { } mi) return;
@@ -218,14 +217,13 @@ static class Karten
                 catch (System.Reflection.TargetInvocationException) { }
             }
             Invoke0("UpdateSheepClaims");
-            InvokeOrNull("UpdateUnits", gt);
+            InvokeOrNull("UpdateUnits", dt);
             Invoke0("UpdatePopulationLimits");
             Invoke0("CheckDefeat");
             InvokeOrNull("UpdateTraining", dt);
             InvokeOrNull("UpdateResearch", dt);
             InvokeOrNull("UpdateAges", dt);
             InvokeOrNull("UpdateConstruction", dt);
-            InvokeOrNull("UpdateResources", gt);
             map.RegrowCrop(dt);
             map.UpdateSheep(dt);
             map.UpdateDeer(dt, units);

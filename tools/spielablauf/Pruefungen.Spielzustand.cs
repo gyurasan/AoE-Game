@@ -56,9 +56,7 @@ static partial class Pruefungen
         string meldung = (string)w.Get("hudMessage") ?? "";
         if (meldung == "")
             verstoesse.Add($"{wer}: CheckDefeat hat keine End-Meldung gesetzt");
-        bool guard = (bool)Screen_of(w).GetType().GetField("_gameOverShown",
-            BindingFlags.NonPublic | BindingFlags.Instance)
-            .GetValue(Screen_of(w));
+        bool guard = (bool)w.Get("_gameOverShown");
         if (!guard)
             verstoesse.Add($"{wer}: _gameOverShown wurde nicht gesetzt — GameOverScreen würde doppelt gebaut");
         w.Call("CheckDefeat");

@@ -3,6 +3,7 @@ using AgeOfEvolutions.Core.Localization;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
+using AgeOfEvolutions.Core.Simulation;
 using MarketPrices = AoE.Core.Economy.MarketPrices;
 using Resource = AoE.Core.Entities.Resource;
 
@@ -16,8 +17,8 @@ public partial class RTSGameplayScreen
         var m = tileMap.Market;
         int batch = TRADE_BATCH * MarketPrices.LOT;
         return buy
-            ? Lang.F("100 {0} für {1} Gold   Shift: {2}   jeder Kauf macht {0} teurer", ResourceName(good), m.BuyCost(good), batch)
-            : Lang.F("100 {0} für {1} Gold   Shift: {2}   jeder Verkauf macht {0} billiger", ResourceName(good), m.SellGain(good), batch);
+            ? Lang.F("100 {0} für {1} Gold   Shift: {2}   jeder Kauf macht {0} teurer", GameSimulation.ResourceName(good), m.BuyCost(good), batch)
+            : Lang.F("100 {0} für {1} Gold   Shift: {2}   jeder Verkauf macht {0} billiger", GameSimulation.ResourceName(good), m.SellGain(good), batch);
     }
 
     /// <summary>Das Rohstoffsymbol der oberen Leiste, oder null, wenn das Bild fehlt.</summary>
@@ -62,7 +63,7 @@ public partial class RTSGameplayScreen
         bool active = b.Type.HasValue && placing == b.Type.Value
             || b.Formation.HasValue && b.Formation.Value == _selectedFormation
             || _fullSelection != null && b.Hotkey != null && selectedUnits.Count > 0
-               && b.Name == UnitName(selectedUnits[0].Type, 0);
+               && b.Name == sim.UnitName(selectedUnits[0].Type, 0);
         bool hover = r.Contains(cursor);
         bool pressed = hover && Mouse.GetState().LeftButton == ButtonState.Pressed;
         sb.Draw(px, new Rectangle(r.Left - 1, r.Top - 1, r.Width + 2, r.Height + 2),

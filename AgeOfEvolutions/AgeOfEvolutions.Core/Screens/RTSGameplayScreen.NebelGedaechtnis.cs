@@ -44,7 +44,7 @@ public partial class RTSGameplayScreen
                     continue;
                 var tile = tileMap.GetTile(x, y);
                 bool fish = tile.Food == FoodSource.Fish && tile.ResourceAmount > 0;
-                bool road = RoadDrawnAt(x, y);
+                bool road = sim.RoadDrawnAt(x, y);
                 // Rot: ein Trampelpfad (IsPath), immer gleich - einzelne Tritte
                 // sieht man nicht -, unter einem Weg 0.35 (niedergetretenes Gras);
                 // Grün: Waldboden, auch wenn die Bäume gefällt sind (G15);

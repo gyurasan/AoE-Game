@@ -5,6 +5,7 @@ using AgeOfEvolutions.Core.Data;
 using AgeOfEvolutions.Core.Localization;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
+using AgeOfEvolutions.Core.Simulation;
 using Age = AoE.Core.Economy.Age;
 using AgeRules = AoE.Core.Economy.AgeRules;
 using BuildingRules = AoE.Core.Economy.BuildingRules;
@@ -29,7 +30,6 @@ public partial class RTSGameplayScreen
     private int _buttonsLayoutTechs = -1;           // und welcher Forschungsstand galt (Techs.Version)
 
     private List<UnitType> _buttonsLayoutSelectionTypes = new();   // und welche Einheitenarten in der Auswahl waren
-
 
     private int _buttonsLayoutArmy = -1;            // und wie viele Soldaten in der Auswahl waren (Formationstasten)
 
@@ -76,13 +76,13 @@ public partial class RTSGameplayScreen
         // Taste Q heißt je Gebäude etwas anderes
         if (selectedBuilding is { OwnerId: 0, IsComplete: true } building)
         {
-            foreach (var entry in Products.Where(p => p.Building == building.Core.BuildingType && p.From <= age))
+            foreach (var entry in GameSimulation.Products.Where(p => p.Building == building.Core.BuildingType && p.From <= age))
             {
                 // Rechtsklick nimmt die zuletzt eingereihte dieser Art wieder heraus
                 var b = building;
-                AddButton(ref x, size, gap, y, entry.Key.ToString(),
-                          UnitName(entry.Unit, 0),
-                          Lang.F("{0}, {1} s   Rechtsklick bricht eine Ausbildung ab", CostText(entry.Cost),
+                AddButton(ref x, size, gap, y, ProductKeys[entry.Unit].ToString(),
+                          sim.UnitName(entry.Unit, 0),
+                          Lang.F("{0}, {1} s   Rechtsklick bricht eine Ausbildung ab", GameSimulation.CostText(entry.Cost),
                               (int)MathF.Round(entry.Seconds / TechEffects.TrainingFactor(
                                   player1.Techs, entry.Building))),
                           null, () => Train(b, entry.Unit),
@@ -96,7 +96,7 @@ public partial class RTSGameplayScreen
                 var b = building;
                 AddButton(ref x, size, gap, y, key.ToString(),
                           TechRules.NameOf(tech),
-                          $"{CostText(TechRules.CostOf(tech))}, {(int)TechRules.SecondsOf(tech)} s   {Lang.T(TechRules.EffectOf(tech))}",
+                          $"{GameSimulation.CostText(TechRules.CostOf(tech))}, {(int)TechRules.SecondsOf(tech)} s   {Lang.T(TechRules.EffectOf(tech))}",
                           () => Research(b, tech));
             }
             // Markt (F8): je Gut oben die Kaufen-, direkt darunter die Verkaufen-Taste
@@ -114,21 +114,21 @@ public partial class RTSGameplayScreen
         // solange ein nächstes Zeitalter folgt
         if (SelectedOwnTownCenter() != null && AgeRules.Next(age) is { } next)
             AddButton(ref x, size, gap, y, "A", "Zeitalter",
-                      $"{Lang.T(AgeRules.NameOf(next))}, {CostText(AgeRules.CostOf(next))}", AdvanceAge);
+                      $"{Lang.T(AgeRules.NameOf(next))}, {GameSimulation.CostText(AgeRules.CostOf(next))}", AdvanceAge);
         // Abriss (Nutzer 2026-12-21: „wenn ein Dorfbewohner ein gebäude anfäng und nicht fertig stellt, muss es
         // auch wieder abgerissen werden können“): eine Taste für das ausgewählte eigene Gebäude oder die
         // Baustelle, dieselbe Wirkung wie Entf oder die Rücktaste - nie beim letzten Stadtzentrum (CanDemolish)
-        if (selectedBuilding is { OwnerId: 0 } abriss && CanDemolish(abriss))
+        if (selectedBuilding is { OwnerId: 0 } abriss && sim.CanDemolish(abriss))
             AddButton(ref x, size, gap, y, "Entf", "Abriss",
                       abriss.IsComplete ? Lang.T("reißt das Gebäude ab, die Hälfte der Kosten kommt zurück")
                                         : Lang.T("reißt die Baustelle ab, Verbautes kommt halb zurück, der Rest ganz"),
-                      () => DemolishBuilding(0, abriss));
+                      () => sim.DemolishBuilding(0, abriss));
         if (builders)
         {
             // Erste Tastenreihe: nur die Einträge mit Row 0
             foreach (var e in BuildMenu.Where(e => e.Row == 0 && AgeRules.IsUnlocked(e.Type, age)))
                 AddButton(ref x, size, gap, y, e.Key.ToString().ToUpperInvariant(),
-                          e.Name, CostText(BuildingRules.CostOf(e.Type)), e.Type,
+                          GameSimulation.BuildingName(e.Type), GameSimulation.CostText(BuildingRules.CostOf(e.Type)), e.Type,
                           () => TogglePlacing(e.Type));
         }
         AddButton(ref x, size, gap, y, ".", "Untätig", Lang.T("nächster untätiger Dorfbewohner"),
@@ -140,7 +140,7 @@ public partial class RTSGameplayScreen
             int y2 = y + size + gap;
             foreach (var e in BuildMenu.Where(e => e.Row == 1 && AgeRules.IsUnlocked(e.Type, age)))
                 AddButton(ref x2, size, gap, y2, e.Key.ToString().ToUpperInvariant(),
-                          e.Name, CostText(BuildingRules.CostOf(e.Type)), e.Type,
+                          GameSimulation.BuildingName(e.Type), GameSimulation.CostText(BuildingRules.CostOf(e.Type)), e.Type,
                           () => TogglePlacing(e.Type));
         }
 
@@ -165,7 +165,7 @@ public partial class RTSGameplayScreen
             for (int i = 0; i < selectedTypes.Count && i < FilterKeys.Length; i++)
             {
                 var t = selectedTypes.OrderBy(t => (int)t).ElementAt(i);
-                string name = UnitName(t, 0);
+                string name = sim.UnitName(t, 0);
                 string key = FilterKeys[i].ToString().Replace("D", "");
                 AddButton(ref xBottom, size, gap, yBottom, key, name,
                           Lang.F("nächster Befehl nur für: {0}   Umschalt+Klick: aus der Auswahl nehmen", Lang.T(name)),
@@ -227,7 +227,7 @@ public partial class RTSGameplayScreen
                                  Resource good, bool buy, Keys key)
     {
         // Der Name bleibt deutsch (Kennung wie bei allen Tasten), übersetzt wird beim Zeichnen
-        string name = $"{ResourceNameDe(good)} {(buy ? "kaufen" : "verkaufen")}";
+        string name = $"{GameSimulation.ResourceNameDe(good)} {(buy ? "kaufen" : "verkaufen")}";
         var icon = ResourceIconOf(good);
         int width = icon != null
             ? size

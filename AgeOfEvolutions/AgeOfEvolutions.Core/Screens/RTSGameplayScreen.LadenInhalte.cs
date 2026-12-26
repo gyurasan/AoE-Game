@@ -5,6 +5,7 @@ using AgeOfEvolutions.Core.Data;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Audio;
 using Microsoft.Xna.Framework.Graphics;
+using AgeOfEvolutions.Core.Simulation;
 using Age = AoE.Core.Economy.Age;
 using SeasonClock = AoE.Core.World.SeasonClock;
 
@@ -43,27 +44,9 @@ public partial class RTSGameplayScreen
         }
         else
         {
-            tileMap = new TileMap(mapDims.Width, mapDims.Height, 32, MapSettings.ForStyle(_mapStyle, _mapSize), _mapStyle, _playerCount);
-            tileMap.PlaceRelics();   // F16: nur auf einer neuen Karte, sonst kommen sie aus dem Spielstand
-            players = Enumerable.Range(0, _playerCount)
-                .Select(i => new Data.Player(i, $"Player {i + 1}", Civilizations[i % Civilizations.Length], _capital))
-                .ToArray();
-            // Jahreszeiten (JZ2): ein neues Spiel nach der Einstellung, Beginn im Frühling
-            tileMap.StartSeasons(SeasonClock.FromMinutes(_seasonYearMinutes), 0);
+            sim.NewWorld(mapDims.Width, mapDims.Height, _playerCount, _capital, _seasonYearMinutes);
         }
-        gatherWorld = new TileMapGatherWorld(tileMap);
-
-        // Add units from tilemap
-        units = tileMap.Units;
-
-        // Assign units to players
-        foreach (var unit in units.Concat(units.Where(u => u.IsShip).SelectMany(u => u.Passengers)).ToList())
-        {
-            PlayerById(unit.OwnerId).AddUnit(unit);
-        }
-
-        // Bevölkerungsgrenze gleich aus den Startgebäuden rechnen
-        UpdatePopulationLimits();
+        sim.EnterWorld();
 
         // Eingebaute KI als Gegner aktivieren — Solo-Spiel bekommt automatisch
         // seine spielenden Gegner (Owner ab 1). Die KI tickt im Update-Loop
@@ -151,9 +134,9 @@ public partial class RTSGameplayScreen
             var walk = VillagerWalkCycle(stand, "Einheiten/", colour);
             // Arbeitsbewegungen (AR1) wie die Gehphasen aus dem Ordner des Standbilds
             var work = VillagerWorkCycles(stand, "Einheiten/", colour);
-            for (int age = 0; age < AgeFolders.Length; age++)
+            for (int age = 0; age < GameSimulation.AgeFolders.Length; age++)
             {
-                string folder = "Einheiten/" + AgeFolders[age] + "/";
+                string folder = "Einheiten/" + GameSimulation.AgeFolders[age] + "/";
                 if (LoadOptional(folder + "dorfbewohner" + colour) is { } dressed)
                 {
                     stand = dressed;
@@ -330,31 +313,31 @@ public partial class RTSGameplayScreen
         // selbst
         foreach (var (owner, colour) in new[] { (0, "_blau"), (1, "_rot") })
         {
-            foreach (var (type, asset) in BuildingSprites)
+            foreach (var (type, asset) in GameSimulation.BuildingSprites)
             {
                 var sprite = LoadBuildingSprite(asset, colour);
                 Texture2D egypt = null;
-                for (int age = 0; age < AgeFolders.Length; age++)
+                for (int age = 0; age < GameSimulation.AgeFolders.Length; age++)
                 {
-                    sprite = LoadBuildingSprite(AgeAsset(asset, age), colour, quiet: true) ?? sprite;
+                    sprite = LoadBuildingSprite(GameSimulation.AgeAsset(asset, age), colour, quiet: true) ?? sprite;
                     // Ägypten (AG): der ägyptische Satz geht vor - fehlt dort ein Bild, gilt das ägyptische
                     // des Zeitalters davor, zuletzt das europäische
                     if (_mapStyle == MapStyle.Egypten)
-                        egypt = LoadBuildingSprite(EgyptAsset(asset, age), colour, quiet: true) ?? egypt;
+                        egypt = LoadBuildingSprite(GameSimulation.EgyptAsset(asset, age), colour, quiet: true) ?? egypt;
                     if ((egypt ?? sprite) != null)
                         _buildingSprites[(type, (Age)age, owner)] = egypt ?? sprite;
                 }
             }
             var bare = LoadBuildingSprite("Gebaeude/muehle_ohne", colour);
             Texture2D egyptBare = null;
-            for (int age = 0; age < AgeFolders.Length; age++)
+            for (int age = 0; age < GameSimulation.AgeFolders.Length; age++)
             {
-                bare = LoadBuildingSprite(AgeAsset("Gebaeude/muehle_ohne", age), colour, quiet: true) ?? bare;
+                bare = LoadBuildingSprite(GameSimulation.AgeAsset("Gebaeude/muehle_ohne", age), colour, quiet: true) ?? bare;
                 // Ägypten (AG): kein europäisches Flügelkreuz vor dem ägyptischen Kornspeicher - nur ein
                 // ägyptisches Bild ohne Flügel bekommt eins
                 if (_mapStyle == MapStyle.Egypten)
                 {
-                    egyptBare = LoadBuildingSprite(EgyptAsset("Gebaeude/muehle_ohne", age), colour, quiet: true) ?? egyptBare;
+                    egyptBare = LoadBuildingSprite(GameSimulation.EgyptAsset("Gebaeude/muehle_ohne", age), colour, quiet: true) ?? egyptBare;
                     if (egyptBare != null)
                         _millBare[((Age)age, owner)] = egyptBare;
                 }

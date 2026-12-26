@@ -163,9 +163,8 @@ static class Gegenwehr
         {
             zeit += dt;
             Set("_gameSeconds", (double)Get("_gameSeconds") + dt);
-            var gt = new GameTime(TimeSpan.FromSeconds(zeit), TimeSpan.FromSeconds(dt));
             Call("UpdateSheepClaims");
-            Call("UpdateUnits", gt);
+            Call("UpdateUnits", dt);
             Call("UpdatePopulationLimits");
             Call("UpdateTraining", dt);
             Call("UpdateConstruction", dt);
