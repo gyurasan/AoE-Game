@@ -5,9 +5,9 @@
 ## Wiederaufnahme — hier weitermachen
 
 **Server im Internet: Eingang mit Anmeldung** (2026-12-27, Branch `feature/netzwerkspiel`, in Arbeit) — Nutzer: „nur die mit eine Key können darauf Konnekten“, „jeder user ein Passwort und Benutzer“, „muss auch mit 100 Spielen klar kommen“.
-**Fertig:** Anmeldedienst `AgeOfEvolutions.Gate` (Konten, Einmal-Keys, Scheine, Prüfung für Traefik, gemeinsame Lobby), Tunnel-Port am Spielserver, `GateClient` im Spiel, blätternde Menüs mit Suche. Aufbau: `docs/Architektur-Netzwerk.md`.
-**Offen:** Masken „Anmelden“ und „Konto erstellen“, Admin-Seite für Keys und Konten (auch mit 100 Spielen prüfen), Test mit Traefik und 20 Spielern auf dem Mac, VM in Azure (Kontingent genehmigt, noch nichts angelegt), Google und Microsoft.
-**Prüfung:** `dotnet test` 1661/1661; Lobby mit 100 echten Räumen im Fenster angesehen. Swarm: 0.5.0-20261227e, dort ohne Tunnel-Port, also wie bisher.
+**Fertig:** Anmeldedienst `AgeOfEvolutions.Gate` (Konten, Einmal-Keys, Scheine, Prüfung für Traefik, gemeinsame Lobby), Masken „Anmelden“ und „Konto erstellen“ im Spiel, Seite „Keys und Konten“, Status-Seite mit Suche und Filter ab 9 Spielen, Traefik und WireGuard-Tunnel (`deploy/`), Vorlage für Azure. Aufbau: `docs/Architektur-Netzwerk.md`.
+**Offen:** VM in Azure anlegen (kostet, Okay des Nutzers nötig), Tunnel und Server 2 im Swarm (`deploy/heim/stack.yml`), Probe von außen, Sicherung der Kontendatei, Anmelden mit Google und Microsoft, KI-Spiele machen Platz, wenn viele Menschen spielen.
+**Prüfung:** `dotnet test` 1665/1665; `deploy/test/pruefe.sh` mit 20 Spielern auf zwei Servern, auch nach Neustart beider Tunnelseiten; beide Seiten im Browser angesehen, Status-Seite mit 100 Spielen. Swarm: 0.5.0-20261227f, dort noch ohne Tunnel-Port.
 
 **Online: Klötze statt Gebäuden, falsche Soldaten bei Gegnern** (2026-12-27, Branch `feature/netzwerkspiel`) — Nutzer: „wieso gibt es sowas mit den Bildern?“, „ja, solange weiter nach Fehler ausschau halten“.
 **Ursache:** Der Server verschwieg Mitspielern Zeitalter und Forschungen der anderen. Das Spiel nahm überall die Dunkle Zeit an, und für Burg, Universität und Belagerungswerkstatt gibt es dort kein Bild.

@@ -1,0 +1,50 @@
+# Die Heimseite des Eingangs im Swarm: Tunnel und zweiter Spielserver, zusätzlich zum Stack „aoe“ (dessen Netz er mitbenutzt).
+# Der Server in „aoe“ braucht dazu GATE_PORT=8092 und GATE_SECRET_FILE.
+#   docker stack deploy --resolve-image never -c stack.yml aoe-eingang
+version: "3.8"
+services:
+  tunnel:
+    image: 10.0.0.56:5000/aoe-tunnel:${VERSION}
+    cap_drop: [ALL]
+    cap_add: [NET_ADMIN, SETUID, SETGID]
+    environment:
+      WG_KEY_FILE: /run/secrets/aoe_tunnel_key
+      WG_PEER_KEY: ${WG_CLOUD_KEY}
+      WG_ADDRESS: 10.77.0.2
+      WG_PEER: 10.77.0.1
+      WG_ENDPOINT: ${GAME_HOST}:51820
+      S1_URL: http://server:8092
+      S2_URL: http://server2:8092
+    secrets: [aoe_tunnel_key]
+    # Keys und Konten im Heimnetz; 8082 ist im Swarm schon vergeben
+    ports: ["8093:8082"]
+    networks: [aoe]
+    deploy:
+      placement: { constraints: [node.hostname == raspi2] }
+      resources: { limits: { cpus: "0.5", memory: 128M } }
+  server2:
+    image: 10.0.0.56:5000/aoe-server:${VERSION}
+    init: true
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    environment:
+      SERVER_NAME: Homelab 2
+      MAX_ROOMS: "6"
+      GATE_PORT: "8092"
+      GATE_SECRET_FILE: /run/secrets/aoe_gate_secret
+      ADMIN_PASSWORD_FILE: /run/secrets/aoe_admin_password
+    secrets: [aoe_gate_secret, aoe_admin_password]
+    ports: ["8094:8090"]
+    networks: [aoe]
+    deploy:
+      replicas: 1
+      update_config: { order: stop-first }
+      placement: { constraints: [node.hostname == raspi2] }
+      resources: { limits: { cpus: "3.0", memory: 2G } }
+networks:
+  aoe: { external: true, name: aoe_net }
+secrets:
+  aoe_tunnel_key: { external: true }
+  aoe_gate_secret: { external: true }
+  aoe_admin_password: { external: true }

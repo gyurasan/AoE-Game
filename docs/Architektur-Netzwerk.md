@@ -3,17 +3,16 @@
 Wie Spiel, Spielserver, Anmeldedienst und Swarm zusammenhängen, mit Diagrammen. Bedienung und Einstellungen stehen in
 [Server.md](Server.md), Begründungen im [Entwurf](superpowers/specs/2026-11-28-netzwerkspiel-design.md).
 
-Stand 2026-12-27. In den Diagrammen: **grün** läuft auf dem Swarm, **gelb** ist gebaut und getestet, aber noch nicht im Einsatz,
-**grau gestrichelt** ist geplant.
+Stand 2026-12-27. Im Überblick: **grün** läuft auf dem Swarm, **gelb** ist gebaut und getestet, aber noch nicht im Einsatz.
 
 | Teil | Stand |
 |---|---|
 | Spielserver, Lobby, Warteraum, Rückkehr nach Abbruch | läuft auf dem Swarm |
-| Konten, Einmal-Keys, Anmeldescheine | gebaut |
-| Tunnel-Port am Spielserver, gemeinsame Lobby im Anmeldedienst | gebaut |
-| Anmeldung und gemeinsame Lobby im Spiel | in Arbeit, die Verbindung steht, die Masken fehlen |
-| Admin-Seite für Keys und Konten | geplant |
-| Traefik, Tunnel, VM in Azure, zweiter Spielserver auf `raspi2` | geplant |
+| Konten, Einmal-Keys, Anmeldescheine, gemeinsame Lobby | gebaut |
+| Anmeldung und gemeinsame Lobby im Spiel | gebaut |
+| Admin-Seite für Keys und Konten | gebaut |
+| Traefik, Tunnel, zwei Spielserver dahinter | gebaut, auf dem Mac mit 20 Spielern geprüft |
+| VM in Azure, Tunnel und zweiter Spielserver auf `raspi2` | vorbereitet, noch nicht angelegt |
 | Anmelden mit Google und Microsoft | geplant |
 
 ## 1. Überblick
@@ -33,14 +32,17 @@ flowchart LR
     end
     subgraph heim["Zuhause"]
         subgraph swarm["Docker Swarm"]
-            wgH["WireGuard"]
-            traefikH["Traefik"]
+            subgraph tunnel["Dienst tunnel auf raspi2"]
+                wgH["WireGuard"]
+                traefikH["Traefik"]
+            end
             s1["Spielserver 1<br/>raspi4"]
             s2["Spielserver 2<br/>raspi2"]
             demo["KI-Spiele zum Zuschauen<br/>aoe_demo auf raspi2"]
         end
         lan["Spiel im Heimnetz"]
         browser["Status- und Admin-Seite"]
+        konten["Keys und Konten"]
     end
 
     spieler -->|"https, wss: Port 443"| traefikC
@@ -56,17 +58,20 @@ flowchart LR
     lan -->|"ws: Port 8090"| s1
     browser -->|"Port 8090"| s1
     demo --> s1
+    konten -->|"Port 8093, durch den Tunnel"| traefikH
 
     classDef laeuft fill:#2e7d32,color:#fff,stroke:#1b5e20
     classDef gebaut fill:#f9a825,color:#000,stroke:#f57f17
-    classDef geplant fill:#eceff1,color:#37474f,stroke:#90a4ae,stroke-dasharray:5 5
     class s1,demo,lan,browser laeuft
-    class gate,datei gebaut
-    class traefikC,wgC,wgH,traefikH,s2,spieler geplant
+    class gate,datei,konten,traefikC,wgC,wgH,traefikH,s2,spieler gebaut
 ```
 
 Am Router ist kein Port offen: Der Swarm baut den Tunnel nach außen auf. Mitspieler sehen nur die Adresse der VM, nie die von
 zu Hause.
+
+Im Swarm stecken WireGuard und Traefik in einem Container, weil sich dort zwei Container kein Netz teilen können. In der Cloud teilen
+sich Tunnel, Traefik und Anmeldedienst eines. Fällt eine Seite aus oder startet neu, finden sie sich in höchstens einer halben
+Minute wieder; das Spiel verbindet sich so lange von selbst neu.
 
 ## 2. Projekte
 
@@ -300,7 +305,9 @@ sequenceDiagram
 |---|---|---|---|
 | Traefik in Azure | 443 | alle | Anmelden, Lobby, mit Schein `/s1` und `/s2` |
 | Anmeldedienst, öffentlich | 8080 | nur Traefik | `/api/register`, `/api/login`, `/api/logout`, `/api/lobby` |
-| Anmeldedienst, innen | 8081 | nur Traefik, später der Admin | `/internal/auth`; die Antwort enthält das Geheimnis |
+| Anmeldedienst, innen | 8081 | nur Traefik | `/internal/auth`; die Antwort enthält das Geheimnis |
+| Anmeldedienst, Admin | 8082, im Heimnetz 8093 | Heimnetz, durch den Tunnel, mit Admin-Passwort | Seite „Keys und Konten“ |
+| Tunnel | 51820 (UDP) | nur, wer den Schlüssel hat | WireGuard; antwortet Fremden nicht |
 | Spielserver, Heimnetz | 8090 | Heimnetz | `/ws`, Status- und Admin-Seite; ohne Anmeldung |
 | Spielserver, Tunnel | `GATE_PORT` | nur der Tunnel, nur mit Geheimnis | `/ws`, `/api/status`, `/gate/lobby`, `/gate/kick` |
 
@@ -325,12 +332,15 @@ Unverschlüsselt schickt das Spiel Passwort und Schein nur im eigenen Netz.
 | `GATE_SECRET` oder `GATE_SECRET_FILE` | – | mindestens 32 Zeichen, sonst startet er nicht; derselbe Wert wie am Spielserver |
 | `GAME_SERVERS` | leer | `s1=http://adresse:port,s2=http://…`; der Name steht in der öffentlichen Adresse |
 | `DATA_FILE` | `/data/konten.json` | gehört auf eine dauerhafte Platte und in die Sicherung |
-| `HTTP_PORT`, `INTERNAL_PORT` | 8080, 8081 | |
+| `ADMIN_PASSWORD` oder `ADMIN_PASSWORD_FILE` | leer = keine Seite | für „Keys und Konten“, mindestens 12 Zeichen |
+| `GAMES_URL` | leer | Adresse der Status-Seite, für den Link dorthin |
+| `HTTP_PORT`, `INTERNAL_PORT`, `ADMIN_PORT` | 8080, 8081, 8082 | |
 
 | Spielserver, zusätzlich zu [Server.md](Server.md) | Vorgabe | |
 |---|---|---|
 | `GATE_PORT` | 0 = aus | Port nur für den Tunnel |
 | `GATE_SECRET` oder `GATE_SECRET_FILE` | – | Pflicht, sobald `GATE_PORT` gesetzt ist |
+| `ACCOUNTS_URL` | leer | Adresse von „Keys und Konten“, für den Link auf der Admin-Seite |
 
 ## 11. Eine neue Version aufspielen
 

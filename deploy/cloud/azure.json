@@ -1,0 +1,279 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2018-05-01/subscriptionDeploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "description": "Der Eingang im Internet: eine kleine ARM-VM mit fester Adresse. Alles liegt in der Gruppe aoe-eingang; sie zu löschen entfernt alles, auch die Konten."
+  },
+  "parameters": {
+    "ort": {
+      "type": "string",
+      "defaultValue": "germanywestcentral"
+    },
+    "name": {
+      "type": "string",
+      "metadata": {
+        "description": "Name.germanywestcentral.cloudapp.azure.com"
+      }
+    },
+    "sshKey": {
+      "type": "string",
+      "metadata": {
+        "description": "öffentlicher Schlüssel, ohne den Kommentar am Ende"
+      }
+    },
+    "sshVon": {
+      "type": "string",
+      "metadata": {
+        "description": "eigene Internet-Adresse/32"
+      }
+    }
+  },
+  "resources": [
+    {
+      "type": "Microsoft.Resources/resourceGroups",
+      "apiVersion": "2024-03-01",
+      "name": "aoe-eingang",
+      "location": "[parameters('ort')]"
+    },
+    {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2024-03-01",
+      "name": "eingang",
+      "resourceGroup": "aoe-eingang",
+      "dependsOn": [
+        "[subscriptionResourceId('Microsoft.Resources/resourceGroups', 'aoe-eingang')]"
+      ],
+      "properties": {
+        "mode": "Incremental",
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "parameters": {
+          "ort": {
+            "value": "[parameters('ort')]"
+          },
+          "name": {
+            "value": "[parameters('name')]"
+          },
+          "sshKey": {
+            "value": "[parameters('sshKey')]"
+          },
+          "sshVon": {
+            "value": "[parameters('sshVon')]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "parameters": {
+            "ort": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "sshKey": {
+              "type": "string"
+            },
+            "sshVon": {
+              "type": "string"
+            }
+          },
+          "resources": [
+            {
+              "type": "Microsoft.Network/networkSecurityGroups",
+              "apiVersion": "2024-05-01",
+              "name": "aoe-nsg",
+              "location": "[parameters('ort')]",
+              "properties": {
+                "securityRules": [
+                  {
+                    "name": "web",
+                    "properties": {
+                      "priority": 100,
+                      "direction": "Inbound",
+                      "access": "Allow",
+                      "protocol": "Tcp",
+                      "sourceAddressPrefix": "*",
+                      "sourcePortRange": "*",
+                      "destinationAddressPrefix": "*",
+                      "destinationPortRange": "443"
+                    }
+                  },
+                  {
+                    "name": "zertifikat",
+                    "properties": {
+                      "priority": 110,
+                      "direction": "Inbound",
+                      "access": "Allow",
+                      "protocol": "Tcp",
+                      "sourceAddressPrefix": "*",
+                      "sourcePortRange": "*",
+                      "destinationAddressPrefix": "*",
+                      "destinationPortRange": "80"
+                    }
+                  },
+                  {
+                    "name": "tunnel",
+                    "properties": {
+                      "priority": 120,
+                      "direction": "Inbound",
+                      "access": "Allow",
+                      "protocol": "Udp",
+                      "sourceAddressPrefix": "*",
+                      "sourcePortRange": "*",
+                      "destinationAddressPrefix": "*",
+                      "destinationPortRange": "51820"
+                    }
+                  },
+                  {
+                    "name": "ssh-nur-von-zuhause",
+                    "properties": {
+                      "priority": 130,
+                      "direction": "Inbound",
+                      "access": "Allow",
+                      "protocol": "Tcp",
+                      "sourceAddressPrefix": "[parameters('sshVon')]",
+                      "sourcePortRange": "*",
+                      "destinationAddressPrefix": "*",
+                      "destinationPortRange": "22"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "type": "Microsoft.Network/publicIPAddresses",
+              "apiVersion": "2024-05-01",
+              "name": "aoe-ip",
+              "location": "[parameters('ort')]",
+              "sku": {
+                "name": "Standard"
+              },
+              "properties": {
+                "publicIPAllocationMethod": "Static",
+                "dnsSettings": {
+                  "domainNameLabel": "[parameters('name')]"
+                }
+              }
+            },
+            {
+              "type": "Microsoft.Network/virtualNetworks",
+              "apiVersion": "2024-05-01",
+              "name": "aoe-netz",
+              "location": "[parameters('ort')]",
+              "dependsOn": [
+                "[resourceId('Microsoft.Network/networkSecurityGroups', 'aoe-nsg')]"
+              ],
+              "properties": {
+                "addressSpace": {
+                  "addressPrefixes": [
+                    "10.78.0.0/24"
+                  ]
+                },
+                "subnets": [
+                  {
+                    "name": "eingang",
+                    "properties": {
+                      "addressPrefix": "10.78.0.0/28",
+                      "networkSecurityGroup": {
+                        "id": "[resourceId('Microsoft.Network/networkSecurityGroups', 'aoe-nsg')]"
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "type": "Microsoft.Network/networkInterfaces",
+              "apiVersion": "2024-05-01",
+              "name": "aoe-nic",
+              "location": "[parameters('ort')]",
+              "dependsOn": [
+                "[resourceId('Microsoft.Network/publicIPAddresses', 'aoe-ip')]",
+                "[resourceId('Microsoft.Network/virtualNetworks', 'aoe-netz')]"
+              ],
+              "properties": {
+                "ipConfigurations": [
+                  {
+                    "name": "ip",
+                    "properties": {
+                      "subnet": {
+                        "id": "[resourceId('Microsoft.Network/virtualNetworks/subnets', 'aoe-netz', 'eingang')]"
+                      },
+                      "publicIPAddress": {
+                        "id": "[resourceId('Microsoft.Network/publicIPAddresses', 'aoe-ip')]"
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "type": "Microsoft.Compute/virtualMachines",
+              "apiVersion": "2024-07-01",
+              "name": "aoe-eingang",
+              "location": "[parameters('ort')]",
+              "dependsOn": [
+                "[resourceId('Microsoft.Network/networkInterfaces', 'aoe-nic')]"
+              ],
+              "properties": {
+                "hardwareProfile": {
+                  "vmSize": "Standard_B2pts_v2"
+                },
+                "storageProfile": {
+                  "imageReference": {
+                    "publisher": "Canonical",
+                    "offer": "ubuntu-24_04-lts",
+                    "sku": "server-arm64",
+                    "version": "latest"
+                  },
+                  "osDisk": {
+                    "name": "aoe-disk",
+                    "createOption": "FromImage",
+                    "diskSizeGB": 32,
+                    "deleteOption": "Detach",
+                    "managedDisk": {
+                      "storageAccountType": "StandardSSD_LRS"
+                    }
+                  }
+                },
+                "osProfile": {
+                  "computerName": "aoe-eingang",
+                  "adminUsername": "aoe",
+                  "customData": "[base64(variables('start'))]",
+                  "linuxConfiguration": {
+                    "disablePasswordAuthentication": true,
+                    "ssh": {
+                      "publicKeys": [
+                        {
+                          "path": "/home/aoe/.ssh/authorized_keys",
+                          "keyData": "[parameters('sshKey')]"
+                        }
+                      ]
+                    }
+                  }
+                },
+                "networkProfile": {
+                  "networkInterfaces": [
+                    {
+                      "id": "[resourceId('Microsoft.Network/networkInterfaces', 'aoe-nic')]"
+                    }
+                  ]
+                },
+                "diagnosticsProfile": {
+                  "bootDiagnostics": {
+                    "enabled": true
+                  }
+                }
+              }
+            }
+          ],
+          "variables": {
+            "start": "#cloud-config\npackage_update: true\npackage_upgrade: true\npackages: [docker.io, docker-compose-v2, unattended-upgrades]\nwrite_files:\n  - path: /etc/apt/apt.conf.d/52aoe\n    content: |\n      Unattended-Upgrade::Automatic-Reboot \"true\";\n      Unattended-Upgrade::Automatic-Reboot-Time \"05:00\";\nruncmd:\n  - [sh, -c, \"fallocate -l 1G /swap && chmod 600 /swap && mkswap /swap && swapon /swap && echo '/swap none swap sw 0 0' >> /etc/fstab\"]\n  - [timedatectl, set-timezone, Europe/Zurich]\n  - [usermod, -aG, docker, aoe]\n  - [install, -d, -o, aoe, -g, aoe, -m, \"750\", /opt/aoe]\n"
+          }
+        }
+      }
+    }
+  ]
+}

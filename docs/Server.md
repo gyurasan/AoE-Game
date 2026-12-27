@@ -59,6 +59,21 @@ Eine neue Version: beide Images bauen (`docker buildx build --platform linux/arm
 `docker push`, Version in der Stack-Datei ändern und `docker stack deploy --resolve-image never -c aoe-stack.yml aoe`. Das beendet
 laufende Spiele.
 
+## Eingang im Internet
+
+Anmeldedienst, Traefik und Tunnel: [Aufbau](Architektur-Netzwerk.md). Dateien in `deploy/`: `cloud/` für die VM, `heim/` für den Swarm,
+`tunnel/` das Image für beide Seiten, `test/` der ganze Weg auf einem Rechner:
+
+```bash
+docker build --target gate -t aoe/aoe-gate:dev . && docker build --target server -t aoe-server . \
+  && docker build --target netz-bot -t aoe-netz-bot . && docker build -t aoe/aoe-tunnel:dev deploy/tunnel
+deploy/test/pruefe.sh                    # Rechte von außen, Konten, 20 Spieler auf zwei Servern, Sperren, Neustarts
+deploy/cloud/azure.sh vorschau NAME      # zeigt, was in Azure entstünde; „anlegen“ kostet etwa 12 € im Monat
+```
+
+**Gemessen am 2026-12-27** (Mac, 20 Spieler in drei Spielen, durch TLS, Anmeldung und Tunnel): Rechenzeit im 95. Perzentil höchstens
+5 ms, 1,8 KB/s je Spieler; Traefik, Tunnel und Anmeldedienst brauchen zusammen unter 200 MB.
+
 ## Aufbau
 
 - `AgeOfEvolutions.Net`: Nachrichten, Schnappschüsse mit Deltas, Verbindung; ohne Abhängigkeit vom Spiel.
