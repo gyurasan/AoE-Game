@@ -27,14 +27,14 @@ public sealed class Lobby(ServerOptions options, AdminAccess admin, ILogger<Lobb
     private int _nextRoom = 1;
     private int _connections;
 
-    public async Task ServeAsync(IConnection connection, CancellationToken cancel)
+    public async Task ServeAsync(IConnection connection, CancellationToken cancel, string? account = null)
     {
         Session? session = null;
         try
         {
             if (Interlocked.Increment(ref _connections) > MAX_CONNECTIONS)
                 throw new ProtocolException("Der Server ist voll");
-            session = await Greet(connection, cancel);
+            session = await Greet(connection, account, cancel);
             if (session == null)
                 return;
             var messages = new RateLimit(MESSAGES_PER_SECOND, 2 * MESSAGES_PER_SECOND);
@@ -64,7 +64,21 @@ public sealed class Lobby(ServerOptions options, AdminAccess admin, ILogger<Lobb
         }
     }
 
-    private async Task<Session?> Greet(IConnection connection, CancellationToken cancel)
+    public int Kick(string account)
+    {
+        lock (_lock)
+        {
+            var kicked = _sessions.Where(s => s.IsConnected && string.Equals(s.Account, account, StringComparison.OrdinalIgnoreCase)).ToList();
+            foreach (var s in kicked)
+            {
+                s.Send(MessageType.Refused, new Refused("Dein Konto ist gesperrt"));
+                _ = s.Connection?.CloseAsync();
+            }
+            return kicked.Count;
+        }
+    }
+
+    private async Task<Session?> Greet(IConnection connection, string? account, CancellationToken cancel)
     {
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancel);
         limit.CancelAfter(HelloTimeout);
@@ -91,7 +105,7 @@ public sealed class Lobby(ServerOptions options, AdminAccess admin, ILogger<Lobb
 
         lock (_lock)
         {
-            var session = hello.Key is { Length: > 0 } key ? _sessions.FirstOrDefault(s => s.Key == key) : null;
+            var session = hello.Key is { Length: > 0 } key ? _sessions.FirstOrDefault(s => s.Key == key && s.Account == account) : null;
             if (session is { IsConnected: true } && !hello.Resume)
                 session = null;   // ein zweites Spiel auf demselben Rechner wirft das erste nicht hinaus
             if (session != null)
@@ -101,10 +115,10 @@ public sealed class Lobby(ServerOptions options, AdminAccess admin, ILogger<Lobb
             }
             else
             {
-                string wanted = CleanName(hello.Name) is { Length: > 0 } n ? n : "Spieler", name = wanted;
+                string wanted = CleanName(account ?? hello.Name) is { Length: > 0 } n ? n : "Spieler", name = wanted;
                 for (int i = 2; _sessions.Any(s => string.Equals(s.Name, name, StringComparison.OrdinalIgnoreCase)); i++)
                     name = $"{wanted} {i}";
-                session = new Session(name, connection);
+                session = new Session(name, connection) { Account = account };
                 _sessions.Add(session);
             }
             session.IsAdmin = isAdmin;

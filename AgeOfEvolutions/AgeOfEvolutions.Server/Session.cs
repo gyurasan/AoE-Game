@@ -11,6 +11,9 @@ public sealed class Session(string name, IConnection connection)
     public string Key { get; } = Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
     public string Name { get; } = name;
 
+    /// <summary>Das Konto, wenn er über den Eingang im Internet kommt, sonst null.</summary>
+    public string? Account { get; init; }
+
     /// <summary>Die jetzige Verbindung; null: getrennt.</summary>
     public IConnection? Connection { get; set; } = connection;
 

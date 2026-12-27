@@ -18,6 +18,9 @@ public static class Protocol
     public const int MAX_SERVER_MESSAGE = 4 * 1024 * 1024;
 
     public const int MAX_NAME = 24;
+
+    /// <summary>Damit weist sich eine Verbindung vom Eingang im Internet beim Spielserver aus. Der Name des Kontos ist prozentkodiert.</summary>
+    public const string USER_HEADER = "X-Aoe-User", SECRET_HEADER = "X-Aoe-Secret";
 }
 
 /// <summary>Die Art einer Nachricht. Die Zahlen gehören zum Protokoll.</summary>

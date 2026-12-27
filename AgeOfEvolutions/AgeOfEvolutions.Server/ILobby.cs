@@ -7,7 +7,11 @@ namespace AgeOfEvolutions.Server;
 public interface ILobby
 {
     /// <summary>Bedient eine neue Verbindung, bis sie endet. Wirft nicht: Ein fehlerhafter Client trennt nur sich selbst.</summary>
-    Task ServeAsync(IConnection connection, CancellationToken cancel);
+    /// <param name="account">Das geprüfte Konto vom Eingang im Internet; es bestimmt dann den Namen.</param>
+    Task ServeAsync(IConnection connection, CancellationToken cancel, string? account = null);
+
+    /// <summary>Trennt alle Verbindungen eines gesperrten Kontos und sagt, wie viele es waren.</summary>
+    int Kick(string account);
 
     ServerStatus Status();
 

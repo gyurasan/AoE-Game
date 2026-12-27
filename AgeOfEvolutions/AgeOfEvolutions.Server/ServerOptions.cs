@@ -15,6 +15,11 @@ public sealed record ServerOptions
     /// <summary>Für die Übersicht laufender Spiele auf der Weboberfläche. Leer: kein Admin.</summary>
     public string AdminPassword { get; init; } = "";
 
+    /// <summary>Für Verbindungen vom Eingang im Internet, 0 = keiner. Er lässt nur herein, wer <see cref="GateSecret"/> mitbringt.</summary>
+    public int GatePort { get; init; }
+
+    public string GateSecret { get; init; } = "";
+
     /// <summary>Nur für Tests: Ein Spieler darf seinen Platz der KI überlassen und weiter zusehen.</summary>
     public bool AllowAutopilot { get; init; }
 
@@ -36,6 +41,10 @@ public sealed record ServerOptions
     public static ServerOptions FromEnvironment(Func<string, string?> get)
     {
         var defaults = new ServerOptions();
+        int gatePort = Number(get, "GATE_PORT", 0, 0, 65535);
+        string gateSecret = Secret(get, "GATE_SECRET");
+        if (gatePort > 0 && gateSecret.Length < 32)
+            throw new InvalidOperationException("Mit GATE_PORT muss GATE_SECRET mindestens 32 Zeichen haben");
         return new ServerOptions
         {
             ServerName = get("SERVER_NAME") is { Length: > 0 } name ? name : defaults.ServerName,
@@ -43,6 +52,8 @@ public sealed record ServerOptions
             MaxRooms = Number(get, "MAX_ROOMS", defaults.MaxRooms, 1, 100),
             Password = Secret(get, "SERVER_PASSWORD"),
             AdminPassword = Secret(get, "ADMIN_PASSWORD"),
+            GatePort = gatePort,
+            GateSecret = gateSecret,
             AllowAutopilot = get("ALLOW_AUTOPILOT") == "1",
         };
     }

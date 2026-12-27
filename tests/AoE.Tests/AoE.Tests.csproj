@@ -26,6 +26,7 @@
     <ProjectReference Include="..\..\AgeOfEvolutions\AgeOfEvolutions.Core\AgeOfEvolutions.Core.csproj" />
     <!-- Netzwerkspiel: Protokoll, Lobby und Räume, im selben Prozess -->
     <ProjectReference Include="..\..\AgeOfEvolutions\AgeOfEvolutions.Server\AgeOfEvolutions.Server.csproj" />
+    <ProjectReference Include="..\..\AgeOfEvolutions\AgeOfEvolutions.Gate\AgeOfEvolutions.Gate.csproj" />
   </ItemGroup>
 
   <ItemGroup>

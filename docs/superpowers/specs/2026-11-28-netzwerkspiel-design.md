@@ -439,3 +439,42 @@ beantwortet.
 - Thread-Modell der Räume.
 - Aufbau der Weboberfläche innerhalb der Vorgaben aus 6.9.
 - Reihenfolge der Arbeiten innerhalb einer Etappe.
+
+## Zugang übers Internet (Entwurf 2026-12-27)
+
+Vorgaben des Nutzers: Jeder hat Benutzername und Passwort, ein Konto anlegen kann nur, wer vorher einen Key bekommen hat. Online steht nur
+der Eingang (Azure), die Spiele rechnen auf dem eigenen Swarm, verteilt auf zwei Raspis. Traefik in der Cloud und auf dem Swarm. Höchstens
+10 bis 20 externe Spieler.
+
+**Weg:** Spiel → Traefik (Azure, TLS) → Tunnel → Traefik (Swarm) → Spielserver `/s1` (`raspi4`) oder `/s2` (`raspi2`). Der Swarm baut den
+Tunnel nach außen auf, am Router ist kein Port offen. Traefik fragt vor jeder Verbindung nach `/s1` und `/s2` den Anmeldedienst (ForwardAuth).
+
+**Anmeldedienst** (`AgeOfEvolutions.Gate`, eigener kleiner Container neben dem Traefik in Azure):
+- *Keys:* legt der Admin an, mit einem Vermerk für wen. Gelten einmal und 14 Tage.
+- *Konten:* Name und Passwort (PBKDF2 mit Salz). Der Admin kann sperren und ein Passwort zurücksetzen. Keine E-Mail-Adressen.
+- *Anmeldeschein:* zufällig, 30 Tage gültig, gespeichert ist nur seine Prüfsumme. Das Spiel merkt sich den Schein, nie das Passwort, und
+  schickt ihn beim Verbinden als `Authorization: Bearer` mit.
+- *Ablage:* eine Datei auf der dauerhaften Platte, bei jeder Änderung neu geschrieben und dann umbenannt. Für 20 Konten braucht es keine Datenbank.
+- *Bremse:* Fehlversuche je Konto und für alle zusammen. Falscher Name und falsches Passwort geben dieselbe Antwort.
+- *Lobby:* fragt beide Spielserver ab und gibt Angemeldeten eine gemeinsame Liste. Ein neues Spiel kommt auf den Server mit weniger Last.
+- *Admin-Seite:* nicht über den öffentlichen Eingang erreichbar.
+
+**Spielserver:** Ein zweiter Port (`GATE_PORT`) ist nur für den Tunnel da. Er verlangt bei jeder Anfrage das gemeinsame Geheimnis, kennt weder
+Status- noch Admin-Seite und nimmt den Spielernamen vom Anmeldedienst statt aus der Begrüßung. Eine Sperre meldet ihm der Anmeldedienst, er
+trennt dann auch laufende Verbindungen. Der bisherige Port bleibt fürs Heimnetz und die KI-Spiele, wie er ist.
+
+**Spiel:** unter „Online“ zusätzlich „Anmelden“ und „Konto erstellen“ (Key, Name, Passwort). Der Rückkehr-Schlüssel merkt sich auch den Server.
+
+**Abnahme auf dem Mac:** beide Traefik, Anmeldedienst, zwei Spielserver und 20 Spieler mit dem Netz-Bot. Kein Zugang ohne Schein, mit
+gesperrtem Konto, verbrauchtem oder abgelaufenem Key; Rückkehr nach Abbruch; Takt im 95. Perzentil unter 25 ms.
+
+**Anmelden über einen Anbieter (OAuth, Nutzer 2026-12-27: „wäre praktisch“):** zweiter Weg neben Name und Passwort, gebaut nach dem ersten.
+- Der Anmeldedienst spricht OpenID Connect (Authorization Code mit PKCE), damit Google und Microsoft derselbe Code sind.
+- Das Spiel öffnet den Browser und wartet auf einem nur lokal erreichbaren Port auf die Rückkehr. So bekommt der Rechner den Schein, auf dem
+  angemeldet wurde; ein zugeschickter Link kann niemandem fremde Scheine verschaffen.
+- Beim ersten Mal verlangt der Dienst einen Key und einen Spielernamen. Gespeichert werden nur Anbieter und Kennung, keine E-Mail.
+- Danach gilt derselbe Anmeldeschein wie sonst; Traefik, Lobby und Spielserver ändern sich nicht. Sperren wirkt für beide Wege.
+- Ein bestehendes Konto lässt sich verknüpfen, wenn man angemeldet ist. Nie automatisch über gleiche Namen oder E-Mails.
+- Anbieter: Google und Microsoft, sofern beide kostenlos bleiben (Nutzer 2026-12-27).
+
+**Offen:** VM oder App Service in Azure (Empfehlung VM: WireGuard, keine Grenze für lange Verbindungen).
