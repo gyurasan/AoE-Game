@@ -71,6 +71,16 @@ deploy/test/pruefe.sh                    # Rechte von außen, Konten, 20 Spieler
 deploy/cloud/azure.sh vorschau NAME      # zeigt, was in Azure entstünde; „anlegen“ kostet etwa 12 € im Monat
 ```
 
+**Im Einsatz seit 2026-12-27:** `aoegame.germanywestcentral.cloudapp.azure.com`, Azure-Gruppe `aoe-eingang`, auf der VM alles in
+`/opt/aoe` (`docker compose`, Anmeldung per SSH als `aoe`, nur vom eigenen Anschluss). Zu Hause der Stack `aoe-eingang`; Keys und Konten
+unter `http://10.0.0.56:8093`. Schlüssel und Admin-Passwort liegen auf dem Mac in `~/.config/aoe-eingang`, nie im Repo. Ändert sich
+die Adresse des eigenen Anschlusses, öffnet `azure.sh anlegen aoegame` SSH für die neue. Neue Version: Image `aoe/aoe-gate` per
+`docker save | ssh … docker load` auf die VM, `VERSION` in `/opt/aoe/.env` ändern, `docker compose up -d`.
+
+**Gemessen über das Internet** (20 Testspieler vom Mac über Azure zum Swarm, Dörfer ohne Ausbau, 1,2 min): Ping 22 ms, 1,6 KB/s je
+Spieler, Rechenzeit P95 23 ms auf `raspi4` neben vier KI-Spielen, 6 ms auf `raspi2`; die VM braucht 470 von 944 MB. Nach einem
+Neustart der VM ist alles nach etwa 25 s wieder da.
+
 **Gemessen am 2026-12-27** (Mac, 20 Spieler in drei Spielen, durch TLS, Anmeldung und Tunnel): Rechenzeit im 95. Perzentil höchstens
 5 ms, 1,8 KB/s je Spieler; Traefik, Tunnel und Anmeldedienst brauchen zusammen unter 200 MB.
 

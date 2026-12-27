@@ -3,16 +3,16 @@
 Wie Spiel, Spielserver, Anmeldedienst und Swarm zusammenhängen, mit Diagrammen. Bedienung und Einstellungen stehen in
 [Server.md](Server.md), Begründungen im [Entwurf](superpowers/specs/2026-11-28-netzwerkspiel-design.md).
 
-Stand 2026-12-27. Im Überblick: **grün** läuft auf dem Swarm, **gelb** ist gebaut und getestet, aber noch nicht im Einsatz.
+Stand 2026-12-27. Im Überblick läuft alles, was **grün** ist. Der Eingang: `aoegame.germanywestcentral.cloudapp.azure.com`.
 
 | Teil | Stand |
 |---|---|
 | Spielserver, Lobby, Warteraum, Rückkehr nach Abbruch | läuft auf dem Swarm |
-| Konten, Einmal-Keys, Anmeldescheine, gemeinsame Lobby | gebaut |
-| Anmeldung und gemeinsame Lobby im Spiel | gebaut |
-| Admin-Seite für Keys und Konten | gebaut |
-| Traefik, Tunnel, zwei Spielserver dahinter | gebaut, auf dem Mac mit 20 Spielern geprüft |
-| VM in Azure, Tunnel und zweiter Spielserver auf `raspi2` | vorbereitet, noch nicht angelegt |
+| Konten, Einmal-Keys, Anmeldescheine, gemeinsame Lobby | läuft in Azure |
+| Anmeldung und gemeinsame Lobby im Spiel | gebaut, Mitspieler brauchen die neue Spielversion |
+| Admin-Seite für Keys und Konten | läuft, im Heimnetz unter `http://10.0.0.56:8093` |
+| Traefik, Tunnel, zwei Spielserver dahinter | läuft, mit 20 Testspielern über das Internet geprüft |
+| VM in Azure, Tunnel und zweiter Spielserver auf `raspi2` | läuft seit 2026-12-27 |
 | Anmelden mit Google und Microsoft | geplant |
 
 ## 1. Überblick
@@ -61,9 +61,7 @@ flowchart LR
     konten -->|"Port 8093, durch den Tunnel"| traefikH
 
     classDef laeuft fill:#2e7d32,color:#fff,stroke:#1b5e20
-    classDef gebaut fill:#f9a825,color:#000,stroke:#f57f17
-    class s1,demo,lan,browser laeuft
-    class gate,datei,konten,traefikC,wgC,wgH,traefikH,s2,spieler gebaut
+    class s1,s2,demo,lan,browser,gate,datei,konten,traefikC,wgC,wgH,traefikH,spieler laeuft
 ```
 
 Am Router ist kein Port offen: Der Swarm baut den Tunnel nach außen auf. Mitspieler sehen nur die Adresse der VM, nie die von
