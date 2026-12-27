@@ -1,7 +1,7 @@
 import { queryOptions, useQuery } from '@tanstack/react-query'
 import { Fehler } from './daten'
 
-export interface Konto { name: string; email: string; created: string; locked: boolean }
+export interface Konto { name: string; email: string; logins: string[]; created: string; locked: boolean }
 export interface Einladung { id: string; for: string; expires: string; expired: boolean }
 export interface Konten { accounts: Konto[]; invites: Einladung[]; down: string[] }
 

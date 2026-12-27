@@ -21,6 +21,13 @@ public sealed record GateOptions
     /// <summary>Weist Verbindungen gegenüber den Spielservern aus: Sie kommen über diesen Eingang.</summary>
     public string Secret { get; init; } = "";
 
+    /// <summary>Die Kennung des Spiels bei Google und Microsoft; leer: Diese Anmeldung gibt es nicht. Nur Google verlangt dazu ein Geheimnis.</summary>
+    public string GoogleId { get; init; } = "";
+    public string GoogleSecret { get; init; } = "";
+    public string MicrosoftId { get; init; } = "";
+    public Uri GoogleExchange { get; init; } = new("https://oauth2.googleapis.com/token");
+    public Uri MicrosoftExchange { get; init; } = new("https://login.microsoftonline.com/consumers/oauth2/v2.0/token");
+
     /// <summary>Die Spielserver hinter dem Tunnel, nach ihrem Namen in der Adresse.</summary>
     public IReadOnlyDictionary<string, Uri> Servers { get; init; } = new Dictionary<string, Uri>();
 
@@ -34,6 +41,9 @@ public sealed record GateOptions
             InternalPort = Port(get, "INTERNAL_PORT", defaults.InternalPort),
             AdminPort = Port(get, "ADMIN_PORT", defaults.AdminPort),
             Servers = GameServers.Parse(get("GAME_SERVERS")),
+            GoogleId = get("GOOGLE_CLIENT_ID") ?? "",
+            GoogleSecret = Hidden(get, "GOOGLE_CLIENT_SECRET"),
+            MicrosoftId = get("MICROSOFT_CLIENT_ID") ?? "",
             DataFile = get("DATA_FILE") is { Length: > 0 } data ? data : defaults.DataFile,
             Secret = secret.Length >= 32 ? secret : throw new InvalidOperationException("GATE_SECRET muss mindestens 32 Zeichen haben"),
         };
@@ -56,7 +66,8 @@ public static class GateApp
 {
 
 
-    private const int MAX_BODY = 1024;
+    // Was Microsoft dem Browser mitgibt, ist lang
+    private const int MAX_BODY = 1024, MAX_EXTERNAL = 8 * 1024;
 
     public static WebApplication Build(GateOptions options, Accounts accounts)
     {
@@ -77,6 +88,7 @@ public static class GateApp
         });
         builder.Services.ConfigureHttpJsonOptions(j => j.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
         builder.Services.AddSingleton(_ => new GameServers(options.Servers, options.Secret));
+        builder.Services.AddSingleton(s => new ExternalLogins(options, s.GetRequiredService<ILoggerFactory>().CreateLogger("Google und Microsoft")));
         var app = builder.Build();
         app.Use((http, next) =>
         {
@@ -89,25 +101,50 @@ public static class GateApp
         // Damit das Spiel gleich nach dem Richtigen fragt: Passwort oder Key
         app.MapPost("/api/check", async (HttpContext http) =>
         {
-            if (await ReadAsync(http) is not { } sent)
+            if (await ReadAsync<Credentials>(http, MAX_BODY) is not { } sent)
                 return Results.BadRequest();
             var (result, known) = accounts.Look(sent.Email, sent.Key);
-            return result == AccountResult.Ok ? Results.Ok(new AccountCheck(known)) : Answer(result, "");
+            return result == AccountResult.Ok ? Results.Ok(new AccountCheck(known, accounts.HasPassword(sent.Email))) : Answer(result, "");
         });
-        app.MapPost("/api/register", async (HttpContext http) =>
+        app.MapGet("/api/ways", (ExternalLogins external) => external.Ways);
+        app.MapPost("/api/external", async (HttpContext http, ExternalLogins external) =>
         {
-            if (await ReadAsync(http) is not { } sent)
+            if (await ReadAsync<ExternalLogin>(http, MAX_EXTERNAL) is not { } sent)
                 return Results.BadRequest();
-            var (result, ticket) = await accounts.RegisterAsync(sent.Key, sent.Email, sent.Password, sent.Name);
+            if (await external.IdentifyAsync(sent, http.RequestAborted) is not { } who)
+                return Answer(AccountResult.External, "");
+            if (accounts.LoginExternal(who) is var (result, ticket))
+                return result == AccountResult.Ok
+                    ? Results.Ok(new ExternalAnswer(new SignedIn(accounts.NameOf(ticket) ?? "", ticket), null, who.Email, true, false, false))
+                    : Answer(result, "");
+            var (looked, known) = accounts.Look(who.Email, null);
+            return looked != AccountResult.Ok ? Answer(looked, "")
+                : Results.Ok(new ExternalAnswer(null, external.Remember(who), who.Email, known, accounts.HasPassword(who.Email), accounts.IsInvited(who)));
+        });
+        app.MapPost("/api/register", async (HttpContext http, ExternalLogins external) =>
+        {
+            if (await ReadAsync<Credentials>(http, MAX_BODY) is not { } sent)
+                return Results.BadRequest();
+            var who = sent.Pending == null ? null : external.Find(sent.Pending);
+            if (sent.Pending != null && who == null)
+                return Answer(AccountResult.Expired, "");
+            var (result, ticket) = await accounts.RegisterAsync(sent.Key, who?.Email ?? sent.Email, sent.Password, sent.Name, who);
+            if (who != null && result == AccountResult.Ok)
+                external.Forget(sent.Pending!);
             // Weder Key noch Passwort ins Protokoll
             app.Logger.LogInformation("Konto anlegen: {Result}", result);
             return Answer(result, ticket);
         });
-        app.MapPost("/api/login", async (HttpContext http) =>
+        app.MapPost("/api/login", async (HttpContext http, ExternalLogins external) =>
         {
-            if (await ReadAsync(http) is not { } sent)
+            if (await ReadAsync<Credentials>(http, MAX_BODY) is not { } sent)
                 return Results.BadRequest();
-            var (result, ticket) = await accounts.LoginAsync(sent.Email, sent.Password);
+            var who = sent.Pending == null ? null : external.Find(sent.Pending);
+            if (sent.Pending != null && who == null)
+                return Answer(AccountResult.Expired, "");
+            var (result, ticket) = await accounts.LoginAsync(who?.Email ?? sent.Email, sent.Password, who);
+            if (who != null && result == AccountResult.Ok)
+                external.Forget(sent.Pending!);
             if (result != AccountResult.Ok)
                 app.Logger.LogWarning("Anmeldung abgelehnt: {Result}", result);
             return Answer(result, ticket);
@@ -147,15 +184,15 @@ public static class GateApp
     private static string? TicketOf(HttpContext http)
         => http.Request.Headers.Authorization.ToString() is var text && text.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) ? text[7..].Trim() : null;
 
-    /// <summary>Adresse, Passwort, Key und Name aus der Anfrage, oder null: nicht lesbar oder zu groß.</summary>
-    private static async Task<Credentials?> ReadAsync(HttpContext http)
+    /// <summary>Der Inhalt der Anfrage, oder null: nicht lesbar oder zu groß.</summary>
+    private static async Task<T?> ReadAsync<T>(HttpContext http, int most) where T : class
     {
         if (!http.Request.HasJsonContentType())
             return null;
-        http.Features.GetRequiredFeature<IHttpMaxRequestBodySizeFeature>().MaxRequestBodySize = MAX_BODY;
+        http.Features.GetRequiredFeature<IHttpMaxRequestBodySizeFeature>().MaxRequestBodySize = most;
         try
         {
-            return await http.Request.ReadFromJsonAsync<Credentials>(http.RequestAborted);
+            return await http.Request.ReadFromJsonAsync<T>(http.RequestAborted);
         }
         catch (Exception ex) when (ex is JsonException or BadHttpRequestException)
         {

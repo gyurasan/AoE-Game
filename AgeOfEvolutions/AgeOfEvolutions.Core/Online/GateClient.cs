@@ -53,21 +53,35 @@ public sealed class GateClient : IDisposable
 
     /// <summary>Ob es zu der Adresse schon ein Konto gibt; mit <paramref name="key"/> auch, ob er noch gilt. Result ist null, wenn der
     /// Eingang nicht antwortet.</summary>
-    public async Task<(AccountResult? Result, bool Known)> CheckAsync(string email, string key = null)
+    public Task<(AccountResult? Result, AccountCheck Check)> CheckAsync(string email, string key = null)
+        => AskAsync<Credentials, AccountCheck>("api/check", new Credentials(email, null, key));
+
+    /// <summary>Womit man sich dort außer mit einem Passwort anmelden kann, oder null: Der Eingang antwortet nicht.</summary>
+    public async Task<SignInWays> WaysAsync()
     {
-        var (result, check) = await AskAsync<AccountCheck>("api/check", new Credentials(email, null, key)).ConfigureAwait(false);
-        return (result, check is { Known: true });
+        try
+        {
+            using var answer = await _http.GetAsync("api/ways").ConfigureAwait(false);
+            return answer.IsSuccessStatusCode ? await answer.Content.ReadFromJsonAsync<SignInWays>(Json).ConfigureAwait(false) : null;
+        }
+        catch (Exception ex) when (IsFailure(ex))
+        {
+            return null;
+        }
     }
 
-    /// <summary>Meldet sich an; mit <paramref name="key"/> und <paramref name="name"/> legt es ein Konto an. Result ist null, wenn der
-    /// Eingang nicht antwortet.</summary>
-    public async Task<(AccountResult? Result, SignedIn Account)> SignInAsync(string email, string password, string key = null, string name = null)
+    /// <summary>Meldet mit dem an, was der Browser von Google oder Microsoft gebracht hat.</summary>
+    public Task<(AccountResult? Result, ExternalAnswer Answer)> SignInExternalAsync(ExternalLogin login) => AskAsync<ExternalLogin, ExternalAnswer>("api/external", login);
+
+    /// <summary>Meldet sich an; mit <paramref name="name"/> legt es ein Konto an. Result ist null, wenn der Eingang nicht antwortet.</summary>
+    /// <param name="pending">Aus <see cref="ExternalAnswer"/>: Google oder Microsoft haben die Person schon erkannt.</param>
+    public async Task<(AccountResult? Result, SignedIn Account)> SignInAsync(string email, string password, string key = null, string name = null, string pending = null)
     {
-        var (result, account) = await AskAsync<SignedIn>(key == null ? "api/login" : "api/register", new Credentials(email, password, key, name)).ConfigureAwait(false);
+        var (result, account) = await AskAsync<Credentials, SignedIn>(name == null ? "api/login" : "api/register", new Credentials(email, password, key, name, pending)).ConfigureAwait(false);
         return result == AccountResult.Ok && account is not { Ticket.Length: > 0 } ? (null, null) : (result, account);
     }
 
-    private async Task<(AccountResult? Result, T Answer)> AskAsync<T>(string path, Credentials sent) where T : class
+    private async Task<(AccountResult? Result, T Answer)> AskAsync<TSent, T>(string path, TSent sent) where T : class
     {
         if (!IsSafe)
             return (null, null);

@@ -341,6 +341,8 @@ Unverschlüsselt schickt das Spiel Passwort und Schein nur im eigenen Netz.
 |---|---|---|
 | `GATE_SECRET` oder `GATE_SECRET_FILE` | – | mindestens 32 Zeichen, sonst startet er nicht; derselbe Wert wie am Spielserver |
 | `GAME_SERVERS` | leer | `s1=http://adresse:port,s2=http://…`; der Name steht in der öffentlichen Adresse |
+| `GOOGLE_CLIENT_ID`, `MICROSOFT_CLIENT_ID` | leer | Kennung des Spiels beim Anbieter; leer: Der Knopf fehlt im Spiel |
+| `GOOGLE_CLIENT_SECRET` oder `GOOGLE_CLIENT_SECRET_FILE` | leer | gehört zur Kennung bei Google (Typ „Desktop-App“) |
 | `DATA_FILE` | `/data/konten.json` | gehört auf eine dauerhafte Platte und in die Sicherung |
 | `HTTP_PORT`, `INTERNAL_PORT`, `ADMIN_PORT` | 8080, 8081, 8082 | |
 
@@ -365,7 +367,7 @@ flowchart LR
 
 Laufende Spiele liegen nur im Arbeitsspeicher und enden dabei. Konten bleiben erhalten.
 
-## 12. Geplant: anmelden mit Google oder Microsoft
+## 12. Anmelden mit Google oder Microsoft
 
 ```mermaid
 sequenceDiagram
@@ -375,17 +377,33 @@ sequenceDiagram
     participant D as Anmeldedienst
     participant P as Google oder Microsoft
 
+    G->>D: GET /api/ways
+    D-->>G: Kennungen des Spiels, danach gibt es die Knöpfe
     S->>G: „Mit … anmelden“
-    G->>B: öffnet die Seite
-    B->>P: anmelden
-    P-->>D: Bestätigung, wer es ist
-    alt zum ersten Mal
-        D-->>G: Key und Spielername nötig
-        S->>G: Key, Name
-        G->>D: Konto anlegen
+    G->>G: öffnet eine Tür nur auf diesem Rechner
+    G->>B: öffnet die Seite des Anbieters
+    S->>P: Konto wählen, Passwort nur dort
+    P-->>B: Code
+    B-->>G: Code, über 127.0.0.1
+    G->>D: POST /api/external: Code und Gegenprobe (PKCE)
+    D->>P: tauscht den Code ein
+    P-->>D: Kennung und E-Mail-Adresse
+    alt Konto ist verknüpft
+        D-->>G: Anmeldeschein
+    else zum ersten Mal
+        D-->>G: Merkzettel, 15 Minuten gültig
+        S->>G: Key und Name, nur der Name oder das Passwort
+        G->>D: POST /api/register oder /api/login, mit Merkzettel
+        D-->>G: Anmeldeschein
     end
-    D-->>G: Anmeldeschein
     Note over G,D: ab hier alles wie in Abschnitt 4
 ```
 
-Gespeichert werden nur Anbieter und Kennung, keine E-Mail-Adresse.
+| Beim ersten Mal | nötig |
+|---|---|
+| Google, Einladung lautet auf dieselbe Adresse | nur ein Anzeigename; Google hat die Adresse geprüft |
+| Google ohne solche Einladung, Microsoft immer | Key und Anzeigename; auf die Adresse von Microsoft ist laut Microsoft kein Verlass |
+| Zu der Adresse gibt es schon ein Konto mit Passwort | einmal das Passwort, danach ist beides verknüpft |
+
+Wiedererkannt wird man an der Kennung des Anbieters, nicht an der Adresse. Gespeichert sind Anbieter, Kennung und Adresse. Das
+Google-Geheimnis kennt nur der Anmeldedienst; bei Microsoft gibt es keines. Der Anmeldedienst braucht dafür Zugang ins Internet.

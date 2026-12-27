@@ -8,7 +8,8 @@ namespace AgeOfEvolutions.Gate;
 /// <summary>Ein Key, mit dem jemand genau ein Konto anlegen darf. <paramref name="For"/>: für wen er gedacht ist.</summary>
 public sealed record Invite(string Id, string Hash, string For, DateTime Expires, string? UsedBy = null);
 /// <summary>Man meldet sich mit <paramref name="Email"/> an; <paramref name="Name"/> sehen die anderen.</summary>
-public sealed record Account(string Name, string Salt, string Password, DateTime Created, bool Locked = false, string Email = "");
+/// <param name="Logins">Womit man sich außer mit dem Passwort anmeldet, siehe <see cref="Identity"/>. Ohne Passwort ist es leer.</param>
+public sealed record Account(string Name, string Salt, string Password, DateTime Created, bool Locked = false, string Email = "", string[]? Logins = null);
 /// <summary>Beweist eine Anmeldung, damit das Spiel sich das Passwort nicht merken muss.</summary>
 public sealed record Ticket(string Hash, string Account, DateTime Expires);
 
@@ -83,30 +84,60 @@ public sealed class Accounts
             return (key == null || IsOpen(key) ? AccountResult.Ok : AccountResult.BadKey, FindEmail(email) != null);
     }
 
-    public async Task<(AccountResult Result, string Ticket)> RegisterAsync(string? key, string? email, string? password, string? name)
+    public bool HasPassword(string? email)
+    {
+        lock (_lock)
+            return FindEmail(email?.Trim() ?? "") is not { Password.Length: 0 };
+    }
+
+    /// <summary>Meldet an, wen Google oder Microsoft erkannt haben. Null: Mit dieser Person ist noch kein Konto verknüpft.</summary>
+    public (AccountResult Result, string Ticket)? LoginExternal(Identity who)
+    {
+        lock (_lock)
+        {
+            if (FindLogin(who) is not { } account)
+                return null;
+            if (account.Locked)
+                return (AccountResult.Locked, "");
+            string ticket = NewTicket(account.Name, out var stored);
+            Save(_contents with { Tickets = [.. _contents.Tickets.Where(t => t.Expires > _now()), stored] });
+            return (AccountResult.Ok, ticket);
+        }
+    }
+
+    /// <summary>Ob eine Einladung auf diese geprüfte Adresse lautet; dann braucht es keinen Key.</summary>
+    public bool IsInvited(Identity who)
+    {
+        lock (_lock)
+            return OpenInvite(null, who) != null;
+    }
+
+    /// <param name="who">Von Google oder Microsoft erkannt: Dann hat das Konto kein Passwort.</param>
+    public async Task<(AccountResult Result, string Ticket)> RegisterAsync(string? key, string? email, string? password, string? name, Identity? who = null)
     {
         email = email?.Trim() ?? "";
         name = name?.Trim() ?? "";
         lock (_lock)
-            if (Check(key, email, name, password) is not AccountResult.Ok and var refused)
+            if (Check(key, email, name, password, who) is not AccountResult.Ok and var refused)
                 return (refused, "");
         byte[] salt = RandomNumberGenerator.GetBytes(16);
-        string hash = await SlowHashAsync(password!, salt);
+        string hash = who == null ? await SlowHashAsync(password!, salt) : "";
         lock (_lock)
         {
             // Inzwischen kann ein anderer denselben Key oder Namen genommen haben
-            if (Check(key, email, name, password) is not AccountResult.Ok and var refused)
+            if (Check(key, email, name, password, who) is not AccountResult.Ok and var refused)
                 return (refused, "");
-            string wanted = HashOf(Plain(key!));
+            var invite = OpenInvite(key, who);
             string ticket = NewTicket(name, out var stored);
-            Save(new Contents(_contents.Invites.Select(i => i.Hash == wanted ? i with { UsedBy = name } : i).ToList(),
-                [.. _contents.Accounts, new Account(name, Convert.ToHexString(salt), hash, _now(), Email: email)], [.. _contents.Tickets, stored]));
+            Save(new Contents(_contents.Invites.Select(i => i == invite ? i with { UsedBy = name } : i).ToList(),
+                [.. _contents.Accounts, new Account(name, Convert.ToHexString(salt), hash, _now(), Email: email, Logins: who == null ? null : [who.Login])], [.. _contents.Tickets, stored]));
             return (AccountResult.Ok, ticket);
         }
     }
 
     /// <summary>Unbekannte Adresse, falsches Passwort und gesperrtes Konto geben dieselbe Antwort nach derselben Rechenzeit.</summary>
-    public async Task<(AccountResult Result, string Ticket)> LoginAsync(string? email, string? password)
+    /// <param name="who">Von Google oder Microsoft erkannt: Stimmt das Passwort, genügt das künftig für dieses Konto.</param>
+    public async Task<(AccountResult Result, string Ticket)> LoginAsync(string? email, string? password, Identity? who = null)
     {
         email = email?.Trim() ?? "";
         password ??= "";
@@ -132,7 +163,12 @@ public sealed class Accounts
             }
             _failures.Remove(email);
             string ticket = NewTicket(account.Name, out var stored);
-            Save(_contents with { Tickets = [.. _contents.Tickets.Where(t => t.Expires > _now()), stored] });
+            var linked = who == null || FindLogin(who) != null ? account : account with { Logins = [.. account.Logins ?? [], who.Login] };
+            Save(_contents with
+            {
+                Accounts = _contents.Accounts.Select(a => a == account ? linked : a).ToList(),
+                Tickets = [.. _contents.Tickets.Where(t => t.Expires > _now()), stored],
+            });
             return (AccountResult.Ok, ticket);
         }
     }
@@ -192,24 +228,27 @@ public sealed class Accounts
         return await SetPasswordAsync(name, password) == AccountResult.Ok ? password : null;
     }
 
-    private bool IsOpen(string? key)
+    private bool IsOpen(string? key) => OpenInvite(key, null) != null;
+
+    private Invite? OpenInvite(string? key, Identity? who)
     {
         string hash = HashOf(Plain(key ?? ""));
-        return _contents.Invites.Any(i => i.Hash == hash && i.UsedBy == null && i.Expires > _now());
+        return _contents.Invites.FirstOrDefault(i => i.UsedBy == null && i.Expires > _now()
+            && (i.Hash == hash || who is { Verified: true, Email.Length: > 0 } && string.Equals(i.For, who.Email, StringComparison.OrdinalIgnoreCase)));
     }
 
-    private AccountResult Check(string? key, string email, string name, string? password)
+    private AccountResult Check(string? key, string email, string name, string? password, Identity? who)
     {
         // Zuerst der Key: Ohne ihn erfährt niemand, welche Namen es gibt
-        if (!IsOpen(key))
+        if (OpenInvite(key, who) == null)
             return AccountResult.BadKey;
         if (!AccountRules.IsEmail(email))
             return AccountResult.BadEmail;
-        if (FindEmail(email) != null)
+        if (FindEmail(email) != null || who != null && FindLogin(who) != null)
             return AccountResult.EmailTaken;
         if (name.Length < MIN_NAME || name.Length > Protocol.MAX_NAME || !name.All(c => char.IsLetterOrDigit(c) || c is '-' or '_'))
             return AccountResult.BadName;
-        if (!IsGoodPassword(password))
+        if (who == null && !IsGoodPassword(password))
             return AccountResult.BadPassword;
         return Find(name) != null ? AccountResult.NameTaken : AccountResult.Ok;
     }
@@ -219,6 +258,8 @@ public sealed class Accounts
     private Account? Find(string name) => _contents.Accounts.FirstOrDefault(a => string.Equals(a.Name, name, StringComparison.OrdinalIgnoreCase));
 
     private Account? FindEmail(string email) => _contents.Accounts.FirstOrDefault(a => string.Equals(a.Email, email, StringComparison.OrdinalIgnoreCase));
+
+    private Account? FindLogin(Identity who) => _contents.Accounts.FirstOrDefault(a => a.Logins?.Contains(who.Login) == true);
 
     private void Replace(Account old, Account changed, bool dropTickets)
         => Save(_contents with

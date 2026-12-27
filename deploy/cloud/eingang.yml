@@ -2,12 +2,12 @@
 http:
   routers:
     konto:
-      rule: 'Host(`{{ env "GAME_HOST" }}`) && Method(`POST`) && (Path(`/api/check`) || Path(`/api/login`) || Path(`/api/register`))'
+      rule: 'Host(`{{ env "GAME_HOST" }}`) && Method(`POST`) && (Path(`/api/check`) || Path(`/api/external`) || Path(`/api/login`) || Path(`/api/register`))'
       middlewares: [wenige]
       service: gate
       tls: &tls { certResolver: le }
     lobby:
-      rule: 'Host(`{{ env "GAME_HOST" }}`) && (Path(`/api/lobby`) || Path(`/api/logout`))'
+      rule: 'Host(`{{ env "GAME_HOST" }}`) && (Path(`/api/ways`) || Path(`/api/lobby`) || Path(`/api/logout`))'
       middlewares: [viele]
       service: gate
       tls: *tls

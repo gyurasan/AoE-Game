@@ -68,4 +68,5 @@ secrets:
   tunnel_key: { file: ./geheim/tunnel_key }
   heim_key: { file: ./geheim/heim_key }
   gate_secret: { file: ./geheim/gate_secret }
+  google_secret: { file: ./geheim/google_secret }
   admin_password: { file: ./geheim/admin_password }

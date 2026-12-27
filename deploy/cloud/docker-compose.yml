@@ -66,7 +66,11 @@ services:
     environment:
       GATE_SECRET_FILE: /run/secrets/gate_secret
       GAME_SERVERS: s1=http://10.77.0.2:8092/s1,s2=http://10.77.0.2:8092/s2
-    secrets: [gate_secret]
+      # Anmelden mit Google und Microsoft; ohne Kennung fehlt der Knopf im Spiel
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET_FILE: /run/secrets/google_secret
+      MICROSOFT_CLIENT_ID: ${MICROSOFT_CLIENT_ID:-}
+    secrets: [gate_secret, google_secret]
     volumes:
       - konten:/data
     logging: *protokoll
@@ -78,3 +82,4 @@ volumes:
 secrets:
   tunnel_key: { file: ./geheim/tunnel_key }
   gate_secret: { file: ./geheim/gate_secret }
+  google_secret: { file: ./geheim/google_secret }   # leer, solange es Google nicht gibt

@@ -108,7 +108,8 @@ public sealed class EingangAdminTests : IAsyncLifetime
         Assert.Equal("Joe", stand.GetProperty("accounts")[0].GetProperty("name").GetString());
         Assert.DoesNotContain("alt", stand.GetProperty("accounts")[0].EnumerateObject().Select(p => p.Name.ToLowerInvariant()));
         Assert.Equal("Joe@test.ch", stand.GetProperty("accounts")[0].GetProperty("email").GetString());
-        Assert.Equal(4, stand.GetProperty("accounts")[0].EnumerateObject().Count());   // weder Prüfsumme noch Salz
+        Assert.Equal("password", stand.GetProperty("accounts")[0].GetProperty("logins")[0].GetString());
+        Assert.Equal(5, stand.GetProperty("accounts")[0].EnumerateObject().Count());   // weder Prüfsumme noch Salz
 
         var gesperrt = await (await Schick("/accounts/lock", new { name = "Joe", locked = true })).Content.ReadFromJsonAsync<JsonElement>();
         Assert.Equal("s1", gesperrt.GetProperty("missed")[0].GetString());

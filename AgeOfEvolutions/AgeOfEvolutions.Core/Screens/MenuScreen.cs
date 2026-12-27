@@ -411,6 +411,10 @@ abstract class MenuScreen : GameScreen
                     string shown = MenuStyle.Tail(entry.Text, rect.Width - 2 * textPad, text => MenuStyle.TextWidth(ScreenManager, text, ENTRY_TEXT_HEIGHT * ui));
                     MenuStyle.DrawTextLeft(ScreenManager, shown, new Vector2(rect.X + textPad, rect.Center.Y), ENTRY_TEXT_HEIGHT * ui, entry.Enabled ? Color.White : MenuStyle.TextDisabled, alpha, shadow);
                     break;
+                case EntryLook.Button:
+                    MenuStyle.DrawPanel(ScreenManager, rect, isSelected ? MenuStyle.PlateSelected : MenuStyle.Plate, isSelected ? MenuStyle.Gold : FieldBorder, line, alpha);
+                    MenuStyle.DrawText(ScreenManager, entry.Text, rect.Center.ToVector2(), ENTRY_TEXT_HEIGHT * ui, Color.White, alpha, shadow);
+                    break;
                 case EntryLook.Primary:
                     MenuStyle.DrawPanel(ScreenManager, rect, isSelected ? ButtonSelected : Button, MenuStyle.Gold, isSelected ? line : 0, alpha);
                     MenuStyle.DrawText(ScreenManager, entry.Text, rect.Center.ToVector2(), ENTRY_TEXT_HEIGHT * ui, entry.Enabled ? Color.White : MenuStyle.Text, alpha, shadow);

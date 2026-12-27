@@ -12,6 +12,7 @@ mkdir -p geheim/scheine
 wg() { docker run --rm -i --network none --entrypoint wg aoe/aoe-tunnel:dev "$@"; }
 [ -s geheim/tunnel_key ] || wg genkey > geheim/tunnel_key
 [ -s geheim/heim_key ] || wg genkey > geheim/heim_key
+[ -e geheim/google_secret ] || : > geheim/google_secret
 [ -s geheim/gate_secret ] || openssl rand -hex 32 > geheim/gate_secret
 [ -s geheim/admin_password ] || openssl rand -hex 16 > geheim/admin_password
 [ -s geheim/zertifikat.pem ] || openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 3650 -subj /CN=eingang.test \
@@ -33,6 +34,7 @@ antwort() { "${EIN[@]}" -o /dev/null -w '%{http_code}' "$@"; }
 for _ in $(seq 40); do [ "$(antwort $AUSSEN/api/lobby)" = 401 ] && [ "$(curl -s -m 3 -o /dev/null -w '%{http_code}' $ADMIN/)" = 200 ] && break; sleep 1; done
 
 echo "Von außen, ohne Anmeldung"
+pruefe "Wege der Anmeldung" 200 "$(antwort $AUSSEN/api/ways)"
 pruefe "Lobby" 401 "$(antwort $AUSSEN/api/lobby)"
 pruefe "Spielserver" 401 "$(antwort $AUSSEN/s1/ws)"
 pruefe "Spielserver mit erfundenen Kopfzeilen" 401 "$(antwort -H 'X-Aoe-User: Joe' -H "X-Aoe-Secret: $(cat geheim/gate_secret)" $AUSSEN/s1/ws)"

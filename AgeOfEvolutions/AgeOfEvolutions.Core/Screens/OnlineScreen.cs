@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using AgeOfEvolutions.Core;
 using AgeOfEvolutions.Core.Data;
@@ -17,7 +19,7 @@ namespace AgeOfEvolutions.Screens;
 
 /// <summary>
 /// „Neues Spiel“ → „Online“: zuerst die Anmeldung am Server im Internet, eine Frage je Seite: E-Mail-Adresse, dann das Passwort oder für
-/// ein neues Konto Key, Passwort und Name. Wer noch angemeldet ist, steht gleich in der Lobby. „Anderer Server“ verbindet mit einem
+/// ein neues Konto Key, Passwort und Name. Mit Google oder Microsoft übernimmt der Browser Adresse und Passwort. Wer noch angemeldet ist, steht gleich in der Lobby. „Anderer Server“ verbindet mit einem
 /// Spielserver im Heimnetz, ohne Konto. In der Lobby legt man ein Spiel an, tritt einem offenen bei oder schaut bei einem laufenden zu. Hat
 /// ein Spiel offene Plätze, geht es zuerst in den Warteraum: Es beginnt erst, wenn alle da und bereit sind.
 /// Mit dem Admin-Passwort darf man bei jedem Spiel zusehen und es beenden. Passwörter bleiben nur im Speicher.
@@ -25,7 +27,7 @@ namespace AgeOfEvolutions.Screens;
 internal sealed class OnlineScreen : MenuScreen
 {
     // Alle bis DisplayName sind Formulare
-    private enum Page { Login, Email, Password, Key, NewPassword, DisplayName, Lobby, NewGame, Room }
+    private enum Page { Login, Email, Browser, Password, Key, NewPassword, DisplayName, Lobby, NewGame, Room }
 
     // Ab so vielen Spielen gibt es ein Suchfeld
     private const int SEARCH_FROM = 9;
@@ -54,9 +56,17 @@ internal sealed class OnlineScreen : MenuScreen
     private static readonly TimeSpan LobbyEvery = TimeSpan.FromSeconds(2);
     private readonly TextEntry _email = new(AccountRules.MAX_EMAIL), _secret = new(Protocol.MAX_PASSWORD, secret: true), _repeat = new(Protocol.MAX_PASSWORD, secret: true), _key = new(40);
     private readonly MenuEntry _emailEntry = new(""), _secretEntry = new(""), _repeatEntry = new(""), _keyEntry = new(""), _next = new(""), _reveal = new(""), _other = new(""), _signOut = new("");
+    private readonly MenuEntry _google = new(""), _microsoft = new(""), _again = new("");
+    private Action<string> _open = address => Process.Start(new ProcessStartInfo(address) { UseShellExecute = true });
+    private Task<SignInWays> _waysAsked;
+    private SignInWays _ways;
+    private Task<(AccountResult? Result, ExternalAnswer Answer)> _external;
+    private CancellationTokenSource _browser;
+    private string _browserAddress, _provider, _pending;   // _pending: Google oder Microsoft haben die Person erkannt, das Konto fehlt noch
+    private bool _invited;
     private GateClient _probe, _gate;
     private Task<bool> _probing;
-    private Task<(AccountResult? Result, bool Known)> _checking;
+    private Task<(AccountResult? Result, AccountCheck Check)> _checking;
     private Task<(AccountResult? Result, SignedIn Account)> _signing;
     private Task<(SharedLobby Lobby, bool SignedOut)> _asking;
     private DateTime _askedAt;
@@ -89,6 +99,9 @@ internal sealed class OnlineScreen : MenuScreen
             entry.Selected += (_, _) => Next();
         _reveal.Selected += (_, _) => { _secret.IsSecret = _repeat.IsSecret = !_secret.IsSecret; SelectEntry(0); };
         _other.Selected += (_, _) => ShowOther();
+        _google.Selected += (_, _) => ShowBrowser(SignInWays.GOOGLE);
+        _microsoft.Selected += (_, _) => ShowBrowser(SignInWays.MICROSOFT);
+        _again.Selected += (_, _) => OpenBrowser(_browserAddress);
         _signOut.Selected += (_, _) => SignOut();
         _passwordEntry.Selected += (_, _) => Login();
         _login.Selected += (_, _) => Login();
@@ -183,7 +196,9 @@ internal sealed class OnlineScreen : MenuScreen
         }
         if (IsForm && inputState.IsNewKeyPress(Keys.Tab, ControllingPlayer, out _))
         {
-            SelectEntry((SelectedEntry + 1) % MenuEntries.Count(entry => entry.Look == EntryLook.Field));
+            int count = MenuEntries.Count, next = Enumerable.Range(SelectedEntry + 1, count).Select(i => i % count).FirstOrDefault(i => MenuEntries[i].Look == EntryLook.Field, -1);
+            if (next >= 0)
+                SelectEntry(next);
             return;
         }
         var (typingIn, page) = (Focus != null ? SelectedEntry : -1, _page);
@@ -213,8 +228,10 @@ internal sealed class OnlineScreen : MenuScreen
             ShowLobby();
         else if (_page == Page.Room && _client != null)
             _client.Leave();   // die Lobby zeigt Follow, sobald der Server geantwortet hat
-        else if (_page is Page.Password or Page.Key)
+        else if (_page is Page.Browser or Page.Password or Page.Key || _page == Page.DisplayName && _invited)
             ShowEmail();
+        else if (_page == Page.DisplayName && _pending != null)
+            ShowKey();
         else if (_page == Page.NewPassword)
             ShowKey();
         else if (_page == Page.DisplayName)
@@ -432,6 +449,7 @@ internal sealed class OnlineScreen : MenuScreen
         var saved = Settings?.Settings;
         _ticket = saved != null && saved.GateServer == _server.Text && saved.GateTicket is { Length: > 0 } ticket ? ticket : null;
         _account = saved is { GateName.Length: > 0 } ? saved.GateName : _name.Text.Trim();
+        _waysAsked = _gate.WaysAsync();
         if (_ticket == null)
         {
             ShowEmail();
@@ -448,14 +466,31 @@ internal sealed class OnlineScreen : MenuScreen
 
     private void FollowGate()
     {
+        if (_waysAsked is { IsCompleted: true } && _checking == null)   // ShowEmail verwirft eine laufende Anfrage
+        {
+            _ways = _waysAsked.Result;
+            _waysAsked = null;
+            if (_page == Page.Email)
+                ShowEmail();
+        }
+        if (_external is { IsCompleted: true })
+        {
+            var (result, answer) = _external.Result;
+            _external = null;
+            FollowBrowser(result, answer);
+        }
         if (_checking is { IsCompleted: true })
         {
-            var (result, known) = _checking.Result;
+            var (result, check) = _checking.Result;
             _checking = null;
             if (result != AccountResult.Ok)
                 _problem = ReasonOf(result);
-            else if (known)
+            else if (check is { Known: true, HasPassword: false })
+                _problem = Lang.T("Dieses Konto hat kein Passwort. Melde dich mit Google oder Microsoft an.");
+            else if (check.Known)
                 ShowPassword();
+            else if (_page == Page.Key && _pending != null)
+                ShowDisplayName();
             else if (_page == Page.Key)
                 ShowNewPassword();
             else
@@ -466,16 +501,7 @@ internal sealed class OnlineScreen : MenuScreen
             var (result, account) = _signing.Result;
             _signing = null;
             if (result == AccountResult.Ok)
-            {
-                (_ticket, _account) = (account.Ticket, account.Name);
-                if (Settings is { } settings)
-                    (settings.Settings.GateEmail, settings.Settings.GateName) = (_email.Text.Trim(), account.Name);
-                _secret.Clear();
-                _repeat.Clear();
-                _key.Clear();
-                SaveTicket();
-                ShowLobby();
-            }
+                Welcome(account);
             else
             {
                 // Dorthin zurück, wo es zu ändern ist
@@ -483,6 +509,8 @@ internal sealed class OnlineScreen : MenuScreen
                     ShowKey();
                 else if (result == AccountResult.EmailTaken)
                     ShowPassword();
+                else if (result == AccountResult.Expired)
+                    ShowEmail();
                 _problem = ReasonOf(result);
             }
         }
@@ -508,6 +536,67 @@ internal sealed class OnlineScreen : MenuScreen
             _asking = _gate.LobbyAsync(_ticket);
     }
 
+    private void Welcome(SignedIn account)
+    {
+        (_ticket, _account) = (account.Ticket, account.Name);
+        if (Settings is { } settings)
+            (settings.Settings.GateEmail, settings.Settings.GateName) = (_email.Text.Trim(), account.Name);
+        _secret.Clear();
+        _repeat.Clear();
+        _key.Clear();
+        _pending = null;
+        SaveTicket();
+        ShowLobby();
+    }
+
+    /// <summary>Zurück aus dem Browser: angemeldet, oder es fehlt noch etwas zum Konto.</summary>
+    private void FollowBrowser(AccountResult? result, ExternalAnswer answer)
+    {
+        if (result == AccountResult.Ok)
+        {
+            _email.Clear();
+            _email.Paste(answer.Email);
+        }
+        if (result != AccountResult.Ok)
+        {
+            ShowEmail();
+            _problem = ReasonOf(result);
+        }
+        else if (answer.Account is { } account)
+            Welcome(account);
+        else if (answer.Known && !answer.HasPassword)
+        {
+            ShowEmail();
+            _problem = Lang.F("Zu {0} gibt es schon ein Konto. Melde dich so an wie beim letzten Mal.", answer.Email);
+        }
+        else
+        {
+            (_pending, _invited) = (answer.Pending, answer.Invited);
+            if (answer.Known)
+                ShowPassword();
+            else if (_invited)
+                ShowDisplayName();
+            else
+                ShowKey();
+        }
+    }
+
+    private void OpenBrowser(string address)
+    {
+        _browserAddress = address;
+        try
+        {
+            _open(address);
+        }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            _problem = Lang.T("Der Browser lässt sich nicht öffnen");
+        }
+    }
+
+    private static async Task<(AccountResult? Result, ExternalAnswer Answer)> ThroughBrowser(GateClient gate, string provider, string clientId, Action<string> open, CancellationToken cancel)
+        => await BrowserSignIn.RunAsync(provider, clientId, open, cancel) is { } login ? await gate.SignInExternalAsync(login) : (AccountResult.External, null);
+
     /// <summary>Weiter auf den Seiten der Anmeldung: prüft die Eingabe und fragt den Eingang, wenn er etwas wissen muss.</summary>
     private void Next()
     {
@@ -527,7 +616,7 @@ internal sealed class OnlineScreen : MenuScreen
                 _problem = Lang.T("Das Passwort fehlt");
                 break;
             case Page.Password:
-                _signing = _gate.SignInAsync(email, _secret.Text);
+                _signing = _gate.SignInAsync(email, _secret.Text, pending: _pending);
                 break;
             case Page.Key when KeyShape(_key.Text).Length == 0:
                 _problem = Lang.T("Der Key fehlt");
@@ -551,7 +640,7 @@ internal sealed class OnlineScreen : MenuScreen
                 ShowDisplayName();
                 break;
             case Page.DisplayName:
-                _signing = _gate.SignInAsync(email, _secret.Text, _key.Text, _name.Text.Trim());
+                _signing = _gate.SignInAsync(email, _pending == null ? _secret.Text : null, _key.Text, _name.Text.Trim(), _pending);
                 break;
         }
     }
@@ -569,6 +658,9 @@ internal sealed class OnlineScreen : MenuScreen
         AccountResult.WrongLogin => Lang.T("Das Passwort stimmt nicht"),
         AccountResult.BadEmail => Lang.T("Das ist keine vollständige E-Mail-Adresse"),
         AccountResult.EmailTaken => Lang.T("Zu dieser Adresse gibt es inzwischen ein Konto"),
+        AccountResult.External => Lang.T("Die Anmeldung im Browser hat nicht geklappt"),
+        AccountResult.Expired => Lang.T("Das hat zu lange gedauert, bitte neu anmelden"),
+        AccountResult.Locked => Lang.T("Dieses Konto ist gesperrt"),
         AccountResult.TooMany => Lang.T("Zu viele Versuche, bitte kurz warten"),
         _ => _gate.IsSafe ? Lang.T("Der Server ist nicht erreichbar") : Lang.T("Unverschlüsselt geht das nur im Heimnetz"),
     };
@@ -618,6 +710,9 @@ internal sealed class OnlineScreen : MenuScreen
 
     private void LeaveGate()
     {
+        CloseBrowser();
+        _waysAsked = null;
+        _ways = null;
         _probe?.Dispose();
         _gate?.Dispose();
         _probe = _gate = null;
@@ -634,6 +729,7 @@ internal sealed class OnlineScreen : MenuScreen
     {
         _ when _checking != null || _signing != null => Lang.T("Einen Moment …"),
         Page.Email => "",
+        Page.Browser => Lang.T("Warte auf die Anmeldung im Browser …"),
         Page.Password => Lang.T("Passwort vergessen? Wer dich eingeladen hat, kann es neu setzen."),
         Page.Key => Lang.T("Er hat 16 Zeichen und gilt für genau ein Konto."),
         Page.NewPassword => _secret.Text.Length == 0 ? Lang.F("Mindestens {0} Zeichen", Protocol.MIN_PASSWORD)
@@ -667,13 +763,13 @@ internal sealed class OnlineScreen : MenuScreen
         (Step, Title, Intro) = (step, title, intro);
         MenuEntries.Clear();
         foreach (var field in fields)
-            Add(field, EntryLook.Field);
+            Add(field, field == _google || field == _microsoft ? EntryLook.Button : EntryLook.Field);
         Add(_status, EntryLook.Note);
         Add(go, EntryLook.Primary);
         foreach (var link in links.Append(_back))
             Add(link, EntryLook.Link);
         _status.Enabled = false;
-        SelectEntry(0);
+        SelectEntry(Math.Max(0, MenuEntries.IndexOf(MenuEntries.FirstOrDefault(entry => entry.Look == EntryLook.Field) ?? go)));
 
         void Add(MenuEntry entry, EntryLook look)
         {
@@ -697,9 +793,31 @@ internal sealed class OnlineScreen : MenuScreen
         _checking = null;
         _secret.Clear();
         _repeat.Clear();
-        _emailEntry.Caption = Lang.T("E-Mail-Adresse");
-        ShowForm(Page.Email, null, Lang.T("Online spielen"), Lang.T("Wie lautet deine E-Mail-Adresse? Hast du noch kein Konto, legen wir gleich eines an."),
-            new[] { _emailEntry }, _next, _other);
+        CloseBrowser();
+        var ways = new[] { _ways?.Google != null ? _google : null, _ways?.Microsoft != null ? _microsoft : null }.Where(way => way != null).ToArray();
+        _emailEntry.Caption = ways.Length > 0 ? Lang.T("Oder mit E-Mail-Adresse und Passwort") : Lang.T("E-Mail-Adresse");
+        ShowForm(Page.Email, null, Lang.T("Online spielen"), Lang.T("Melde dich an. Hast du noch kein Konto, legen wir gleich eines an."),
+            ways.Append(_emailEntry).ToArray(), _next, _other);
+    }
+
+    private void ShowBrowser(string provider)
+    {
+        _problem = null;
+        CloseBrowser();
+        _provider = provider;
+        ShowForm(Page.Browser, null, Lang.T("Weiter im Browser"), Lang.F("Wähl dort dein Konto bei {0} aus. Danach geht es hier von selbst weiter.", ProviderName), Array.Empty<MenuEntry>(), _again);
+        _browser = new CancellationTokenSource();
+        _external = ThroughBrowser(_gate, provider, provider == SignInWays.GOOGLE ? _ways.Google : _ways.Microsoft, OpenBrowser, _browser.Token);
+    }
+
+    private string ProviderName => _provider == SignInWays.GOOGLE ? "Google" : "Microsoft";
+
+    private void CloseBrowser()
+    {
+        _browser?.Cancel();
+        _browser = null;
+        _external = null;
+        (_pending, _invited) = (null, false);
     }
 
     private void ShowPassword()
@@ -707,14 +825,16 @@ internal sealed class OnlineScreen : MenuScreen
         _secret.Clear();
         _secret.IsSecret = true;
         _secretEntry.Caption = Lang.T("Passwort");
-        ShowForm(Page.Password, null, Lang.T("Willkommen zurück"), Lang.F("Du meldest dich an als {0}.", _email.Text.Trim()), new[] { _secretEntry }, _next, _reveal);
+        ShowForm(Page.Password, null, _pending != null ? Lang.T("Konto verknüpfen") : Lang.T("Willkommen zurück"),
+            _pending != null ? Lang.F("Zu {0} gibt es schon ein Konto. Gib einmal dein Passwort ein, danach genügt die Anmeldung mit {1}.", _email.Text.Trim(), ProviderName)
+                : Lang.F("Du meldest dich an als {0}.", _email.Text.Trim()), new[] { _secretEntry }, _next, _reveal);
     }
 
     private void ShowKey()
     {
         _checking = null;
         _keyEntry.Caption = Lang.T("Key aus deiner Einladung");
-        ShowForm(Page.Key, Lang.F("Neues Konto, Schritt {0} von 3", 1), Lang.T("Einladung einlösen"), Lang.F("Für {0} gibt es noch kein Konto. Mit einem Key legst du eines an.", _email.Text.Trim()),
+        ShowForm(Page.Key, Lang.F("Neues Konto, Schritt {0} von {1}", 1, _pending != null ? 2 : 3), Lang.T("Einladung einlösen"), Lang.F("Für {0} gibt es noch kein Konto. Mit einem Key legst du eines an.", _email.Text.Trim()),
             new[] { _keyEntry }, _next);
     }
 
@@ -723,14 +843,14 @@ internal sealed class OnlineScreen : MenuScreen
         _secret.IsSecret = _repeat.IsSecret = true;
         _secretEntry.Caption = Lang.T("Neues Passwort");
         _repeatEntry.Caption = Lang.T("Passwort wiederholen");
-        ShowForm(Page.NewPassword, Lang.F("Neues Konto, Schritt {0} von 3", 2), Lang.T("Passwort festlegen"), Lang.T("Denk dir eines aus. Du brauchst es, wenn du dich auf einem anderen Gerät anmeldest."),
+        ShowForm(Page.NewPassword, Lang.F("Neues Konto, Schritt {0} von {1}", 2, 3), Lang.T("Passwort festlegen"), Lang.T("Denk dir eines aus. Du brauchst es, wenn du dich auf einem anderen Gerät anmeldest."),
             new[] { _secretEntry, _repeatEntry }, _next, _reveal);
     }
 
     private void ShowDisplayName()
     {
         _nameEntry.Caption = Lang.T("Anzeigename");
-        ShowForm(Page.DisplayName, Lang.F("Neues Konto, Schritt {0} von 3", 3), Lang.T("Dein Name im Spiel"), Lang.T("So sehen dich die anderen Spieler. Deine E-Mail-Adresse sehen sie nicht."),
+        ShowForm(Page.DisplayName, _invited ? Lang.T("Neues Konto") : _pending != null ? Lang.F("Neues Konto, Schritt {0} von {1}", 2, 2) : Lang.F("Neues Konto, Schritt {0} von {1}", 3, 3), Lang.T("Dein Name im Spiel"), Lang.T("So sehen dich die anderen Spieler. Deine E-Mail-Adresse sehen sie nicht."),
             new[] { _nameEntry }, _next);
     }
 
@@ -834,6 +954,9 @@ internal sealed class OnlineScreen : MenuScreen
         _keyEntry.Text = KeyShape(_key.Text) + (Focus == _key && blink ? "|" : "");
         _next.Text = _page switch { Page.Password => Lang.T("Anmelden"), Page.DisplayName => Lang.T("Konto erstellen"), _ => Lang.T("Weiter") };
         _reveal.Text = _secret.IsSecret ? Lang.T("Passwort anzeigen") : Lang.T("Passwort verbergen");
+        _google.Text = Lang.F("Mit {0} anmelden", "Google");
+        _microsoft.Text = Lang.F("Mit {0} anmelden", "Microsoft");
+        _again.Text = Lang.T("Browser noch einmal öffnen");
         _other.Text = Lang.T("Anderer Server");
         _signOut.Text = Lang.T("Abmelden");
         _passwordEntry.Text = Field(_password);
@@ -844,7 +967,7 @@ internal sealed class OnlineScreen : MenuScreen
         _start.Text = _draft is { HasOpenSeats: true } ? Lang.T("Warteraum öffnen") : Lang.T("Spiel starten");
         if (_page == Page.Room)
             ShowRoomTexts();
-        _back.Text = _page is Page.Password or Page.Key ? Lang.T("Andere E-Mail-Adresse") : Lang.T("Zurück");
+        _back.Text = _page == Page.Browser ? Lang.T("Abbrechen") : _page is Page.Password or Page.Key ? Lang.T("Andere E-Mail-Adresse") : Lang.T("Zurück");
         if (_draft != null)
         {
             _titleEntry.Text = Lang.F("Name des Spiels: {0}", Field(_draft.Name));

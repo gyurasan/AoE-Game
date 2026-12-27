@@ -51,11 +51,11 @@ public sealed class EingangSpielTests : IAsyncLifetime
         Assert.Equal(AccountResult.BadKey, (await g.SignInAsync("joe@test.ch", PASSWORT, "AAAA-AAAA-AAAA-AAAA", "Joe")).Result);
         string key = _konten.CreateInvite("Joe");
         Assert.Equal(AccountResult.BadPassword, (await g.SignInAsync("joe@test.ch", "kurz", key, "Joe")).Result);
-        Assert.Equal((AccountResult.Ok, false), await g.CheckAsync("joe@test.ch", key));
-        Assert.Equal((AccountResult.BadEmail, false), await g.CheckAsync("joe"));
+        Assert.Equal((AccountResult.Ok, new AccountCheck(false)), await g.CheckAsync("joe@test.ch", key));
+        Assert.Equal((AccountResult.BadEmail, null), await g.CheckAsync("joe"));
         var (neu, konto) = await g.SignInAsync("joe@test.ch", PASSWORT, key, "Joe");
         Assert.Equal((AccountResult.Ok, "Joe"), (neu, konto.Name));
-        Assert.Equal((AccountResult.Ok, true), await g.CheckAsync("joe@test.ch"));
+        Assert.Equal((AccountResult.Ok, new AccountCheck(true)), await g.CheckAsync("joe@test.ch"));
         Assert.Equal(AccountResult.WrongLogin, (await g.SignInAsync("joe@test.ch", "falsches Passwort")).Result);
 
         konto = (await g.SignInAsync("JOE@test.ch", PASSWORT)).Account;
@@ -72,7 +72,7 @@ public sealed class EingangSpielTests : IAsyncLifetime
     {
         using var g = Zu(ZuschauerTests.FreierPort());
         Assert.Equal((null, null), await g.SignInAsync("joe@test.ch", PASSWORT));
-        Assert.Equal((null, false), await g.CheckAsync("joe@test.ch"));
+        Assert.Equal((null, null), await g.CheckAsync("joe@test.ch"));
         Assert.Equal((null, false), await g.LobbyAsync("x"));
         await g.SignOutAsync("x");
     }

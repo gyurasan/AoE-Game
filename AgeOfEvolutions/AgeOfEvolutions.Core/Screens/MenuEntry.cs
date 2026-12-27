@@ -3,8 +3,8 @@ using Microsoft.Xna.Framework;
 
 namespace AgeOfEvolutions.Screens;
 
-/// <summary>Das Aussehen eines Eintrags in einem Formular (<see cref="MenuScreen.IsForm"/>): Eingabefeld, Hauptknopf, Nebenweg oder Hinweis.</summary>
-enum EntryLook { Field, Primary, Link, Note }
+/// <summary>Das Aussehen eines Eintrags in einem Formular (<see cref="MenuScreen.IsForm"/>): Eingabefeld, Knopf, Hauptknopf, Nebenweg oder Hinweis.</summary>
+enum EntryLook { Field, Button, Primary, Link, Note }
 
 /// <summary>
 /// Helper class represents a single entry in a MenuScreen: its text, whether

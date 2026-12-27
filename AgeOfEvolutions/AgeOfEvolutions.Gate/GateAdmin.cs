@@ -2,7 +2,8 @@ using AgeOfEvolutions.Net;
 
 namespace AgeOfEvolutions.Gate;
 
-public sealed record AccountView(string Name, string Email, DateTime Created, bool Locked);
+/// <param name="Logins">Womit sich das Konto anmeldet: password, google, microsoft.</param>
+public sealed record AccountView(string Name, string Email, string[] Logins, DateTime Created, bool Locked);
 /// <summary>Ein Key, den noch niemand benutzt hat.</summary>
 public sealed record InviteView(string Id, string For, DateTime Expires, bool Expired);
 /// <param name="Down">Spielserver, die gerade nicht antworten.</param>
@@ -28,7 +29,8 @@ public static class GateAdmin
                 : AdminAccess.SamePassword(options.Secret, http.Request.Headers[Protocol.SECRET_HEADER]) ? await next(context) : Results.Unauthorized();
         });
         admin.MapGet("/accounts", async (GameServers servers) => Results.Ok(new AccountsOverview(
-            accounts.All.OrderBy(a => a.Name, StringComparer.OrdinalIgnoreCase).Select(a => new AccountView(a.Name, a.Email, a.Created, a.Locked)).ToArray(),
+            accounts.All.OrderBy(a => a.Name, StringComparer.OrdinalIgnoreCase).Select(a => new AccountView(a.Name, a.Email,
+                [.. a.Password.Length > 0 ? ["password"] : Array.Empty<string>(), .. (a.Logins ?? []).Select(l => l.Split(':')[0])], a.Created, a.Locked)).ToArray(),
             accounts.Invites.Where(i => i.UsedBy == null).OrderByDescending(i => i.Expires).Select(i => new InviteView(i.Id, i.For, i.Expires, i.Expires <= DateTime.UtcNow)).ToArray(),
             (await servers.LobbyAsync()).Down)));
         admin.MapPost("/invites", (NewInvite sent) =>
