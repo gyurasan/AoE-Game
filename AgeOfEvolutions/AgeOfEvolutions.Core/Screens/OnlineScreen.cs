@@ -14,13 +14,13 @@ using Microsoft.Xna.Framework.Input;
 namespace AgeOfEvolutions.Screens;
 
 /// <summary>
-/// „Neues Spiel“ → „Online“: Server und Spielername eingeben, dann ein neues Spiel gegen KIs anlegen oder bei einem laufenden
-/// zuschauen. Mit dem Admin-Passwort darf man bei jedem Spiel zusehen und es beenden. Adresse und Name bleiben in den Einstellungen,
+/// „Neues Spiel“ → „Online“: Server und Spielername eingeben, dann ein neues Spiel anlegen, einem offenen beitreten oder bei einem
+/// laufenden zuschauen. Hat ein Spiel offene Plätze, geht es zuerst in den Warteraum: Es beginnt erst, wenn alle da und bereit sind. Mit dem Admin-Passwort darf man bei jedem Spiel zusehen und es beenden. Adresse und Name bleiben in den Einstellungen,
 /// das Passwort nur im Speicher, bis das Spiel beendet wird.
 /// </summary>
 internal sealed class OnlineScreen : MenuScreen
 {
-    private enum Page { Login, Lobby, NewGame }
+    private enum Page { Login, Lobby, NewGame, Room }
 
     private static string _lastPassword = "";
 
@@ -29,6 +29,8 @@ internal sealed class OnlineScreen : MenuScreen
     private readonly MenuEntry _create = new(""), _back = new(""), _status = new("", enabled: false);
     private readonly MenuEntry _titleEntry = new(""), _style = new(""), _size = new(""), _capital = new(""), _start = new("");
     private readonly MenuEntry[] _slots = Enumerable.Range(0, Player.MAX_PLAYERS).Select(_ => new MenuEntry("")).ToArray();
+    private readonly MenuEntry[] _seats = Enumerable.Range(0, Player.MAX_PLAYERS).Select(_ => new MenuEntry("")).ToArray();
+    private readonly MenuEntry _roomInfo = new("", enabled: false), _begin = new(""), _ready = new("");
     private readonly MapSize _mapSize;
     private readonly MapStyle _land;
     private readonly bool _loginAtOnce;
@@ -37,7 +39,7 @@ internal sealed class OnlineScreen : MenuScreen
     private RoomSummary[] _shown = Array.Empty<RoomSummary>();   // die Spiele, wie sie gerade in der Lobby stehen
     private RoomDraft _draft;
     private string _problem;
-    private bool _clicked, _starting;
+    private bool _clicked, _starting, _hosting;
 
     /// <param name="server">Vorgabe statt der gemerkten Adresse.</param>
     /// <param name="password">Meldet sich damit gleich an (Startschalter --zuschauen).</param>
@@ -64,6 +66,13 @@ internal sealed class OnlineScreen : MenuScreen
             _slots[i].Selected += (_, _) => _draft.NextSlot(slot);
         }
         _start.Selected += (_, _) => StartGame();
+        for (int i = 0; i < _seats.Length; i++)
+        {
+            int seat = i;
+            _seats[i].Selected += (_, _) => ChangeSeat(seat);
+        }
+        _begin.Selected += (_, _) => _client?.Start();
+        _ready.Selected += (_, _) => _client?.SetReady(_client.Me is not { IsReady: true });
         _back.Selected += OnCancel;
         ShowLogin();
     }
@@ -139,11 +148,13 @@ internal sealed class OnlineScreen : MenuScreen
             base.OnSelectEntry(entryIndex, playerIndex);
     }
 
-    /// <summary>„Zurück“ und Esc: aus dem neuen Spiel in die Lobby, sonst zurück zur Wahl „Offline oder Online“.</summary>
+    /// <summary>„Zurück“ und Esc: aus dem neuen Spiel und dem Warteraum in die Lobby, sonst zurück zur Wahl „Offline oder Online“.</summary>
     protected override void OnCancel(PlayerIndex playerIndex)
     {
         if (_page == Page.NewGame && !_starting)
             ShowLobby();
+        else if (_page == Page.Room && _client != null)
+            _client.Leave();   // die Lobby zeigt Follow, sobald der Server geantwortet hat
         else
             base.OnCancel(playerIndex);
     }
@@ -169,14 +180,20 @@ internal sealed class OnlineScreen : MenuScreen
                 ShowLogin();
                 break;
             case OnlineState.Lobby:
-                if (_page == Page.Login || _page == Page.Lobby && !Running().SequenceEqual(_shown))
+                if (_page is Page.Login or Page.Room || _page == Page.Lobby && !Listed().SequenceEqual(_shown))
                     ShowLobby();
                 else if (_starting && _client.Message != null)
                     _starting = false;   // abgelehnt: Der Grund steht unten
                 break;
-            case OnlineState.Room when _starting:
+            // Nur gegen KIs: gleich anfangen, es ist auf niemanden zu warten
+            case OnlineState.Room when _starting && !_draft.HasOpenSeats:
                 _starting = false;
                 _client.Start();
+                break;
+            case OnlineState.Room when _page != Page.Room && (_draft is not { HasOpenSeats: false } || _page == Page.Lobby || _client.Message != null):
+            case OnlineState.Room when _page == Page.Room && _hosting != IsHost:
+                _starting = false;
+                ShowRoom();
                 break;
             case OnlineState.Playing or OnlineState.Over:
                 var client = _client;
@@ -186,7 +203,20 @@ internal sealed class OnlineScreen : MenuScreen
         }
     }
 
-    private RoomSummary[] Running() => _client.Rooms.Where(r => r.State == RoomState.Running).ToArray();
+    private static bool CanJoin(RoomSummary room) => room.State == RoomState.Open && room.Taken < room.Seats;
+
+    /// <summary>Was in der Lobby steht: zuerst Räume mit freiem Platz, dann laufende Spiele.</summary>
+    private RoomSummary[] Listed() => _client.Rooms.Where(r => CanJoin(r) || r.State == RoomState.Running).OrderByDescending(CanJoin).ToArray();
+
+    private bool IsHost => _client?.Me is { IsHost: true };
+
+    /// <summary>Der Gastgeber schaltet einen Platz um, auf dem noch niemand sitzt.</summary>
+    private void ChangeSeat(int seat)
+    {
+        if (!IsHost || _client.Room is not { } room || room.Members.Any(m => m.Slot == seat))
+            return;
+        _client.Update(room.Settings with { Slots = room.Settings.Slots.Select((s, i) => i == seat ? RoomDraft.After(s) : s).ToArray() });
+    }
 
     private void Login()
     {
@@ -248,12 +278,21 @@ internal sealed class OnlineScreen : MenuScreen
     {
         int selected = _page == Page.Lobby ? SelectedEntry : 0;
         _problem = null;
-        _shown = Running();
+        _shown = Listed();
         Show(Page.Lobby, selected, _shown.Select(room =>
         {
-            var entry = new MenuEntry(Lang.F("Zuschauen: {0}", $"{room.Name} - {Lang.T(MapStyles.Name((MapStyle)room.MapStyle))}, "
-                                      + $"{Lang.T(MapSizes.Name((MapSize)room.MapSize))} - " + Lang.F("{0} Spieler", room.Taken)));
-            entry.Selected += (_, _) => _client?.Watch(room.Id);
+            string game = $"{room.Name} - {Lang.T(MapStyles.Name((MapStyle)room.MapStyle))}, {Lang.T(MapSizes.Name((MapSize)room.MapSize))} - ";
+            bool joins = CanJoin(room);
+            var entry = new MenuEntry(joins
+                ? Lang.F("Beitreten: {0}", game + Lang.F("{0} von {1} Plätzen besetzt", room.Taken, room.Seats))
+                : Lang.F("Zuschauen: {0}", game + Lang.F("{0} Spieler", room.Taken)));
+            entry.Selected += (_, _) =>
+            {
+                if (joins)
+                    _client?.Join(room.Id);
+                else
+                    _client?.Watch(room.Id);
+            };
             return entry;
         }).Prepend(_create).ToArray());
     }
@@ -269,6 +308,41 @@ internal sealed class OnlineScreen : MenuScreen
     private void FillNewGame(int? selected = null)
         => Show(Page.NewGame, selected ?? SelectedEntry, new[] { _titleEntry, _style, _size, _capital }.Concat(_slots.Skip(1).Take(_draft.Seats - 1)).Append(_start).ToArray());
 
+    /// <summary>Der Warteraum: alle Plätze, wer da und bereit ist. Der Gastgeber startet, die anderen melden sich bereit.</summary>
+    private void ShowRoom()
+    {
+        _problem = null;
+        _hosting = IsHost;
+        int seats = Math.Min(MapSizes.MaxPlayers((MapSize)_client.Room.Settings.MapSize), Player.MAX_PLAYERS);
+        Show(Page.Room, seats + 1, _seats.Take(seats).Prepend(_roomInfo).Append(_hosting ? _begin : _ready).ToArray());
+        ShowRoomTexts();
+    }
+
+    private void ShowRoomTexts()
+    {
+        if (_client?.Room is not { } room)
+            return;
+        var settings = room.Settings;
+        _roomInfo.Enabled = false;
+        _roomInfo.Text = $"{settings.Name} - {Lang.T(MapStyles.Name((MapStyle)settings.MapStyle))}, {Lang.T(MapSizes.Name((MapSize)settings.MapSize))}";
+        for (int i = 0; i < _seats.Length; i++)
+        {
+            var member = room.Members.FirstOrDefault(m => m.Slot == i);
+            _seats[i].Enabled = _hosting && member == null;
+            _seats[i].Text = Lang.F("Platz {0}: {1}", i + 1, member == null ? SlotText(settings.Slots[i])
+                : $"{member.Name} - " + (member.IsHost ? Lang.T("Gastgeber") : member.IsReady ? Lang.T("bereit") : Lang.T("noch nicht bereit")));
+        }
+        _begin.Text = Lang.T("Spiel starten");
+        _ready.Text = _client.Me is { IsReady: true } ? Lang.T("Doch noch nicht bereit") : Lang.T("Ich bin bereit");
+    }
+
+    private static string SlotText(Slot slot) => slot.Kind switch
+    {
+        SlotKind.Ai => Lang.F("KI ({0})", GameplayOptions.AiName(slot.Level)),
+        SlotKind.Open => Lang.T("offen für einen Mitspieler"),
+        _ => Lang.T("leer"),
+    };
+
     private void ShowTexts(bool blink)
     {
         string Field(TextEntry field) => field.Shown + (Focus == field && blink ? "|" : "");
@@ -277,7 +351,9 @@ internal sealed class OnlineScreen : MenuScreen
         _passwordEntry.Text = Lang.F("Admin-Passwort (freiwillig): {0}", Field(_password));
         _login.Text = Lang.T("Verbinden");
         _create.Text = Lang.T("Neues Spiel anlegen");
-        _start.Text = Lang.T("Spiel starten");
+        _start.Text = _draft is { HasOpenSeats: true } ? Lang.T("Warteraum öffnen") : Lang.T("Spiel starten");
+        if (_page == Page.Room)
+            ShowRoomTexts();
         _back.Text = Lang.T("Zurück");
         if (_draft != null)
         {
@@ -286,14 +362,16 @@ internal sealed class OnlineScreen : MenuScreen
             _size.Text = Lang.F("Karte: {0}", Lang.T(MapSizes.Name(_draft.Size)));
             _capital.Text = Lang.F("Startkapital: {0}", Lang.T(GameplayOptions.CapitalNames[_draft.Capital]));
             for (int i = 1; i < _slots.Length; i++)
-                _slots[i].Text = Lang.F("Platz {0}: {1}", i + 1, _draft.SlotAt(i) is { Kind: SlotKind.Ai } ai ? Lang.F("KI ({0})", GameplayOptions.AiName(ai.Level)) : Lang.T("leer"));
+                _slots[i].Text = Lang.F("Platz {0}: {1}", i + 1, SlotText(_draft.SlotAt(i)));
         }
         // Eine Absage muss auffallen, sonst sieht es aus, als wäre nichts geschehen
-        string refusal = _problem ?? (_client?.State == OnlineState.Lobby ? _client.Message : null);
+        string refusal = _problem ?? (_client?.State is OnlineState.Lobby or OnlineState.Room ? _client.Message : null);
         _status.Tint = refusal != null ? Color.Tomato : _client == null ? null : MenuStyle.Gold;
         _status.Text = refusal ?? _client?.State switch
         {
             OnlineState.Connecting => Lang.T("Verbinde …"),
+            OnlineState.Room when _page == Page.Room => _hosting ? Lang.T("Starten geht, wenn alle bereit sind und kein Platz mehr offen ist")
+                                                                 : Lang.T("Das Spiel beginnt für alle zugleich, wenn alle bereit sind"),
             OnlineState.Room or OnlineState.Joining => Lang.T("Das Spiel wird geöffnet …"),
             OnlineState.Lobby => _page == Page.NewGame ? Lang.F("Du spielst auf Platz 1 als {0}", _client.Name) : Lang.F("Verbunden mit „{0}“ als {1}", _client.Server, _client.Name),
             _ => Lang.T("Adresse und Namen eintippen, Enter verbindet"),

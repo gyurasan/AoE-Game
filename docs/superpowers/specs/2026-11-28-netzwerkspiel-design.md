@@ -389,6 +389,18 @@ Schritte: 1. selbst spielen gegen KIs, 2. Lobby und Raum für mehrere Menschen, 
 - Auf dem eigenen Rechner ist man in der Welt immer Spieler 0: `MirrorWorld` tauscht die Nummern beim Empfang, die Farbe
   (`Player.Colour`) bleibt die des Servers.
 
+### Wunsch vom 2026-12-27 zu Schritt 2: gemeinsam anfangen
+
+Nutzer: „nachdem der erste das Spiel startet, kann jemand anders erst später einloggen, was manchmal minuten dauern kann. Solange
+würden die Anderen ja scon spielen können, was unfair wäre“.
+
+**Entschieden** (Nutzer: „ja, Warteraum und gemeinsamen Anpfiff so umsetzen“):
+1. *Warteraum:* Nach dem Anlegen sieht man die Plätze und wer da und bereit ist. Solange ein Platz offen ist, startet nichts; der
+   Gastgeber kann ihn schließen oder einer KI geben. Ändert er nur einen freien Platz, bleiben die anderen bereit, sonst nicht.
+2. *Gemeinsamer Anpfiff:* Nach „Start“ steht die Spielzeit, bis jeder Rechner `Loaded` meldet, dann 3-2-1 für alle (`Kickoff`,
+   `RunningGame.WaitForAll`). Wer nach 60 Sekunden nicht geladen hat, wird von einer KI (Stufe Normal) vertreten, bis er da ist.
+   Allein gegen KIs entfällt das Herunterzählen, bei reinen KI-Spielen auch das Warten.
+
 ### Etappe 5 (Wunsch vom 2026-12-26): mehrere Knoten mit einem Master
 
 Nutzer: „das man wie in swarm oder kubernetes üblich mehrere nodes für Spiel-Server benutzen kann. Dafür brauchen wir dann noch einen

@@ -36,7 +36,12 @@ public class ServerTests : IAsyncLifetime
         public int PendingBytes { get; set; }
         public bool IsOpen { get; private set; } = true;
         public string Name = "", Key = "";
-        public void Send(byte[] m) { if (IsOpen) _her.Writer.TryWrite(m); }
+        public void Send(byte[] m)
+        {
+            if (!IsOpen) return;
+            _her.Writer.TryWrite(m);
+            if (m[0] == (byte)MessageType.GameStart) Schick(MessageType.Loaded, new Loaded());
+        }
         public async Task<byte[]?> ReceiveAsync(CancellationToken c)
         {
             try { return await _hin.Reader.ReadAsync(c); }
@@ -154,6 +159,10 @@ public class ServerTests : IAsyncLifetime
         weltB.Apply(await b.Warte(MessageType.Snapshot));
         int Zentrum(SnapshotDecoder w, int owner) => w.Entities.Values.First(e => e.Kind == EntityKind.Building && e.Fields[BuildingField.Owner] == owner).NetId;
         int tcA = Zentrum(weltA, 0), tcB = Zentrum(weltB, 1);
+
+        // Vor dem gemeinsamen Anfang nimmt der Server keine Befehle an
+        for (var ende = DateTime.UtcNow + Frist; _lobby.Status().Rooms.Single().GameSeconds is not > 0; await Task.Delay(20))
+            Assert.True(DateTime.UtcNow < ende);
 
         // A will bei B ausbilden (abgelehnt) und bei sich (erlaubt): B merkt nichts, A sieht die Warteschlange
         a.Schick(CommandCodec.Write(new Command.Train(1, tcB, AgeOfEvolutions.Core.Data.UnitType.Villager)));

@@ -69,9 +69,14 @@ public sealed class RoomDraft
     public int Opponents => _slots.Count(slot => slot.Kind == SlotKind.Ai);
 
     /// <summary>
-    /// Ob mindestens ein Gegner vorhanden ist.
+    /// Ob noch Plätze für andere Menschen offen sind.
     /// </summary>
-    public bool IsValid => Opponents >= 1;
+    public bool HasOpenSeats => _slots.Skip(1).Any(slot => slot.Kind == SlotKind.Open);
+
+    /// <summary>
+    /// Ob mindestens ein Gegner vorhanden ist, KI oder Mensch.
+    /// </summary>
+    public bool IsValid => Opponents >= 1 || HasOpenSeats;
 
     /// <summary>
     /// Anzahl der im Menü angezeigten Plätze.
@@ -118,7 +123,7 @@ public sealed class RoomDraft
     }
 
     /// <summary>
-    /// Schaltet einen Platz zwischen geschlossen und KI-Stufen um.
+    /// Schaltet einen Platz um: geschlossen, offen für einen Menschen, dann die KI-Stufen.
     /// </summary>
     public void NextSlot(int index)
     {
@@ -127,22 +132,21 @@ public sealed class RoomDraft
             return;
         }
 
-        Slot slot = _slots[index];
-        switch (slot.Kind)
+        _slots[index] = After(_slots[index]);
+    }
+
+    /// <summary>
+    /// Was auf einen freien Platz beim Umschalten folgt; auch der Warteraum schaltet so.
+    /// </summary>
+    public static Slot After(Slot slot)
+    {
+        return slot.Kind switch
         {
-            case SlotKind.Closed:
-                _slots[index] = new Slot(SlotKind.Ai, 0);
-                break;
-            case SlotKind.Ai when slot.Level == 0:
-                _slots[index] = new Slot(SlotKind.Ai, 1);
-                break;
-            case SlotKind.Ai when slot.Level == 1:
-                _slots[index] = new Slot(SlotKind.Ai, 2);
-                break;
-            default:
-                _slots[index] = new Slot(SlotKind.Closed);
-                break;
-        }
+            SlotKind.Closed => new Slot(SlotKind.Open),
+            SlotKind.Open => new Slot(SlotKind.Ai, 0),
+            SlotKind.Ai when slot.Level < 2 => new Slot(SlotKind.Ai, slot.Level + 1),
+            _ => new Slot(SlotKind.Closed)
+        };
     }
 
     /// <summary>

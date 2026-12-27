@@ -4,8 +4,7 @@ Verwaltet die Netzwerkspiele: Lobby mit Räumen, bis zu acht Spieler oder KIs je
 Clients schicken nur Befehle und bekommen nur, was ihr Spieler sieht. Entwurf und Begründungen:
 [Netzwerkspiel – Design](superpowers/specs/2026-11-28-netzwerkspiel-design.md).
 
-**Mitspielen geht im Spiel noch nicht** (Etappe 4), bis dahin spielt der Test-Client `tools/netz-bot`. **Zuschauen geht:** siehe
-„Online spielen und zuschauen“.
+Mitspielen und zuschauen im Spiel: siehe „Online spielen und zuschauen“. Zum Testen ohne Fenster: `tools/netz-bot`.
 
 ## Starten
 
@@ -48,8 +47,10 @@ Instanz laufen (im Swarm `replicas: 1`). Image für amd64 und arm64: Zeile oben 
 Stack-Datei: `aoe/aoe-stack.yml` im Swarm-Repo, läuft seit 2026-12-26: http://aoegame.lan oder http://10.0.0.43:8090.
 
 - `aoe_server` auf `raspi4`: der Server, höchstens sechs Räume, drei Kerne, 2 GB.
-- `aoe_demo` auf `raspi2`: hält vier KI-Spiele am Laufen (`netz-bot … demo land:karte:anzahl:stufe,…`, siehe `tools/netz-bot/Demo.cs`).
-  Nach einem Sieg beginnt das Spiel neu. Was der Admin beendet, bleibt aus, bis der Dienst neu startet
+- `aoe_demo` auf `raspi2`: hält vier KI-Spiele am Laufen (`netz-bot … demo land:karte:anzahl:stufe[:minuten],…`, siehe
+  `tools/netz-bot/Demo.cs`). Stufe 0 Defense, 1 Normal, 2 This is Sparta; gemischt mit Plus, je KI eine (`2+1`). Seit 2026-12-27:
+  Sparta gegen Normal (Europa, Wiking), Normal gegen Defense (Ägypten, höchstens 3 h), Sparta, zweimal Normal und Defense
+  (Kontinent, höchstens 4 h). Nach einem Sieg oder der Höchstdauer beginnt das Spiel neu. Was der Admin beendet, bleibt aus, bis der Dienst neu startet
   (`docker service update --force aoe_demo`). Alle Spiele aus: `docker service scale aoe_demo=0`.
 
 Eine neue Version: beide Images bauen (`docker buildx build --platform linux/arm64 --target server -t 10.0.0.56:5000/aoe-server:<version>
@@ -74,8 +75,12 @@ Hauptmenü → „Neues Spiel“ → „Online“: Serveradresse (z. B. `aoegame
 Land und Karte aus dem Hauptmenü sind für ein neues Spiel schon vorgewählt. Adresse und Name bleiben in den Einstellungen. Das Admin-Passwort (`ADMIN_PASSWORD` des Servers) ist freiwillig und wird nie
 gespeichert.
 
-- **Neues Spiel anlegen:** Name des Spiels, Land, Karte, Startkapital und je Platz eine KI mit ihrer Stufe oder leer. Bevölkerungsgrenze,
-  Jahreslänge und Tempos kommen aus den eigenen Einstellungen. Bisher spielt ein Mensch gegen KIs; mehrere Menschen folgen.
+- **Neues Spiel anlegen:** Name des Spiels, Land, Karte, Startkapital und je Platz leer, offen für einen Mitspieler oder eine KI mit ihrer Stufe. Bevölkerungsgrenze,
+  Jahreslänge und Tempos kommen aus den eigenen Einstellungen. Nur gegen KIs beginnt es sofort.
+- **Mit anderen Menschen:** Mit offenen Plätzen geht es zuerst in den Warteraum. Die anderen finden das Spiel in der Lobby unter
+  „Beitreten“ und melden sich dort bereit. Gestartet wird erst, wenn alle bereit sind und kein Platz mehr offen ist; der Gastgeber kann
+  freie Plätze schließen oder einer KI geben. Danach steht die Spielzeit, bis alle Rechner geladen haben, dann zählt es für alle
+  3-2-1. Wer nach 60 Sekunden noch lädt, wird von einer KI (Normal) vertreten, bis er da ist.
 - **Im Spiel:** wie allein, aber ohne Speichern und ohne Pause. „Aufgeben und verlassen“ (Esc) beendet es; sind alle Menschen
   ausgeschieden, endet das Spiel auf dem Server, die KIs spielen nicht unter sich weiter.
 - **Zuschauen:** bei jedem Spiel ohne Menschen, mit dem Admin-Passwort bei allen. Ohne Nebel, ohne eigene Farbe. Der Admin kann das Spiel

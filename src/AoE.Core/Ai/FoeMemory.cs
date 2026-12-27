@@ -61,6 +61,18 @@ public sealed class FoeMemory
             .FirstOrDefault();
     }
 
+    /// <summary>Liefert das nächste gemerkte Dorfzentrum, oder null.</summary>
+    public EnemyInfo? NearestTownCenter(int x, int y)
+    {
+        return _buildings.Values
+            .Where(building => building.IsTownCenter)
+            .OrderBy(building => Chebyshev(building.X, building.Y, x, y))
+            .ThenBy(building => building.Y)
+            .ThenBy(building => building.X)
+            .Select(building => (EnemyInfo?)building)
+            .FirstOrDefault();
+    }
+
     private static int Chebyshev(int x1, int y1, int x2, int y2)
     {
         return Math.Max(Math.Abs(x1 - x2), Math.Abs(y1 - y2));

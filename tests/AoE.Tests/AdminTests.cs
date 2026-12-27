@@ -145,6 +145,7 @@ public class AdminTests : IAsyncLifetime
         c.Send(Json.Write(MessageType.CreateRoom, new CreateRoom(Raum(offen: 1, ki: 2))));
         await Warte(c, MessageType.Room);
         c.Send(Json.Write(MessageType.StartGame, new StartGame()));
+        c.Send(Json.Write(MessageType.Loaded, new Loaded()));
         await Warte(c, MessageType.Snapshot);
         int id = (await _http.GetFromJsonAsync<JsonElement>("/api/status")).GetProperty("rooms")[0].GetProperty("id").GetInt32();
         Assert.Equal(HttpStatusCode.Unauthorized, await Hole($"/api/admin/games/{id}"));

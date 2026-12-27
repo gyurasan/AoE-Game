@@ -36,6 +36,9 @@ public sealed class RunningGame
     /// <summary>Warten bei einem Client mehr Bytes, kommt er nicht nach: Er bekommt vorerst keine Schnappschüsse.</summary>
     private const int SLOW_CLIENT_BYTES = 48 * 1024;
 
+    /// <summary>Die Stufe der KI, die jemanden vertritt, dessen Rechner noch lädt (Normal).</summary>
+    private const int DEPUTY_LEVEL = 1;
+
     private static readonly Resource[] Goods = { Resource.Food, Resource.Wood, Resource.Gold, Resource.Stone };
 
     private sealed class Client(Session session, PlayerFeed feed)
@@ -69,6 +72,8 @@ public sealed class RunningGame
     private readonly HashSet<int> _landmarks = new();
     private long _overviewTick = -TICKS_PER_SECOND, _terrainTick = -TERRAIN_EVERY;
     private bool _adminWatches;
+    private readonly HashSet<int> _loaded = new(), _deputies = new();   // Plätze: wer geladen hat und wen eine KI vertritt
+    private bool _begun, _joined;
     private volatile bool _finished;
 
     /// <param name="ended">Ruft der Faden des Spiels zuletzt auf; mit einem Satz für die Spieler, wenn es an einem Fehler lag.</param>
@@ -113,7 +118,21 @@ public sealed class RunningGame
         }
         session.Send(feed.Start());
         _clients.Add(new Client(session, feed));
+        _joined = true;
     });
+
+    /// <summary>Der Rechner zeigt die Karte. War das Spiel schon ohne ihn angefangen, gibt die KI den Platz zurück.</summary>
+    public void Loaded(Session session)
+    {
+        int owner = OwnerOf(session);
+        if (owner >= 0)
+            _inbox.Enqueue(() =>
+            {
+                _loaded.Add(owner);
+                if (_deputies.Remove(owner) && !_sim.players[owner].Defeated)
+                    _sim.ActivateAi(null!, owner);
+            });
+    }
 
     /// <summary><paramref name="gone"/>: Er hat das Spiel verlassen und kommt nicht wieder - als Mitspieler gibt er damit auf.</summary>
     public void Detach(Session session, bool gone) => _inbox.Enqueue(() =>
@@ -129,7 +148,11 @@ public sealed class RunningGame
         int owner = OwnerOf(session);
         var command = CommandCodec.Read(Math.Max(owner, 0), message);
         if (owner >= 0)
-            _inbox.Enqueue(() => _sim.Enqueue(command));
+            _inbox.Enqueue(() =>
+            {
+                if (_begun)   // niemand befiehlt vor den anderen
+                    _sim.Enqueue(command);
+            });
     }
 
     public void Autopilot(Session session, int? level)
@@ -237,6 +260,7 @@ public sealed class RunningGame
         try
         {
             Build();
+            WaitForAll();
             Loop();
             TakeOverview(ended: true);
             TakeTerrain();
@@ -285,6 +309,46 @@ public sealed class RunningGame
     {
         _sim.ActivateAi(new EconomyAi(AiProfile.ForLevel(level)), owner);
         _sim.Agents[owner].Shift((float)owner / _seats.Count);
+    }
+
+    /// <summary>Die Spielzeit steht, bis alle Menschen geladen haben, dann zählt es für alle zugleich herunter (Nutzer 2026-12-27).</summary>
+    private void WaitForAll()
+    {
+        var humans = _seats.Where(s => s.Human != null).ToList();
+        var clock = Stopwatch.StartNew();
+        TimeSpan? kickoff = null;
+        byte[] last = [];
+        while (!_stop && humans.Count > 0)
+        {
+            while (_inbox.TryDequeue(out var action))
+                action();
+            var now = clock.Elapsed;
+            var missing = humans.Where(s => !_loaded.Contains(s.Owner) && !_sim.players[s.Owner].Defeated).ToList();
+            if (kickoff == null && (missing.Count == 0 || now >= _options.LoadLimit))
+            {
+                foreach (var seat in missing)
+                {
+                    _log.LogInformation("{Room}: {Name} lädt noch, eine KI vertritt", _name, seat.Name);
+                    AddAi(seat.Owner, DEPUTY_LEVEL);
+                    _deputies.Add(seat.Owner);
+                }
+                kickoff = humans.Count(s => !_sim.players[s.Owner].Defeated) > 1 ? now + _options.Countdown : now;
+            }
+            if (kickoff <= now)
+                break;
+            // Wer dazukommt, braucht die Welt, sonst öffnet sein Spiel nicht
+            if (_joined)
+                Publish(new List<SimEvent>());
+            byte[] state = Json.Write(MessageType.Kickoff, kickoff is { } at
+                ? new Kickoff([], 0, (int)Math.Ceiling((at - now).TotalSeconds))
+                : new Kickoff(missing.Select(s => s.Name).ToArray(), (int)Math.Ceiling((_options.LoadLimit - now).TotalSeconds), 0));
+            if (_joined || !state.AsSpan().SequenceEqual(last))
+                Broadcast(state);
+            _joined = false;
+            last = state;
+            Thread.Sleep(20);
+        }
+        _begun = true;
     }
 
     private void Loop()

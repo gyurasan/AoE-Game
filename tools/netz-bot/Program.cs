@@ -72,7 +72,8 @@ while (uhr.Elapsed.TotalMinutes < minuten && !clients.All(c => c.Fertig))
         using var s = JsonDocument.Parse(await http.GetStringAsync(new Uri(adresse, "/api/status")));
         var r = s.RootElement.GetProperty("rooms").EnumerateArray().First(x => x.GetProperty("id").GetInt32() == raum);
         double wert = 0;
-        if (r.GetProperty("tickMsP95").ValueKind == JsonValueKind.Number)
+        // In den ersten Sekunden läuft der Server erst warm, das 95. Perzentil bestünde nur daraus
+        if (r.GetProperty("gameSeconds") is { ValueKind: JsonValueKind.Number } zeit && zeit.GetDouble() >= 30)
         {
             wert = r.GetProperty("tickMsP95").GetDouble();
             p95 = Math.Max(p95, wert);
@@ -202,6 +203,7 @@ sealed class Bot(string name, Uri adresse, string? passwort, int? stufe)
                 _privat = Array.Empty<int>();
                 if (stufe is { } s && _owner >= 0)
                     Schick(MessageType.Autopilot, new Autopilot(s));
+                Schick(MessageType.Loaded, new Loaded());
                 break;
             case MessageType.Snapshot:
                 double jetzt = _uhr.Elapsed.TotalMilliseconds;
@@ -211,6 +213,9 @@ sealed class Bot(string name, Uri adresse, string? passwort, int? stufe)
                 // Ein Spieler schickt laufend Befehle; dieser ändert am Spiel nichts
                 if (++Schnappschuesse % 5 == 0 && _owner >= 0)
                     _verbindung!.Send(CommandCodec.Write(new Command.SetFormation(0, FormationLayout.Angriff)));
+                break;
+            case MessageType.Kickoff:
+                _letzter = 0;   // vor dem Anfang steht die Zeit, das ist keine Lücke
                 break;
             case MessageType.PrivateState:
                 _privat = IntDelta.Decode(MessageType.PrivateState, _privat, m);

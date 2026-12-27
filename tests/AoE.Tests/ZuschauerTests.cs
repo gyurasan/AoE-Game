@@ -125,6 +125,7 @@ public class ZuschauerTests
             spieler.Send(Json.Write(MessageType.CreateRoom, new CreateRoom(new RoomSettings("Test", 0, 0, 1, 200, 0, 100, 100, 100,
                 Enumerable.Range(0, 8).Select(i => new Slot(i == 0 ? SlotKind.Open : i == 1 ? SlotKind.Ai : SlotKind.Closed)).ToArray()))));
             spieler.Send(Json.Write(MessageType.StartGame, new StartGame()));
+            spieler.Send(Json.Write(MessageType.Loaded, new Loaded()));
             await Bis(client, c => c.Rooms.Any(r => r.State == RoomState.Running));
 
             await MaskeFuehrtZurListe(port);
@@ -172,6 +173,7 @@ public class ZuschauerTests
         {
             Assert.True(DateTime.UtcNow < ende, $"Zustand {c.State}, {c.Message}");
             c.Advance(0.016f);
+            c.ReportLoaded();
         }
     }
 

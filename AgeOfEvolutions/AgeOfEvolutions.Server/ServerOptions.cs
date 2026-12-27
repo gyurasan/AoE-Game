@@ -24,6 +24,12 @@ public sealed record ServerOptions
     /// <summary>So lange bleibt ein beendetes Spiel noch stehen.</summary>
     public TimeSpan EndedRoomStays { get; init; } = TimeSpan.FromMinutes(1);
 
+    /// <summary>So lange wartet ein neues Spiel, bis alle Rechner geladen haben. Danach vertritt eine KI, wer noch fehlt.</summary>
+    public TimeSpan LoadLimit { get; init; } = TimeSpan.FromSeconds(60);
+
+    /// <summary>So lange zählt es vor dem Anfang herunter, wenn mehrere Menschen mitspielen.</summary>
+    public TimeSpan Countdown { get; init; } = TimeSpan.FromSeconds(3);
+
     public static ServerOptions FromEnvironment(Func<string, string?> get)
     {
         var defaults = new ServerOptions();

@@ -6,7 +6,7 @@ public static class Protocol
 {
     /// <summary>Fassung des Protokolls, unabhängig von der Spielversion. Bei jeder Änderung der Bytes erhöhen:
     /// Der Server lehnt andere Fassungen beim Verbinden ab.</summary>
-    public const int VERSION = 2;
+    public const int VERSION = 3;
 
     public const int DEFAULT_PORT = 8090;
     public const string PATH = "/ws";
@@ -24,12 +24,12 @@ public static class Protocol
 public enum MessageType : byte
 {
     // Client → Server, JSON
-    Hello = 1, CreateRoom = 2, JoinRoom = 3, LeaveRoom = 4, UpdateRoom = 5, Ready = 6, StartGame = 7, Autopilot = 8, EndGame = 9,
+    Hello = 1, CreateRoom = 2, JoinRoom = 3, LeaveRoom = 4, UpdateRoom = 5, Ready = 6, StartGame = 7, Autopilot = 8, EndGame = 9, Loaded = 10,
     // Client → Server, binär
     Command = 20, Pong = 21,
 
     // Server → Client, JSON
-    Welcome = 64, Refused = 65, Rooms = 66, Room = 67, Notice = 68, Players = 69, GameOver = 70,
+    Welcome = 64, Refused = 65, Rooms = 66, Room = 67, Notice = 68, Players = 69, GameOver = 70, Kickoff = 71,
     // Server → Client, binär
     GameStart = 90, Snapshot = 91, PrivateState = 92, Events = 93, Ping = 94,
 }

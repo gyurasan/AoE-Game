@@ -27,6 +27,8 @@ public sealed record StartGame;
 public sealed record EndGame;
 /// <summary>Die KI spielt den eigenen Platz weiter, null = wieder selbst. Nur, wenn der Server es erlaubt (Tests).</summary>
 public sealed record Autopilot(int? Level);
+/// <summary>Der Rechner des Absenders zeigt die Karte, das Spiel darf beginnen.</summary>
+public sealed record Loaded;
 
 // Server → Client
 /// <summary><paramref name="Key"/>: Damit kommt man nach einem Abbruch auf den eigenen Platz zurück.</summary>
@@ -49,6 +51,9 @@ public sealed record PlayerInfo(int Owner, string Name, int? AiLevel, bool Defea
                                 int? Age = null, int? Population = null, int[]? Resources = null, int? Advance = null, int[]? Techs = null);
 public sealed record PlayerList(PlayerInfo[] Players);
 public sealed record GameOver(int? Winner, string? WinnerName);
+/// <summary>Vor dem gemeinsamen Anfang, solange die Spielzeit steht. <paramref name="Missing"/>: wessen Rechner noch lädt, höchstens
+/// <paramref name="SecondsLeft"/> wird gewartet. Fehlt niemand mehr, zählt <paramref name="Countdown"/> herunter.</summary>
+public sealed record Kickoff(string[] Missing, int SecondsLeft, int Countdown);
 
 /// <summary>Lobby-Nachrichten als Typ-Byte und JSON.</summary>
 public static class Json

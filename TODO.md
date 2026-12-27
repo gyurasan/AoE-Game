@@ -4,6 +4,18 @@
 
 ## Wiederaufnahme — hier weitermachen
 
+**Online mit mehreren Menschen: Warteraum und gemeinsamer Anpfiff** (2026-12-27, Branch `feature/netzwerkspiel`) — Nutzer: „nachdem der erste das Spiel startet, kann jemand anders erst später einloggen … Solange würden die Anderen ja scon spielen können, was unfair wäre“, „ja, Warteraum und gemeinsamen Anpfiff so umsetzen“.
+**Jetzt:** Beim Anlegen kann ein Platz „offen für einen Mitspieler“ sein, andere finden das Spiel unter „Beitreten“ und melden sich bereit. Solange ein Platz offen oder jemand nicht bereit ist, startet nichts. Danach steht die Spielzeit, bis alle geladen haben, dann 3-2-1 (`RunningGame.WaitForAll`); wer nach 60 s fehlt, wird von einer KI (Normal) vertreten, bis er da ist. Nur gegen KIs beginnt es sofort wie bisher. Protokoll 3: Server, Spiel und netz-bot müssen zusammen erneuert werden.
+**Prüfung:** `dotnet test` 1624/1624 (neu `WarteraumTests`), netz-bot mit vier Clients „Alles erfüllt“, im Fenster als Gastgeber und als Gast angesehen (lokaler Server, der andere Spieler war ein Programm). Seit 2026-12-27 auf dem Swarm als 0.5.0-20261227c. **Offen:** zwei echte Rechner.
+
+**Normal spielte stundenlang ohne Sieger, gemischte KI-Spiele** (2026-12-27, Branch `feature/netzwerkspiel`) — Nutzer: „ja, untersuche warum KI-Spiel 2 so lange dauert“, „sollten verschiedene AIs auch auf Karten Spielen“.
+**Ursache:** Normal griff das Dorfzentrum zuletzt an, mit nur 8 Soldaten; der Gegner baute inzwischen alles wieder auf.
+**Jetzt:** Ab der Ritterzeit geht Normal zuerst auf ein bekanntes Dorfzentrum (`FoeMemory.NearestTownCenter`), vorher unverändert. Die KI-Spiele des Swarms mischen die Stufen und haben auf Wunsch eine Höchstdauer (`tools/netz-bot/Demo.cs`).
+**Prüfung:** Normal unter sich 18 von 18 entschieden (29 bis 272 min, Ägypten vorher 2 von 6 in 600 min), Sparta schlägt Normal 18 von 18, `ai-pruefung stufen` besteht. Normal gegen Defense bleibt meist ohne Sieger. Auf dem Swarm als 0.5.0-20261227b.
+
+**Zwei Partien auf dem Swarm über das Netzwerk** (2026-12-27) — Nutzer: „auch du solltest in 1 -2 Partien mitspielen damit auch das Netzwerk einberechnet wird“. Skript-Spieler auf dem Mac (Kabel) gegen Normal auf `raspi4`, schnelles Tempo, 0.5.0-20261227b.
+**Ergebnis:** beide gewonnen, Europa nach 25,5 min, Wiking mit Flotte nach 23,9. Kein Abbruch; Rückstand meist 80 bis 90 ms, höchstens 173, längster Stillstand 75 ms; Schrittzeit P95 höchstens 7,9 ms (Budget 50). **Nicht geprüft:** WLAN, Internet, zwei Menschen.
+
 **Leere Karte: Sparta-Partien endeten nie** (2026-12-27, Branch `feature/netzwerkspiel`) — Nutzer: „was ist das Problem KI-Spiel 3? Das läuft seit über 9h“, „ja, machen wir das so 1-3“.
 **Ursache:** Auf Wiking waren Holz, Gold und Stein aufgebraucht. Beide schickten kleine Trupps, riefen sie bei jeder Gegenlandung zurück, und ohne Holz gab es irgendwann keine Schiffe und keinen Hafen mehr.
 **Jetzt** (nur Sparta, ab der Ritterzeit mit Markt; Regeln in `LastStand`, Lage aus `IWorldState.MapSpent`): 40 Soldaten je Angriff (nach 10 min Warten 28), nach einer abgewehrten großen Landung sofort ein Gegenstoß ab 14; wenige Gegner im Dorf rufen die Welle nicht zurück; Gelandete halten den Strand, bis der Rest da ist. Nahrung wird in mehreren Losen verkauft; zuerst Felder für Untätige, dann Hafen und Schiffe, dann Soldaten (Soll 70). Dorfbewohner werden nur noch bis 60 ersetzt, entlassen wird niemand.

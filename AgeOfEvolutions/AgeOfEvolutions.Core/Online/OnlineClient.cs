@@ -47,7 +47,7 @@ public sealed class OnlineClient : IDisposable
     private volatile WebSocketConnection _connection;
     private volatile string _failure;   // vom Hintergrundfaden
     private GameOver _over;
-    private bool _wasRefused;
+    private bool _wasRefused, _reported;
 
     public OnlineState State { get; private set; } = OnlineState.Connecting;
 
@@ -60,6 +60,15 @@ public sealed class OnlineClient : IDisposable
 
     /// <summary>Der eigene Raum, solange man in einem ist.</summary>
     public RoomView Room { get; private set; }
+
+    /// <summary>Man selbst in <see cref="Room"/>.</summary>
+    public Member Me => Room?.Members.FirstOrDefault(m => m.Name == Name);
+
+    /// <summary>Worauf der gemeinsame Anfang noch wartet; null, solange der Server nichts gesagt hat.</summary>
+    public Kickoff Kickoff { get; private set; }
+
+    /// <summary>Ob die Spielzeit läuft. Vorher nimmt der Server keine Befehle an.</summary>
+    public bool HasBegun => World is { } w && (!w.IsPlayer || w.Time > 0);
 
     /// <summary>Der eigene Name; der Server hängt eine Nummer an, wenn er schon vergeben ist.</summary>
     public string Name { get; private set; }
@@ -144,6 +153,45 @@ public sealed class OnlineClient : IDisposable
         _connection.Send(Json.Write(MessageType.CreateRoom, new CreateRoom(settings)));
     }
 
+    /// <summary>Setzt sich in einen offenen Raum, auf den ersten freien Platz.</summary>
+    public void Join(int room)
+    {
+        if (State != OnlineState.Lobby)
+            return;
+        Message = null;
+        _connection.Send(Json.Write(MessageType.JoinRoom, new JoinRoom(room)));
+    }
+
+    /// <summary>Zurück in die Lobby, solange das Spiel nicht läuft.</summary>
+    public void Leave()
+    {
+        if (State == OnlineState.Room)
+            _connection.Send(Json.Write(MessageType.LeaveRoom, new LeaveRoom()));
+    }
+
+    /// <summary>Meldet sich im Raum bereit oder nimmt es zurück.</summary>
+    public void SetReady(bool ready)
+    {
+        if (State == OnlineState.Room)
+            _connection.Send(Json.Write(MessageType.Ready, new Ready(ready)));
+    }
+
+    /// <summary>Ändert als Gastgeber den Raum.</summary>
+    public void Update(RoomSettings settings)
+    {
+        if (State == OnlineState.Room)
+            _connection.Send(Json.Write(MessageType.UpdateRoom, new UpdateRoom(settings)));
+    }
+
+    /// <summary>Sagt dem Server einmal, dass die Karte zu sehen ist: Er fängt erst an, wenn alle so weit sind.</summary>
+    public void ReportLoaded()
+    {
+        if (_reported || State == OnlineState.Closed || World is not { IsPlayer: true })
+            return;
+        _reported = true;
+        _connection.Send(Json.Write(MessageType.Loaded, new Loaded()));
+    }
+
     /// <summary>Startet als Gastgeber das Spiel des eigenen Raums.</summary>
     public void Start()
     {
@@ -154,7 +202,7 @@ public sealed class OnlineClient : IDisposable
     /// <summary>Schickt einen Befehl des eigenen Volks; was er bewirkt, zeigt einer der nächsten Schnappschüsse.</summary>
     public void Send(Command command)
     {
-        if (State == OnlineState.Playing && World.IsPlayer)
+        if (State == OnlineState.Playing && World.IsPlayer && HasBegun)
             _connection.Send(CommandCodec.Write(command));
     }
 
@@ -262,7 +310,10 @@ public sealed class OnlineClient : IDisposable
                         State = OnlineState.Lobby;
                 }
                 else if (World == null)
+                {
                     State = Room.State == RoomState.Open ? OnlineState.Room : OnlineState.Joining;
+                    Message = null;   // der Hinweis galt dem vorigen Stand des Raums
+                }
                 break;
             case MessageType.GameStart when World == null:
                 World = new MirrorWorld(GameStart.Decode(message));
@@ -286,6 +337,9 @@ public sealed class OnlineClient : IDisposable
                 var list = Json.Read<PlayerList>(message);
                 Players = list.Players.OrderBy(p => p.Owner).ToList();
                 World.Apply(list);
+                break;
+            case MessageType.Kickoff:
+                Kickoff = Json.Read<Kickoff>(message);
                 break;
             case MessageType.GameOver:
                 _over = Json.Read<GameOver>(message);

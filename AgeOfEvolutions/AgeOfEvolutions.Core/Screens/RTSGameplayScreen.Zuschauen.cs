@@ -172,6 +172,26 @@ public partial class RTSGameplayScreen
         ScreenManager.AddScreen(new GameOverScreen(title, "", true), null);
     }
 
+    /// <summary>Vor dem gemeinsamen Anfang: auf wen noch gewartet wird, dann 3, 2, 1.</summary>
+    private void DrawKickoff(SpriteBatch sb)
+    {
+        if (_online is null or { HasBegun: true } || _online.Kickoff is not { } kickoff)
+            return;
+        bool waits = kickoff.Missing.Length > 0;
+        string title = waits ? Lang.T("Warten auf die Mitspieler") : kickoff.Countdown.ToString();
+        string text = waits ? Lang.F("Es fehlen: {0}   höchstens noch {1} s", string.Join(", ", kickoff.Missing), kickoff.SecondsLeft)
+                            : Lang.T("Gleich geht es los");
+        var font = ScreenManager.Font;
+        float titleScale = waits ? 1.4f : 4f;
+        var (big, small) = (font.MeasureString(title) * titleScale, font.MeasureString(text));
+        float width = Math.Max(big.X, small.X) + 80, height = big.Y + small.Y + 60;
+        var box = new Rectangle((int)((screenBounds.Width - width) / 2), (int)((screenBounds.Height - height) / 2), (int)width, (int)height);
+        sb.Draw(px, box, new Color(30, 20, 10) * 0.9f);
+        DrawMinimapFrame(sb, box, MenuStyle.Gold);
+        sb.DrawString(font, title, new Vector2(box.Center.X - big.X / 2, box.Y + 20), MenuStyle.Gold, 0f, Vector2.Zero, titleScale, SpriteEffects.None, 0f);
+        sb.DrawString(font, text, new Vector2(box.Center.X - small.X / 2, box.Bottom - 20 - small.Y), Color.White);
+    }
+
     // ---- Leiste ----
 
     private Rectangle WatchCell(int player)

@@ -415,5 +415,7 @@ public partial class RTSGameplayScreen
 
         // Sicht gleich zu Beginn rechnen, sonst wäre der erste Frame schwarz
         tileMap.UpdateFogOfWarForPlayer(0, units);
+        // Online fängt das Spiel erst an, wenn alle geladen haben
+        _online?.ReportLoaded();
     }
 }

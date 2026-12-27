@@ -144,6 +144,7 @@ public sealed class Lobby(ServerOptions options, AdminAccess admin, ILogger<Lobb
                 case MessageType.UpdateRoom: Update(session, Json.Read<UpdateRoom>(message).Settings); break;
                 case MessageType.Ready: SetReady(session, Json.Read<Ready>(message).IsReady); break;
                 case MessageType.StartGame: Start(session); break;
+                case MessageType.Loaded: session.Room?.Game?.Loaded(session); break;
                 case MessageType.EndGame:
                     if (!session.IsAdmin)
                         Tell(session, "Das darf nur der Admin");
@@ -230,10 +231,12 @@ public sealed class Lobby(ServerOptions options, AdminAccess admin, ILogger<Lobb
             Tell(session, "Nur der Gastgeber stellt den Raum ein, und nur vor dem Start");
             return;
         }
+        // Ein anderer Gegner auf einem freien Platz ändert für die übrigen nichts, sie bleiben bereit
+        bool sameGame = settings with { Slots = room.Settings.Slots } == room.Settings;
         // Wo schon jemand sitzt, bleibt der Platz offen
         room.Settings = settings with { Slots = settings.Slots.Select((s, i) => room.At(i) != null ? s with { Kind = SlotKind.Open } : s).ToArray() };
         foreach (var m in room.Members)
-            m.IsReady = false;
+            m.IsReady &= sameGame;
         BroadcastRoom(room);
         BroadcastList();
     }
@@ -258,7 +261,12 @@ public sealed class Lobby(ServerOptions options, AdminAccess admin, ILogger<Lobb
             Tell(session, $"{waiting.Name} ist noch nicht bereit");
             return;
         }
-        // Freie Plätze fallen weg; die übrigen rücken auf, ihr Rang ist die Nummer des Spielers
+        if (room.FreeSlot() != null)
+        {
+            Tell(session, "Ein Platz ist noch offen: warten, schließen oder einer KI geben");
+            return;
+        }
+        // Geschlossene Plätze fallen weg; die übrigen rücken auf, ihr Rang ist die Nummer des Spielers
         var seats = new List<Seat>();
         for (int i = 0; i < room.Settings.Slots.Length; i++)
             if (room.At(i) is { } human)

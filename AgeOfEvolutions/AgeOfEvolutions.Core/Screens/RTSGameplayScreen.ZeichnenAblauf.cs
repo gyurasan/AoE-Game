@@ -95,6 +95,7 @@ public partial class RTSGameplayScreen
 
         // Draw UI
         DrawUI(spriteBatch);
+        DrawKickoff(spriteBatch);
 
         spriteBatch.End();
 

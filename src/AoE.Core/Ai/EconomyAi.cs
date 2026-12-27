@@ -1092,6 +1092,8 @@ public sealed class EconomyAi : IAi
     /// Einheit, ebenso gemessen. Bis K9 ging die Welle geradewegs auf ein sichtbares
     /// Stadtzentrum - und ohne eins auf (0, 0), weil FirstOrDefault auf dem Struct EnemyInfo
     /// default statt null liefert: in die Ecke, wo das Stadtzentrum des Spielers steht.
+    /// Das alles gilt bis zur Feudalzeit. Ab der Ritterzeit zieht die Welle auf das nächste schon gesehene Stadtzentrum
+    /// (<see cref="FoeMemory.NearestTownCenter"/>); ohne ein bekanntes bleibt es bei der Regel oben.
     /// </summary>
     private void Raid(IWorldState state, IWorldActions actions, AiContext ctx)
     {
@@ -1185,6 +1187,10 @@ public sealed class EconomyAi : IAi
         // Nichts in Sicht: Die Welle zieht auf das nächste Gebäude, das die KI schon gesehen hat. Bis 2026-12-26 griff
         // Normal nur Sichtbares an und stand nach der ersten verlorenen Welle für immer still (KI-Spiel 2).
         found ??= _foes.Nearest(raidBase.X, raidBase.Y);
+        // Ab der Ritterzeit geht ein bekanntes Dorfzentrum vor: Sonst reißen die kleinen Wellen ewig Häuser in seinem
+        // Schussfeld ab, die der Gegner nachbaut (KI-Spiel 2, 2026-12-27: Partien von acht bis neun Stunden)
+        if (state.Age >= Age.Castle)
+            found = _foes.NearestTownCenter(raidBase.X, raidBase.Y) ?? found;
         if (found is not { } target)
         {
             SearchFoe(state, actions, ctx, soldiers);

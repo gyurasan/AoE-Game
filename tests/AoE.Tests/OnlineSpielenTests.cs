@@ -339,6 +339,9 @@ public class OnlineSpielenTests
         var e = new RoomDraft("Name", MapStyle.Europa, MapSize.World, new AgeOfEvolutionsSettings { AiDifficulty = 2 });
         Assert.Equal((8, 1, new Slot(SlotKind.Ai, 2)), (e.Seats, e.Opponents, e.SlotAt(1)));
         e.NextSlot(0);
+        Assert.False(e.HasOpenSeats);
+        e.NextSlot(7);
+        Assert.True(e.HasOpenSeats);
         e.NextSlot(7);
         Assert.Equal((SlotKind.Open, SlotKind.Ai), (e.SlotAt(0).Kind, e.SlotAt(7).Kind));
         e.NextSize();   // Standard: weniger Plätze

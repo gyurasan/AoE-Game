@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using AoE.Core.Ai;
+using AoE.Core.Economy;
 using AoE.Core.Entities;
 using AoE.Tests.AI;
 using Xunit;
@@ -140,6 +141,36 @@ public class UebermachtTests
         w.Defeated.Add(2);
         m.Update(w, new EnemyInfo[0]);
         Assert.Equal((60, 60), (m.Nearest(0, 0)!.Value.X, m.Nearest(0, 0)!.Value.Y));
+    }
+
+    [Theory]
+    [InlineData(Age.Dark, 30)]
+    [InlineData(Age.Feudal, 30)]
+    [InlineData(Age.Castle, 34)]
+    [InlineData(Age.Imperial, 34)]
+    public void Normal_greift_erst_ab_der_Ritterzeit_das_Dorfzentrum_vor_dem_Haus_an(Age age, int ziel)
+    {
+        // Das Haus steht näher und schießt nicht; bis zur Feudalzeit bleibt es deshalb das Ziel
+        var (w, soldaten) = NormalesDorf();
+        w.Age = age;
+        w.AddEnemy(new EnemyInfo(30, 30, IsBuilding: true, Health: 550));
+        w.AddEnemy(new EnemyInfo(34, 34, IsBuilding: true, Health: 500, IsTownCenter: true, IsArmed: true));
+        new EconomyAi(AiProfile.Standard).Tick(w, w, 0.5f, new AiContext(1));
+        Assert.Contains($"attack({soldaten[0]},{ziel},{ziel})", w.Log);
+    }
+
+    [Fact]
+    public void Das_naechste_gemerkte_Dorfzentrum_zaehlt()
+    {
+        // Scheidet der Besitzer aus, zählt das nächste
+        var w = new FakeWorld();
+        var m = new FoeMemory();
+        Assert.Null(m.NearestTownCenter(0, 0));
+        m.Update(w, new[] { new EnemyInfo(10, 10, true, 100), new EnemyInfo(50, 50, true, 100, IsTownCenter: true), new EnemyInfo(30, 30, true, 100, IsTownCenter: true, Owner: 2) });
+        Assert.Equal(30, m.NearestTownCenter(0, 0)!.Value.X);
+        w.Defeated.Add(2);
+        m.Update(w, new EnemyInfo[0]);
+        Assert.Equal(50, m.NearestTownCenter(0, 0)!.Value.X);
     }
 
     [Fact]

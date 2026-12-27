@@ -331,7 +331,7 @@ abarbeitet; die Engine (`IWorldActions`) führt Wege und Sammeln aus.
 | Erkundung mit Späher | ein Dorfbewohner als fester Erkunder Richtung Kartenmitte | vorhanden, ohne Spirale um die eigene Basis |
 | Soll-Verteilung der Dorfbewohner | feste Reihenfolge Nahrung → Holz → Stein → Gold | **fehlt** — kein Prozentmodell |
 | Aufstieg bei fester Dorfbewohnerzahl | Aufstieg, sobald die Kosten da sind | vereinfacht |
-| Angriff ab Mindestgruppe in Wellen | Normal: Welle ab 5 Soldaten auf den nächsten sichtbaren Feind, 8 s Pause; This is Sparta: Sammelphase in Aufstellung, Welle ab 4 (Überfall in der Dunklen Zeit), Marsch in Aufstellung, Belagerung, Nachschub stößt zur laufenden Welle (`ArmyCommander`) | vorhanden (Normal ohne Sammelphase) |
+| Angriff ab Mindestgruppe in Wellen | Normal: Welle ab 5 Soldaten auf das nächste gesehene Gebäude, ab der Ritterzeit auf das gegnerische Dorfzentrum (2026-12-27), 8 s Pause; This is Sparta: Sammelphase in Aufstellung, Welle ab 4 (Überfall in der Dunklen Zeit), Marsch in Aufstellung, Belagerung, Nachschub stößt zur laufenden Welle (`ArmyCommander`) | vorhanden (Normal ohne Sammelphase) |
 | Rest der Armee bleibt daheim | Normal 1, Sparta 1 Nahkämpfer Heimwache; drei bewaffnete Feinde im Dorf rufen die Sparta-Welle heim | vorhanden |
 | Zielbewertung (Entfernung, TP, Typ) | nächstgelegene Einheit, sonst nächstes Gebäude; Sparta: unbewaffnete Gebäude außerhalb der Schussweite von Türmen und Stadtzentrum zuerst, davon die, an denen feindliche Dorfbewohner arbeiten; Reiter auf Schützen und Belagerung, dann Dorfbewohner | vereinfacht |
 | Dorfbewohner wehren sich | bis 4 untätige Dorfbewohner im Radius 8 | vorhanden |
