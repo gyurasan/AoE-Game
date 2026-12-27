@@ -8520,6 +8520,68 @@
         "dotnet build tests/AoE.Tests -v q --nologo"
       ],
       "prompt": "Aufgabe ZK10: Test unabhängig von anderen Tests. Rufe read_file und list_dir NICHT auf, beginne gleich mit replace_in_file. Genau 1 replace_in_file in tests/AoE.Tests/WarteraumTests.cs. Zeichen für Zeichen übernehmen.\nSuchtext:\n<<<\n            Feld<TextEntry>(m, \"_name\").Paste(name);\n>>>\nErsatz:\n<<<\n            Feld<TextEntry>(m, \"_password\").Clear();   // die Maske merkt sich das zuletzt getippte, auch aus anderen Tests\n            Feld<TextEntry>(m, \"_name\").Paste(name);\n>>>\nDanach bist du fertig."
+    },
+    {
+      "id": "AZ1",
+      "title": "Mitspieler sehen Zeitalter und Soldatenstufen der anderen",
+      "auto": false,
+      "max_turns": 20,
+      "think": "low",
+      "context_files": [],
+      "allow_write": [
+        "AgeOfEvolutions/AgeOfEvolutions.Net/Messages.cs",
+        "AgeOfEvolutions/AgeOfEvolutions.Server/RunningGame.cs"
+      ],
+      "verify": [
+        "dotnet build AgeOfEvolutions/AgeOfEvolutions.Server -v q --nologo"
+      ],
+      "prompt": "Aufgabe AZ1: Mitspieler sehen Zeitalter und Soldatenstufen der anderen. Rufe read_file und list_dir NICHT auf, beginne gleich mit replace_in_file. Genau 3 replace_in_file, in dieser Reihenfolge. Suchtext und Ersatz stehen jeweils zwischen den Zeilen <<< und >>>; übernimm sie Zeichen für Zeichen, mit allen Einrückungen und Umlauten.\n\n1. Datei AgeOfEvolutions/AgeOfEvolutions.Server/RunningGame.cs\nSuchtext:\n<<<\n    private static readonly Resource[] Goods =\n>>>\nErsatz:\n<<<\n    /// <summary>Forschungen, die man den Soldaten und Pfeilen eines Volkes ansieht. Alle anderen bleiben Mitspielern verborgen.</summary>\n    private static readonly HashSet<int> VisibleTechs =\n        new[] { UnitLine.Militia, UnitLine.Archer, UnitLine.Skirmisher, UnitLine.Spearman, UnitLine.Scout, UnitLine.Knight }\n            .SelectMany(l => l.Upgrades).Append(Tech.Fletching).Select(t => (int)t).ToHashSet();\n\n    private static readonly Resource[] Goods =\n>>>\n\n2. Datei AgeOfEvolutions/AgeOfEvolutions.Server/RunningGame.cs\nSuchtext:\n<<<\n        byte[]? forSpectators = null, forPlayers = null;\n        foreach (var c in _clients)\n            c.Session.Send(c.Feed.Owner == PlayerFeed.SPECTATOR\n                ? forSpectators ??= Json.Write(MessageType.Players, new PlayerList(full))\n                : forPlayers ??= Json.Write(MessageType.Players, new PlayerList(full.Select(p => p with { Age = null, Population = null, Resources = null, Advance = null, Techs = null }).ToArray())));\n    }\n>>>\nErsatz:\n<<<\n        byte[]? forSpectators = null;\n        foreach (var c in _clients)\n            c.Session.Send(c.Feed.Owner == PlayerFeed.SPECTATOR\n                ? forSpectators ??= Json.Write(MessageType.Players, new PlayerList(full))\n                : Json.Write(MessageType.Players, new PlayerList(full.Select(p => AsSeenBy(c.Feed.Owner, p)).ToArray())));\n    }\n\n    /// <summary>Was ein Mitspieler über <paramref name=\"p\"/> erfährt: nur, was man Gebäuden und Soldaten ansieht. Sein eigenes Volk\n    /// kennt er vollständig aus <see cref=\"PrivateState\"/>, die gekürzte Liste der Forschungen verdürbe es.</summary>\n    private static PlayerInfo AsSeenBy(int owner, PlayerInfo p) => p with\n    {\n        Age = p.Owner == owner ? null : p.Age,\n        Techs = p.Owner == owner ? null : p.Techs?.Where(VisibleTechs.Contains).ToArray(),\n        Population = null,\n        Resources = null,\n        Advance = null,\n    };\n>>>\n\n3. Datei AgeOfEvolutions/AgeOfEvolutions.Net/Messages.cs\nSuchtext:\n<<<\n/// <summary>Wer mitspielt. Alles ab <paramref name=\"Age\"/> bekommen nur Zuschauer, für Mitspieler ist es null.\n>>>\nErsatz:\n<<<\n/// <summary>Wer mitspielt. Alles ab <paramref name=\"Age\"/> bekommen nur Zuschauer. Mitspieler erfahren von den anderen das Zeitalter und die\n/// Forschungen, die man Soldaten ansieht, sonst zeigten Gebäude und Soldaten falsche Bilder; der Rest ist für sie null.\n>>>\n\nDanach bist du fertig."
+    },
+    {
+      "id": "AZ2",
+      "title": "Test: Gegner sehen online richtig aus",
+      "auto": false,
+      "max_turns": 20,
+      "think": "low",
+      "context_files": [],
+      "allow_write": [
+        "tests/AoE.Tests/WarteraumTests.cs"
+      ],
+      "verify": [
+        "dotnet test tests/AoE.Tests --nologo -v q --filter \"FullyQualifiedName~WarteraumTests|FullyQualifiedName~ServerTests\""
+      ],
+      "prompt": "Aufgabe AZ2: Test: Gegner sehen online richtig aus. Rufe read_file und list_dir NICHT auf, beginne gleich mit replace_in_file. Genau 2 replace_in_file, in dieser Reihenfolge. Suchtext und Ersatz stehen jeweils zwischen den Zeilen <<< und >>>; übernimm sie Zeichen für Zeichen, mit allen Einrückungen und Umlauten.\n\n1. Datei tests/AoE.Tests/WarteraumTests.cs\nSuchtext:\n<<<\n    [Fact]\n    public async Task Nach_einem_Absturz_fuehrt\n>>>\nErsatz:\n<<<\n    [Fact]\n    public async Task Gegner_zeigen_ihr_Zeitalter_und_ihre_Soldatenstufen_sonst_nichts()\n    {\n        await Server();\n        var (a, b) = await Mitten_im_Spiel();\n        using var _ = a;\n        using var __ = b;\n        var server = Simulation();\n        Im_Spielfaden(() =>\n        {\n            server.players[1].Ages.Restore(new AgeProgressState(Age.Castle, null, 0));\n            server.players[1].Techs.Restore(new TechProgressState(new List<Tech> { Tech.Loom, Tech.ManAtArms, Tech.Swordsman }, new List<Tech>(), 1));\n        });\n        await Bis(() => a.World.Sim.players[1].Ages.Current == Age.Castle && b.World.Sim.players[0].Ages.Current == Age.Castle, a, b);\n        await Bis(() => a.Players[1].Techs is { Length: 2 }, a, b);\n\n        var beiA = a.World.Sim.players[1];\n        Assert.Equal(2, UnitLine.Militia.StageOf(beiA.Techs));\n        Assert.False(beiA.Techs.IsResearched(Tech.Loom));   // sieht man niemandem an\n        Assert.Null(a.Players[1].Resources);\n        Assert.Null(a.Players[1].Population);\n        // Das eigene Volk kommt aus dem privaten Stand, vollständig\n        Assert.Null(b.Players[1].Techs);\n        await Bis(() => b.World.Sim.players[0].Techs.IsResearched(Tech.Loom), a, b);\n        Assert.True(b.World.Sim.players[0].Techs.IsResearched(Tech.Swordsman));\n        Assert.Equal(Age.Dark, b.World.Sim.players[1].Ages.Current);\n    }\n\n    private void Im_Spielfaden(Action tu)\n    {\n        var lobby = _app.Services.GetService(typeof(Lobby))!;\n        var raum = ((System.Collections.IEnumerable)typeof(Lobby).GetField(\"_rooms\", F)!.GetValue(lobby)!).Cast<Room>().Single();\n        ((System.Collections.Concurrent.ConcurrentQueue<Action>)typeof(RunningGame).GetField(\"_inbox\", F)!.GetValue(raum.Game)!).Enqueue(tu);\n    }\n\n    [Fact]\n    public async Task Nach_einem_Absturz_fuehrt\n>>>\n\n2. Datei tests/AoE.Tests/WarteraumTests.cs\nSuchtext:\n<<<\nusing Microsoft.AspNetCore.Builder;\n>>>\nErsatz:\n<<<\nusing AoE.Core.Economy;\nusing Microsoft.AspNetCore.Builder;\n>>>\n\nDanach bist du fertig."
+    },
+    {
+      "id": "RK1",
+      "title": "Rückkehr: entdeckte Gebäude bleiben gemerkt",
+      "auto": false,
+      "max_turns": 20,
+      "think": "low",
+      "context_files": [],
+      "allow_write": [
+        "AgeOfEvolutions/AgeOfEvolutions.Core/Online/MirrorWorld.cs",
+        "AgeOfEvolutions/AgeOfEvolutions.Core/Online/OnlineClient.cs"
+      ],
+      "verify": [
+        "dotnet build AgeOfEvolutions/AgeOfEvolutions.Core -v q --nologo"
+      ],
+      "prompt": "Aufgabe RK1: Rückkehr: entdeckte Gebäude bleiben gemerkt. Rufe read_file und list_dir NICHT auf, beginne gleich mit replace_in_file. Genau 2 replace_in_file, in dieser Reihenfolge. Suchtext und Ersatz stehen jeweils zwischen den Zeilen <<< und >>>; übernimm sie Zeichen für Zeichen, mit allen Einrückungen und Umlauten.\n\n1. Datei AgeOfEvolutions/AgeOfEvolutions.Core/Online/MirrorWorld.cs\nSuchtext:\n<<<\n    /// <summary>Die Daten, die nur der eigene Spieler bekommt (<see cref=\"PrivateState\"/>).</summary>\n>>>\nErsatz:\n<<<\n    /// <summary>Nach einem Abbruch: übernimmt die fremden Gebäude aus der vorigen Welt. Der Server meldet nur, was gerade in Sicht ist,\n    /// was im Nebel liegt, wäre sonst vergessen. Vor dem ersten Schnappschuss aufzurufen.</summary>\n    public void Recall(MirrorWorld before)\n    {\n        foreach (var (id, old) in before._buildings.Concat(before._remembered).Where(p => p.Value.OwnerId != 0).ToList())\n        {\n            var b = _map.AddBuilding(old.X, old.Y, old.Type, old.OwnerId, old.Width);\n            b.NetId = id;\n            b.Core.Stats.HitPoints = old.MaxHealth;\n            b.Health = old.Health;\n            b.Construction = old.Construction;\n            _remembered[id] = b;\n        }\n    }\n\n    /// <summary>Die Daten, die nur der eigene Spieler bekommt (<see cref=\"PrivateState\"/>).</summary>\n>>>\n\n2. Datei AgeOfEvolutions/AgeOfEvolutions.Core/Online/OnlineClient.cs\nSuchtext:\n<<<\n                World = new MirrorWorld(GameStart.Decode(message));\n>>>\nErsatz:\n<<<\n                var before = World;\n                World = new MirrorWorld(GameStart.Decode(message));\n                if (before != null)\n                    World.Recall(before);\n>>>\n\nDanach bist du fertig."
+    },
+    {
+      "id": "RK2",
+      "title": "Test: entdeckte Gebäude nach der Rückkehr",
+      "auto": false,
+      "max_turns": 20,
+      "think": "low",
+      "context_files": [],
+      "allow_write": [
+        "tests/AoE.Tests/OnlineSpielenTests.cs"
+      ],
+      "verify": [
+        "dotnet test tests/AoE.Tests --nologo -v q --filter \"FullyQualifiedName~OnlineSpielenTests|FullyQualifiedName~WarteraumTests\""
+      ],
+      "prompt": "Aufgabe RK2: Test: entdeckte Gebäude nach der Rückkehr. Rufe read_file und list_dir NICHT auf, beginne gleich mit replace_in_file. Genau 1 replace_in_file, in dieser Reihenfolge. Suchtext und Ersatz stehen jeweils zwischen den Zeilen <<< und >>>; übernimm sie Zeichen für Zeichen, mit allen Einrückungen und Umlauten.\n\n1. Datei tests/AoE.Tests/OnlineSpielenTests.cs\nSuchtext:\n<<<\n    [Fact]\n    public void Was_im_Nebel_liegt_bleibt_gemerkt_bis_man_hinsieht()\n>>>\nErsatz:\n<<<\n    [Fact]\n    public void Nach_der_Rueckkehr_ist_Entdecktes_noch_bekannt()\n    {\n        var sim = new GameSimulation(MapSize.Standard, MapStyle.Europa) { EndsWithViewer = false };\n        TestSaat.Mit(5, () => sim.NewWorld(120, 68, 2, StartingCapital.Normal, 0));\n        sim.EnterWorld();\n        var spaeher = sim.units.First(u => u.OwnerId == 0);\n        var zentrum = sim.TownCenterOf(1);\n        var daheim = spaeher.Position;\n        var dort = sim.tileMap.GridToWorld(new Vector2(zentrum.X - 1, zentrum.Y - 1));\n        var welt = new WorldFeed(sim);\n        var sicht = new PlayerFeed(welt, 0);\n        var spiegel = new MirrorWorld(GameStart.Decode(sicht.Start()));\n        uint takt = 0;\n        void Zeige(Vector2 ort, int male)\n        {\n            spaeher.Position = ort;\n            for (int i = 0; i < male; i++)\n            {\n                sim.tileMap.UpdateFogOfWarForPlayer(0, sim.units);\n                welt.Refresh();\n                spiegel.Apply(sicht.Snapshot(++takt, tiles: true));\n                spiegel.Move(sim.GameSeconds, 1f);\n            }\n        }\n        void Kehre_zurueck()\n        {\n            var vorher = spiegel;\n            spiegel = new MirrorWorld(GameStart.Decode(sicht.Start()));\n            spiegel.Recall(vorher);\n        }\n        int Bekannt() => spiegel.Sim.tileMap.Buildings.Count(b => b.NetId == zentrum.NetId);\n\n        Zeige(dort, 2);\n        Kehre_zurueck();\n        Zeige(dort, 2);\n        Assert.Equal(1, Bekannt());                               // in Sicht: nicht doppelt\n        Zeige(daheim, 5);\n        Kehre_zurueck();\n        Zeige(daheim, 30);\n        Assert.Equal(1, Bekannt());                               // im Nebel: noch gemerkt\n        Assert.Equal(zentrum.Health, spiegel.Sim.tileMap.Buildings.Single(b => b.NetId == zentrum.NetId).Health);\n        sim.tileMap.RemoveBuilding(zentrum);\n        Kehre_zurueck();\n        Zeige(dort, 30);\n        Assert.Equal(0, Bekannt());                               // inzwischen gefallen: weg, sobald man hinsieht\n    }\n\n    [Fact]\n    public void Was_im_Nebel_liegt_bleibt_gemerkt_bis_man_hinsieht()\n>>>\n\nDanach bist du fertig."
     }
   ]
 }

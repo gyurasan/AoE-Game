@@ -376,7 +376,10 @@ public sealed class OnlineClient : IDisposable
                 break;
             // Als Mitspieler ein zweites Mal: nach einem Abbruch wieder da, alles beginnt mit dem jetzigen Stand
             case MessageType.GameStart when World is null or { IsPlayer: true }:
+                var before = World;
                 World = new MirrorWorld(GameStart.Decode(message));
+                if (before != null)
+                    World.Recall(before);
                 State = OnlineState.Joining;
                 _game.Clear();
                 _lost = _reported = false;

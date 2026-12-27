@@ -7,6 +7,7 @@ using AgeOfEvolutions.Core.Simulation;
 using AgeOfEvolutions.Net;
 using AgeOfEvolutions.Screens;
 using AgeOfEvolutions.Server;
+using AoE.Core.Economy;
 using Microsoft.AspNetCore.Builder;
 using Xunit;
 
@@ -200,6 +201,41 @@ public class WarteraumTests : IAsyncLifetime
         await Bis(() => a.Players[1] is { Connected: true, Deputy: false }, a, b);
         Assert.Empty(sim.Agents);
         Assert.False(sim.players[1].Defeated);
+    }
+
+    [Fact]
+    public async Task Gegner_zeigen_ihr_Zeitalter_und_ihre_Soldatenstufen_sonst_nichts()
+    {
+        await Server();
+        var (a, b) = await Mitten_im_Spiel();
+        using var _ = a;
+        using var __ = b;
+        var server = Simulation();
+        Im_Spielfaden(() =>
+        {
+            server.players[1].Ages.Restore(new AgeProgressState(Age.Castle, null, 0));
+            server.players[1].Techs.Restore(new TechProgressState(new List<Tech> { Tech.Loom, Tech.ManAtArms, Tech.Swordsman }, new List<Tech>(), 1));
+        });
+        await Bis(() => a.World.Sim.players[1].Ages.Current == Age.Castle && b.World.Sim.players[0].Ages.Current == Age.Castle, a, b);
+        await Bis(() => a.Players[1].Techs is { Length: 2 }, a, b);
+
+        var beiA = a.World.Sim.players[1];
+        Assert.Equal(2, UnitLine.Militia.StageOf(beiA.Techs));
+        Assert.False(beiA.Techs.IsResearched(Tech.Loom));   // sieht man niemandem an
+        Assert.Null(a.Players[1].Resources);
+        Assert.Null(a.Players[1].Population);
+        // Das eigene Volk kommt aus dem privaten Stand, vollständig
+        Assert.Null(b.Players[1].Techs);
+        await Bis(() => b.World.Sim.players[0].Techs.IsResearched(Tech.Loom), a, b);
+        Assert.True(b.World.Sim.players[0].Techs.IsResearched(Tech.Swordsman));
+        Assert.Equal(Age.Dark, b.World.Sim.players[1].Ages.Current);
+    }
+
+    private void Im_Spielfaden(Action tu)
+    {
+        var lobby = _app.Services.GetService(typeof(Lobby))!;
+        var raum = ((System.Collections.IEnumerable)typeof(Lobby).GetField("_rooms", F)!.GetValue(lobby)!).Cast<Room>().Single();
+        ((System.Collections.Concurrent.ConcurrentQueue<Action>)typeof(RunningGame).GetField("_inbox", F)!.GetValue(raum.Game)!).Enqueue(tu);
     }
 
     [Fact]

@@ -4,6 +4,12 @@
 
 ## Wiederaufnahme — hier weitermachen
 
+**Online: Klötze statt Gebäuden, falsche Soldaten bei Gegnern** (2026-12-27, Branch `feature/netzwerkspiel`) — Nutzer: „wieso gibt es sowas mit den Bildern?“, „ja, solange weiter nach Fehler ausschau halten“.
+**Ursache:** Der Server verschwieg Mitspielern Zeitalter und Forschungen der anderen. Das Spiel nahm überall die Dunkle Zeit an, und für Burg, Universität und Belagerungswerkstatt gibt es dort kein Bild.
+**Jetzt:** Mitspieler bekommen das Zeitalter der anderen und nur die Forschungen, die man Soldaten und Pfeilen ansieht (`RunningGame.AsSeenBy`), nie die über das eigene Volk. Dafür genügt ein neuer Server.
+**Dabei gefunden:** Wer nach einem Abbruch zurückkam, hatte entdeckte gegnerische Gebäude im Nebel vergessen (`MirrorWorld.Recall`, braucht die neue Spielversion).
+**Prüfung:** `dotnet test` 1631/1631; Vergleich von Server und Client auf drei Ländern, je 20 bis 25 min bis zur Imperialzeit, rund 1,7 Mio. Werte: Aussehen, Namen, Lebenspunkte, Karte und Tiere ohne Abweichung.
+
 **Verbindung verloren: anzeigen, vertreten, zurückkommen** (2026-12-27, Branch `feature/netzwerkspiel`) — Nutzer: „ich glaub der remote spieler hat die verbindung verloren.. das wird scheinbar nicht geprüft“, „2min sind etwas viel, nach 1min“.
 **Ursache:** Der Server bemerkte die Trennung, sagte sie aber niemandem; das Volk stand still, und das Spiel konnte nicht zurück. Warum die Verbindung abbrach, ist offen (steht nur im Protokoll des anderen Rechners).
 **Jetzt:** Hinweis im Spielfenster, nach 1 Minute vertritt eine KI (`RunningGame.ReplaceLost`), `OnlineClient` verbindet sich von selbst neu und bekommt eine frische Welt (`RTSGameplayScreen.CheckReturned`), nach einem Absturz führt der gespeicherte Schlüssel zurück.

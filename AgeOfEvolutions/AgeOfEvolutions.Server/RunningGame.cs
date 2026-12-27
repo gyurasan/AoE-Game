@@ -39,6 +39,11 @@ public sealed class RunningGame
     /// <summary>Die Stufe der KI, die jemanden vertritt, der noch lädt oder die Verbindung verloren hat (Normal).</summary>
     private const int DEPUTY_LEVEL = 1;
 
+    /// <summary>Forschungen, die man den Soldaten und Pfeilen eines Volkes ansieht. Alle anderen bleiben Mitspielern verborgen.</summary>
+    private static readonly HashSet<int> VisibleTechs =
+        new[] { UnitLine.Militia, UnitLine.Archer, UnitLine.Skirmisher, UnitLine.Spearman, UnitLine.Scout, UnitLine.Knight }
+            .SelectMany(l => l.Upgrades).Append(Tech.Fletching).Select(t => (int)t).ToHashSet();
+
     private static readonly Resource[] Goods = { Resource.Food, Resource.Wood, Resource.Gold, Resource.Stone };
 
     private sealed class Client(Session session, PlayerFeed feed)
@@ -471,12 +476,23 @@ public sealed class RunningGame
         var sorted = _tickMs.Take((int)Math.Min(_ticks, _tickMs.Length)).Order().ToArray();
         _info = new GameInfo(_sim.GameSeconds, sorted.Average(), sorted[(int)(sorted.Length * 0.95)], sorted[^1], full);
 
-        byte[]? forSpectators = null, forPlayers = null;
+        byte[]? forSpectators = null;
         foreach (var c in _clients)
             c.Session.Send(c.Feed.Owner == PlayerFeed.SPECTATOR
                 ? forSpectators ??= Json.Write(MessageType.Players, new PlayerList(full))
-                : forPlayers ??= Json.Write(MessageType.Players, new PlayerList(full.Select(p => p with { Age = null, Population = null, Resources = null, Advance = null, Techs = null }).ToArray())));
+                : Json.Write(MessageType.Players, new PlayerList(full.Select(p => AsSeenBy(c.Feed.Owner, p)).ToArray())));
     }
+
+    /// <summary>Was ein Mitspieler über <paramref name="p"/> erfährt: nur, was man Gebäuden und Soldaten ansieht. Sein eigenes Volk
+    /// kennt er vollständig aus <see cref="PrivateState"/>, die gekürzte Liste der Forschungen verdürbe es.</summary>
+    private static PlayerInfo AsSeenBy(int owner, PlayerInfo p) => p with
+    {
+        Age = p.Owner == owner ? null : p.Age,
+        Techs = p.Owner == owner ? null : p.Techs?.Where(VisibleTechs.Contains).ToArray(),
+        Population = null,
+        Resources = null,
+        Advance = null,
+    };
 
     private void Broadcast(byte[] message)
     {

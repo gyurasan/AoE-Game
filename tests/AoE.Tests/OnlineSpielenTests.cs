@@ -114,6 +114,54 @@ public class OnlineSpielenTests
     }
 
     [Fact]
+    public void Nach_der_Rueckkehr_ist_Entdecktes_noch_bekannt()
+    {
+        var sim = new GameSimulation(MapSize.Standard, MapStyle.Europa) { EndsWithViewer = false };
+        TestSaat.Mit(5, () => sim.NewWorld(120, 68, 2, StartingCapital.Normal, 0));
+        sim.EnterWorld();
+        var spaeher = sim.units.First(u => u.OwnerId == 0);
+        var zentrum = sim.TownCenterOf(1);
+        var daheim = spaeher.Position;
+        var dort = sim.tileMap.GridToWorld(new Vector2(zentrum.X - 1, zentrum.Y - 1));
+        var welt = new WorldFeed(sim);
+        var sicht = new PlayerFeed(welt, 0);
+        var spiegel = new MirrorWorld(GameStart.Decode(sicht.Start()));
+        uint takt = 0;
+        void Zeige(Vector2 ort, int male)
+        {
+            spaeher.Position = ort;
+            for (int i = 0; i < male; i++)
+            {
+                sim.tileMap.UpdateFogOfWarForPlayer(0, sim.units);
+                welt.Refresh();
+                spiegel.Apply(sicht.Snapshot(++takt, tiles: true));
+                spiegel.Move(sim.GameSeconds, 1f);
+            }
+        }
+        void Kehre_zurueck()
+        {
+            var vorher = spiegel;
+            spiegel = new MirrorWorld(GameStart.Decode(sicht.Start()));
+            spiegel.Recall(vorher);
+        }
+        int Bekannt() => spiegel.Sim.tileMap.Buildings.Count(b => b.NetId == zentrum.NetId);
+
+        Zeige(dort, 2);
+        Kehre_zurueck();
+        Zeige(dort, 2);
+        Assert.Equal(1, Bekannt());                               // in Sicht: nicht doppelt
+        Zeige(daheim, 5);
+        Kehre_zurueck();
+        Zeige(daheim, 30);
+        Assert.Equal(1, Bekannt());                               // im Nebel: noch gemerkt
+        Assert.Equal(zentrum.Health, spiegel.Sim.tileMap.Buildings.Single(b => b.NetId == zentrum.NetId).Health);
+        sim.tileMap.RemoveBuilding(zentrum);
+        Kehre_zurueck();
+        Zeige(dort, 30);
+        Assert.Equal(0, Bekannt());                               // inzwischen gefallen: weg, sobald man hinsieht
+    }
+
+    [Fact]
     public void Was_im_Nebel_liegt_bleibt_gemerkt_bis_man_hinsieht()
     {
         var sim = new GameSimulation(MapSize.Standard, MapStyle.Europa) { EndsWithViewer = false };

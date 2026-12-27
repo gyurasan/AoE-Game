@@ -45,7 +45,8 @@ public sealed record RoomView(int Id, RoomState State, RoomSettings Settings, Me
 public sealed record CurrentRoom(RoomView? Room);
 /// <summary>Ein Hinweis, z. B. warum etwas nicht ging.</summary>
 public sealed record Notice(string Text);
-/// <summary>Wer mitspielt. Alles ab <paramref name="Age"/> bekommen nur Zuschauer, für Mitspieler ist es null.
+/// <summary>Wer mitspielt. Alles ab <paramref name="Age"/> bekommen nur Zuschauer. Mitspieler erfahren von den anderen das Zeitalter und die
+/// Forschungen, die man Soldaten ansieht, sonst zeigten Gebäude und Soldaten falsche Bilder; der Rest ist für sie null.
 /// <paramref name="Advance"/>: Fortschritt des Aufstiegs ins nächste Zeitalter in Prozent, null = keiner läuft.
 /// <paramref name="Techs"/>: die fertigen Forschungen, an ihnen hängt das Aussehen der Soldaten.
 /// <paramref name="Deputy"/>: Eine KI vertritt diesen Menschen, bis er wieder da ist.</summary>

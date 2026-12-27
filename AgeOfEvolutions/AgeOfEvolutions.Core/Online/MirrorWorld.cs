@@ -200,6 +200,21 @@ public sealed class MirrorWorld
         Demolish(b, bare);
     }
 
+    /// <summary>Nach einem Abbruch: übernimmt die fremden Gebäude aus der vorigen Welt. Der Server meldet nur, was gerade in Sicht ist,
+    /// was im Nebel liegt, wäre sonst vergessen. Vor dem ersten Schnappschuss aufzurufen.</summary>
+    public void Recall(MirrorWorld before)
+    {
+        foreach (var (id, old) in before._buildings.Concat(before._remembered).Where(p => p.Value.OwnerId != 0).ToList())
+        {
+            var b = _map.AddBuilding(old.X, old.Y, old.Type, old.OwnerId, old.Width);
+            b.NetId = id;
+            b.Core.Stats.HitPoints = old.MaxHealth;
+            b.Health = old.Health;
+            b.Construction = old.Construction;
+            _remembered[id] = b;
+        }
+    }
+
     /// <summary>Die Daten, die nur der eigene Spieler bekommt (<see cref="PrivateState"/>).</summary>
     public void ApplyPrivate(byte[] message)
     {
