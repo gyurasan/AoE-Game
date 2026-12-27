@@ -86,11 +86,19 @@ public static class GateApp
 
         app.MapAccountsAdmin(options, accounts);
         app.MapGet("/health", () => "ok");
+        // Damit das Spiel gleich nach dem Richtigen fragt: Passwort oder Key
+        app.MapPost("/api/check", async (HttpContext http) =>
+        {
+            if (await ReadAsync(http) is not { } sent)
+                return Results.BadRequest();
+            var (result, known) = accounts.Look(sent.Email, sent.Key);
+            return result == AccountResult.Ok ? Results.Ok(new AccountCheck(known)) : Answer(result, "");
+        });
         app.MapPost("/api/register", async (HttpContext http) =>
         {
             if (await ReadAsync(http) is not { } sent)
                 return Results.BadRequest();
-            var (result, ticket) = await accounts.RegisterAsync(sent.Key, sent.Name, sent.Password);
+            var (result, ticket) = await accounts.RegisterAsync(sent.Key, sent.Email, sent.Password, sent.Name);
             // Weder Key noch Passwort ins Protokoll
             app.Logger.LogInformation("Konto anlegen: {Result}", result);
             return Answer(result, ticket);
@@ -99,7 +107,7 @@ public static class GateApp
         {
             if (await ReadAsync(http) is not { } sent)
                 return Results.BadRequest();
-            var (result, ticket) = await accounts.LoginAsync(sent.Name, sent.Password);
+            var (result, ticket) = await accounts.LoginAsync(sent.Email, sent.Password);
             if (result != AccountResult.Ok)
                 app.Logger.LogWarning("Anmeldung abgelehnt: {Result}", result);
             return Answer(result, ticket);
@@ -139,7 +147,7 @@ public static class GateApp
     private static string? TicketOf(HttpContext http)
         => http.Request.Headers.Authorization.ToString() is var text && text.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) ? text[7..].Trim() : null;
 
-    /// <summary>Name, Passwort und Key aus der Anfrage, oder null: nicht lesbar oder zu groß.</summary>
+    /// <summary>Adresse, Passwort, Key und Name aus der Anfrage, oder null: nicht lesbar oder zu groß.</summary>
     private static async Task<Credentials?> ReadAsync(HttpContext http)
     {
         if (!http.Request.HasJsonContentType())

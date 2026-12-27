@@ -104,7 +104,7 @@ public sealed class GemeinsameLobbyTests : IAsyncLifetime
     {
         Assert.Equal(HttpStatusCode.Unauthorized, (await Frage(null)).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await Frage(new string('A', 64))).StatusCode);
-        var (_, schein) = await _konten.RegisterAsync(_konten.CreateInvite("Joe"), "Joe", "ein langes Passwort");
+        var (_, schein) = await _konten.RegisterAsync(_konten.CreateInvite("Joe"), "joe@test.ch", "ein langes Passwort", "Joe");
         Assert.Equal("s1", (await Lobby(schein, l => l.Rooms.Length == 0)).Best);
 
         using var a = await LegeAn(0, "Anna");

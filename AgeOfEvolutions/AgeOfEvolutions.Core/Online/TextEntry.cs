@@ -26,7 +26,7 @@ public sealed class TextEntry
     /// <summary>
     /// Ob das Feld als Passwort (Sterne) angezeigt wird.
     /// </summary>
-    public bool IsSecret { get; }
+    public bool IsSecret { get; set; }
 
     /// <summary>
     /// Angezeigter Text: bei Geheimmodus Sterne, sonst der Klartext.

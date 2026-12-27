@@ -51,16 +51,31 @@ public sealed class GateClient : IDisposable
         }
     }
 
-    /// <summary>Meldet sich an; mit <paramref name="key"/> legt es ein Konto an. Result ist null, wenn der Eingang nicht antwortet.</summary>
-    public async Task<(AccountResult? Result, SignedIn Account)> SignInAsync(string name, string password, string key = null)
+    /// <summary>Ob es zu der Adresse schon ein Konto gibt; mit <paramref name="key"/> auch, ob er noch gilt. Result ist null, wenn der
+    /// Eingang nicht antwortet.</summary>
+    public async Task<(AccountResult? Result, bool Known)> CheckAsync(string email, string key = null)
+    {
+        var (result, check) = await AskAsync<AccountCheck>("api/check", new Credentials(email, null, key)).ConfigureAwait(false);
+        return (result, check is { Known: true });
+    }
+
+    /// <summary>Meldet sich an; mit <paramref name="key"/> und <paramref name="name"/> legt es ein Konto an. Result ist null, wenn der
+    /// Eingang nicht antwortet.</summary>
+    public async Task<(AccountResult? Result, SignedIn Account)> SignInAsync(string email, string password, string key = null, string name = null)
+    {
+        var (result, account) = await AskAsync<SignedIn>(key == null ? "api/login" : "api/register", new Credentials(email, password, key, name)).ConfigureAwait(false);
+        return result == AccountResult.Ok && account is not { Ticket.Length: > 0 } ? (null, null) : (result, account);
+    }
+
+    private async Task<(AccountResult? Result, T Answer)> AskAsync<T>(string path, Credentials sent) where T : class
     {
         if (!IsSafe)
             return (null, null);
         try
         {
-            using var answer = await _http.PostAsJsonAsync(key == null ? "api/login" : "api/register", new Credentials(name, password, key), Json).ConfigureAwait(false);
+            using var answer = await _http.PostAsJsonAsync(path, sent, Json).ConfigureAwait(false);
             if (answer.IsSuccessStatusCode)
-                return await answer.Content.ReadFromJsonAsync<SignedIn>(Json).ConfigureAwait(false) is { Ticket.Length: > 0 } account ? (AccountResult.Ok, account) : (null, null);
+                return await answer.Content.ReadFromJsonAsync<T>(Json).ConfigureAwait(false) is { } content ? (AccountResult.Ok, content) : (null, null);
             // Auch Traefik bremst mit dieser Antwort, dann ohne Inhalt
             if (answer.StatusCode == HttpStatusCode.TooManyRequests)
                 return (AccountResult.TooMany, null);

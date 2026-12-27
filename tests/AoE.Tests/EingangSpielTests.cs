@@ -48,14 +48,17 @@ public sealed class EingangSpielTests : IAsyncLifetime
     public async Task Konto_erstellen_anmelden_Lobby_und_abmelden()
     {
         using var g = Zu(_aussen);
-        Assert.Equal(AccountResult.BadKey, (await g.SignInAsync("Joe", PASSWORT, "AAAA-AAAA-AAAA-AAAA")).Result);
+        Assert.Equal(AccountResult.BadKey, (await g.SignInAsync("joe@test.ch", PASSWORT, "AAAA-AAAA-AAAA-AAAA", "Joe")).Result);
         string key = _konten.CreateInvite("Joe");
-        Assert.Equal(AccountResult.BadPassword, (await g.SignInAsync("Joe", "kurz", key)).Result);
-        var (neu, konto) = await g.SignInAsync("Joe", PASSWORT, key);
+        Assert.Equal(AccountResult.BadPassword, (await g.SignInAsync("joe@test.ch", "kurz", key, "Joe")).Result);
+        Assert.Equal((AccountResult.Ok, false), await g.CheckAsync("joe@test.ch", key));
+        Assert.Equal((AccountResult.BadEmail, false), await g.CheckAsync("joe"));
+        var (neu, konto) = await g.SignInAsync("joe@test.ch", PASSWORT, key, "Joe");
         Assert.Equal((AccountResult.Ok, "Joe"), (neu, konto.Name));
-        Assert.Equal(AccountResult.WrongLogin, (await g.SignInAsync("Joe", "falsches Passwort")).Result);
+        Assert.Equal((AccountResult.Ok, true), await g.CheckAsync("joe@test.ch"));
+        Assert.Equal(AccountResult.WrongLogin, (await g.SignInAsync("joe@test.ch", "falsches Passwort")).Result);
 
-        konto = (await g.SignInAsync("joe", PASSWORT)).Account;
+        konto = (await g.SignInAsync("JOE@test.ch", PASSWORT)).Account;
         var (lobby, abgemeldet) = await g.LobbyAsync(konto.Ticket);
         Assert.False(abgemeldet);
         Assert.Equal("s1", lobby.Best);
@@ -68,7 +71,8 @@ public sealed class EingangSpielTests : IAsyncLifetime
     public async Task Ohne_Antwort_gibt_es_keinen_Absturz()
     {
         using var g = Zu(ZuschauerTests.FreierPort());
-        Assert.Equal((null, null), await g.SignInAsync("Joe", PASSWORT));
+        Assert.Equal((null, null), await g.SignInAsync("joe@test.ch", PASSWORT));
+        Assert.Equal((null, false), await g.CheckAsync("joe@test.ch"));
         Assert.Equal((null, false), await g.LobbyAsync("x"));
         await g.SignOutAsync("x");
     }
@@ -78,7 +82,7 @@ public sealed class EingangSpielTests : IAsyncLifetime
     {
         using var g = new GateClient(new Uri("ws://spiel.example.com/ws"));
         Assert.False(g.IsSafe);
-        Assert.Equal((null, null), await g.SignInAsync("Joe", PASSWORT));
+        Assert.Equal((null, null), await g.SignInAsync("joe@test.ch", PASSWORT));
         using var sicher = new GateClient(new Uri("wss://spiel.example.com/ws"));
         Assert.True(sicher.IsSafe);
         Assert.Equal("wss://spiel.example.com/s2/ws", sicher.AddressOf("s2").ToString());

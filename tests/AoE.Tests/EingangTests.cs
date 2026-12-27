@@ -54,7 +54,7 @@ public sealed class EingangTests : IAsyncLifetime
     [Fact]
     public async Task Mit_Key_registrieren_dann_laesst_Traefik_herein()
     {
-        var antwort = await Schick("/api/register", new { key = _konten.CreateInvite("Jörg"), name = "Jörg", password = PASSWORT });
+        var antwort = await Schick("/api/register", new { key = _konten.CreateInvite("Jörg"), email = "joerg@test.ch", name = "Jörg", password = PASSWORT });
         Assert.Equal(HttpStatusCode.OK, antwort.StatusCode);
         var schein = (await antwort.Content.ReadFromJsonAsync<SignedIn>())!;
         Assert.Equal("Jörg", schein.Name);
@@ -69,8 +69,19 @@ public sealed class EingangTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.NoContent, (await _http.SendAsync(weg)).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await Frage(_innen, schein.Ticket)).StatusCode);
 
-        antwort = await Schick("/api/login", new { name = "Jörg", password = PASSWORT });
+        antwort = await Schick("/api/login", new { email = "joerg@test.ch", password = PASSWORT });
         Assert.Equal(HttpStatusCode.OK, (await Frage(_innen, (await antwort.Content.ReadFromJsonAsync<SignedIn>())!.Ticket)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Vor_dem_Anmelden_sagt_er_ob_es_das_Konto_gibt()
+    {
+        string key = _konten.CreateInvite("Joe");
+        Assert.False((await (await Schick("/api/check", new { email = "joe@test.ch", key })).Content.ReadFromJsonAsync<AccountCheck>())!.Known);
+        await _konten.RegisterAsync(key, "joe@test.ch", PASSWORT, "Joe");
+        Assert.True((await (await Schick("/api/check", new { email = "joe@test.ch" })).Content.ReadFromJsonAsync<AccountCheck>())!.Known);
+        Assert.Contains("\"BadKey\"", await (await Schick("/api/check", new { email = "anna@test.ch", key })).Content.ReadAsStringAsync());
+        Assert.Contains("\"BadEmail\"", await (await Schick("/api/check", new { email = "anna" })).Content.ReadAsStringAsync());
     }
 
     [Fact]
@@ -83,7 +94,7 @@ public sealed class EingangTests : IAsyncLifetime
             Assert.False(antwort.Headers.Contains(Protocol.SECRET_HEADER));
         }
         // Von außen ist die Prüfung auch für Angemeldete nicht da: Ihre Antwort enthält das Geheimnis
-        var (_, gut) = await _konten.RegisterAsync(_konten.CreateInvite("Joe"), "Joe", PASSWORT);
+        var (_, gut) = await _konten.RegisterAsync(_konten.CreateInvite("Joe"), KontenTests.Mail("Joe"), PASSWORT, "Joe");
         var aussen = await Frage(_aussen, gut);
         Assert.Equal(HttpStatusCode.NotFound, aussen.StatusCode);
         Assert.False(aussen.Headers.Contains(Protocol.SECRET_HEADER));
@@ -95,7 +106,7 @@ public sealed class EingangTests : IAsyncLifetime
         var antwort = await Schick("/api/register", new { key = "AAAA-AAAA-AAAA-AAAA", name = "Joe", password = PASSWORT });
         Assert.Equal(HttpStatusCode.BadRequest, antwort.StatusCode);
         Assert.Contains("\"BadKey\"", await antwort.Content.ReadAsStringAsync());
-        antwort = await Schick("/api/login", new { name = "Joe", password = PASSWORT });
+        antwort = await Schick("/api/login", new { email = "joe@test.ch", password = PASSWORT });
         Assert.Equal(HttpStatusCode.Unauthorized, antwort.StatusCode);
         Assert.Contains("\"WrongLogin\"", await antwort.Content.ReadAsStringAsync());
 

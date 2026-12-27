@@ -345,6 +345,36 @@ public class AgeOfEvolutionsSettings : INotifyPropertyChanged
         }
     }
 
+    private string gateEmail = "", gateName = "";
+
+    /// <summary>Womit man sich dort zuletzt angemeldet hat, damit man es nicht noch einmal tippt.</summary>
+    public string GateEmail
+    {
+        get => gateEmail;
+        set
+        {
+            if (gateEmail != value)
+            {
+                gateEmail = value;
+                OnPropertyChanged();
+            }
+        }
+    }
+
+    /// <summary>Der eigene Name, wie ihn die anderen dort sehen.</summary>
+    public string GateName
+    {
+        get => gateName;
+        set
+        {
+            if (gateName != value)
+            {
+                gateName = value;
+                OnPropertyChanged();
+            }
+        }
+    }
+
     private string returnServer = "";
 
     /// <summary>Auf welchem Spielserver hinter dem Eingang <see cref="ReturnKey"/> gilt. Leer: im Heimnetz.</summary>

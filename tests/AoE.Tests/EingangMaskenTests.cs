@@ -108,18 +108,50 @@ public sealed class EingangMaskenTests : IAsyncLifetime
     public async Task Konto_erstellen_Lobby_Warteraum_und_zurueck()
     {
         var (anna, ben) = (Maske("Anna"), Maske("Ben"));
-        await Folge(() => Seite(anna) == "Account" && Seite(ben) == "Account");
-        Assert.Contains("Benutzername: Anna", Texte(anna));
-
-        Waehle(anna, "Konto erstellen");
-        Assert.Equal("Für ein neues Konto brauchst du einen Key", Problem(anna));
+        await Folge(() => Seite(anna) == "Email" && Seite(ben) == "Email");
+        Feld<TextEntry>(anna, "_email").Paste("anna");
+        Ruf(anna, "Next");
+        Assert.Equal("Das ist keine vollständige E-Mail-Adresse", Problem(anna));
+        Feld<TextEntry>(anna, "_email").Clear();
+        foreach (var (m, name) in new[] { (anna, "Anna"), (ben, "Ben") })
+        {
+            Feld<TextEntry>(m, "_email").Paste(KontenTests.Mail(name));
+            Ruf(m, "Next");
+        }
+        // Unbekannte Adresse: Key, Passwort, Name
+        await Folge(() => Seite(anna) == "Key" && Seite(ben) == "Key");
+        Feld<TextEntry>(anna, "_key").Paste("AAAABBBBCCCCDDDD");
+        Ruf(anna, "Next");
+        await Folge(() => Problem(anna) == "Dieser Key gilt nicht oder nicht mehr" && Texte(anna).Any(t => t.StartsWith("AAAA-BBBB-CCCC-DDDD")));
+        Feld<TextEntry>(anna, "_key").Clear();
         foreach (var m in new[] { anna, ben })
         {
+            Feld<TextEntry>(m, "_key").Paste(_konten.CreateInvite("Test").ToLowerInvariant());
+            Ruf(m, "Next");
+        }
+        await Folge(() => Seite(anna) == "NewPassword" && Seite(ben) == "NewPassword");
+        Feld<TextEntry>(anna, "_secret").Paste("kurz");
+        Ruf(anna, "ShowTexts", false);
+        Assert.Contains("Noch 6 Zeichen", Texte(anna));
+        Ruf(anna, "Next");
+        Assert.Equal("NewPassword", Seite(anna));
+        Feld<TextEntry>(anna, "_secret").Clear();
+        foreach (var (m, name) in new[] { (anna, "Anna"), (ben, "Ben") })
+        {
             Feld<TextEntry>(m, "_secret").Paste(PASSWORT);
-            Feld<TextEntry>(m, "_key").Paste(_konten.CreateInvite("Test"));
             Ruf(m, "ShowTexts", false);
             Assert.DoesNotContain(Texte(m), t => t.Contains(PASSWORT));
-            Waehle(m, "Konto erstellen");
+            Ruf(m, "Next");
+            Assert.Equal("NewPassword", Seite(m));   // es fehlt noch das zweite Mal
+            Feld<TextEntry>(m, "_repeat").Paste("ein langes Passwrot");
+            Ruf(m, "Next");
+            Assert.Equal(("NewPassword", "Die beiden Passwörter sind verschieden"), (Seite(m), Problem(m)));
+            Feld<TextEntry>(m, "_repeat").Paste(PASSWORT);
+            Ruf(m, "Next");
+            Assert.Equal("DisplayName", Seite(m));
+            Feld<TextEntry>(m, "_name").Clear();
+            Feld<TextEntry>(m, "_name").Paste(name);
+            Ruf(m, "Next");
         }
         await Folge(() => Seite(anna) == "Lobby" && Seite(ben) == "Lobby" && Feld<SharedLobby>(anna, "_shared") != null);
         Assert.Equal(2, _konten.All.Length);
@@ -139,8 +171,20 @@ public sealed class EingangMaskenTests : IAsyncLifetime
 
         // Gesperrt: beim nächsten Nachfragen steht Ben wieder vor der Anmeldung
         _konten.SetLocked("Ben", true);
-        await Folge(() => Seite(ben) == "Account");
+        await Folge(() => Seite(ben) == "Email");
         Assert.Equal("Bitte neu anmelden", Problem(ben));
+
+        // Bekannte Adresse: nur noch das Passwort
+        _konten.SetLocked("Ben", false);
+        Ruf(ben, "Next");
+        await Folge(() => Seite(ben) == "Password");
+        Feld<TextEntry>(ben, "_secret").Paste("falsches Passwort");
+        Ruf(ben, "Next");
+        await Folge(() => Problem(ben) == "Das Passwort stimmt nicht");
+        Feld<TextEntry>(ben, "_secret").Clear();
+        Feld<TextEntry>(ben, "_secret").Paste(PASSWORT);
+        Ruf(ben, "Next");
+        await Folge(() => Seite(ben) == "Lobby");
         Feld<OnlineClient>(anna, "_client").Dispose();
         Ruf(anna, "LeaveGate");
         Ruf(ben, "LeaveGate");

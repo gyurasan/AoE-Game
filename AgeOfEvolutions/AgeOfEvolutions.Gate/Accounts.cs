@@ -7,7 +7,8 @@ namespace AgeOfEvolutions.Gate;
 
 /// <summary>Ein Key, mit dem jemand genau ein Konto anlegen darf. <paramref name="For"/>: für wen er gedacht ist.</summary>
 public sealed record Invite(string Id, string Hash, string For, DateTime Expires, string? UsedBy = null);
-public sealed record Account(string Name, string Salt, string Password, DateTime Created, bool Locked = false);
+/// <summary>Man meldet sich mit <paramref name="Email"/> an; <paramref name="Name"/> sehen die anderen.</summary>
+public sealed record Account(string Name, string Salt, string Password, DateTime Created, bool Locked = false, string Email = "");
 /// <summary>Beweist eine Anmeldung, damit das Spiel sich das Passwort nicht merken muss.</summary>
 public sealed record Ticket(string Hash, string Account, DateTime Expires);
 
@@ -72,53 +73,64 @@ public sealed class Accounts
         }
     }
 
-    public async Task<(AccountResult Result, string Ticket)> RegisterAsync(string? key, string? name, string? password)
+    /// <summary>Ob es zu dieser Adresse schon ein Konto gibt. Mit <paramref name="key"/> auch, ob er noch gilt.</summary>
+    public (AccountResult Result, bool Known) Look(string? email, string? key)
     {
+        email = email?.Trim() ?? "";
+        if (!AccountRules.IsEmail(email))
+            return (AccountResult.BadEmail, false);
+        lock (_lock)
+            return (key == null || IsOpen(key) ? AccountResult.Ok : AccountResult.BadKey, FindEmail(email) != null);
+    }
+
+    public async Task<(AccountResult Result, string Ticket)> RegisterAsync(string? key, string? email, string? password, string? name)
+    {
+        email = email?.Trim() ?? "";
         name = name?.Trim() ?? "";
         lock (_lock)
-            if (Check(key, name, password) is not AccountResult.Ok and var refused)
+            if (Check(key, email, name, password) is not AccountResult.Ok and var refused)
                 return (refused, "");
         byte[] salt = RandomNumberGenerator.GetBytes(16);
         string hash = await SlowHashAsync(password!, salt);
         lock (_lock)
         {
             // Inzwischen kann ein anderer denselben Key oder Namen genommen haben
-            if (Check(key, name, password) is not AccountResult.Ok and var refused)
+            if (Check(key, email, name, password) is not AccountResult.Ok and var refused)
                 return (refused, "");
             string wanted = HashOf(Plain(key!));
             string ticket = NewTicket(name, out var stored);
             Save(new Contents(_contents.Invites.Select(i => i.Hash == wanted ? i with { UsedBy = name } : i).ToList(),
-                [.. _contents.Accounts, new Account(name, Convert.ToHexString(salt), hash, _now())], [.. _contents.Tickets, stored]));
+                [.. _contents.Accounts, new Account(name, Convert.ToHexString(salt), hash, _now(), Email: email)], [.. _contents.Tickets, stored]));
             return (AccountResult.Ok, ticket);
         }
     }
 
-    /// <summary>Unbekannter Name, falsches Passwort und gesperrtes Konto geben dieselbe Antwort nach derselben Rechenzeit.</summary>
-    public async Task<(AccountResult Result, string Ticket)> LoginAsync(string? name, string? password)
+    /// <summary>Unbekannte Adresse, falsches Passwort und gesperrtes Konto geben dieselbe Antwort nach derselben Rechenzeit.</summary>
+    public async Task<(AccountResult Result, string Ticket)> LoginAsync(string? email, string? password)
     {
-        name = name?.Trim() ?? "";
+        email = email?.Trim() ?? "";
         password ??= "";
         if (password.Length > MAX_PASSWORD)
             return (AccountResult.WrongLogin, "");
         Account? account;
         lock (_lock)
         {
-            account = Find(name);
-            if (account != null && _failures.TryGetValue(name, out var f) && f.Count >= MAX_FAILURES && _now() - f.Last < Pause)
+            account = FindEmail(email);
+            if (account != null && _failures.TryGetValue(email, out var f) && f.Count >= MAX_FAILURES && _now() - f.Last < Pause)
                 return (AccountResult.TooMany, "");
         }
         string hash = await SlowHashAsync(password, account != null ? Convert.FromHexString(account.Salt) : _pepper);
         lock (_lock)
         {
             // Sperre oder neues Passwort während des Rechnens gelten schon
-            account = Find(name);
+            account = FindEmail(email);
             if (account == null || !Same(account.Password, hash) || account.Locked)
             {
                 if (account != null)
-                    _failures[name] = (_failures.TryGetValue(name, out var f) && _now() - f.Last < Pause ? f.Count + 1 : 1, _now());
+                    _failures[email] = (_failures.TryGetValue(email, out var f) && _now() - f.Last < Pause ? f.Count + 1 : 1, _now());
                 return (AccountResult.WrongLogin, "");
             }
-            _failures.Remove(name);
+            _failures.Remove(email);
             string ticket = NewTicket(account.Name, out var stored);
             Save(_contents with { Tickets = [.. _contents.Tickets.Where(t => t.Expires > _now()), stored] });
             return (AccountResult.Ok, ticket);
@@ -168,7 +180,7 @@ public sealed class Accounts
             if (Find(name) is not { } account)
                 return AccountResult.BadName;
             Replace(account, account with { Salt = Convert.ToHexString(salt), Password = hash }, dropTickets: true);
-            _failures.Remove(name);
+            _failures.Remove(account.Email);
             return AccountResult.Ok;
         }
     }
@@ -180,12 +192,21 @@ public sealed class Accounts
         return await SetPasswordAsync(name, password) == AccountResult.Ok ? password : null;
     }
 
-    private AccountResult Check(string? key, string name, string? password)
+    private bool IsOpen(string? key)
     {
         string hash = HashOf(Plain(key ?? ""));
+        return _contents.Invites.Any(i => i.Hash == hash && i.UsedBy == null && i.Expires > _now());
+    }
+
+    private AccountResult Check(string? key, string email, string name, string? password)
+    {
         // Zuerst der Key: Ohne ihn erfährt niemand, welche Namen es gibt
-        if (!_contents.Invites.Any(i => i.Hash == hash && i.UsedBy == null && i.Expires > _now()))
+        if (!IsOpen(key))
             return AccountResult.BadKey;
+        if (!AccountRules.IsEmail(email))
+            return AccountResult.BadEmail;
+        if (FindEmail(email) != null)
+            return AccountResult.EmailTaken;
         if (name.Length < MIN_NAME || name.Length > Protocol.MAX_NAME || !name.All(c => char.IsLetterOrDigit(c) || c is '-' or '_'))
             return AccountResult.BadName;
         if (!IsGoodPassword(password))
@@ -196,6 +217,8 @@ public sealed class Accounts
     private static bool IsGoodPassword(string? password) => password is { Length: >= MIN_PASSWORD and <= MAX_PASSWORD };
 
     private Account? Find(string name) => _contents.Accounts.FirstOrDefault(a => string.Equals(a.Name, name, StringComparison.OrdinalIgnoreCase));
+
+    private Account? FindEmail(string email) => _contents.Accounts.FirstOrDefault(a => string.Equals(a.Email, email, StringComparison.OrdinalIgnoreCase));
 
     private void Replace(Account old, Account changed, bool dropTickets)
         => Save(_contents with

@@ -195,8 +195,8 @@ public class ZuschauerTests
         waehle.Invoke(maske, new object[] { 2 });
         Tippe("falsch");
         Ruf("ShowTexts", false);
-        Assert.Equal("Spielername: Ädmin", Feld<MenuEntry>("_nameEntry")!.Text);
-        Assert.Equal("Admin-Passwort (freiwillig): ******", Feld<MenuEntry>("_passwordEntry")!.Text);
+        Assert.Equal("Ädmin", Feld<MenuEntry>("_nameEntry")!.Text);
+        Assert.StartsWith("******", Feld<MenuEntry>("_passwordEntry")!.Text);
         Ruf("Login");
         for (int i = 0; i < 500 && Feld<OnlineClient>("_client") != null; i++) { Ruf("Follow"); await Task.Delay(10); }
         Assert.Equal("Falsches Admin-Passwort", Feld<string>("_problem"));

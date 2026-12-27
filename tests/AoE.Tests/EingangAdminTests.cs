@@ -100,14 +100,15 @@ public sealed class EingangAdminTests : IAsyncLifetime
         Assert.False(offen.GetProperty("expired").GetBoolean());
         Assert.Equal(HttpStatusCode.NoContent, (await Schick("/invites/revoke", new { id = offen.GetProperty("id").GetString() })).StatusCode);
 
-        var (ergebnis, schein) = await _konten.RegisterAsync(key, "Joe", PASSWORT);
+        var (ergebnis, schein) = await _konten.RegisterAsync(key, KontenTests.Mail("Joe"), PASSWORT, "Joe");
         Assert.Equal(AccountResult.Ok, ergebnis);
         var stand = await Stand();
         Assert.Equal(0, stand.GetProperty("invites").GetArrayLength());
         Assert.Equal("s1", stand.GetProperty("down")[0].GetString());
         Assert.Equal("Joe", stand.GetProperty("accounts")[0].GetProperty("name").GetString());
         Assert.DoesNotContain("alt", stand.GetProperty("accounts")[0].EnumerateObject().Select(p => p.Name.ToLowerInvariant()));
-        Assert.Equal(3, stand.GetProperty("accounts")[0].EnumerateObject().Count());   // weder Prüfsumme noch Salz
+        Assert.Equal("Joe@test.ch", stand.GetProperty("accounts")[0].GetProperty("email").GetString());
+        Assert.Equal(4, stand.GetProperty("accounts")[0].EnumerateObject().Count());   // weder Prüfsumme noch Salz
 
         var gesperrt = await (await Schick("/accounts/lock", new { name = "Joe", locked = true })).Content.ReadFromJsonAsync<JsonElement>();
         Assert.Equal("s1", gesperrt.GetProperty("missed")[0].GetString());
@@ -116,8 +117,8 @@ public sealed class EingangAdminTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.NotFound, (await Schick("/accounts/lock", new { name = "Niemand", locked = true })).StatusCode);
 
         string neu = (await (await Schick("/accounts/password", new { name = "Joe" })).Content.ReadFromJsonAsync<JsonElement>()).GetProperty("password").GetString()!;
-        Assert.Equal(AccountResult.WrongLogin, (await _konten.LoginAsync("Joe", PASSWORT)).Result);
-        Assert.Equal(AccountResult.Ok, (await _konten.LoginAsync("Joe", neu)).Result);
+        Assert.Equal(AccountResult.WrongLogin, (await _konten.LoginAsync(KontenTests.Mail("Joe"), PASSWORT)).Result);
+        Assert.Equal(AccountResult.Ok, (await _konten.LoginAsync(KontenTests.Mail("Joe"), neu)).Result);
         Assert.Equal(HttpStatusCode.NotFound, (await Schick("/accounts/password", new { name = "Niemand" })).StatusCode);
     }
 }

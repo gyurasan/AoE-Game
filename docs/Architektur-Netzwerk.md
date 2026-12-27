@@ -98,7 +98,8 @@ bleibt dadurch klein.
 
 ## 3. Konto erstellen und anmelden
 
-Ein Konto bekommt nur, wer einen Key hat. Danach braucht es ihn nicht mehr.
+Ein Konto bekommt nur, wer einen Key hat. Danach braucht es ihn nicht mehr. Das Spiel fragt zuerst nach der E-Mail-Adresse und
+zeigt dann eine Frage je Seite: bei einem bekannten Konto das Passwort, sonst Key, neues Passwort und Anzeigename.
 
 ```mermaid
 sequenceDiagram
@@ -110,13 +111,22 @@ sequenceDiagram
     A->>D: Key für „Joe“ anlegen
     D-->>A: K7QF-…, nur jetzt im Klartext
     A->>S: schickt den Key
-    S->>G: Key, Name, Passwort
+    S->>G: E-Mail-Adresse
+    G->>D: POST /api/check
+    D-->>G: noch kein Konto
+    S->>G: Key
+    G->>D: POST /api/check, mit Key
+    D-->>G: Key gilt
+    S->>G: Passwort, Anzeigename
     G->>D: POST /api/register
-    D->>D: Key gültig? Name frei? Passwort lang genug?
+    D->>D: Key gültig? Adresse und Name frei? Passwort lang genug?
     D->>D: Prüfsummen speichern, Key verbraucht
     D-->>G: Anmeldeschein
     Note over G: merkt sich den Schein, nie das Passwort
-    S->>G: an einem anderen Rechner: Name, Passwort
+    S->>G: an einem anderen Rechner: E-Mail-Adresse
+    G->>D: POST /api/check
+    D-->>G: Konto bekannt
+    S->>G: Passwort
     G->>D: POST /api/login
     D-->>G: neuer Anmeldeschein
 ```
@@ -146,7 +156,10 @@ stateDiagram-v2
 | Passwort | mindestens 10 Zeichen; PBKDF2-SHA256, 600 000 Runden, eigenes Salz |
 | Anmeldeschein | 32 zufällige Bytes, 30 Tage; gespeichert ist nur SHA-256 davon |
 | Verfällt bei | Abmelden, Sperre, neuem Passwort |
-| Falscher Name, falsches Passwort, gesperrt | dieselbe Antwort, damit niemand Namen erraten kann |
+| E-Mail-Adresse | Damit meldet man sich an. Groß und klein zählen gleich. Es geht keine Nachricht dorthin, geprüft wird nur die Form |
+| Anzeigename | sehen die anderen Spieler, 3 bis 24 Buchstaben oder Ziffern, einmalig |
+| Falsches Passwort, gesperrt | dieselbe Antwort |
+| „Gibt es zu dieser Adresse ein Konto?“ | beantwortet `/api/check` jedem, damit das Spiel richtig weiterfragt; höchstens 20 Anfragen je Minute und Anschluss |
 
 ## 4. Der Weg ins Spiel
 

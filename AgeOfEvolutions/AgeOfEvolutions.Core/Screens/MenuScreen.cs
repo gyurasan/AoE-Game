@@ -38,6 +38,16 @@ abstract class MenuScreen : GameScreen
     private Vector2 titleCenter;
     private float ui = 1f;
 
+    // Ein Formular ist linksbündig und gleich breit, egal was darin steht
+    private const float FORM_WIDTH = 760f, FORM_PAD = 52f, SMALL_TEXT = 27f, SMALL_LINE = 34f, FIELD_HEIGHT = 62f, LINK_HEIGHT = 42f, FORM_GAP = 16f;
+    private static readonly Color FieldFill = new Color(16, 10, 5) * 0.95f, FieldBorder = new Color(120, 92, 45), Button = new Color(150, 98, 30), ButtonSelected = new Color(190, 128, 40);
+    private readonly List<(string Text, float Y, float Height, Color Color)> formTexts = new List<(string, float, float, Color)>();
+
+    /// <summary>Als Formular zeichnen: oben <see cref="Step"/>, Titel und <see cref="Intro"/>, dann die Einträge nach ihrem <see cref="MenuEntry.Look"/>.</summary>
+    protected virtual bool IsForm => false;
+    protected string Step { get; set; }
+    protected string Intro { get; set; }
+
     // Der sichtbare Ausschnitt, wenn nicht alle Einträge ins Fenster passen
     private int firstShown, shownRows;
     private Rectangle scrollTrack, scrollThumb;
@@ -290,6 +300,11 @@ abstract class MenuScreen : GameScreen
         int width = parameters.BackBufferWidth;
         int height = parameters.BackBufferHeight;
         ui = MenuStyle.UiScale(height);
+        if (IsForm)
+        {
+            UpdateForm(width, height);
+            return;
+        }
 
         float entryWidth = MIN_ENTRY_WIDTH * ui;
         foreach (MenuEntry entry in menuEntries)
@@ -336,6 +351,87 @@ abstract class MenuScreen : GameScreen
         }
     }
 
+    private void UpdateForm(int width, int height)
+    {
+        scrollTrack = scrollThumb = Rectangle.Empty;
+        formTexts.Clear();
+        entryRects.Clear();
+        float inner = Math.Min(FORM_WIDTH * ui, width - 2 * (FORM_PAD + WINDOW_MARGIN) * ui), y = 0;
+        float small(string text) => MenuStyle.TextWidth(ScreenManager, text, SMALL_TEXT * ui);
+        void write(string text, float textHeight, float lineHeight, Color color)
+        {
+            formTexts.Add((text, y + lineHeight * ui / 2f, textHeight * ui, color));
+            y += lineHeight * ui;
+        }
+
+        if (!string.IsNullOrEmpty(Step))
+            write(Step, SMALL_TEXT, SMALL_LINE, MenuStyle.PanelBorder);
+        write(Title ?? "", TITLE_HEIGHT, TITLE_HEIGHT + 10f, MenuStyle.Gold);
+        foreach (string line in MenuStyle.Wrap(Intro, inner, small))
+            write(line, SMALL_TEXT, SMALL_LINE, MenuStyle.Text);
+        y += FORM_GAP * ui;
+
+        foreach (MenuEntry entry in menuEntries)
+        {
+            if (entry.Look == EntryLook.Field && !string.IsNullOrEmpty(entry.Caption))
+                write(entry.Caption, SMALL_TEXT, SMALL_LINE + 6f, MenuStyle.Text);
+            // Der Hinweis behält Platz für zwei Zeilen, damit beim Tippen nichts springt
+            float entryHeight = (entry.Look switch { EntryLook.Note => 2 * SMALL_LINE, EntryLook.Link => LINK_HEIGHT, _ => FIELD_HEIGHT }) * ui;
+            entryRects.Add(new Rectangle(0, (int)y, (int)(entry.Look == EntryLook.Link ? Math.Min(inner, small(entry.Text)) : inner), (int)entryHeight));
+            y += entryHeight + (entry.Look == EntryLook.Link ? 0 : FORM_GAP * ui);
+        }
+
+        int pad = (int)(FORM_PAD * ui);
+        panelRect = new Rectangle((int)(width - inner) / 2 - pad, (int)(height - y) / 2 - pad, (int)inner + 2 * pad, (int)y + 2 * pad);
+        for (int i = 0; i < entryRects.Count; i++)
+        {
+            Rectangle rect = entryRects[i];
+            rect.Offset(panelRect.X + pad, panelRect.Y + pad);
+            entryRects[i] = rect;
+        }
+    }
+
+    private void DrawForm(float alpha)
+    {
+        int left = panelRect.X + (int)(FORM_PAD * ui), top = panelRect.Y + (int)(FORM_PAD * ui), shadow = Math.Max(1, (int)(2 * ui)), line = Math.Max(2, (int)(2 * ui));
+        MenuStyle.DrawPanel(ScreenManager, panelRect, MenuStyle.PanelFill, MenuStyle.PanelBorder, Math.Max(2, (int)(3 * ui)), alpha);
+        foreach (var (text, y, textHeight, color) in formTexts)
+            MenuStyle.DrawTextLeft(ScreenManager, text, new Vector2(left, top + y), textHeight, color, alpha, shadow);
+
+        for (int i = 0; i < menuEntries.Count; i++)
+        {
+            MenuEntry entry = menuEntries[i];
+            Rectangle rect = entryRects[i];
+            bool isSelected = IsActive && i == selectedEntry;
+            switch (entry.Look)
+            {
+                case EntryLook.Field:
+                    MenuStyle.DrawPanel(ScreenManager, rect, FieldFill, isSelected ? MenuStyle.Gold : FieldBorder, line, alpha);
+                    float textPad = 18f * ui;
+                    string shown = MenuStyle.Tail(entry.Text, rect.Width - 2 * textPad, text => MenuStyle.TextWidth(ScreenManager, text, ENTRY_TEXT_HEIGHT * ui));
+                    MenuStyle.DrawTextLeft(ScreenManager, shown, new Vector2(rect.X + textPad, rect.Center.Y), ENTRY_TEXT_HEIGHT * ui, entry.Enabled ? Color.White : MenuStyle.TextDisabled, alpha, shadow);
+                    break;
+                case EntryLook.Primary:
+                    MenuStyle.DrawPanel(ScreenManager, rect, isSelected ? ButtonSelected : Button, MenuStyle.Gold, isSelected ? line : 0, alpha);
+                    MenuStyle.DrawText(ScreenManager, entry.Text, rect.Center.ToVector2(), ENTRY_TEXT_HEIGHT * ui, entry.Enabled ? Color.White : MenuStyle.Text, alpha, shadow);
+                    break;
+                case EntryLook.Link:
+                    MenuStyle.DrawTextLeft(ScreenManager, entry.Text, new Vector2(rect.X, rect.Center.Y), SMALL_TEXT * ui, isSelected ? MenuStyle.Gold : MenuStyle.Text, alpha, shadow);
+                    if (isSelected)
+                        MenuStyle.DrawPanel(ScreenManager, new Rectangle(rect.X, rect.Center.Y + (int)(SMALL_TEXT * ui / 2f), rect.Width, line), MenuStyle.Gold, MenuStyle.Gold, 0, alpha);
+                    break;
+                case EntryLook.Note:
+                    float at = rect.Y + SMALL_LINE * ui / 2f;
+                    foreach (string part in MenuStyle.Wrap(entry.Text, rect.Width, text => MenuStyle.TextWidth(ScreenManager, text, SMALL_TEXT * ui)))
+                    {
+                        MenuStyle.DrawTextLeft(ScreenManager, part, new Vector2(rect.X, at), SMALL_TEXT * ui, entry.Tint ?? new Color(170, 155, 130), alpha, shadow);
+                        at += SMALL_LINE * ui;
+                    }
+                    break;
+            }
+        }
+    }
+
     /// <summary>
     /// Updates the menu screen.
     /// </summary>
@@ -364,6 +460,12 @@ abstract class MenuScreen : GameScreen
 
         // Ohne GlobalTransformation: Fensterpixel, die Schrift wird nicht gestreckt
         spriteBatch.Begin();
+        if (IsForm)
+        {
+            DrawForm(alpha);
+            spriteBatch.End();
+            return;
+        }
 
         MenuStyle.DrawPanel(ScreenManager, panelRect, MenuStyle.PanelFill, MenuStyle.PanelBorder,
                             Math.Max(2, (int)(3 * ui)), alpha);

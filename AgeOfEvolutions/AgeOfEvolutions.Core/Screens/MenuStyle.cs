@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using AgeOfEvolutions.ScreenManagers;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -52,6 +53,39 @@ static class MenuStyle
                                0f, Vector2.Zero, scale, SpriteEffects.None, 0f);
         spriteBatch.DrawString(font, text, position, color * alpha,
                                0f, Vector2.Zero, scale, SpriteEffects.None, 0f);
+    }
+
+    /// <summary>Wie <see cref="DrawText"/>, aber linksbündig: <paramref name="left"/> ist die Mitte des linken Rands.</summary>
+    public static void DrawTextLeft(ScreenManager screenManager, string text, Vector2 left, float pixelHeight, Color color, float alpha, int shadow)
+        => DrawText(screenManager, text, left + new Vector2(TextWidth(screenManager, text, pixelHeight) / 2f, 0), pixelHeight, color, alpha, shadow);
+
+    /// <summary>Bricht einen Text zwischen Wörtern um, damit keine Zeile breiter als <paramref name="width"/> wird. Ein einzelnes zu
+    /// langes Wort bleibt ganz.</summary>
+    public static List<string> Wrap(string text, float width, Func<string, float> measure)
+    {
+        var lines = new List<string>();
+        string line = "";
+        foreach (string word in (text ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries))
+        {
+            string longer = line.Length == 0 ? word : line + " " + word;
+            if (line.Length > 0 && measure(longer) > width)
+            {
+                lines.Add(line);
+                longer = word;
+            }
+            line = longer;
+        }
+        if (line.Length > 0)
+            lines.Add(line);
+        return lines;
+    }
+
+    /// <summary>Das Ende des Textes, das noch in die Breite passt: Beim Tippen zählt, was zuletzt kam.</summary>
+    public static string Tail(string text, float width, Func<string, float> measure)
+    {
+        while (text.Length > 1 && measure(text) > width)
+            text = text[1..];
+        return text;
     }
 
     /// <summary>Gefülltes Rechteck mit Rand; <paramref name="thickness"/> 0 lässt den Rand weg.</summary>

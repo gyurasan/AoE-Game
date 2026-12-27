@@ -16,13 +16,16 @@ using Microsoft.Xna.Framework.Input;
 namespace AgeOfEvolutions.Screens;
 
 /// <summary>
-/// „Neues Spiel“ → „Online“: Server und Spielername eingeben, dann ein neues Spiel anlegen, einem offenen beitreten oder bei einem
-/// laufenden zuschauen. Hat ein Spiel offene Plätze, geht es zuerst in den Warteraum: Es beginnt erst, wenn alle da und bereit sind. Mit dem Admin-Passwort darf man bei jedem Spiel zusehen und es beenden. Adresse und Name bleiben in den Einstellungen,
-/// das Passwort nur im Speicher, bis das Spiel beendet wird.
+/// „Neues Spiel“ → „Online“: zuerst die Anmeldung am Server im Internet, eine Frage je Seite: E-Mail-Adresse, dann das Passwort oder für
+/// ein neues Konto Key, Passwort und Name. Wer noch angemeldet ist, steht gleich in der Lobby. „Anderer Server“ verbindet mit einem
+/// Spielserver im Heimnetz, ohne Konto. In der Lobby legt man ein Spiel an, tritt einem offenen bei oder schaut bei einem laufenden zu. Hat
+/// ein Spiel offene Plätze, geht es zuerst in den Warteraum: Es beginnt erst, wenn alle da und bereit sind.
+/// Mit dem Admin-Passwort darf man bei jedem Spiel zusehen und es beenden. Passwörter bleiben nur im Speicher.
 /// </summary>
 internal sealed class OnlineScreen : MenuScreen
 {
-    private enum Page { Login, Account, Lobby, NewGame, Room }
+    // Alle bis DisplayName sind Formulare
+    private enum Page { Login, Email, Password, Key, NewPassword, DisplayName, Lobby, NewGame, Room }
 
     // Ab so vielen Spielen gibt es ein Suchfeld
     private const int SEARCH_FROM = 9;
@@ -39,7 +42,7 @@ internal sealed class OnlineScreen : MenuScreen
     private readonly MenuEntry _roomInfo = new("", enabled: false), _begin = new(""), _ready = new("");
     private readonly MapSize _mapSize;
     private readonly MapStyle _land;
-    private readonly bool _loginAtOnce;
+    private readonly bool _loginAtOnce, _toInternet;
     private OnlineClient _client;
     private Page _page;
     private SharedRoom[] _shown = Array.Empty<SharedRoom>();   // die Spiele, wie sie gerade in der Lobby stehen
@@ -49,10 +52,11 @@ internal sealed class OnlineScreen : MenuScreen
 
     // Über den Eingang im Internet: Er führt Konten und Lobby, eine Verbindung zu einem Spielserver gibt es erst fürs Spiel
     private static readonly TimeSpan LobbyEvery = TimeSpan.FromSeconds(2);
-    private readonly TextEntry _secret = new(Protocol.MAX_PASSWORD, secret: true), _key = new(40);
-    private readonly MenuEntry _secretEntry = new(""), _keyEntry = new(""), _signIn = new(""), _signUp = new(""), _signOut = new("");
+    private readonly TextEntry _email = new(AccountRules.MAX_EMAIL), _secret = new(Protocol.MAX_PASSWORD, secret: true), _repeat = new(Protocol.MAX_PASSWORD, secret: true), _key = new(40);
+    private readonly MenuEntry _emailEntry = new(""), _secretEntry = new(""), _repeatEntry = new(""), _keyEntry = new(""), _next = new(""), _reveal = new(""), _other = new(""), _signOut = new("");
     private GateClient _probe, _gate;
     private Task<bool> _probing;
+    private Task<(AccountResult? Result, bool Known)> _checking;
     private Task<(AccountResult? Result, SignedIn Account)> _signing;
     private Task<(SharedLobby Lobby, bool SignedOut)> _asking;
     private DateTime _askedAt;
@@ -62,7 +66,7 @@ internal sealed class OnlineScreen : MenuScreen
     private Action<OnlineClient> _then;   // was zu tun ist, sobald der Spielserver geantwortet hat
     private bool _sent, _unreachable;
 
-    /// <param name="server">Vorgabe statt der letzten Adresse.</param>
+    /// <param name="server">Ein bestimmter Server, statt gleich zu dem im Internet zu gehen.</param>
     /// <param name="password">Meldet sich damit gleich an (Startschalter --zuschauen).</param>
     /// <param name="mapSize">Vorschlag für ein neues Spiel, ebenso <paramref name="land"/>: die Wahl aus dem Hauptmenü.</param>
     public OnlineScreen(string server = null, string password = null, MapSize mapSize = MapSize.Standard, MapStyle land = MapStyle.Europa)
@@ -70,20 +74,21 @@ internal sealed class OnlineScreen : MenuScreen
     {
         (_mapSize, _land) = (mapSize, land);
         _loginAtOnce = password != null;
+        _toInternet = server == null && password == null;
         _password = new TextEntry(100, secret: true, password ?? _lastPassword);
         _server.Paste(server ?? _lastServer);
         _serverEntry.Selected += (_, _) => SelectEntry(1);
         _nameEntry.Selected += (_, _) =>
         {
-            if (_page == Page.Account)
-                SelectEntry(1);
+            if (_page == Page.DisplayName)
+                Next();
             else
                 Login();
         };
-        _secretEntry.Selected += (_, _) => SignIn(_key.Text.Trim().Length > 0);
-        _keyEntry.Selected += (_, _) => SignIn(true);
-        _signIn.Selected += (_, _) => SignIn(false);
-        _signUp.Selected += (_, _) => SignIn(true);
+        foreach (var entry in new[] { _emailEntry, _secretEntry, _repeatEntry, _keyEntry, _next })
+            entry.Selected += (_, _) => Next();
+        _reveal.Selected += (_, _) => { _secret.IsSecret = _repeat.IsSecret = !_secret.IsSecret; SelectEntry(0); };
+        _other.Selected += (_, _) => ShowOther();
         _signOut.Selected += (_, _) => SignOut();
         _passwordEntry.Selected += (_, _) => Login();
         _login.Selected += (_, _) => Login();
@@ -121,7 +126,7 @@ internal sealed class OnlineScreen : MenuScreen
             var entry = SelectedEntry < MenuEntries.Count ? MenuEntries[SelectedEntry] : null;
             return entry is not { Enabled: true } ? null : entry == _serverEntry ? _server : entry == _nameEntry ? _name
                  : entry == _passwordEntry ? _password : entry == _titleEntry ? _draft.Name : entry == _searchEntry ? _search
-                 : entry == _secretEntry ? _secret : entry == _keyEntry ? _key : null;
+                 : entry == _emailEntry ? _email : entry == _secretEntry ? _secret : entry == _repeatEntry ? _repeat : entry == _keyEntry ? _key : null;
         }
     }
 
@@ -129,9 +134,12 @@ internal sealed class OnlineScreen : MenuScreen
     {
         base.LoadContent();
         _name.Paste(Settings?.Settings.PlayerName is { Length: > 0 } name ? name : Environment.UserName);
+        _email.Paste(Settings?.Settings.GateEmail);
         ScreenManager.Game.Window.TextInput += OnTextInput;
         if (_loginAtOnce)
             Login();
+        else if (_toInternet && _server.Text == ServerAddress.DEFAULT)
+            ToInternet();
         else
             SelectEntry(_server.Text.Length == 0 ? 0 : 1);
     }
@@ -146,8 +154,13 @@ internal sealed class OnlineScreen : MenuScreen
 
     private void OnTextInput(object sender, TextInputEventArgs e)
     {
-        if (IsActive)
-            Focus?.Type(e.Character);
+        if (!IsActive || Focus is not { } field)
+            return;
+        string before = field.Text;
+        field.Type(e.Character);
+        // Die Meldung galt der alten Eingabe
+        if (IsForm && field.Text != before)
+            _problem = null;
     }
 
     public override void HandleInput(GameTime gameTime, InputState inputState)
@@ -158,12 +171,20 @@ internal sealed class OnlineScreen : MenuScreen
             bool command = keys.IsKeyDown(Keys.LeftControl) || keys.IsKeyDown(Keys.RightControl)
                            || keys.IsKeyDown(Keys.LeftWindows) || keys.IsKeyDown(Keys.RightWindows);   // ⌘ auf dem Mac
             if (command && keys.IsKeyDown(Keys.V) && before.IsKeyUp(Keys.V))
+            {
                 field.Paste(Clipboard.Read());
+                _problem = IsForm ? null : _problem;
+            }
             else if (keys.IsKeyDown(Keys.Delete) && before.IsKeyUp(Keys.Delete))
                 field.Clear();
             // Die Leertaste gehört hier zum Text, statt den Eintrag zu wählen
             if (keys.IsKeyDown(Keys.Space))
                 return;
+        }
+        if (IsForm && inputState.IsNewKeyPress(Keys.Tab, ControllingPlayer, out _))
+        {
+            SelectEntry((SelectedEntry + 1) % MenuEntries.Count(entry => entry.Look == EntryLook.Field));
+            return;
         }
         var (typingIn, page) = (Focus != null ? SelectedEntry : -1, _page);
         _clicked = inputState.IsLeftMouseButtonClicked();
@@ -184,15 +205,30 @@ internal sealed class OnlineScreen : MenuScreen
     /// <summary>„Zurück“ und Esc: aus dem neuen Spiel und dem Warteraum in die Lobby, sonst zurück zur Wahl „Offline oder Online“.</summary>
     protected override void OnCancel(PlayerIndex playerIndex)
     {
+        if (_signing != null)
+            return;   // gleich steht fest, ob man angemeldet ist
+        if (IsForm)
+            _problem = null;
         if (_page == Page.NewGame && !_starting)
             ShowLobby();
         else if (_page == Page.Room && _client != null)
             _client.Leave();   // die Lobby zeigt Follow, sobald der Server geantwortet hat
-        else if (_page == Page.Account)
+        else if (_page is Page.Password or Page.Key)
+            ShowEmail();
+        else if (_page == Page.NewPassword)
+            ShowKey();
+        else if (_page == Page.DisplayName)
+            ShowNewPassword();
+        else if (_page == Page.Email && _server.Text != ServerAddress.DEFAULT)
         {
             LeaveGate();
-            _problem = null;
             ShowLogin();
+        }
+        else if (_page == Page.Login && _toInternet)
+        {
+            _client?.Dispose();
+            _client = null;
+            ToInternet();
         }
         else
             base.OnCancel(playerIndex);
@@ -298,7 +334,9 @@ internal sealed class OnlineScreen : MenuScreen
     private IEnumerable<SharedRoom> Rooms
         => _gate != null ? _shared?.Rooms ?? Array.Empty<SharedRoom>() : _client.Rooms.Select(r => new SharedRoom("", r));
 
-    protected override (int Head, int Tail) Pinned => _page == Page.Lobby ? (_searchable ? 2 : 1, _gate != null ? 3 : 2) : base.Pinned;
+    protected override (int Head, int Tail) Pinned => _page == Page.Lobby ? (_searchable ? 2 : 1, _gate != null ? 4 : 2) : base.Pinned;
+
+    protected override bool IsForm => _page <= Page.DisplayName;
 
     private bool IsHost => _client?.Me is { IsHost: true };
 
@@ -366,15 +404,37 @@ internal sealed class OnlineScreen : MenuScreen
 
     // ---- Eingang im Internet ----
 
+    private void ToInternet()
+    {
+        LeaveGate();
+        _server.Clear();
+        _server.Paste(_lastServer = ServerAddress.DEFAULT);
+        ServerAddress.TryParse(_server.Text, out var address);
+        _gate = new GateClient(address);
+        EnterGate();
+    }
+
+    /// <summary>Weg vom Server im Internet, z. B. zu einem im Heimnetz.</summary>
+    private void ShowOther()
+    {
+        if (_client != null || _signing != null)
+            return;
+        LeaveGate();
+        _problem = null;
+        _server.Clear();
+        ShowLogin();
+        SelectEntry(0);
+    }
+
     /// <summary>Mit gemerktem Schein gleich in die Lobby oder zurück in ein Spiel, das noch läuft; sonst zur Anmeldung.</summary>
     private void EnterGate()
     {
         var saved = Settings?.Settings;
         _ticket = saved != null && saved.GateServer == _server.Text && saved.GateTicket is { Length: > 0 } ticket ? ticket : null;
-        _account = _name.Text.Trim();
+        _account = saved is { GateName.Length: > 0 } ? saved.GateName : _name.Text.Trim();
         if (_ticket == null)
         {
-            ShowAccount();
+            ShowEmail();
             return;
         }
         ShowLobby();
@@ -388,6 +448,19 @@ internal sealed class OnlineScreen : MenuScreen
 
     private void FollowGate()
     {
+        if (_checking is { IsCompleted: true })
+        {
+            var (result, known) = _checking.Result;
+            _checking = null;
+            if (result != AccountResult.Ok)
+                _problem = ReasonOf(result);
+            else if (known)
+                ShowPassword();
+            else if (_page == Page.Key)
+                ShowNewPassword();
+            else
+                ShowKey();
+        }
         if (_signing is { IsCompleted: true })
         {
             var (result, account) = _signing.Result;
@@ -395,13 +468,23 @@ internal sealed class OnlineScreen : MenuScreen
             if (result == AccountResult.Ok)
             {
                 (_ticket, _account) = (account.Ticket, account.Name);
+                if (Settings is { } settings)
+                    (settings.Settings.GateEmail, settings.Settings.GateName) = (_email.Text.Trim(), account.Name);
                 _secret.Clear();
+                _repeat.Clear();
                 _key.Clear();
                 SaveTicket();
                 ShowLobby();
             }
             else
+            {
+                // Dorthin zurück, wo es zu ändern ist
+                if (result == AccountResult.BadKey)
+                    ShowKey();
+                else if (result == AccountResult.EmailTaken)
+                    ShowPassword();
                 _problem = ReasonOf(result);
+            }
         }
         if (_asking is { IsCompleted: true })
         {
@@ -415,7 +498,7 @@ internal sealed class OnlineScreen : MenuScreen
             {
                 _ticket = null;
                 SaveTicket();
-                ShowAccount();
+                ShowEmail();
                 _problem = Lang.T("Bitte neu anmelden");
             }
             else if (_page == Page.Lobby && !Listed().SequenceEqual(_shown))
@@ -425,14 +508,57 @@ internal sealed class OnlineScreen : MenuScreen
             _asking = _gate.LobbyAsync(_ticket);
     }
 
-    private void SignIn(bool newAccount)
+    /// <summary>Weiter auf den Seiten der Anmeldung: prüft die Eingabe und fragt den Eingang, wenn er etwas wissen muss.</summary>
+    private void Next()
     {
-        if (_signing != null)
+        if (_checking != null || _signing != null)
             return;
-        _problem = newAccount && _key.Text.Trim().Length == 0 ? Lang.T("Für ein neues Konto brauchst du einen Key") : null;
-        if (_problem == null)
-            _signing = _gate.SignInAsync(_name.Text.Trim(), _secret.Text, newAccount ? _key.Text.Trim() : null);
+        _problem = null;
+        string email = _email.Text.Trim();
+        switch (_page)
+        {
+            case Page.Email when !AccountRules.IsEmail(email):
+                _problem = ReasonOf(AccountResult.BadEmail);
+                break;
+            case Page.Email:
+                _checking = _gate.CheckAsync(email);
+                break;
+            case Page.Password when _secret.Text.Length == 0:
+                _problem = Lang.T("Das Passwort fehlt");
+                break;
+            case Page.Password:
+                _signing = _gate.SignInAsync(email, _secret.Text);
+                break;
+            case Page.Key when KeyShape(_key.Text).Length == 0:
+                _problem = Lang.T("Der Key fehlt");
+                break;
+            case Page.Key:
+                _checking = _gate.CheckAsync(email, _key.Text);
+                break;
+            case Page.NewPassword when _secret.Text.Length < Protocol.MIN_PASSWORD:
+                _problem = ReasonOf(AccountResult.BadPassword);
+                SelectEntry(0);
+                break;
+            case Page.NewPassword when _repeat.Text.Length == 0:
+                SelectEntry(1);
+                break;
+            case Page.NewPassword when _repeat.Text != _secret.Text:
+                _problem = Lang.T("Die beiden Passwörter sind verschieden");
+                _repeat.Clear();
+                SelectEntry(1);
+                break;
+            case Page.NewPassword:
+                ShowDisplayName();
+                break;
+            case Page.DisplayName:
+                _signing = _gate.SignInAsync(email, _secret.Text, _key.Text, _name.Text.Trim());
+                break;
+        }
     }
+
+    /// <summary>Ein Key in Vierergruppen, egal wie er getippt wurde.</summary>
+    private static string KeyShape(string typed)
+        => string.Join('-', typed.Where(char.IsLetterOrDigit).Select(char.ToUpperInvariant).Chunk(4).Select(c => new string(c)));
 
     private string ReasonOf(AccountResult? result) => result switch
     {
@@ -440,7 +566,9 @@ internal sealed class OnlineScreen : MenuScreen
         AccountResult.BadName => Lang.F("Der Name braucht {0} bis {1} Buchstaben oder Ziffern, ohne Leerzeichen", Protocol.MIN_NAME, Protocol.MAX_NAME),
         AccountResult.NameTaken => Lang.T("Diesen Namen gibt es schon"),
         AccountResult.BadPassword => Lang.F("Das Passwort braucht mindestens {0} Zeichen", Protocol.MIN_PASSWORD),
-        AccountResult.WrongLogin => Lang.T("Name oder Passwort ist falsch"),
+        AccountResult.WrongLogin => Lang.T("Das Passwort stimmt nicht"),
+        AccountResult.BadEmail => Lang.T("Das ist keine vollständige E-Mail-Adresse"),
+        AccountResult.EmailTaken => Lang.T("Zu dieser Adresse gibt es inzwischen ein Konto"),
         AccountResult.TooMany => Lang.T("Zu viele Versuche, bitte kurz warten"),
         _ => _gate.IsSafe ? Lang.T("Der Server ist nicht erreichbar") : Lang.T("Unverschlüsselt geht das nur im Heimnetz"),
     };
@@ -453,7 +581,7 @@ internal sealed class OnlineScreen : MenuScreen
         _ticket = null;
         _shared = null;
         SaveTicket();
-        ShowAccount();
+        ShowEmail();
     }
 
     private void SaveTicket()
@@ -494,6 +622,7 @@ internal sealed class OnlineScreen : MenuScreen
         _gate?.Dispose();
         _probe = _gate = null;
         _probing = null;
+        _checking = null;
         _signing = null;
         _asking = null;
         _shared = null;
@@ -503,7 +632,13 @@ internal sealed class OnlineScreen : MenuScreen
 
     private string GateStatus() => _page switch
     {
-        Page.Account => _signing != null ? Lang.T("Verbinde …") : Lang.T("Neu hier? Key eintragen und „Konto erstellen“ wählen"),
+        _ when _checking != null || _signing != null => Lang.T("Einen Moment …"),
+        Page.Email => "",
+        Page.Password => Lang.T("Passwort vergessen? Wer dich eingeladen hat, kann es neu setzen."),
+        Page.Key => Lang.T("Er hat 16 Zeichen und gilt für genau ein Konto."),
+        Page.NewPassword => _secret.Text.Length == 0 ? Lang.F("Mindestens {0} Zeichen", Protocol.MIN_PASSWORD)
+            : _secret.Text.Length < Protocol.MIN_PASSWORD ? Lang.F("Noch {0} Zeichen", Protocol.MIN_PASSWORD - _secret.Text.Length) : _repeat.Text == _secret.Text ? Lang.T("Beide Eingaben stimmen überein") : Lang.T("Lang genug. Gib es zur Sicherheit noch einmal ein."),
+        Page.DisplayName => Lang.F("{0} bis {1} Buchstaben oder Ziffern, ohne Leerzeichen", Protocol.MIN_NAME, Protocol.MAX_NAME),
         Page.NewGame => Lang.F("Du spielst auf Platz 1 als {0}", _account),
         _ => _unreachable ? Lang.T("Der Server antwortet nicht, neuer Versuch …") : _shared == null ? Lang.T("Verbinde …") : Lang.F("Angemeldet als {0}", _account),
     };
@@ -513,6 +648,7 @@ internal sealed class OnlineScreen : MenuScreen
     private void Show(Page page, int selected, params MenuEntry[] entries)
     {
         _page = page;
+        Title = Lang.T("Online spielen");
         MenuEntries.Clear();
         foreach (var entry in entries)
         {
@@ -524,9 +660,79 @@ internal sealed class OnlineScreen : MenuScreen
         SelectEntry(selected);
     }
 
-    private void ShowLogin() => Show(Page.Login, 1, _serverEntry, _nameEntry, _passwordEntry, _login);
+    /// <summary>Eine Seite der Anmeldung: Felder, darunter der Hinweis, der Hauptknopf und die Nebenwege.</summary>
+    private void ShowForm(Page page, string step, string title, string intro, MenuEntry[] fields, MenuEntry go, params MenuEntry[] links)
+    {
+        _page = page;
+        (Step, Title, Intro) = (step, title, intro);
+        MenuEntries.Clear();
+        foreach (var field in fields)
+            Add(field, EntryLook.Field);
+        Add(_status, EntryLook.Note);
+        Add(go, EntryLook.Primary);
+        foreach (var link in links.Append(_back))
+            Add(link, EntryLook.Link);
+        _status.Enabled = false;
+        SelectEntry(0);
 
-    private void ShowAccount() => Show(Page.Account, _name.Text.Trim().Length == 0 ? 0 : 1, _nameEntry, _secretEntry, _keyEntry, _signIn, _signUp);
+        void Add(MenuEntry entry, EntryLook look)
+        {
+            (entry.Look, entry.Enabled) = (look, true);
+            MenuEntries.Add(entry);
+        }
+    }
+
+    private void ShowLogin()
+    {
+        _serverEntry.Caption = Lang.T("Adresse");
+        _nameEntry.Caption = Lang.T("Spielername");
+        _passwordEntry.Caption = Lang.T("Admin-Passwort (freiwillig)");
+        ShowForm(Page.Login, null, Lang.T("Anderer Server"), Lang.T("Für einen Spielserver im Heimnetz, zum Beispiel aoegame.lan. Dort brauchst du kein Konto."),
+            new[] { _serverEntry, _nameEntry, _passwordEntry }, _login);
+        SelectEntry(1);
+    }
+
+    private void ShowEmail()
+    {
+        _checking = null;
+        _secret.Clear();
+        _repeat.Clear();
+        _emailEntry.Caption = Lang.T("E-Mail-Adresse");
+        ShowForm(Page.Email, null, Lang.T("Online spielen"), Lang.T("Wie lautet deine E-Mail-Adresse? Hast du noch kein Konto, legen wir gleich eines an."),
+            new[] { _emailEntry }, _next, _other);
+    }
+
+    private void ShowPassword()
+    {
+        _secret.Clear();
+        _secret.IsSecret = true;
+        _secretEntry.Caption = Lang.T("Passwort");
+        ShowForm(Page.Password, null, Lang.T("Willkommen zurück"), Lang.F("Du meldest dich an als {0}.", _email.Text.Trim()), new[] { _secretEntry }, _next, _reveal);
+    }
+
+    private void ShowKey()
+    {
+        _checking = null;
+        _keyEntry.Caption = Lang.T("Key aus deiner Einladung");
+        ShowForm(Page.Key, Lang.F("Neues Konto, Schritt {0} von 3", 1), Lang.T("Einladung einlösen"), Lang.F("Für {0} gibt es noch kein Konto. Mit einem Key legst du eines an.", _email.Text.Trim()),
+            new[] { _keyEntry }, _next);
+    }
+
+    private void ShowNewPassword()
+    {
+        _secret.IsSecret = _repeat.IsSecret = true;
+        _secretEntry.Caption = Lang.T("Neues Passwort");
+        _repeatEntry.Caption = Lang.T("Passwort wiederholen");
+        ShowForm(Page.NewPassword, Lang.F("Neues Konto, Schritt {0} von 3", 2), Lang.T("Passwort festlegen"), Lang.T("Denk dir eines aus. Du brauchst es, wenn du dich auf einem anderen Gerät anmeldest."),
+            new[] { _secretEntry, _repeatEntry }, _next, _reveal);
+    }
+
+    private void ShowDisplayName()
+    {
+        _nameEntry.Caption = Lang.T("Anzeigename");
+        ShowForm(Page.DisplayName, Lang.F("Neues Konto, Schritt {0} von 3", 3), Lang.T("Dein Name im Spiel"), Lang.T("So sehen dich die anderen Spieler. Deine E-Mail-Adresse sehen sie nicht."),
+            new[] { _nameEntry }, _next);
+    }
 
     private void ShowLobby()
     {
@@ -568,7 +774,7 @@ internal sealed class OnlineScreen : MenuScreen
                 else
                     client.Watch(room.Id);
             }
-        }).Prepend(_searchEntry).Skip(_searchable ? 0 : 1).Prepend(_create).Concat(_gate != null ? new[] { _signOut } : Array.Empty<MenuEntry>()).ToArray());
+        }).Prepend(_searchEntry).Skip(_searchable ? 0 : 1).Prepend(_create).Concat(_gate != null ? new[] { _other, _signOut } : Array.Empty<MenuEntry>()).ToArray());
     }
 
     private void ShowNewGame()
@@ -620,14 +826,17 @@ internal sealed class OnlineScreen : MenuScreen
     private void ShowTexts(bool blink)
     {
         string Field(TextEntry field) => field.Shown + (Focus == field && blink ? "|" : "");
-        _serverEntry.Text = Lang.F("Server: {0}", Field(_server));
-        _nameEntry.Text = _page == Page.Account ? Lang.F("Benutzername: {0}", Field(_name)) : Lang.F("Spielername: {0}", Field(_name));
-        _secretEntry.Text = Lang.F("Passwort: {0}", Field(_secret));
-        _keyEntry.Text = Lang.F("Key (nur für ein neues Konto): {0}", Field(_key));
-        _signIn.Text = Lang.T("Anmelden");
-        _signUp.Text = Lang.T("Konto erstellen");
+        _serverEntry.Text = Field(_server);
+        _nameEntry.Text = Field(_name);
+        _emailEntry.Text = Field(_email);
+        _secretEntry.Text = Field(_secret);
+        _repeatEntry.Text = Field(_repeat);
+        _keyEntry.Text = KeyShape(_key.Text) + (Focus == _key && blink ? "|" : "");
+        _next.Text = _page switch { Page.Password => Lang.T("Anmelden"), Page.DisplayName => Lang.T("Konto erstellen"), _ => Lang.T("Weiter") };
+        _reveal.Text = _secret.IsSecret ? Lang.T("Passwort anzeigen") : Lang.T("Passwort verbergen");
+        _other.Text = Lang.T("Anderer Server");
         _signOut.Text = Lang.T("Abmelden");
-        _passwordEntry.Text = Lang.F("Admin-Passwort (freiwillig): {0}", Field(_password));
+        _passwordEntry.Text = Field(_password);
         _login.Text = Lang.T("Verbinden");
         _create.Text = Lang.T("Neues Spiel anlegen");
         if (_page == Page.Lobby)
@@ -635,7 +844,7 @@ internal sealed class OnlineScreen : MenuScreen
         _start.Text = _draft is { HasOpenSeats: true } ? Lang.T("Warteraum öffnen") : Lang.T("Spiel starten");
         if (_page == Page.Room)
             ShowRoomTexts();
-        _back.Text = Lang.T("Zurück");
+        _back.Text = _page is Page.Password or Page.Key ? Lang.T("Andere E-Mail-Adresse") : Lang.T("Zurück");
         if (_draft != null)
         {
             _titleEntry.Text = Lang.F("Name des Spiels: {0}", Field(_draft.Name));
@@ -647,7 +856,7 @@ internal sealed class OnlineScreen : MenuScreen
         }
         // Eine Absage muss auffallen, sonst sieht es aus, als wäre nichts geschehen
         string refusal = _problem ?? (_client?.State is OnlineState.Lobby or OnlineState.Room ? _client.Message : null);
-        _status.Tint = refusal != null ? Color.Tomato : _client == null && _gate == null ? null : MenuStyle.Gold;
+        _status.Tint = refusal != null ? Color.Tomato : _page == Page.NewPassword && _secret.Text.Length >= Protocol.MIN_PASSWORD && _repeat.Text == _secret.Text ? Color.LightGreen : IsForm ? null : _client == null && _gate == null ? null : MenuStyle.Gold;
         _status.Text = refusal ?? (_gate != null && _client == null ? GateStatus() : null) ?? _client?.State switch
         {
             OnlineState.Connecting => Lang.T("Verbinde …"),

@@ -2,7 +2,7 @@ using AgeOfEvolutions.Net;
 
 namespace AgeOfEvolutions.Gate;
 
-public sealed record AccountView(string Name, DateTime Created, bool Locked);
+public sealed record AccountView(string Name, string Email, DateTime Created, bool Locked);
 /// <summary>Ein Key, den noch niemand benutzt hat.</summary>
 public sealed record InviteView(string Id, string For, DateTime Expires, bool Expired);
 /// <param name="Down">Spielserver, die gerade nicht antworten.</param>
@@ -17,7 +17,7 @@ public sealed record ResetPassword(string? Name);
 /// die Anmeldung des Admins hat der Spielserver.</summary>
 public static class GateAdmin
 {
-    private const int MAX_FOR = 40;
+    private const int MAX_FOR = 100;
 
     public static void MapAccountsAdmin(this WebApplication app, GateOptions options, Accounts accounts)
     {
@@ -28,7 +28,7 @@ public static class GateAdmin
                 : AdminAccess.SamePassword(options.Secret, http.Request.Headers[Protocol.SECRET_HEADER]) ? await next(context) : Results.Unauthorized();
         });
         admin.MapGet("/accounts", async (GameServers servers) => Results.Ok(new AccountsOverview(
-            accounts.All.OrderBy(a => a.Name, StringComparer.OrdinalIgnoreCase).Select(a => new AccountView(a.Name, a.Created, a.Locked)).ToArray(),
+            accounts.All.OrderBy(a => a.Name, StringComparer.OrdinalIgnoreCase).Select(a => new AccountView(a.Name, a.Email, a.Created, a.Locked)).ToArray(),
             accounts.Invites.Where(i => i.UsedBy == null).OrderByDescending(i => i.Expires).Select(i => new InviteView(i.Id, i.For, i.Expires, i.Expires <= DateTime.UtcNow)).ToArray(),
             (await servers.LobbyAsync()).Down)));
         admin.MapPost("/invites", (NewInvite sent) =>

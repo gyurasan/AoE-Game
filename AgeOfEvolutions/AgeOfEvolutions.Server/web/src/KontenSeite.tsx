@@ -32,7 +32,7 @@ export function KontenSeite({ zurueck, abgemeldet }: { zurueck: () => void; abge
 function Verwaltung({ konten }: { konten: Konten }) {
   const [suche, setSuche] = useState('')
   const gesucht = suche.trim().toLocaleLowerCase('de')
-  const gezeigt = konten.accounts.filter(k => k.name.toLocaleLowerCase('de').includes(gesucht))
+  const gezeigt = konten.accounts.filter(k => `${k.name} ${k.email}`.toLocaleLowerCase('de').includes(gesucht))
   return (
     <main className="grid gap-12">
       <Keys einladungen={konten.invites} />
@@ -40,7 +40,7 @@ function Verwaltung({ konten }: { konten: Konten }) {
         <div className="flex flex-wrap items-end justify-between gap-4">
           <h2 className="text-3xl">{anzahl(konten.accounts.length, 'Konto', 'Konten')}</h2>
           {konten.accounts.length >= SUCHE_AB && (
-            <input type="search" value={suche} onChange={e => setSuche(e.target.value)} placeholder="Name suchen" aria-label="Name suchen" className="h-11 w-full rounded-lg border border-linie bg-flaeche px-3 sm:w-64" />
+            <input type="search" value={suche} onChange={e => setSuche(e.target.value)} placeholder="Name oder E-Mail suchen" aria-label="Name oder E-Mail suchen" className="h-11 w-full rounded-lg border border-linie bg-flaeche px-3 sm:w-64" />
           )}
         </div>
         {konten.accounts.length === 0 && <p className="mt-3 text-leise">Noch keines. Es entsteht, sobald jemand im Spiel seinen Key einlöst.</p>}
@@ -83,10 +83,10 @@ function Keys({ einladungen }: { einladungen: Einladung[] }) {
   return (
     <section>
       <h2 className="text-3xl">Neuer Key</h2>
-      <p className="mt-1 max-w-prose text-leise">Mit einem Key kann man genau ein Konto anlegen. Er gilt 14 Tage.</p>
+      <p className="mt-1 max-w-prose text-leise">Mit einem Key kann man genau ein Konto anlegen. Er gilt 14 Tage. Du schickst ihn selbst weiter, von hier geht keine Nachricht hinaus.</p>
       <form onSubmit={anlegen} className="mt-4 flex flex-wrap items-end gap-3">
-        <label className="grid flex-1 basis-60 gap-1 font-medium">Für wen?
-          <input name="fuer" required maxLength={40} pattern=".*\S.*" autoComplete="off" className="h-12 rounded-lg border border-linie bg-flaeche px-3 text-lg font-normal" />
+        <label className="grid flex-1 basis-60 gap-1 font-medium">Name oder E-Mail-Adresse, damit du weißt, für wen er ist
+          <input name="fuer" required maxLength={100} pattern=".*\S.*" autoComplete="off" className="h-12 rounded-lg border border-linie bg-flaeche px-3 text-lg font-normal" />
         </label>
         <button disabled={laeuft} className="flex h-12 items-center gap-2 rounded-lg bg-banner px-5 text-lg font-bold text-white hover:brightness-110 disabled:opacity-60"><KeyRound size={18} />Key anlegen</button>
       </form>
@@ -130,7 +130,8 @@ function KontoZeile({ konto }: { konto: Konto }) {
     <li className="rounded-xl bg-flaeche px-5 py-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <span className="min-w-0"><strong className="text-lg wrap-anywhere">{konto.name}</strong>
-          <span className={`ml-3 ${konto.locked ? 'text-warnung' : 'text-leise'}`}>{konto.locked ? 'gesperrt' : `seit ${datum(konto.created)}`}</span></span>
+          <span className={`ml-3 ${konto.locked ? 'text-warnung' : 'text-leise'}`}>{konto.locked ? 'gesperrt' : `seit ${datum(konto.created)}`}</span>
+          <span className="block text-leise wrap-anywhere">{konto.email}</span></span>
         <span className="flex flex-wrap gap-3">
           <Rueckfrage knopf={<><KeyRound size={18} />Neues Passwort</>} titel={`Neues Passwort für ${konto.name}?`} text="Das alte gilt dann nicht mehr, und an allen Geräten ist eine neue Anmeldung nötig."
             ja="Neu setzen" los={async () => setPasswort((await aendere<{ password: string }>('/accounts/password', { name: konto.name })).password)} />

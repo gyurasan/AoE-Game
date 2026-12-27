@@ -3,6 +3,9 @@ using Microsoft.Xna.Framework;
 
 namespace AgeOfEvolutions.Screens;
 
+/// <summary>Das Aussehen eines Eintrags in einem Formular (<see cref="MenuScreen.IsForm"/>): Eingabefeld, Hauptknopf, Nebenweg oder Hinweis.</summary>
+enum EntryLook { Field, Primary, Link, Note }
+
 /// <summary>
 /// Helper class represents a single entry in a MenuScreen: its text, whether
 /// it can be chosen, and an event raised when it is selected. Lage und
@@ -20,6 +23,10 @@ class MenuEntry
         get { return text; }
         set { text = value; }
     }
+
+    /// <summary>Nur in Formularen: das Aussehen und bei einem Feld die Überschrift darüber.</summary>
+    public EntryLook Look { get; set; }
+    public string Caption { get; set; }
 
     private bool enabled;
     /// <summary>Eigene Schriftfarbe, z. B. für eine Meldung; null: wie alle Einträge.</summary>

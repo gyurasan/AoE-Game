@@ -2,7 +2,7 @@
 http:
   routers:
     konto:
-      rule: 'Host(`{{ env "GAME_HOST" }}`) && Method(`POST`) && (Path(`/api/login`) || Path(`/api/register`))'
+      rule: 'Host(`{{ env "GAME_HOST" }}`) && Method(`POST`) && (Path(`/api/check`) || Path(`/api/login`) || Path(`/api/register`))'
       middlewares: [wenige]
       service: gate
       tls: &tls { certResolver: le }

@@ -47,11 +47,11 @@ rm -f geheim/scheine/*
 for i in $(seq 20); do
   key=$(schick /invites "{\"for\":\"Test $i\"}" | sed 's/.*"key":"\([^"]*\)".*/\1/')
   # Am Eingang gilt die Bremse je Adresse; 20 auf einmal sind genau erlaubt
-  "${EIN[@]}" -H 'Content-Type: application/json' -d "{\"key\":\"$key\",\"name\":\"Spieler$i\",\"password\":\"ein langes Passwort $i\"}" $AUSSEN/api/register \
+  "${EIN[@]}" -H 'Content-Type: application/json' -d "{\"key\":\"$key\",\"email\":\"spieler$i@test.ch\",\"name\":\"Spieler$i\",\"password\":\"ein langes Passwort $i\"}" $AUSSEN/api/register \
     | grep -o '"ticket":"[^"]*"' | cut -d'"' -f4 >> geheim/scheine/alle || true
 done
 pruefe "Konten angelegt" 20 "$(wc -l < geheim/scheine/alle | tr -d ' ')"
-pruefe "Zu viele Versuche werden gebremst" 429 "$(for _ in $(seq 25); do antwort -H 'Content-Type: application/json' -d '{"name":"x","password":"y"}' $AUSSEN/api/login; echo; done | sort -u | tail -1)"
+pruefe "Zu viele Versuche werden gebremst" 429 "$(for _ in $(seq 25); do antwort -H 'Content-Type: application/json' -d '{"email":"x@test.ch"}' $AUSSEN/api/check; echo; done | sort -u | tail -1)"
 sed -n 1,8p geheim/scheine/alle > geheim/scheine/a; sed -n 9,16p geheim/scheine/alle > geheim/scheine/b; sed -n 17,20p geheim/scheine/alle > geheim/scheine/c
 pruefe "Lobby mit Schein" 200 "$(antwort -H "Authorization: Bearer $(head -1 geheim/scheine/a)" $AUSSEN/api/lobby)"
 
