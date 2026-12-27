@@ -26,7 +26,7 @@ services:
     image: 10.0.0.56:5000/aoe-server:${VERSION}
     init: true
     read_only: true
-    tmpfs: [/tmp]
+    volumes: [{ type: tmpfs, target: /tmp }]   # „tmpfs:“ ignoriert der Swarm still
     cap_drop: [ALL]
     environment:
       SERVER_NAME: Homelab 2
@@ -46,7 +46,6 @@ services:
   sicherung:
     image: 10.0.0.56:5000/aoe-sicherung:1
     read_only: true
-    tmpfs: [/tmp]
     cap_drop: [ALL]
     environment:
       QUELLE: http://tunnel:8082/api/admin/backup
@@ -54,7 +53,7 @@ services:
       ZERTIFIKAT: /run/sicherung.crt
     secrets: [aoe_gate_secret]
     configs: [{ source: aoe_sicherung_crt, target: /run/sicherung.crt }]
-    volumes: ["sicherung:/sicherung"]
+    volumes: ["sicherung:/sicherung", { type: tmpfs, target: /tmp }]
     networks: [aoe]
     deploy:
       placement: { constraints: [node.hostname == raspi2] }

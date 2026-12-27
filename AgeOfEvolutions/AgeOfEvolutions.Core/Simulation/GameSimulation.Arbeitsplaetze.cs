@@ -71,9 +71,13 @@ public sealed partial class GameSimulation
     /// begehbar (Fisch — Wasser), bleibt es bei der Kachelmitte von <paramref
     /// name="cell"/>, damit FindPath keinen leeren Weg liefert und der Auftrag nicht
     /// „unerreichbar" wird.
+    /// Schräg zur Quelle liegt der Mittelpunkt auf der Ecke von vier Kacheln und zählt zu einer
+    /// anderen als der Quelle: Steht dort ein Haus, bleibt er knapp vor der Ecke auf seiner eigenen
+    /// Kachel, statt fast anderthalb Kacheln entfernt ins Leere zu schlagen.
     /// VERTRAG: cell == source ? GridToWorld(cell) : midpoint = GridToWorld(cell) +
     /// (GridToWorld(source) - GridToWorld(cell)) * 0.5; IsWalkable(WorldToGrid(midpoint))
-    /// ? midpoint : GridToWorld(cell).
+    /// ? midpoint : IsWalkable(source) ? GridToWorld(cell) + (GridToWorld(source) -
+    /// GridToWorld(cell)) * 0.45 : GridToWorld(cell).
     /// </summary>
     internal Vector2 WorkStandPoint(Vector2 cell, Vector2 source)
     {
@@ -82,7 +86,10 @@ public sealed partial class GameSimulation
             return cellCenter;
         var midpoint = cellCenter + (GridToWorld(source) - cellCenter) * 0.5f;
         var tile = WorldToGrid(midpoint);
-        return tileMap.IsWalkable((int)tile.X, (int)tile.Y) ? midpoint : cellCenter;
+        if (tileMap.IsWalkable((int)tile.X, (int)tile.Y))
+            return midpoint;
+        return tileMap.IsWalkable((int)source.X, (int)source.Y)
+            ? cellCenter + (GridToWorld(source) - cellCenter) * 0.45f : cellCenter;
     }
 
     /// <summary>

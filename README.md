@@ -198,6 +198,13 @@ Liegt der Ordner woanders, den Pfad anpassen - oder den Ordner ins Terminal zieh
 mit `unzip` statt im Finder entpackt, muss das Programm zusätzlich ausführbar machen:
 `chmod +x osx-arm64/AgeOfEvolutions`.
 
+## Online spielen
+
+„Neues Spiel“ → „Online“. Für den Server im Internet braucht es eine Einladung: Wer das erste Mal kommt, gibt seine
+E-Mail-Adresse und den Key ein, den er bekommen hat, oder meldet sich im Browser mit Google oder Microsoft an.
+Danach zeigt die Lobby alle offenen Spiele. Spiel und Server müssen zusammenpassen, online geht es ab Version 0.6.0.
+Einen eigenen Server beschreibt [Der Spielserver](docs/Server.md).
+
 ## Bauen und Starten
 
 ```bash
