@@ -1,0 +1,12 @@
+# Zu Hause: aus dem Tunnel zu den Spielservern, und aus dem Heimnetz zur Seite mit Keys und Konten in der Cloud
+http:
+  routers:
+    s1: { entryPoints: [tunnel], rule: "PathPrefix(`/s1/`)", middlewares: [ohne-namen], service: s1 }
+    s2: { entryPoints: [tunnel], rule: "PathPrefix(`/s2/`)", middlewares: [ohne-namen], service: s2 }
+    admin: { entryPoints: [admin], rule: "PathPrefix(`/`)", service: admin }
+  middlewares:
+    ohne-namen: { stripPrefix: { prefixes: ["/s1", "/s2"] } }
+  services:
+    s1: { loadBalancer: { servers: [{ url: '{{ env "S1_URL" }}' }] } }
+    s2: { loadBalancer: { servers: [{ url: '{{ env "S2_URL" }}' }] } }
+    admin: { loadBalancer: { servers: [{ url: 'http://{{ env "WG_PEER" }}:8082' }] } }

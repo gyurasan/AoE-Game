@@ -1,0 +1,27 @@
+# Wer von außen wohin darf. Alles andere beantwortet Traefik mit 404
+http:
+  routers:
+    konto:
+      rule: 'Host(`{{ env "GAME_HOST" }}`) && Method(`POST`) && (Path(`/api/login`) || Path(`/api/register`))'
+      middlewares: [wenige]
+      service: gate
+      tls: &tls { certResolver: le }
+    lobby:
+      rule: 'Host(`{{ env "GAME_HOST" }}`) && (Path(`/api/lobby`) || Path(`/api/logout`))'
+      middlewares: [viele]
+      service: gate
+      tls: *tls
+    spiele:
+      rule: 'Host(`{{ env "GAME_HOST" }}`) && (Path(`/s1/ws`) || Path(`/s2/ws`))'
+      middlewares: [viele, angemeldet]
+      service: tunnel
+      tls: *tls
+  middlewares:
+    # Je Adresse. Mehrere Spieler hinter demselben Anschluss zählen zusammen
+    wenige: { rateLimit: { average: 20, period: 1m, burst: 20 } }
+    viele: { rateLimit: { average: 30, period: 1s, burst: 60 } }
+    # Die beiden Kopfzeilen setzt nur der Anmeldedienst; was ein Client selbst mitschickt, ersetzt Traefik
+    angemeldet: { forwardAuth: { address: "http://127.0.0.1:8081/internal/auth", authResponseHeaders: [X-Aoe-User, X-Aoe-Secret] } }
+  services:
+    gate: { loadBalancer: { servers: [{ url: "http://127.0.0.1:8080" }] } }
+    tunnel: { loadBalancer: { servers: [{ url: "http://10.77.0.2:8092" }] } }

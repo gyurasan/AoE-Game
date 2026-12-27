@@ -6,6 +6,8 @@
 //   dotnet run --project tools/netz-bot -- [adresse URL] demo land:karte:anzahl:stufe,...   hält KI-Spiele dauerhaft am Laufen (Demo.cs)
 //
 //   adresse   Vorgabe http://localhost:8090
+//   eingang   die Adresse des Spielservers hinter dem Eingang, z. B. wss://name/s1/ws; adresse dient dann nur der Messung am Server
+//   scheine   Datei mit einem Anmeldeschein je Zeile, für jeden Client einer
 //   spieler   so viele Clients spielen mit, die KI füllt auf acht Plätze auf. 0: ein Zuschauer sieht acht KIs zu.
 //             Die Clients überlassen ihren Platz der Server-KI (Server mit ALLOW_AUTOPILOT=1), damit sich die Welt entwickelt
 //             wie in einem echten Spiel; sie bekommen trotzdem nur, was ihr Spieler sieht.
@@ -35,14 +37,16 @@ double minuten = double.Parse(Wert("minuten", "30"), System.Globalization.Cultur
 var land = Enum.Parse<MapStyle>(Wert("land", "europa"), true);
 var karte = Demo.Karte(Wert("karte", "world"));
 string? passwort = Wert("passwort", "") is { Length: > 0 } p ? p : null;
-var ws = new UriBuilder(adresse) { Scheme = adresse.Scheme == "https" ? "wss" : "ws", Path = Protocol.PATH }.Uri;
+var ws = Wert("eingang", "") is { Length: > 0 } eingang ? new Uri(eingang)
+    : new UriBuilder(adresse) { Scheme = adresse.Scheme == "https" ? "wss" : "ws", Path = Protocol.PATH }.Uri;
+string[] scheine = Wert("scheine", "") is { Length: > 0 } datei ? File.ReadAllLines(datei) : [];
 if (Wert("demo", "") is { Length: > 0 } liste)
 {
     await Demo.Laufen(ws, passwort, liste);
     return 0;
 }
 
-var clients = Enumerable.Range(0, Math.Max(1, spieler)).Select(i => new Bot($"Bot {i + 1}", ws, passwort, spieler > 0 ? stufe : null)).ToArray();
+var clients = Enumerable.Range(0, Math.Max(1, spieler)).Select(i => new Bot($"Bot {i + 1}", ws, passwort, spieler > 0 ? stufe : null, scheine.ElementAtOrDefault(i))).ToArray();
 foreach (var c in clients)
     await c.Verbinde();
 
@@ -118,7 +122,7 @@ Console.WriteLine(fehler.Count == 0 ? "\nAlles erfüllt." : $"\nNICHT ERFÜLLT (
 return fehler.Count == 0 ? 0 : 1;
 
 /// <summary>Ein Test-Client: hält denselben Stand der Welt, den später das Spiel zeichnet.</summary>
-sealed class Bot(string name, Uri adresse, string? passwort, int? stufe)
+sealed class Bot(string name, Uri adresse, string? passwort, int? stufe, string? schein = null)
 {
     public string Name => name;
     public readonly List<string> Fehler = new();
@@ -142,7 +146,7 @@ sealed class Bot(string name, Uri adresse, string? passwort, int? stufe)
     public async Task Verbinde()
     {
         using var frist = new CancellationTokenSource(TimeSpan.FromSeconds(20));
-        _verbindung = await WebSocketConnection.ConnectAsync(adresse, frist.Token);
+        _verbindung = await WebSocketConnection.ConnectAsync(adresse, frist.Token, schein);
         Schick(MessageType.Hello, new Hello(Protocol.VERSION, name, passwort, _schluessel, Resume: _schluessel != null));
         _lesen = Task.Run(() => Lies(_verbindung));
     }

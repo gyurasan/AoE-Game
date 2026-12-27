@@ -1,0 +1,3 @@
+tls:
+  certificates:
+    - { certFile: /geheim/zertifikat.pem, keyFile: /geheim/zertifikat.key }

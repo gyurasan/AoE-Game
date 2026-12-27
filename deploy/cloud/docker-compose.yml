@@ -1,0 +1,83 @@
+# Der Eingang im Internet: Tunnel, Traefik und Anmeldedienst auf einer kleinen VM. Aufbau: docs/Architektur-Netzwerk.md
+# Alle drei teilen sich ein Netz. Nach außen offen sind nur 80, 443 und der Tunnel; die Ports 8080 bis 8082 erreicht
+# man von außen nicht, 8082 (Keys und Konten) nur durch den Tunnel von zu Hause.
+# Braucht daneben .env (Vorlage .env.example) und den Ordner geheim/.
+name: aoe-eingang
+
+services:
+  tunnel:
+    image: ${REGISTRY:-aoe}/aoe-tunnel:${VERSION:-dev}
+    command: ["nur-tunnel"]
+    restart: unless-stopped
+    cap_drop: [ALL]
+    cap_add: [NET_ADMIN, SETUID, SETGID]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      WG_KEY_FILE: /run/secrets/tunnel_key
+      WG_PEER_KEY: ${WG_PEER_KEY:?öffentlicher Schlüssel von zu Hause}
+      WG_ADDRESS: 10.77.0.1
+      WG_PEER: 10.77.0.2
+      WG_PORT: "51820"
+    secrets: [tunnel_key]
+    ports:
+      - "80:80"
+      - "443:443"
+      - "51820:51820/udp"
+    logging: &protokoll { driver: json-file, options: { max-size: 10m, max-file: "3" } }
+
+  traefik:
+    image: traefik:v3.8
+    network_mode: service:tunnel
+    depends_on: { tunnel: { condition: service_started, restart: true } }
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      GAME_HOST: ${GAME_HOST:?Name der VM im Internet}
+    command:
+      - --providers.file.filename=/etc/traefik/eingang.yml
+      - --entrypoints.web.address=:80
+      - --entrypoints.web.http.redirections.entrypoint.to=websecure
+      - --entrypoints.websecure.address=:443
+      # Ein Spiel dauert Stunden, die Verbindung bleibt offen; nur das Lesen der Anfrage ist begrenzt
+      - --entrypoints.websecure.transport.respondingtimeouts.readtimeout=60s
+      - --certificatesresolvers.le.acme.tlschallenge=true
+      - --certificatesresolvers.le.acme.storage=/acme/acme.json
+      - --log.level=WARN
+      - --global.checknewversion=false
+      - --global.sendanonymoususage=false
+    volumes:
+      - ./eingang.yml:/etc/traefik/eingang.yml:ro
+      - acme:/acme
+    logging: *protokoll
+
+  gate:
+    image: ${REGISTRY:-aoe}/aoe-gate:${VERSION:-dev}
+    network_mode: service:tunnel
+    depends_on: { tunnel: { condition: service_started, restart: true } }
+    restart: unless-stopped
+    init: true
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      GATE_SECRET_FILE: /run/secrets/gate_secret
+      ADMIN_PASSWORD_FILE: /run/secrets/admin_password
+      GAME_SERVERS: s1=http://10.77.0.2:8092/s1,s2=http://10.77.0.2:8092/s2
+      GAMES_URL: ${GAMES_URL:-http://aoegame.lan/admin}
+    secrets: [gate_secret, admin_password]
+    volumes:
+      - konten:/data
+    logging: *protokoll
+
+volumes:
+  konten:
+  acme:
+
+secrets:
+  tunnel_key: { file: ./geheim/tunnel_key }
+  gate_secret: { file: ./geheim/gate_secret }
+  admin_password: { file: ./geheim/admin_password }
