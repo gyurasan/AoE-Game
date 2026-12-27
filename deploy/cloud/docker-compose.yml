@@ -1,6 +1,6 @@
 # Der Eingang im Internet: Tunnel, Traefik und Anmeldedienst auf einer kleinen VM. Aufbau: docs/Architektur-Netzwerk.md
 # Alle drei teilen sich ein Netz. Nach außen offen sind nur 80, 443 und der Tunnel; die Ports 8080 bis 8082 erreicht
-# man von außen nicht, 8082 (Keys und Konten) nur durch den Tunnel von zu Hause.
+# man von außen nicht, 8082 (Keys und Konten) nur durch den Tunnel, von den Spielservern zu Hause.
 # Braucht daneben .env (Vorlage .env.example) und den Ordner geheim/.
 name: aoe-eingang
 
@@ -65,10 +65,8 @@ services:
     security_opt: ["no-new-privileges:true"]
     environment:
       GATE_SECRET_FILE: /run/secrets/gate_secret
-      ADMIN_PASSWORD_FILE: /run/secrets/admin_password
       GAME_SERVERS: s1=http://10.77.0.2:8092/s1,s2=http://10.77.0.2:8092/s2
-      GAMES_URL: ${GAMES_URL:-http://aoegame.lan/admin}
-    secrets: [gate_secret, admin_password]
+    secrets: [gate_secret]
     volumes:
       - konten:/data
     logging: *protokoll
@@ -80,4 +78,3 @@ volumes:
 secrets:
   tunnel_key: { file: ./geheim/tunnel_key }
   gate_secret: { file: ./geheim/gate_secret }
-  admin_password: { file: ./geheim/admin_password }

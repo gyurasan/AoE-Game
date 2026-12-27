@@ -3,7 +3,7 @@ import { Fehler } from './daten'
 
 export interface Konto { name: string; created: string; locked: boolean }
 export interface Einladung { id: string; for: string; expires: string; expired: boolean }
-export interface Konten { accounts: Konto[]; invites: Einladung[]; down: string[]; games: string | null }
+export interface Konten { accounts: Konto[]; invites: Einladung[]; down: string[] }
 
 export const kontenAbfrage = queryOptions({
   queryKey: ['konten'],
@@ -14,7 +14,7 @@ export const kontenAbfrage = queryOptions({
   },
   refetchInterval: 5000,
 })
-export const useKonten = (angemeldet: boolean) => useQuery({ ...kontenAbfrage, enabled: angemeldet })
+export const useKonten = () => useQuery(kontenAbfrage)
 
 /** Schickt eine Änderung. Wirft einen Satz für den Nutzer, wenn sie nicht ankommt. */
 export async function aendere<T>(pfad: string, inhalt: object): Promise<T> {
@@ -26,6 +26,7 @@ export async function aendere<T>(pfad: string, inhalt: object): Promise<T> {
   }
   if (antwort.status === 401) throw new Error('Du bist nicht mehr angemeldet. Lade die Seite neu.')
   if (antwort.status === 404) throw new Error('Das gibt es nicht mehr. Die Liste wird gleich aktualisiert.')
+  if (antwort.status === 502) throw new Error('Der Anmeldedienst antwortet nicht.')
   if (!antwort.ok) throw new Error('Das hat nicht geklappt.')
   return (antwort.status === 204 ? undefined : await antwort.json()) as T
 }

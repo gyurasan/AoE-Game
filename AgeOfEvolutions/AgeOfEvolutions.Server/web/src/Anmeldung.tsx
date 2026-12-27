@@ -4,9 +4,7 @@ import { Dialog } from 'radix-ui'
 import { useState, type FormEvent } from 'react'
 import { anmelden, ichAbfrage } from './daten'
 
-export function Anmeldung({ offen, schliesse, fertig, text = 'Admins sehen jedes laufende Spiel ohne Nebel des Krieges.' }: {
-  offen: boolean; schliesse: () => void; fertig: () => void; text?: string
-}) {
+export function Anmeldung({ offen, schliesse, fertig }: { offen: boolean; schliesse: () => void; fertig: () => void }) {
   const [fehler, setFehler] = useState<string | null>(null)
   const [laeuft, setLaeuft] = useState(false)
   const daten = useQueryClient()
@@ -29,7 +27,7 @@ export function Anmeldung({ offen, schliesse, fertig, text = 'Admins sehen jedes
         <Dialog.Overlay className="fixed inset-0 z-40 bg-black/70 backdrop-blur-sm" />
         <Dialog.Content className="fixed top-1/2 left-1/2 z-50 w-[min(26rem,calc(100vw-2rem))] -translate-1/2 rounded-xl border border-linie bg-flaeche p-7 shadow-2xl shadow-black">
           <Dialog.Title className="text-3xl">Als Admin anmelden</Dialog.Title>
-          <Dialog.Description className="mt-2 text-leise">{text}</Dialog.Description>
+          <Dialog.Description className="mt-2 text-leise">Admins sehen jedes laufende Spiel ohne Nebel des Krieges und verwalten Keys und Konten.</Dialog.Description>
           <form onSubmit={sende} className="mt-6 grid gap-2">
             <label htmlFor="passwort" className="font-medium">Passwort</label>
             <input id="passwort" name="passwort" type="password" autoComplete="current-password" required autoFocus aria-invalid={fehler !== null} aria-describedby="fehler"

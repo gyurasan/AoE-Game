@@ -20,7 +20,7 @@ public sealed record ServerOptions
 
     public string GateSecret { get; init; } = "";
 
-    /// <summary>Wo der Admin die Konten verwaltet, für den Link auf der Admin-Seite. Null: kein Link.</summary>
+    /// <summary>Der Admin-Port des Anmeldedienstes, hinter dem Tunnel. Null: Die Admin-Seite zeigt keine Keys und Konten.</summary>
     public Uri? AccountsUrl { get; init; }
 
     /// <summary>Nur für Tests: Ein Spieler darf seinen Platz der KI überlassen und weiter zusehen.</summary>

@@ -47,6 +47,7 @@ public static class ServerApp
         builder.Services.AddResponseCompression();
         builder.Services.AddSingleton(options);
         builder.Services.AddSingleton(new AdminAccess(options.AdminPassword));
+        builder.Services.AddSingleton<AccountsService>();
         builder.Services.AddSingleton<Lobby>();
         builder.Services.AddSingleton<ILobby>(s => s.GetRequiredService<Lobby>());
         builder.Services.AddHostedService(s => s.GetRequiredService<Lobby>());

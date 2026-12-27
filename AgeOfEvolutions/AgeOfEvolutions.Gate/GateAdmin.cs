@@ -1,5 +1,4 @@
 using AgeOfEvolutions.Net;
-using Microsoft.Extensions.FileProviders;
 
 namespace AgeOfEvolutions.Gate;
 
@@ -7,85 +6,31 @@ public sealed record AccountView(string Name, DateTime Created, bool Locked);
 /// <summary>Ein Key, den noch niemand benutzt hat.</summary>
 public sealed record InviteView(string Id, string For, DateTime Expires, bool Expired);
 /// <param name="Down">Spielserver, die gerade nicht antworten.</param>
-public sealed record AccountsOverview(AccountView[] Accounts, InviteView[] Invites, string[] Down, Uri? Games);
+public sealed record AccountsOverview(AccountView[] Accounts, InviteView[] Invites, string[] Down);
 
-public sealed record AdminLogin(string? Password);
 public sealed record NewInvite(string? For);
 public sealed record InviteId(string? Id);
 public sealed record LockAccount(string? Name, bool Locked);
 public sealed record ResetPassword(string? Name);
 
-/// <summary>Keys und Konten verwalten: eine Seite und ihre Adressen, nur auf dem eigenen Port und nur mit dem Admin-Passwort.</summary>
+/// <summary>Keys und Konten verwalten: nur auf dem eigenen Port und nur für die Spielserver, die das Geheimnis kennen. Die Seite dazu und
+/// die Anmeldung des Admins hat der Spielserver.</summary>
 public static class GateAdmin
 {
-    private const string COOKIE = "aoe-konten";
     private const int MAX_FOR = 40;
 
-    // Nur Eigenes laden, nichts Eingebettetes ausführen; Stile im HTML braucht das Dialogfenster
-    private const string CSP = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self'; connect-src 'self'; "
-                             + "base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
-
-    public static void MapAccountsAdmin(this WebApplication app, GateOptions options, Accounts accounts, string pages)
+    public static void MapAccountsAdmin(this WebApplication app, GateOptions options, Accounts accounts)
     {
-        var access = new AdminAccess(options.AdminPassword);
-        bool here(HttpContext http) => access.IsEnabled && http.Connection.LocalPort == options.AdminPort;
-
-        app.UseWhen(here, side =>
+        var admin = app.MapGroup("/api/admin").AddEndpointFilter(async (context, next) =>
         {
-            side.Use((http, next) =>
-            {
-                http.Response.Headers.XContentTypeOptions = "nosniff";
-                http.Response.Headers.XFrameOptions = "DENY";
-                http.Response.Headers.ContentSecurityPolicy = CSP;
-                return next(http);
-            });
-            if (Directory.Exists(pages))
-                side.UseStaticFiles(new StaticFileOptions { FileProvider = new PhysicalFileProvider(pages) });
-        });
-
-        string index = Path.Combine(pages, "konten.html");
-        app.MapGet("/", (HttpContext http) => !here(http) ? Results.NotFound()
-            : File.Exists(index) ? Results.Content(File.ReadAllText(index), "text/html; charset=utf-8")
-            : Results.Text("Die Seite ist nicht gebaut: npm ci && npm run build in AgeOfEvolutions.Server/web"));
-
-        app.MapPost("/api/admin/login", (AdminLogin login, HttpContext http) =>
-        {
-            if (!here(http))
-                return Results.NotFound();
-            switch (access.Login(login.Password, out string key))
-            {
-                case AdminAccess.Result.TooMany:
-                    return Results.StatusCode(StatusCodes.Status429TooManyRequests);
-                case AdminAccess.Result.Wrong:
-                    app.Logger.LogWarning("Admin-Anmeldung mit falschem Passwort");
-                    return Results.Unauthorized();
-            }
-            app.Logger.LogInformation("Admin angemeldet");
-            http.Response.Cookies.Append(COOKIE, key, new CookieOptions
-            {
-                HttpOnly = true,
-                SameSite = SameSiteMode.Strict,
-                Secure = http.Request.IsHttps || http.Request.Headers["X-Forwarded-Proto"] == "https",
-                Path = "/api/admin",
-                MaxAge = AdminAccess.Lifetime,
-            });
-            return Results.NoContent();
-        });
-
-        var admin = app.MapGroup("/api/admin").AddEndpointFilter(async (context, next)
-            => !here(context.HttpContext) ? Results.NotFound()
-                : access.Knows(context.HttpContext.Request.Cookies[COOKIE]) ? await next(context) : Results.Unauthorized());
-        admin.MapGet("/me", () => Results.NoContent());
-        admin.MapPost("/logout", (HttpContext http) =>
-        {
-            access.Logout(http.Request.Cookies[COOKIE]);
-            http.Response.Cookies.Delete(COOKIE, new CookieOptions { Path = "/api/admin" });
-            return Results.NoContent();
+            var http = context.HttpContext;
+            return http.Connection.LocalPort != options.AdminPort ? Results.NotFound()
+                : AdminAccess.SamePassword(options.Secret, http.Request.Headers[Protocol.SECRET_HEADER]) ? await next(context) : Results.Unauthorized();
         });
         admin.MapGet("/accounts", async (GameServers servers) => Results.Ok(new AccountsOverview(
             accounts.All.OrderBy(a => a.Name, StringComparer.OrdinalIgnoreCase).Select(a => new AccountView(a.Name, a.Created, a.Locked)).ToArray(),
             accounts.Invites.Where(i => i.UsedBy == null).OrderByDescending(i => i.Expires).Select(i => new InviteView(i.Id, i.For, i.Expires, i.Expires <= DateTime.UtcNow)).ToArray(),
-            (await servers.LobbyAsync()).Down, options.GamesUrl)));
+            (await servers.LobbyAsync()).Down)));
         admin.MapPost("/invites", (NewInvite sent) =>
         {
             string whom = sent.For?.Trim() ?? "";

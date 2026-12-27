@@ -32,7 +32,7 @@ public sealed class EingangMaskenTests : IAsyncLifetime
         _server = ServerApp.Build(new ServerOptions { HttpPort = _daheim, GatePort = _tunnel, GateSecret = GEHEIMNIS }, Array.Empty<string>());
         await _server.StartAsync();
         _konten = new Accounts(Path.Combine(_ordner, "konten.json"), rounds: 10);
-        _eingang = GateApp.Build(new GateOptions { PublicPort = _aussen, InternalPort = _innen, Secret = GEHEIMNIS, Servers = GameServers.Parse($"s1=http://127.0.0.1:{_tunnel}") }, _konten);
+        _eingang = GateApp.Build(new GateOptions { PublicPort = _aussen, InternalPort = _innen, AdminPort = ZuschauerTests.FreierPort(), Secret = GEHEIMNIS, Servers = GameServers.Parse($"s1=http://127.0.0.1:{_tunnel}") }, _konten);
         await _eingang.StartAsync();
         _tuer.Start();
         _ = Task.Run(async () =>

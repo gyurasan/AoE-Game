@@ -22,7 +22,7 @@ export function Start({ status, veraltet, admin, oeffne, anmelden, abmelden }: {
         <img src="/bild/dorf.webp" alt="" className="absolute inset-0 -z-10 h-full w-full object-cover object-[50%_30%]" />
         <div className="absolute inset-0 -z-10 bg-linear-to-b from-grund/45 via-transparent via-35% to-grund" />
         <div className="mx-auto flex w-full max-w-6xl justify-end px-5 pt-5">
-          {admin && konten && <a href={konten} className="mr-3 flex h-11 items-center rounded-lg bg-grund/75 px-4 font-medium backdrop-blur-sm hover:bg-grund">Keys und Konten</a>}
+          {admin && konten && <a href="#konten" className="mr-3 flex h-11 items-center rounded-lg bg-grund/75 px-4 font-medium backdrop-blur-sm hover:bg-grund">Keys und Konten</a>}
           <button type="button" onClick={admin ? abmelden : anmelden}
             className="flex h-11 items-center gap-2 rounded-lg bg-grund/75 px-4 font-medium backdrop-blur-sm hover:bg-grund">
             {admin ? <LogOut size={18} /> : <LogIn size={18} />}{admin ? 'Abmelden' : 'Als Admin anmelden'}

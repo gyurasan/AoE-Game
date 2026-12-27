@@ -3,64 +3,90 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using AgeOfEvolutions.Gate;
 using AgeOfEvolutions.Net;
+using AgeOfEvolutions.Server;
 using Microsoft.AspNetCore.Builder;
 using Xunit;
 
 namespace AoE.Tests;
 
-/// <summary>Keys und Konten verwalten: nur auf dem Admin-Port, nur mit Passwort.</summary>
+/// <summary>Keys und Konten verwalten: auf der Admin-Seite des Spielservers, der sich beim Anmeldedienst mit dem Geheimnis ausweist.</summary>
 public sealed class EingangAdminTests : IAsyncLifetime
 {
     private const string PASSWORT = "ein langes Passwort", ADMIN = "das Admin-Passwort", GEHEIMNIS = "0123456789abcdef0123456789abcdef";
     private readonly string _ordner = Directory.CreateTempSubdirectory("aoe-admin").FullName;
     private readonly HttpClient _http = new();
-    private readonly int _aussen = ZuschauerTests.FreierPort(), _innen = ZuschauerTests.FreierPort(), _admin = ZuschauerTests.FreierPort();
+    private readonly int _aussen = ZuschauerTests.FreierPort(), _innen = ZuschauerTests.FreierPort(), _admin = ZuschauerTests.FreierPort(),
+        _daheim = ZuschauerTests.FreierPort();
     private Accounts _konten = null!;
-    private WebApplication _app = null!;
+    private WebApplication _app = null!, _server = null!;
 
-    public Task InitializeAsync()
+    public async Task InitializeAsync()
     {
-        File.WriteAllText(Path.Combine(_ordner, "konten.html"), "<p>Seite</p>");
         _konten = new Accounts(Path.Combine(_ordner, "konten.json"), rounds: 10);
         // Ein Spielserver, den es nicht gibt: Sperren muss trotzdem gehen und ihn nennen
         _app = GateApp.Build(new GateOptions
         {
-            PublicPort = _aussen, InternalPort = _innen, AdminPort = _admin, AdminPassword = ADMIN, Secret = GEHEIMNIS,
+            PublicPort = _aussen, InternalPort = _innen, AdminPort = _admin, Secret = GEHEIMNIS,
             Servers = GameServers.Parse($"s1=http://127.0.0.1:{ZuschauerTests.FreierPort()}"),
-        }, _konten, _ordner);
-        return _app.StartAsync();
+        }, _konten);
+        _server = ServerApp.Build(new ServerOptions
+        {
+            HttpPort = _daheim, AdminPassword = ADMIN, GateSecret = GEHEIMNIS, AccountsUrl = new Uri($"http://localhost:{_admin}"),
+        }, []);
+        await _app.StartAsync();
+        await _server.StartAsync();
     }
 
     public async Task DisposeAsync()
     {
         _http.Dispose();
+        await _server.DisposeAsync();
         await _app.DisposeAsync();
         Directory.Delete(_ordner, recursive: true);
     }
 
-    private Task<HttpResponseMessage> Schick(string pfad, object inhalt, int? port = null) => _http.PostAsJsonAsync($"http://localhost:{port ?? _admin}/api/admin{pfad}", inhalt);
+    private Task<HttpResponseMessage> Schick(string pfad, object inhalt) => _http.PostAsJsonAsync($"http://localhost:{_daheim}/api/admin{pfad}", inhalt);
 
-    private async Task<JsonElement> Stand() => await _http.GetFromJsonAsync<JsonElement>($"http://localhost:{_admin}/api/admin/accounts");
+    private async Task<HttpStatusCode> Hole(int port) => (await _http.GetAsync($"http://localhost:{port}/api/admin/accounts")).StatusCode;
+
+    private async Task<JsonElement> Stand() => await _http.GetFromJsonAsync<JsonElement>($"http://localhost:{_daheim}/api/admin/accounts");
 
     [Fact]
-    public async Task Ohne_Anmeldung_und_auf_anderen_Ports_gibt_es_nichts()
+    public async Task Ohne_Anmeldung_gibt_es_nichts_und_Abmelden_wirkt()
     {
-        Assert.Equal(HttpStatusCode.Unauthorized, (await _http.GetAsync($"http://localhost:{_admin}/api/admin/accounts")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, await Hole(_daheim));
         Assert.Equal(HttpStatusCode.Unauthorized, (await Schick("/invites", new { @for = "Joe" })).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await Schick("/login", new { password = "falsch" })).StatusCode);
-        Assert.Empty(_konten.Invites);
         Assert.Equal(HttpStatusCode.NoContent, (await Schick("/login", new { password = ADMIN })).StatusCode);
-        foreach (int port in new[] { _aussen, _innen })
-        {
-            // Das Cookie gilt für den Rechner, nicht für den Port: Auch damit bleibt es dort zu
-            Assert.Equal(HttpStatusCode.NotFound, (await _http.GetAsync($"http://localhost:{port}/")).StatusCode);
-            Assert.Equal(HttpStatusCode.NotFound, (await _http.GetAsync($"http://localhost:{port}/konten.html")).StatusCode);
-            Assert.Equal(HttpStatusCode.NotFound, (await _http.GetAsync($"http://localhost:{port}/api/admin/accounts")).StatusCode);
-            Assert.Equal(HttpStatusCode.NotFound, (await Schick("/login", new { password = ADMIN }, port)).StatusCode);
-        }
-        Assert.Equal("<p>Seite</p>", await _http.GetStringAsync($"http://localhost:{_admin}/"));
+        Assert.Equal(HttpStatusCode.OK, await Hole(_daheim));
+        // Ein fremdes Formular kann nur Text schicken
+        Assert.Equal(HttpStatusCode.BadRequest, (await _http.PostAsync($"http://localhost:{_daheim}/api/admin/invites", new StringContent("{\"for\":\"Joe\"}"))).StatusCode);
         await Schick("/logout", new { });
-        Assert.Equal(HttpStatusCode.Unauthorized, (await _http.GetAsync($"http://localhost:{_admin}/api/admin/accounts")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, await Hole(_daheim));
+        Assert.Empty(_konten.Invites);
+    }
+
+    [Fact]
+    public async Task Der_Anmeldedienst_laesst_nur_Spielserver_an_die_Konten()
+    {
+        Assert.Equal(HttpStatusCode.Unauthorized, await Hole(_admin));
+        _http.DefaultRequestHeaders.Add(Protocol.SECRET_HEADER, "falsch");
+        Assert.Equal(HttpStatusCode.Unauthorized, await Hole(_admin));
+        _http.DefaultRequestHeaders.Remove(Protocol.SECRET_HEADER);
+        _http.DefaultRequestHeaders.Add(Protocol.SECRET_HEADER, GEHEIMNIS);
+        Assert.Equal(HttpStatusCode.OK, await Hole(_admin));
+        // Auf den anderen Ports hilft auch das Geheimnis nicht
+        Assert.Equal(HttpStatusCode.NotFound, await Hole(_aussen));
+        Assert.Equal(HttpStatusCode.NotFound, await Hole(_innen));
+    }
+
+    [Fact]
+    public async Task Antwortet_der_Anmeldedienst_nicht_bleibt_der_Admin_angemeldet()
+    {
+        await Schick("/login", new { password = ADMIN });
+        await _app.StopAsync();
+        Assert.Equal(HttpStatusCode.BadGateway, await Hole(_daheim));
+        Assert.Equal(HttpStatusCode.NoContent, (await _http.GetAsync($"http://localhost:{_daheim}/api/admin/me")).StatusCode);
     }
 
     [Fact]
@@ -94,8 +120,4 @@ public sealed class EingangAdminTests : IAsyncLifetime
         Assert.Equal(AccountResult.Ok, (await _konten.LoginAsync("Joe", neu)).Result);
         Assert.Equal(HttpStatusCode.NotFound, (await Schick("/accounts/password", new { name = "Niemand" })).StatusCode);
     }
-
-    [Fact]
-    public void Ein_kurzes_Admin_Passwort_wird_abgelehnt()
-        => Assert.Throws<InvalidOperationException>(() => GateOptions.FromEnvironment(n => n switch { "GATE_SECRET" => GEHEIMNIS, "ADMIN_PASSWORD" => "kurz", _ => null }));
 }

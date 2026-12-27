@@ -27,7 +27,7 @@ docker compose up -d --quiet-pull 2>&1 | grep -iE 'error|fail' || true
 
 EIN=(curl -s -m 10 --cacert geheim/zertifikat.pem --resolve eingang.test:18443:127.0.0.1)
 AUSSEN=https://eingang.test:18443
-ADMIN=http://127.0.0.1:18082
+ADMIN=http://127.0.0.1:18091
 KEKSE=$(mktemp)
 antwort() { "${EIN[@]}" -o /dev/null -w '%{http_code}' "$@"; }
 for _ in $(seq 40); do [ "$(antwort $AUSSEN/api/lobby)" = 401 ] && [ "$(curl -s -m 3 -o /dev/null -w '%{http_code}' $ADMIN/)" = 200 ] && break; sleep 1; done

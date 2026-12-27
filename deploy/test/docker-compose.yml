@@ -36,13 +36,12 @@ services:
       S1_URL: http://server1:8092
       S2_URL: http://server2:8092
     secrets: [heim_key]
-    ports: ["127.0.0.1:18082:8082"]
     networks: [internet, heim]
     depends_on: [tunnel]
   server1: &server
     image: aoe-server
-    environment: &umgebung { SERVER_NAME: Server 1, ALLOW_AUTOPILOT: "1", GATE_PORT: "8092", GATE_SECRET_FILE: /run/secrets/gate_secret }
-    secrets: [gate_secret]
+    environment: &umgebung { SERVER_NAME: Server 1, ALLOW_AUTOPILOT: "1", GATE_PORT: "8092", GATE_SECRET_FILE: /run/secrets/gate_secret, ADMIN_PASSWORD_FILE: /run/secrets/admin_password, ACCOUNTS_URL: "http://heim:8082" }
+    secrets: [gate_secret, admin_password]
     networks: [heim]
     ports: ["127.0.0.1:18091:8090"]
   server2:

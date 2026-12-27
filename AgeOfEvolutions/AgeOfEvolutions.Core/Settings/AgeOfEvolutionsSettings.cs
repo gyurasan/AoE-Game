@@ -35,7 +35,7 @@ public class AgeOfEvolutionsSettings : INotifyPropertyChanged
     private int productionSpeed = 100;
     private int seasonYearMinutes = 20;
     private int opponents = 1;
-    private string watchServer = "localhost:8090";
+
     private string playerName = "";
     private int uiLanguage = 0;
 
@@ -294,20 +294,6 @@ public class AgeOfEvolutionsSettings : INotifyPropertyChanged
             if (productionSpeed != value)
             {
                 productionSpeed = value;
-                OnPropertyChanged();
-            }
-        }
-    }
-
-    /// <summary>Adresse des Servers, auf dem man zuletzt war. Das Passwort dazu wird nie gespeichert.</summary>
-    public string WatchServer
-    {
-        get => watchServer;
-        set
-        {
-            if (watchServer != value)
-            {
-                watchServer = value;
                 OnPropertyChanged();
             }
         }

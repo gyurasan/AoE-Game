@@ -48,11 +48,11 @@ Instanz laufen (im Swarm `replicas: 1`). Image für amd64 und arm64: Zeile oben 
 Stack-Datei: `aoe/aoe-stack.yml` im Swarm-Repo, läuft seit 2026-12-26: http://aoegame.lan oder http://10.0.0.43:8090.
 
 - `aoe_server` auf `raspi4`: der Server, höchstens sechs Räume, drei Kerne, 2 GB.
-- `aoe_demo` auf `raspi2`: hält vier KI-Spiele am Laufen (`netz-bot … demo land:karte:anzahl:stufe[:minuten],…`, siehe
+- `aoe_demo` auf `raspi2`: startet vier KI-Spiele, jedes läuft einmal (`netz-bot … demo land:karte:anzahl:stufe[:minuten],…`, siehe
   `tools/netz-bot/Demo.cs`). Stufe 0 Defense, 1 Normal, 2 This is Sparta; gemischt mit Plus, je KI eine (`2+1`). Seit 2026-12-27:
   Sparta gegen Normal (Europa, Wiking), Normal gegen Defense (Ägypten, höchstens 3 h), Sparta, zweimal Normal und Defense
-  (Kontinent, höchstens 4 h). Nach einem Sieg oder der Höchstdauer beginnt das Spiel neu. Was der Admin beendet, bleibt aus, bis der Dienst neu startet
-  (`docker service update --force aoe_demo`). Alle Spiele aus: `docker service scale aoe_demo=0`.
+  (Kontinent, höchstens 4 h). Danach bleibt es aus. Eine neue Runde:
+  `docker service update --force aoe_demo`, auch jede neue Version des Dienstes beginnt eine. Alle Spiele aus: `docker service scale aoe_demo=0`.
 
 Eine neue Version: beide Images bauen (`docker buildx build --platform linux/arm64 --target server -t 10.0.0.56:5000/aoe-server:<version>
 --load .`, ebenso `--target netz-bot` als `aoe-netz-bot`), mit `docker save … | ssh raspi2 docker load` hinüberbringen, dort
@@ -72,8 +72,8 @@ deploy/cloud/azure.sh vorschau NAME      # zeigt, was in Azure entstünde; „an
 ```
 
 **Im Einsatz seit 2026-12-27:** `aoegame.germanywestcentral.cloudapp.azure.com`, Azure-Gruppe `aoe-eingang`, auf der VM alles in
-`/opt/aoe` (`docker compose`, Anmeldung per SSH als `aoe`, nur vom eigenen Anschluss). Zu Hause der Stack `aoe-eingang`; Keys und Konten
-unter `http://10.0.0.56:8093`. Schlüssel und Admin-Passwort liegen auf dem Mac in `~/.config/aoe-eingang`, nie im Repo. Ändert sich
+`/opt/aoe` (`docker compose`, Anmeldung per SSH als `aoe`, nur vom eigenen Anschluss). Zu Hause der Stack `aoe-eingang`. Keys und Konten
+stehen auf der Admin-Seite (`http://aoegame.lan/#konten`). Schlüssel und Geheimnis liegen auf dem Mac in `~/.config/aoe-eingang`, nie im Repo. Ändert sich
 die Adresse des eigenen Anschlusses, öffnet `azure.sh anlegen aoegame` SSH für die neue. Neue Version: Image `aoe/aoe-gate` per
 `docker save | ssh … docker load` auf die VM, `VERSION` in `/opt/aoe/.env` ändern, `docker compose up -d`.
 
@@ -97,8 +97,9 @@ aufgegeben hat; bei reinen KI-Spielen jeder. Der Admin sieht auf `/admin` jedes 
 
 ## Online spielen und zuschauen
 
-Hauptmenü → „Neues Spiel“ → „Online“: Serveradresse (z. B. `aoegame.lan` oder `localhost:8090`) und Spielername eintippen, Enter verbindet.
-Land und Karte aus dem Hauptmenü sind für ein neues Spiel schon vorgewählt. Adresse und Name bleiben in den Einstellungen. Das Admin-Passwort (`ADMIN_PASSWORD` des Servers) ist freiwillig und wird nie
+Hauptmenü → „Neues Spiel“ → „Online“: Bei jedem Spielstart steht dort der Server im Internet
+(`ServerAddress.DEFAULT`); eine andere Adresse, z. B. `aoegame.lan` oder `localhost:8090`, gilt bis zum Beenden. Enter verbindet.
+Land und Karte aus dem Hauptmenü sind für ein neues Spiel schon vorgewählt. Der Name bleibt in den Einstellungen. Das Admin-Passwort (`ADMIN_PASSWORD` des Servers) ist freiwillig und wird nie
 gespeichert.
 
 - **Neues Spiel anlegen:** Name des Spiels, Land, Karte, Startkapital und je Platz leer, offen für einen Mitspieler oder eine KI mit ihrer Stufe. Bevölkerungsgrenze,

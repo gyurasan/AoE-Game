@@ -1,50 +1,30 @@
-import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query'
-import { KeyRound, Lock, LockOpen, LogIn, LogOut, Trash2 } from 'lucide-react'
-import { StrictMode, useState, type FormEvent } from 'react'
-import { createRoot } from 'react-dom/client'
-import { Anmeldung } from './Anmeldung'
-import { abmelden, Fehler, ichAbfrage, useAngemeldet } from './daten'
+import { useQueryClient } from '@tanstack/react-query'
+import { ArrowLeft, KeyRound, Lock, LockOpen, Trash2 } from 'lucide-react'
+import { useEffect, useState, type FormEvent } from 'react'
+import { Fehler } from './daten'
 import { anzahl } from './format'
 import { aendere, datum, kontenAbfrage, useKonten, type Einladung, type Konten, type Konto } from './kontenDaten'
 import { Klartext, Rueckfrage } from './Rueckfrage'
-import './stil.css'
 
 const SUCHE_AB = 9
 
-function App() {
-  const ich = useAngemeldet(), daten = useQueryClient()
-  const [will, setWill] = useState(false)
-  const konten = useKonten(ich.data === true)
-  const abgelaufen = konten.error instanceof Fehler && konten.error.status === 401
-  const angemeldet = ich.data === true && !abgelaufen
-
-  async function raus() {
-    await abmelden()
-    daten.removeQueries({ queryKey: kontenAbfrage.queryKey })
-    daten.setQueryData(ichAbfrage.queryKey, false)
-  }
+export function KontenSeite({ zurueck, abgemeldet }: { zurueck: () => void; abgemeldet: () => void }) {
+  const konten = useKonten()
+  const status = konten.error instanceof Fehler ? konten.error.status : null
+  useEffect(() => { if (status === 401) abgemeldet() }, [status])
 
   return (
     <div className="mx-auto min-h-dvh max-w-4xl px-5 pb-16">
-      <header className="flex flex-wrap items-center justify-between gap-4 pt-8 pb-6">
-        <h1 className="text-5xl">Keys und Konten</h1>
-        <div className="flex flex-wrap items-center gap-3">
-          {konten.data?.games && angemeldet && <a href={konten.data.games} className="flex h-11 items-center rounded-lg px-4 font-medium hover:bg-hoch">Laufende Spiele</a>}
-          {!ich.isPending && (
-            <button type="button" onClick={angemeldet ? raus : () => setWill(true)} className="flex h-11 items-center gap-2 rounded-lg bg-flaeche px-4 font-medium hover:bg-hoch">
-              {angemeldet ? <LogOut size={18} /> : <LogIn size={18} />}{angemeldet ? 'Abmelden' : 'Als Admin anmelden'}
-            </button>
-          )}
-        </div>
+      <header className="flex items-center gap-3 pt-8 pb-6">
+        <button type="button" onClick={zurueck} aria-label="Zur Übersicht" title="Zur Übersicht" className="grid size-11 shrink-0 place-items-center rounded-lg hover:bg-hoch"><ArrowLeft size={20} /></button>
+        <h1 className="text-4xl sm:text-5xl">Keys und Konten</h1>
       </header>
       <p role="alert" className="min-h-7 text-warnung">
-        {ich.isError || (konten.isError && !abgelaufen) ? 'Der Anmeldedienst antwortet nicht. Die Angaben sind vielleicht veraltet, es wird weiter versucht.'
-          : angemeldet && konten.data && konten.data.down.length > 0 ? `Nicht erreichbar: Spielserver ${konten.data.down.join(', ')}` : ''}
+        {status === 404 ? 'An diesem Server ist kein Anmeldedienst eingerichtet (ACCOUNTS_URL fehlt).'
+          : konten.isError ? 'Der Anmeldedienst antwortet nicht. Es wird weiter versucht.'
+          : konten.data && konten.data.down.length > 0 ? `Nicht erreichbar: Spielserver ${konten.data.down.join(', ')}` : ''}
       </p>
-      {ich.data !== undefined && !angemeldet && <p className="max-w-prose py-8 text-xl text-leise">Hier legst du Keys für neue Mitspieler an und sperrst Konten. Dafür brauchst du das Admin-Passwort.</p>}
-      {angemeldet && konten.data && <Verwaltung konten={konten.data} />}
-      <Anmeldung offen={will} schliesse={() => setWill(false)} text="Admins legen Keys an und verwalten die Konten."
-        fertig={() => { setWill(false); void daten.resetQueries({ queryKey: kontenAbfrage.queryKey }) }} />
+      {konten.data && <Verwaltung konten={konten.data} />}
     </div>
   )
 }
@@ -165,8 +145,3 @@ function KontoZeile({ konto }: { konto: Konto }) {
   )
 }
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } } })}><App /></QueryClientProvider>
-  </StrictMode>,
-)

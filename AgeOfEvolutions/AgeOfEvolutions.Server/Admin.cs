@@ -71,6 +71,9 @@ public static class AdminEndpoints
         admin.MapPost("/games/{id:int}/end", (int id, ILobby lobby) => lobby.EndGame(id) ? Results.NoContent() : Results.NotFound());
         // Damit die Oberfläche beim Laden weiß, ob noch jemand angemeldet ist
         admin.MapGet("/me", () => Results.NoContent());
-        admin.MapGet("/links", (ServerOptions options) => Results.Ok(new { accounts = options.AccountsUrl }));
+        admin.MapGet("/links", (AccountsService accounts) => Results.Ok(new { accounts = accounts.IsEnabled }));
+        admin.MapGet("/accounts", (HttpContext http, AccountsService accounts) => accounts.ForwardAsync(http));
+        foreach (string change in new[] { "/invites", "/invites/revoke", "/accounts/lock", "/accounts/password" })
+            admin.MapPost(change, (HttpContext http, AccountsService accounts) => accounts.ForwardAsync(http));
     }
 }

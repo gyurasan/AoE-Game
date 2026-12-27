@@ -44,7 +44,6 @@ ENTRYPOINT ["/bin/sh", "-c", "tc qdisc replace dev eth0 root netem $NETEM && tc 
 FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS gate
 WORKDIR /app
 COPY --from=build /fertig/gate .
-COPY --from=web /quelle/wwwroot-konten ./wwwroot
 RUN mkdir /data && chown $APP_UID /data
 USER $APP_UID
 VOLUME /data

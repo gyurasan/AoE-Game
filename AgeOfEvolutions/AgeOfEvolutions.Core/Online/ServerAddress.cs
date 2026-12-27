@@ -9,6 +9,9 @@ namespace AgeOfEvolutions.Core.Online;
 /// </summary>
 public static class ServerAddress
 {
+    /// <summary>Der Eingang im Internet; steht bei jedem Spielstart als Vorgabe da.</summary>
+    public const string DEFAULT = "aoegame.germanywestcentral.cloudapp.azure.com";
+
     private static readonly Regex ExplicitPortRegex = new Regex(@":[0-9]+$", RegexOptions.CultureInvariant);
 
     /// <summary>

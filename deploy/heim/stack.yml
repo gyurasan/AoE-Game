@@ -1,5 +1,6 @@
 # Die Heimseite des Eingangs im Swarm: Tunnel und zweiter Spielserver, zusätzlich zum Stack „aoe“ (dessen Netz er mitbenutzt).
-# Der Server in „aoe“ braucht dazu GATE_PORT=8092 und GATE_SECRET_FILE.
+# Der Server in „aoe“ braucht dazu GATE_PORT=8092, GATE_SECRET_FILE und für „Keys und Konten“ auf seiner
+# Admin-Seite ACCOUNTS_URL=http://tunnel:8082.
 #   docker stack deploy --resolve-image never -c stack.yml aoe-eingang
 version: "3.8"
 services:
@@ -16,8 +17,6 @@ services:
       S1_URL: http://server:8092
       S2_URL: http://server2:8092
     secrets: [aoe_tunnel_key]
-    # Keys und Konten im Heimnetz; 8082 ist im Swarm schon vergeben
-    ports: ["8093:8082"]
     networks: [aoe]
     deploy:
       placement: { constraints: [node.hostname == raspi2] }

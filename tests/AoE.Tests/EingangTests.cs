@@ -30,7 +30,7 @@ public sealed class EingangTests : IAsyncLifetime
     public Task InitializeAsync()
     {
         _konten = new Accounts(Path.Combine(_ordner, "konten.json"), rounds: 10);
-        _app = GateApp.Build(new GateOptions { PublicPort = _aussen, InternalPort = _innen, Secret = GEHEIMNIS }, _konten);
+        _app = GateApp.Build(new GateOptions { PublicPort = _aussen, InternalPort = _innen, AdminPort = ZuschauerTests.FreierPort(), Secret = GEHEIMNIS }, _konten);
         return _app.StartAsync();
     }
 

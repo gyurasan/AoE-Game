@@ -10,7 +10,7 @@ Stand 2026-12-27. Im Überblick läuft alles, was **grün** ist. Der Eingang: `a
 | Spielserver, Lobby, Warteraum, Rückkehr nach Abbruch | läuft auf dem Swarm |
 | Konten, Einmal-Keys, Anmeldescheine, gemeinsame Lobby | läuft in Azure |
 | Anmeldung und gemeinsame Lobby im Spiel | gebaut, Mitspieler brauchen die neue Spielversion |
-| Admin-Seite für Keys und Konten | läuft, im Heimnetz unter `http://10.0.0.56:8093` |
+| Admin-Seite für Keys und Konten | läuft, Teil der Admin-Seite auf `aoegame.lan`, dieselbe Anmeldung |
 | Traefik, Tunnel, zwei Spielserver dahinter | läuft, mit 20 Testspielern über das Internet geprüft |
 | VM in Azure, Tunnel und zweiter Spielserver auf `raspi2` | läuft seit 2026-12-27 |
 | Anmelden mit Google und Microsoft | geplant |
@@ -41,8 +41,7 @@ flowchart LR
             demo["KI-Spiele zum Zuschauen<br/>aoe_demo auf raspi2"]
         end
         lan["Spiel im Heimnetz"]
-        browser["Status- und Admin-Seite"]
-        konten["Keys und Konten"]
+        browser["Status- und Admin-Seite<br/>mit Keys und Konten"]
     end
 
     spieler -->|"https, wss: Port 443"| traefikC
@@ -58,10 +57,10 @@ flowchart LR
     lan -->|"ws: Port 8090"| s1
     browser -->|"Port 8090"| s1
     demo --> s1
-    konten -->|"Port 8093, durch den Tunnel"| traefikH
+    s1 -->|"Keys und Konten,<br/>durch den Tunnel"| traefikH
 
     classDef laeuft fill:#2e7d32,color:#fff,stroke:#1b5e20
-    class s1,s2,demo,lan,browser,gate,datei,konten,traefikC,wgC,wgH,traefikH,spieler laeuft
+    class s1,s2,demo,lan,browser,gate,datei,traefikC,wgC,wgH,traefikH,spieler laeuft
 ```
 
 Am Router ist kein Port offen: Der Swarm baut den Tunnel nach außen auf. Mitspieler sehen nur die Adresse der VM, nie die von
@@ -304,7 +303,7 @@ sequenceDiagram
 | Traefik in Azure | 443 | alle | Anmelden, Lobby, mit Schein `/s1` und `/s2` |
 | Anmeldedienst, öffentlich | 8080 | nur Traefik | `/api/register`, `/api/login`, `/api/logout`, `/api/lobby` |
 | Anmeldedienst, innen | 8081 | nur Traefik | `/internal/auth`; die Antwort enthält das Geheimnis |
-| Anmeldedienst, Admin | 8082, im Heimnetz 8093 | Heimnetz, durch den Tunnel, mit Admin-Passwort | Seite „Keys und Konten“ |
+| Anmeldedienst, Admin | 8082 | nur Spielserver, durch den Tunnel, mit Geheimnis | Keys und Konten verwalten; Seite und Anmeldung dazu hat der Spielserver |
 | Tunnel | 51820 (UDP) | nur, wer den Schlüssel hat | WireGuard; antwortet Fremden nicht |
 | Spielserver, Heimnetz | 8090 | Heimnetz | `/ws`, Status- und Admin-Seite; ohne Anmeldung |
 | Spielserver, Tunnel | `GATE_PORT` | nur der Tunnel, nur mit Geheimnis | `/ws`, `/api/status`, `/gate/lobby`, `/gate/kick` |
@@ -330,15 +329,13 @@ Unverschlüsselt schickt das Spiel Passwort und Schein nur im eigenen Netz.
 | `GATE_SECRET` oder `GATE_SECRET_FILE` | – | mindestens 32 Zeichen, sonst startet er nicht; derselbe Wert wie am Spielserver |
 | `GAME_SERVERS` | leer | `s1=http://adresse:port,s2=http://…`; der Name steht in der öffentlichen Adresse |
 | `DATA_FILE` | `/data/konten.json` | gehört auf eine dauerhafte Platte und in die Sicherung |
-| `ADMIN_PASSWORD` oder `ADMIN_PASSWORD_FILE` | leer = keine Seite | für „Keys und Konten“, mindestens 12 Zeichen |
-| `GAMES_URL` | leer | Adresse der Status-Seite, für den Link dorthin |
 | `HTTP_PORT`, `INTERNAL_PORT`, `ADMIN_PORT` | 8080, 8081, 8082 | |
 
 | Spielserver, zusätzlich zu [Server.md](Server.md) | Vorgabe | |
 |---|---|---|
 | `GATE_PORT` | 0 = aus | Port nur für den Tunnel |
 | `GATE_SECRET` oder `GATE_SECRET_FILE` | – | Pflicht, sobald `GATE_PORT` gesetzt ist |
-| `ACCOUNTS_URL` | leer | Adresse von „Keys und Konten“, für den Link auf der Admin-Seite |
+| `ACCOUNTS_URL` | leer = ohne | Admin-Port des Anmeldedienstes, im Swarm `http://tunnel:8082`; damit zeigt die Admin-Seite „Keys und Konten“ |
 
 ## 11. Eine neue Version aufspielen
 

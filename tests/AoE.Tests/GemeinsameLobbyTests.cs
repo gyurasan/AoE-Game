@@ -39,7 +39,7 @@ public sealed class GemeinsameLobbyTests : IAsyncLifetime
         _konten = new Accounts(Path.Combine(_ordner, "konten.json"), rounds: 10);
         _eingang = GateApp.Build(new GateOptions
         {
-            PublicPort = _aussen, InternalPort = _innen, Secret = GEHEIMNIS,
+            PublicPort = _aussen, InternalPort = _innen, AdminPort = ZuschauerTests.FreierPort(), Secret = GEHEIMNIS,
             Servers = GameServers.Parse($"s1=http://127.0.0.1:{_tunnel[0]}, s2=http://127.0.0.1:{_tunnel[1]}/"),
         }, _konten);
         await _eingang.StartAsync();

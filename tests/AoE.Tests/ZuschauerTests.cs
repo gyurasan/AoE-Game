@@ -250,6 +250,7 @@ public class ZuschauerTests
     [Theory]
     [InlineData("aoegame.lan", "ws://aoegame.lan:8090/ws")]
     [InlineData("localhost:8090", "ws://localhost:8090/ws")]
+    [InlineData(ServerAddress.DEFAULT, "wss://aoegame.germanywestcentral.cloudapp.azure.com/ws")]
     [InlineData(" localhost ", "ws://localhost:8090/ws")]
     [InlineData("192.168.1.20", "ws://192.168.1.20:8090/ws")]
     [InlineData("[::1]:9000", "ws://[::1]:9000/ws")]

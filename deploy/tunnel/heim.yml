@@ -1,4 +1,4 @@
-# Zu Hause: aus dem Tunnel zu den Spielservern, und aus dem Heimnetz zur Seite mit Keys und Konten in der Cloud
+# Zu Hause: aus dem Tunnel zu den Spielservern, und vom Spielserver zu Keys und Konten in der Cloud
 http:
   routers:
     s1: { entryPoints: [tunnel], rule: "PathPrefix(`/s1/`)", middlewares: [ohne-namen], service: s1 }

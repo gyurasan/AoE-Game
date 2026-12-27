@@ -57,11 +57,12 @@ internal sealed class OnlineScreen : MenuScreen
     private Task<(SharedLobby Lobby, bool SignedOut)> _asking;
     private DateTime _askedAt;
     private SharedLobby _shared;
+    private static string _lastServer = ServerAddress.DEFAULT;   // eine andere Adresse gilt bis zum Beenden des Spiels
     private string _ticket, _account, _at;
     private Action<OnlineClient> _then;   // was zu tun ist, sobald der Spielserver geantwortet hat
     private bool _sent, _unreachable;
 
-    /// <param name="server">Vorgabe statt der gemerkten Adresse.</param>
+    /// <param name="server">Vorgabe statt der letzten Adresse.</param>
     /// <param name="password">Meldet sich damit gleich an (Startschalter --zuschauen).</param>
     /// <param name="mapSize">Vorschlag für ein neues Spiel, ebenso <paramref name="land"/>: die Wahl aus dem Hauptmenü.</param>
     public OnlineScreen(string server = null, string password = null, MapSize mapSize = MapSize.Standard, MapStyle land = MapStyle.Europa)
@@ -70,7 +71,7 @@ internal sealed class OnlineScreen : MenuScreen
         (_mapSize, _land) = (mapSize, land);
         _loginAtOnce = password != null;
         _password = new TextEntry(100, secret: true, password ?? _lastPassword);
-        _server.Paste(server);
+        _server.Paste(server ?? _lastServer);
         _serverEntry.Selected += (_, _) => SelectEntry(1);
         _nameEntry.Selected += (_, _) =>
         {
@@ -127,8 +128,6 @@ internal sealed class OnlineScreen : MenuScreen
     public override void LoadContent()
     {
         base.LoadContent();
-        if (_server.Text.Length == 0)
-            _server.Paste(Settings?.Settings.WatchServer);
         _name.Paste(Settings?.Settings.PlayerName is { Length: > 0 } name ? name : Environment.UserName);
         ScreenManager.Game.Window.TextInput += OnTextInput;
         if (_loginAtOnce)
@@ -326,9 +325,10 @@ internal sealed class OnlineScreen : MenuScreen
             return;
         }
         _lastPassword = _password.Text;
-        if (!_loginAtOnce && Settings is { } settings && (settings.Settings.WatchServer != _server.Text || settings.Settings.PlayerName != name))
+        if (!_loginAtOnce)
+            _lastServer = _server.Text;
+        if (!_loginAtOnce && Settings is { } settings && settings.Settings.PlayerName != name)
         {
-            settings.Settings.WatchServer = _server.Text;
             settings.Settings.PlayerName = name;
             settings.Save();
         }
