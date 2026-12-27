@@ -5,9 +5,11 @@
 !AgeOfEvolutions/AgeOfEvolutions.Core
 !AgeOfEvolutions/AgeOfEvolutions.Net
 !AgeOfEvolutions/AgeOfEvolutions.Server
+!AgeOfEvolutions/AgeOfEvolutions.Gate
 !tools/netz-bot
 **/bin
 **/obj
 **/node_modules
 AgeOfEvolutions/AgeOfEvolutions.Server/wwwroot
+AgeOfEvolutions/AgeOfEvolutions.Server/wwwroot-konten
 AgeOfEvolutions/AgeOfEvolutions.Core/Content

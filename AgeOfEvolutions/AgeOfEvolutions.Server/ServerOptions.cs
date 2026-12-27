@@ -20,6 +20,9 @@ public sealed record ServerOptions
 
     public string GateSecret { get; init; } = "";
 
+    /// <summary>Wo der Admin die Konten verwaltet, für den Link auf der Admin-Seite. Null: kein Link.</summary>
+    public Uri? AccountsUrl { get; init; }
+
     /// <summary>Nur für Tests: Ein Spieler darf seinen Platz der KI überlassen und weiter zusehen.</summary>
     public bool AllowAutopilot { get; init; }
 
@@ -54,6 +57,7 @@ public sealed record ServerOptions
             AdminPassword = Secret(get, "ADMIN_PASSWORD"),
             GatePort = gatePort,
             GateSecret = gateSecret,
+            AccountsUrl = Uri.TryCreate(get("ACCOUNTS_URL"), UriKind.Absolute, out var url) && url.Scheme is "http" or "https" ? url : null,
             AllowAutopilot = get("ALLOW_AUTOPILOT") == "1",
         };
     }

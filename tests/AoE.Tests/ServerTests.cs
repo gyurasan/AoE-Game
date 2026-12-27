@@ -19,7 +19,7 @@ public class ServerTests : IAsyncLifetime
 
     private Task Neu(ServerOptions o)
     {
-        _lobby = new Lobby(o, new AdminAccess(o), NullLogger<Lobby>.Instance);
+        _lobby = new Lobby(o, new AdminAccess(o.AdminPassword), NullLogger<Lobby>.Instance);
         return _lobby.StartAsync(_ende.Token);
     }
 

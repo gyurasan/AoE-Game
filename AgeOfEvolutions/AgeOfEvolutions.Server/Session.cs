@@ -51,21 +51,4 @@ public sealed class Session(string name, IConnection connection)
     }
 }
 
-/// <summary>Ein Eimer mit Marken: <paramref name="perSecond"/> kommen je Sekunde nach, jede Nachricht nimmt eine.</summary>
-public sealed class RateLimit(double perSecond, double burst)
-{
-    private readonly double _burst = burst;
-    private double _tokens = burst;
-    private long _last = Stopwatch.GetTimestamp();
 
-    public bool Allow()
-    {
-        long now = Stopwatch.GetTimestamp();
-        _tokens = Math.Min(_burst, _tokens + Stopwatch.GetElapsedTime(_last, now).TotalSeconds * perSecond);
-        _last = now;
-        if (_tokens < 1)
-            return false;
-        _tokens--;
-        return true;
-    }
-}

@@ -13,6 +13,14 @@ public sealed record GateOptions
     /// <summary>Nur für Traefik selbst und den Admin: Hier steht das Geheimnis in den Antworten.</summary>
     public int InternalPort { get; init; } = 8081;
 
+    /// <summary>Für die Seite mit Keys und Konten. Darf nie ins Internet; ohne <see cref="AdminPassword"/> bleibt er zu.</summary>
+    public int AdminPort { get; init; } = 8082;
+
+    public string AdminPassword { get; init; } = "";
+
+    /// <summary>Die Status-Seite der Spielserver, für den Link auf der Seite. Null: kein Link.</summary>
+    public Uri? GamesUrl { get; init; }
+
     public string DataFile { get; init; } = "/data/konten.json";
 
     /// <summary>Weist Verbindungen gegenüber den Spielservern aus: Sie kommen über diesen Eingang.</summary>
@@ -24,16 +32,25 @@ public sealed record GateOptions
     public static GateOptions FromEnvironment(Func<string, string?> get)
     {
         var defaults = new GateOptions();
-        string secret = get("GATE_SECRET_FILE") is { Length: > 0 } file ? File.ReadAllText(file).Trim() : get("GATE_SECRET") ?? "";
+        string secret = Hidden(get, "GATE_SECRET"), admin = Hidden(get, "ADMIN_PASSWORD");
+        if (admin.Length is > 0 and < 12)
+            throw new InvalidOperationException("ADMIN_PASSWORD muss mindestens 12 Zeichen haben");
         return new GateOptions
         {
             PublicPort = Port(get, "HTTP_PORT", defaults.PublicPort),
             InternalPort = Port(get, "INTERNAL_PORT", defaults.InternalPort),
+            AdminPort = Port(get, "ADMIN_PORT", defaults.AdminPort),
+            AdminPassword = admin,
+            GamesUrl = Uri.TryCreate(get("GAMES_URL"), UriKind.Absolute, out var url) && url.Scheme is "http" or "https" ? url : null,
             Servers = GameServers.Parse(get("GAME_SERVERS")),
             DataFile = get("DATA_FILE") is { Length: > 0 } data ? data : defaults.DataFile,
             Secret = secret.Length >= 32 ? secret : throw new InvalidOperationException("GATE_SECRET muss mindestens 32 Zeichen haben"),
         };
     }
+
+    /// <summary>Direkt oder als Docker-Secret: <paramref name="name"/>_FILE nennt dann die Datei.</summary>
+    private static string Hidden(Func<string, string?> get, string name)
+        => get(name + "_FILE") is { Length: > 0 } file ? File.ReadAllText(file).Trim() : get(name) ?? "";
 
     private static int Port(Func<string, string?> get, string name, int fallback)
         => get(name) is not { Length: > 0 } text ? fallback
@@ -50,7 +67,7 @@ public static class GateApp
 
     private const int MAX_BODY = 1024;
 
-    public static WebApplication Build(GateOptions options, Accounts accounts)
+    public static WebApplication Build(GateOptions options, Accounts accounts, string? pages = null)
     {
         var builder = WebApplication.CreateSlimBuilder();
         builder.Logging.AddSimpleConsole(c =>
@@ -64,6 +81,9 @@ public static class GateApp
             k.AddServerHeader = false;
             k.ListenAnyIP(options.PublicPort);
             k.ListenAnyIP(options.InternalPort);
+            if (options.AdminPassword.Length > 0)
+                k.ListenAnyIP(options.AdminPort);
+            k.Limits.MaxRequestBodySize = 16 * 1024;
         });
         builder.Services.ConfigureHttpJsonOptions(j => j.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
         builder.Services.AddSingleton(_ => new GameServers(options.Servers, options.Secret));
@@ -74,6 +94,7 @@ public static class GateApp
             return next(http);
         });
 
+        app.MapAccountsAdmin(options, accounts, pages ?? Path.Combine(AppContext.BaseDirectory, "wwwroot"));
         app.MapGet("/health", () => "ok");
         app.MapPost("/api/register", async (HttpContext http) =>
         {

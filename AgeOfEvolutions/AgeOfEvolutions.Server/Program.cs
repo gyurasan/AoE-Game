@@ -46,7 +46,7 @@ public static class ServerApp
         builder.Services.ConfigureHttpJsonOptions(j => j.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
         builder.Services.AddResponseCompression();
         builder.Services.AddSingleton(options);
-        builder.Services.AddSingleton<AdminAccess>();
+        builder.Services.AddSingleton(new AdminAccess(options.AdminPassword));
         builder.Services.AddSingleton<Lobby>();
         builder.Services.AddSingleton<ILobby>(s => s.GetRequiredService<Lobby>());
         builder.Services.AddHostedService(s => s.GetRequiredService<Lobby>());

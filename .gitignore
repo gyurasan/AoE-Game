@@ -37,3 +37,8 @@ tools/bilder/__pycache__/
 # Weboberfläche des Servers: Pakete und Bau (Quelltext in web/)
 node_modules/
 AgeOfEvolutions/AgeOfEvolutions.Server/wwwroot/
+AgeOfEvolutions/AgeOfEvolutions.Server/wwwroot-konten/
+
+# Eingang in der Cloud: Schlüssel und Passwörter
+deploy/**/geheim/
+deploy/**/.env

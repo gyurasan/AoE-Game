@@ -76,6 +76,10 @@ function spielAbfrage<T>(id: number, teil: string, alle: number) {
   })
 }
 
+/** Weitere Seiten für den Admin; null, wenn der Server keine kennt */
+export const useLinks = (admin: boolean) => useQuery({
+  queryKey: ['links'], queryFn: ({ signal }) => hole<{ accounts: string | null }>('/api/admin/links', signal), enabled: admin, staleTime: Infinity,
+})
 export const useStatus = () => useQuery(statusAbfrage)
 export const useAngemeldet = () => useQuery(ichAbfrage)
 export const useUebersicht = (id: number) => useQuery(spielAbfrage<Uebersicht>(id, '', 1000))

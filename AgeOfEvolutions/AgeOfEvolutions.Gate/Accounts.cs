@@ -173,6 +173,13 @@ public sealed class Accounts
         }
     }
 
+    /// <summary>Würfelt ein neues Passwort. Nur hier ist es im Klartext zu sehen; null: Das Konto gibt es nicht.</summary>
+    public async Task<string?> ResetPasswordAsync(string name)
+    {
+        string password = string.Join('-', Enumerable.Range(0, 3).Select(_ => RandomNumberGenerator.GetString(LETTERS, 4)));
+        return await SetPasswordAsync(name, password) == AccountResult.Ok ? password : null;
+    }
+
     private AccountResult Check(string? key, string name, string? password)
     {
         string hash = HashOf(Plain(key ?? ""));

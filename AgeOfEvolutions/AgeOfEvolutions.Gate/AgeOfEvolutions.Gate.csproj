@@ -10,6 +10,10 @@
     <StaticWebAssetsEnabled>false</StaticWebAssetsEnabled>
   </PropertyGroup>
   <ItemGroup>
+    <!-- Die Seite für Keys und Konten: gebaut von „npm run build“ in AgeOfEvolutions.Server/web -->
+    <Content Include="..\AgeOfEvolutions.Server\wwwroot-konten\**" LinkBase="wwwroot" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\AgeOfEvolutions.Net\AgeOfEvolutions.Net.csproj" />
   </ItemGroup>
 </Project>

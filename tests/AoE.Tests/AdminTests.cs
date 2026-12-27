@@ -125,13 +125,13 @@ public class AdminTests : IAsyncLifetime
         await Starte(new ServerOptions { HttpPort = Port });
         Assert.Equal(HttpStatusCode.NotFound, await Melde(""));
         Assert.Equal(HttpStatusCode.Unauthorized, await Hole("/api/admin/games/1"));
-        Assert.Equal(AdminAccess.Result.Wrong, new AdminAccess(new ServerOptions()).Login("", out _));
+        Assert.Equal(AdminAccess.Result.Wrong, new AdminAccess("").Login("", out _));
     }
 
     [Fact]
     public void Durchprobieren_wird_gebremst()
     {
-        var access = new AdminAccess(new ServerOptions { AdminPassword = "geheim" });
+        var access = new AdminAccess("geheim");
         for (int i = 0; i < 10; i++)
             Assert.Equal(AdminAccess.Result.Wrong, access.Login("x" + i, out _));
         Assert.Equal(AdminAccess.Result.TooMany, access.Login("geheim", out string key));

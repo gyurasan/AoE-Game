@@ -1,20 +1,28 @@
 import { Eye, LogIn, LogOut } from 'lucide-react'
+import { useState } from 'react'
 import { Beenden } from './Beenden'
-import type { Raum, Status } from './daten'
+import { useLinks, type Raum, type Status } from './daten'
 import { anzahl, art, dauer, ganz, ms, spielzeit } from './format'
+import { auswahl, type Filter } from './auswahl'
 
 const ZUSTAND = { Open: 'Wartet auf Spieler', Running: 'Läuft', Ended: 'Beendet' } as const
+const FILTER: [Filter, string][] = [['alle', 'Alle'], ['Running', 'Laufend'], ['Open', 'Wartend']]
+const SUCHE_AB = 9, SEITE = 20
 
 export function Start({ status, veraltet, admin, oeffne, anmelden, abmelden }: {
   status: Status | undefined; veraltet: boolean; admin: boolean; oeffne: (id: number) => void; anmelden: () => void; abmelden: () => void
 }) {
   const raeume = status?.rooms ?? [], laufend = raeume.filter(r => r.state === 'Running').length
+  const [suche, setSuche] = useState(''), [filter, setFilter] = useState<Filter>('alle'), [bis, setBis] = useState(SEITE)
+  const viele = raeume.length >= SUCHE_AB, passend = viele ? auswahl(raeume, suche, filter) : raeume
+  const konten = useLinks(admin).data?.accounts
   return (
     <div className="min-h-dvh">
       <header className="relative isolate flex min-h-[min(34rem,62dvh)] flex-col justify-between overflow-hidden">
         <img src="/bild/dorf.webp" alt="" className="absolute inset-0 -z-10 h-full w-full object-cover object-[50%_30%]" />
         <div className="absolute inset-0 -z-10 bg-linear-to-b from-grund/45 via-transparent via-35% to-grund" />
         <div className="mx-auto flex w-full max-w-6xl justify-end px-5 pt-5">
+          {admin && konten && <a href={konten} className="mr-3 flex h-11 items-center rounded-lg bg-grund/75 px-4 font-medium backdrop-blur-sm hover:bg-grund">Keys und Konten</a>}
           <button type="button" onClick={admin ? abmelden : anmelden}
             className="flex h-11 items-center gap-2 rounded-lg bg-grund/75 px-4 font-medium backdrop-blur-sm hover:bg-grund">
             {admin ? <LogOut size={18} /> : <LogIn size={18} />}{admin ? 'Abmelden' : 'Als Admin anmelden'}
@@ -36,9 +44,25 @@ export function Start({ status, veraltet, admin, oeffne, anmelden, abmelden }: {
         {status && raeume.length === 0 && (
           <p className="max-w-prose py-8 text-xl text-leise">Sobald jemand ein Spiel anlegt, erscheint es hier mit Karte, Spielern und Stand.</p>
         )}
+        {viele && (
+          <div className="mb-6 flex flex-wrap items-center gap-3">
+            <input type="search" value={suche} onChange={e => { setSuche(e.target.value); setBis(SEITE) }} placeholder="Spiel oder Spieler suchen" aria-label="Spiel oder Spieler suchen"
+              className="h-11 min-w-0 flex-1 basis-60 rounded-lg border border-linie bg-flaeche px-3" />
+            <div role="group" aria-label="Anzeigen" className="flex rounded-lg bg-flaeche">
+              {FILTER.map(([wert, name]) => (
+                <button key={wert} type="button" aria-pressed={filter === wert} onClick={() => { setFilter(wert); setBis(SEITE) }}
+                  className="h-11 rounded-lg px-4 font-medium text-leise hover:text-schrift aria-pressed:bg-hoch aria-pressed:text-schrift">{name}</button>
+              ))}
+            </div>
+            <span role="status" className="zahlen text-leise">{anzahl(passend.length, 'Spiel', 'Spiele')}</span>
+          </div>
+        )}
         <ul className="grid gap-6">
-          {raeume.map(r => <li key={r.id}><Spielkarte raum={r} admin={admin} oeffne={() => oeffne(r.id)} /></li>)}
+          {passend.slice(0, viele ? bis : undefined).map(r => <li key={r.id}><Spielkarte raum={r} admin={admin} oeffne={() => oeffne(r.id)} /></li>)}
         </ul>
+        {viele && passend.length > bis && (
+          <button type="button" onClick={() => setBis(bis + SEITE)} className="mt-6 h-12 w-full rounded-lg bg-flaeche font-medium hover:bg-hoch">{anzahl(passend.length - bis, 'weiteres Spiel', 'weitere Spiele')} anzeigen</button>
+        )}
         {status && (
           <footer className="zahlen mt-12 flex flex-wrap gap-x-8 gap-y-1 border-t border-linie pt-5 text-leise">
             <span>Version {status.version}</span><span>Läuft seit {dauer(status.uptimeSeconds)}</span>
