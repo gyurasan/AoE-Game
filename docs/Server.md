@@ -3,6 +3,7 @@
 Verwaltet die Netzwerkspiele: Lobby mit Räumen, bis zu acht Spieler oder KIs je Raum. Der Server rechnet das Spiel, die
 Clients schicken nur Befehle und bekommen nur, was ihr Spieler sieht. Entwurf und Begründungen:
 [Netzwerkspiel – Design](superpowers/specs/2026-11-28-netzwerkspiel-design.md).
+Wie alles zusammenhängt, mit Diagrammen: [Aufbau des Netzwerkspiels](Architektur-Netzwerk.md).
 
 Mitspielen und zuschauen im Spiel: siehe „Online spielen und zuschauen“. Zum Testen ohne Fenster: `tools/netz-bot`.
 

@@ -1,0 +1,121 @@
+using System;
+using System.Linq;
+using System.Net;
+using System.Net.Http;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Threading.Tasks;
+using AgeOfEvolutions.Net;
+
+namespace AgeOfEvolutions.Core.Online;
+
+/// <summary>
+/// Der Eingang im Internet: anmelden, Konto erstellen und die gemeinsame Lobby der Spielserver dahinter. Wirft nie, wenn er nicht
+/// antwortet, sondern meldet es im Ergebnis.
+/// </summary>
+public sealed class GateClient : IDisposable
+{
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
+
+    // Ohne Umleitungen: Der Schein geht nur an die eingegebene Adresse
+    private readonly HttpClient _http = new(new SocketsHttpHandler { AllowAutoRedirect = false })
+    {
+        Timeout = TimeSpan.FromSeconds(10),
+        MaxResponseContentBufferSize = 1024 * 1024,
+    };
+    private readonly Uri _address;
+
+    /// <param name="address">Wie von <see cref="ServerAddress"/>, also mit ws oder wss.</param>
+    public GateClient(Uri address)
+    {
+        _address = address;
+        _http.BaseAddress = new UriBuilder(address) { Scheme = address.Scheme == "wss" ? "https" : "http", Path = "/" }.Uri;
+    }
+
+    /// <summary>Verschlüsselt oder im eigenen Netz. Sonst dürfen weder Passwort noch Schein hinaus.</summary>
+    public bool IsSafe => _address.Scheme == "wss" || ServerAddress.IsLocal(_address.Host);
+
+    /// <summary>Ob dort ein Eingang steht: Er verlangt für die Lobby eine Anmeldung, ein einzelner Spielserver kennt sie nicht.</summary>
+    public async Task<bool> IsGateAsync()
+    {
+        try
+        {
+            using var answer = await _http.GetAsync("api/lobby", HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(false);
+            return answer.StatusCode == HttpStatusCode.Unauthorized;
+        }
+        catch (Exception ex) when (IsFailure(ex))
+        {
+            return false;
+        }
+    }
+
+    /// <summary>Meldet sich an; mit <paramref name="key"/> legt es ein Konto an. Result ist null, wenn der Eingang nicht antwortet.</summary>
+    public async Task<(AccountResult? Result, SignedIn Account)> SignInAsync(string name, string password, string key = null)
+    {
+        if (!IsSafe)
+            return (null, null);
+        try
+        {
+            using var answer = await _http.PostAsJsonAsync(key == null ? "api/login" : "api/register", new Credentials(name, password, key), Json).ConfigureAwait(false);
+            if (answer.IsSuccessStatusCode)
+                return await answer.Content.ReadFromJsonAsync<SignedIn>(Json).ConfigureAwait(false) is { Ticket.Length: > 0 } account ? (AccountResult.Ok, account) : (null, null);
+            // Auch Traefik bremst mit dieser Antwort, dann ohne Inhalt
+            if (answer.StatusCode == HttpStatusCode.TooManyRequests)
+                return (AccountResult.TooMany, null);
+            return ((await answer.Content.ReadFromJsonAsync<Refusal>(Json).ConfigureAwait(false))?.Error, null);
+        }
+        catch (Exception ex) when (IsFailure(ex))
+        {
+            return (null, null);
+        }
+    }
+
+    /// <summary>Die Spiele aller Server. SignedOut: Der Schein gilt nicht mehr. Beides leer: Der Eingang antwortet nicht.</summary>
+    public async Task<(SharedLobby Lobby, bool SignedOut)> LobbyAsync(string ticket)
+    {
+        if (!IsSafe)
+            return (null, false);
+        try
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, "api/lobby");
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", ticket);
+            using var answer = await _http.SendAsync(request).ConfigureAwait(false);
+            if (answer.StatusCode == HttpStatusCode.Unauthorized)
+                return (null, true);
+            var lobby = answer.IsSuccessStatusCode ? await answer.Content.ReadFromJsonAsync<SharedLobby>(Json).ConfigureAwait(false) : null;
+            return (lobby is { Rooms: not null, Down: not null } && lobby.Rooms.All(r => r.Room != null && IsServer(r.Server)) && (lobby.Best == null || IsServer(lobby.Best)) ? lobby : null, false);
+        }
+        catch (Exception ex) when (IsFailure(ex))
+        {
+            return (null, false);
+        }
+    }
+
+    public async Task SignOutAsync(string ticket)
+    {
+        if (!IsSafe)
+            return;
+        try
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Post, "api/logout");
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", ticket);
+            using var answer = await _http.SendAsync(request).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (IsFailure(ex))
+        {
+            // Der Schein läuft dann von selbst ab
+        }
+    }
+
+    /// <summary>Die Adresse eines Spielservers hinter dem Eingang.</summary>
+    public Uri AddressOf(string server) => new UriBuilder(_address) { Path = $"/{server}{Protocol.PATH}" }.Uri;
+
+    // Der Name landet in der Adresse
+    private static bool IsServer(string id) => id is { Length: > 0 and <= 16 } && id.All(char.IsAsciiLetterOrDigit);
+
+    private static bool IsFailure(Exception ex) => ex is HttpRequestException or TaskCanceledException or JsonException or NotSupportedException or ObjectDisposedException;
+
+    public void Dispose() => _http.Dispose();
+}

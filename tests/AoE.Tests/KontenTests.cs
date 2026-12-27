@@ -1,4 +1,5 @@
 using AgeOfEvolutions.Gate;
+using AgeOfEvolutions.Net;
 using Xunit;
 
 namespace AoE.Tests;

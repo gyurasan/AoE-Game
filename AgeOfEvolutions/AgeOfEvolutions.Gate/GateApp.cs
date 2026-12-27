@@ -41,9 +41,7 @@ public sealed record GateOptions
             : throw new InvalidOperationException($"{name} muss ein Port sein, nicht „{text}“");
 }
 
-public sealed record Credentials(string? Name, string? Password, string? Key = null);
-public sealed record SignedIn(string Name, string Ticket);
-public sealed record Refusal(AccountResult Error);
+
 
 /// <summary>Setzt den Anmeldedienst zusammen; eigene Klasse, damit Tests ihn im selben Prozess starten können.</summary>
 public static class GateApp

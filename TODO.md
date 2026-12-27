@@ -4,6 +4,11 @@
 
 ## Wiederaufnahme — hier weitermachen
 
+**Server im Internet: Eingang mit Anmeldung** (2026-12-27, Branch `feature/netzwerkspiel`, in Arbeit) — Nutzer: „nur die mit eine Key können darauf Konnekten“, „jeder user ein Passwort und Benutzer“, „muss auch mit 100 Spielen klar kommen“.
+**Fertig:** Anmeldedienst `AgeOfEvolutions.Gate` (Konten, Einmal-Keys, Scheine, Prüfung für Traefik, gemeinsame Lobby), Tunnel-Port am Spielserver, `GateClient` im Spiel, blätternde Menüs mit Suche. Aufbau: `docs/Architektur-Netzwerk.md`.
+**Offen:** Masken „Anmelden“ und „Konto erstellen“, Admin-Seite für Keys und Konten (auch mit 100 Spielen prüfen), Test mit Traefik und 20 Spielern auf dem Mac, VM in Azure (Kontingent genehmigt, noch nichts angelegt), Google und Microsoft.
+**Prüfung:** `dotnet test` 1661/1661; Lobby mit 100 echten Räumen im Fenster angesehen. Swarm: 0.5.0-20261227e, dort ohne Tunnel-Port, also wie bisher.
+
 **Online: Klötze statt Gebäuden, falsche Soldaten bei Gegnern** (2026-12-27, Branch `feature/netzwerkspiel`) — Nutzer: „wieso gibt es sowas mit den Bildern?“, „ja, solange weiter nach Fehler ausschau halten“.
 **Ursache:** Der Server verschwieg Mitspielern Zeitalter und Forschungen der anderen. Das Spiel nahm überall die Dunkle Zeit an, und für Burg, Universität und Belagerungswerkstatt gibt es dort kein Bild.
 **Jetzt:** Mitspieler bekommen das Zeitalter der anderen und nur die Forschungen, die man Soldaten und Pfeilen ansieht (`RunningGame.AsSeenBy`), nie die über das eigene Volk. Dafür genügt ein neuer Server.

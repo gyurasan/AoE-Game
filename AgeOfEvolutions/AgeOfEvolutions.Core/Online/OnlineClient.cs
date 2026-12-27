@@ -48,6 +48,8 @@ public sealed class OnlineClient : IDisposable
     private readonly CancellationTokenSource _stop = new();
     private readonly Task _receiving;
     private volatile WebSocketConnection _connection;
+    private readonly string _ticket;
+
     private volatile string _failure;   // vom Hintergrundfaden
     private volatile string _returnKey;   // gesetzt, solange man in ein laufendes Spiel zurückkann
     private volatile bool _lost;
@@ -97,8 +99,10 @@ public sealed class OnlineClient : IDisposable
 
     /// <param name="adminPassword">Leer: als Spieler ohne Admin-Rechte.</param>
     /// <param name="returnKey"><see cref="Key"/> vom letzten Mal: Läuft jenes Spiel noch, sitzt man gleich wieder darin.</param>
-    public OnlineClient(Uri address, string name, string adminPassword = null, string returnKey = null)
+    /// <param name="ticket">Der Anmeldeschein, wenn es über den Eingang im Internet geht.</param>
+    public OnlineClient(Uri address, string name, string adminPassword = null, string returnKey = null, string ticket = null)
     {
+        _ticket = ticket;
         Name = name;
         IsAdmin = !string.IsNullOrEmpty(adminPassword);
         _receiving = Task.Run(() => Receive(address, new Hello(Protocol.VERSION, name, Key: string.IsNullOrEmpty(returnKey) ? null : returnKey,
@@ -151,7 +155,7 @@ public sealed class OnlineClient : IDisposable
             using (var limit = CancellationTokenSource.CreateLinkedTokenSource(_stop.Token))
             {
                 limit.CancelAfter(ConnectTimeout);
-                _connection = await WebSocketConnection.ConnectAsync(address, limit.Token);
+                _connection = await WebSocketConnection.ConnectAsync(address, limit.Token, _ticket);
             }
             _connection.Send(Json.Write(MessageType.Hello, hello));
             while (await _connection.ReceiveAsync(_stop.Token) is { } message)

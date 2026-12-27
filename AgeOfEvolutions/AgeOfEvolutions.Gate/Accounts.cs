@@ -11,7 +11,7 @@ public sealed record Account(string Name, string Salt, string Password, DateTime
 /// <summary>Beweist eine Anmeldung, damit das Spiel sich das Passwort nicht merken muss.</summary>
 public sealed record Ticket(string Hash, string Account, DateTime Expires);
 
-public enum AccountResult { Ok, BadKey, BadName, NameTaken, BadPassword, WrongLogin, TooMany }
+
 
 /// <summary>
 /// Die Konten in einer Datei. Keys, Passwörter und Scheine stehen darin nur als Prüfsumme. Jede Änderung schreibt die Datei neu

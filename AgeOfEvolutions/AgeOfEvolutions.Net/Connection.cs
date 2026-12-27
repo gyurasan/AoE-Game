@@ -48,9 +48,12 @@ public sealed class WebSocketConnection : IConnection, IAsyncDisposable
         _sender = Task.Run(SendLoop);
     }
 
-    public static async Task<WebSocketConnection> ConnectAsync(Uri address, CancellationToken cancel)
+    /// <param name="ticket">Der Anmeldeschein für den Eingang im Internet; null im Heimnetz.</param>
+    public static async Task<WebSocketConnection> ConnectAsync(Uri address, CancellationToken cancel, string? ticket = null)
     {
         var socket = new ClientWebSocket();
+        if (ticket != null)
+            socket.Options.SetRequestHeader("Authorization", "Bearer " + ticket);
         socket.Options.KeepAliveInterval = KeepAliveInterval;
         socket.Options.KeepAliveTimeout = KeepAliveTimeout;
         try
