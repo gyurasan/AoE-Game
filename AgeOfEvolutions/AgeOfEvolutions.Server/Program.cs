@@ -61,7 +61,7 @@ public static class ServerApp
                 return next(http);
             bool known = AdminAccess.SamePassword(options.GateSecret, http.Request.Headers[Protocol.SECRET_HEADER]);
             string path = http.Request.Path.Value ?? "";
-            if (known && (path == Protocol.PATH || path is "/api/status" or "/gate/kick"))
+            if (known && (path == Protocol.PATH || path is "/api/status" or "/gate/kick" or "/gate/lobby"))
                 return next(http);
             http.Response.StatusCode = known ? StatusCodes.Status404NotFound : StatusCodes.Status401Unauthorized;
             return Task.CompletedTask;
@@ -72,6 +72,7 @@ public static class ServerApp
         app.MapAdmin();
         app.MapGet("/api/status", (ILobby lobby) => lobby.Status());
         app.MapGet("/health", () => "ok");
+        app.MapGet("/gate/lobby", (HttpContext http, ILobby lobby) => FromGate(http) ? Results.Ok(lobby.View()) : Results.NotFound());
         app.MapPost("/gate/kick", (HttpContext http, ILobby lobby)
             => FromGate(http) && Account(http) is { } account ? Results.Ok(lobby.Kick(account)) : Results.NotFound());
         app.Map(Protocol.PATH, async (HttpContext http, ILobby lobby, IHostApplicationLifetime life) =>

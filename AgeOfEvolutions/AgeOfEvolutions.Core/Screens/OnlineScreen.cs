@@ -22,9 +22,13 @@ internal sealed class OnlineScreen : MenuScreen
 {
     private enum Page { Login, Lobby, NewGame, Room }
 
+    // Ab so vielen Spielen gibt es ein Suchfeld
+    private const int SEARCH_FROM = 9;
+
     private static string _lastPassword = "";
 
-    private readonly TextEntry _server = new(200), _name = new(Protocol.MAX_NAME), _password;
+    private readonly TextEntry _server = new(200), _name = new(Protocol.MAX_NAME), _password, _search = new(Protocol.MAX_NAME);
+    private readonly MenuEntry _searchEntry = new("");
     private readonly MenuEntry _serverEntry = new(""), _nameEntry = new(""), _passwordEntry = new(""), _login = new("");
     private readonly MenuEntry _create = new(""), _back = new(""), _status = new("", enabled: false);
     private readonly MenuEntry _titleEntry = new(""), _style = new(""), _size = new(""), _capital = new(""), _start = new("");
@@ -38,8 +42,8 @@ internal sealed class OnlineScreen : MenuScreen
     private Page _page;
     private RoomSummary[] _shown = Array.Empty<RoomSummary>();   // die Spiele, wie sie gerade in der Lobby stehen
     private RoomDraft _draft;
-    private string _problem;
-    private bool _clicked, _starting, _hosting;
+    private string _problem, _searched = "";
+    private bool _clicked, _starting, _hosting, _searchable;
 
     /// <param name="server">Vorgabe statt der gemerkten Adresse.</param>
     /// <param name="password">Meldet sich damit gleich an (Startschalter --zuschauen).</param>
@@ -56,6 +60,7 @@ internal sealed class OnlineScreen : MenuScreen
         _passwordEntry.Selected += (_, _) => Login();
         _login.Selected += (_, _) => Login();
         _create.Selected += (_, _) => ShowNewGame();
+        _searchEntry.Selected += (_, _) => SelectEntry(2);   // Enter springt zum ersten Treffer
         _titleEntry.Selected += (_, _) => SelectEntry(1);
         _style.Selected += (_, _) => _draft.NextStyle();
         _size.Selected += (_, _) => { _draft.NextSize(); FillNewGame(); };
@@ -87,7 +92,7 @@ internal sealed class OnlineScreen : MenuScreen
         {
             var entry = SelectedEntry < MenuEntries.Count ? MenuEntries[SelectedEntry] : null;
             return entry is not { Enabled: true } ? null : entry == _serverEntry ? _server : entry == _nameEntry ? _name
-                 : entry == _passwordEntry ? _password : entry == _titleEntry ? _draft.Name : null;
+                 : entry == _passwordEntry ? _password : entry == _titleEntry ? _draft.Name : entry == _searchEntry ? _search : null;
         }
     }
 
@@ -210,8 +215,13 @@ internal sealed class OnlineScreen : MenuScreen
 
     private static bool CanJoin(RoomSummary room) => room.State == RoomState.Open && room.Taken < room.Seats;
 
-    /// <summary>Was in der Lobby steht: zuerst Räume mit freiem Platz, dann laufende Spiele.</summary>
-    private RoomSummary[] Listed() => _client.Rooms.Where(r => CanJoin(r) || r.State == RoomState.Running).OrderByDescending(CanJoin).ToArray();
+    private static bool IsShown(RoomSummary room) => CanJoin(room) || room.State == RoomState.Running;
+
+    /// <summary>Was in der Lobby steht: zuerst Räume mit freiem Platz, dann laufende Spiele, nur die mit dem gesuchten Namen.</summary>
+    private RoomSummary[] Listed() => _client.Rooms.Where(r => IsShown(r) && r.Name.Contains(_search.Text.Trim(), StringComparison.CurrentCultureIgnoreCase))
+        .OrderByDescending(CanJoin).ToArray();
+
+    protected override (int Head, int Tail) Pinned => _page == Page.Lobby ? (_searchable ? 2 : 1, 2) : base.Pinned;
 
     private bool IsHost => _client?.Me is { IsHost: true };
 
@@ -281,9 +291,20 @@ internal sealed class OnlineScreen : MenuScreen
 
     private void ShowLobby()
     {
-        int selected = _page == Page.Lobby ? SelectedEntry : 0;
+        int selected = _page == Page.Lobby ? SelectedEntry : 0, head = _searchable ? 2 : 1;
+        // Die Auswahl bleibt auf demselben Spiel, auch wenn darüber welche kommen oder gehen
+        int? chosen = _page == Page.Lobby && selected >= head && selected < head + _shown.Length ? _shown[selected - head].Id : null;
+        bool typing = _page == Page.Lobby && Focus == _search;
         _problem = null;
         _shown = Listed();
+        if (_searched != _search.Text)
+        {
+            _searched = _search.Text;
+            ScrollToTop();
+        }
+        _searchable = typing || _search.Text.Length > 0 || _client.Rooms.Count(IsShown) >= SEARCH_FROM;
+        if (chosen is { } id && Array.FindIndex(_shown, r => r.Id == id) is >= 0 and var at)
+            selected = at + (_searchable ? 2 : 1);
         Show(Page.Lobby, selected, _shown.Select(room =>
         {
             string game = $"{room.Name} - {Lang.T(MapStyles.Name((MapStyle)room.MapStyle))}, {Lang.T(MapSizes.Name((MapSize)room.MapSize))} - ";
@@ -299,7 +320,7 @@ internal sealed class OnlineScreen : MenuScreen
                     _client?.Watch(room.Id);
             };
             return entry;
-        }).Prepend(_create).ToArray());
+        }).Prepend(_searchEntry).Skip(_searchable ? 0 : 1).Prepend(_create).ToArray());
     }
 
     private void ShowNewGame()
@@ -356,6 +377,8 @@ internal sealed class OnlineScreen : MenuScreen
         _passwordEntry.Text = Lang.F("Admin-Passwort (freiwillig): {0}", Field(_password));
         _login.Text = Lang.T("Verbinden");
         _create.Text = Lang.T("Neues Spiel anlegen");
+        if (_page == Page.Lobby)
+            _searchEntry.Text = Lang.F("Suchen ({0} Spiele): {1}", _shown.Length, Field(_search));
         _start.Text = _draft is { HasOpenSeats: true } ? Lang.T("Warteraum öffnen") : Lang.T("Spiel starten");
         if (_page == Page.Room)
             ShowRoomTexts();

@@ -25,7 +25,7 @@ abstract class MenuScreen : GameScreen
     // Entwurfsmaße für 1080 px Fensterhöhe; MenuStyle.UiScale rechnet sie um
     private const float TITLE_HEIGHT = 56f, TITLE_GAP = 28f, PANEL_PAD = 36f;
     private const float ENTRY_TEXT_HEIGHT = 34f, ENTRY_HEIGHT = 48f, ENTRY_STEP = 56f;
-    private const float MIN_ENTRY_WIDTH = 520f, ENTRY_TEXT_PAD = 24f;
+    private const float MIN_ENTRY_WIDTH = 520f, ENTRY_TEXT_PAD = 24f, WINDOW_MARGIN = 20f;
 
     private List<MenuEntry> menuEntries = new List<MenuEntry>();
     private int selectedEntry = 0;
@@ -37,6 +37,16 @@ abstract class MenuScreen : GameScreen
     private Rectangle panelRect;
     private Vector2 titleCenter;
     private float ui = 1f;
+
+    // Der sichtbare Ausschnitt, wenn nicht alle Einträge ins Fenster passen
+    private int firstShown, shownRows;
+    private Rectangle scrollTrack, scrollThumb;
+
+    /// <summary>So viele Einträge oben und unten bleiben beim Blättern stehen, z. B. „Zurück“.</summary>
+    protected virtual (int Head, int Tail) Pinned => (0, 0);
+
+    /// <summary>Zeigt eine blätternde Liste wieder von vorn, z. B. nach einer neuen Suche.</summary>
+    protected void ScrollToTop() => firstShown = 0;
 
     /// <summary>
     /// Gets or sets the title of the menu screen.
@@ -152,6 +162,15 @@ abstract class MenuScreen : GameScreen
 
         // Accept or cancel the menu.
         PlayerIndex playerIndex;
+
+        // Eine Seite weiter oder zurück
+        int page = inputState.IsNewKeyPress(Keys.PageDown, ControllingPlayer, out playerIndex) ? 1
+                 : inputState.IsNewKeyPress(Keys.PageUp, ControllingPlayer, out playerIndex) ? -1 : 0;
+        if (page != 0)
+        {
+            selectedEntry = Math.Clamp(selectedEntry + page * Math.Max(1, shownRows), 0, menuEntries.Count - 1);
+            SetNextEnabledMenu();
+        }
 
         if (inputState.IsMenuSelect(ControllingPlayer, out playerIndex))
         {
@@ -279,8 +298,16 @@ abstract class MenuScreen : GameScreen
         if (!string.IsNullOrEmpty(menuTitle))
             entryWidth = Math.Max(entryWidth, MenuStyle.TextWidth(ScreenManager, menuTitle, TITLE_HEIGHT * ui));
 
+        // Passt nicht alles ins Fenster, bleibt der Rand der Liste stehen und die Mitte blättert
+        int fits = Math.Max(1, (int)((height / ui - 2 * PANEL_PAD - 2 * WINDOW_MARGIN - TITLE_HEIGHT - TITLE_GAP - ENTRY_HEIGHT) / ENTRY_STEP) + 1);
+        var (head, tail) = menuEntries.Count > fits ? Pinned : (0, 0);
+        int middle = menuEntries.Count - head - tail;
+        shownRows = Math.Min(middle, Math.Max(1, fits - head - tail));
+        firstShown = MenuWindow.First(middle, shownRows, selectedEntry - head, firstShown);
+        int rows = head + shownRows + tail;
+
         float contentHeight = TITLE_HEIGHT + TITLE_GAP
-                            + Math.Max(0, menuEntries.Count - 1) * ENTRY_STEP + ENTRY_HEIGHT;
+                            + Math.Max(0, rows - 1) * ENTRY_STEP + ENTRY_HEIGHT;
         int panelWidth = (int)(entryWidth + 2 * PANEL_PAD * ui);
         int panelHeight = (int)((contentHeight + 2 * PANEL_PAD) * ui);
         panelRect = new Rectangle((width - panelWidth) / 2, (height - panelHeight) / 2, panelWidth, panelHeight);
@@ -292,8 +319,20 @@ abstract class MenuScreen : GameScreen
         entryRects.Clear();
         for (int i = 0; i < menuEntries.Count; i++)
         {
-            entryRects.Add(new Rectangle(entryLeft, (int)(entriesTop + i * ENTRY_STEP * ui),
-                                         (int)entryWidth, (int)(ENTRY_HEIGHT * ui)));
+            // Ausgeblendete Einträge haben keine Fläche: weder zu sehen noch anzuklicken
+            int row = i < head ? i : i >= head + middle ? i - middle + shownRows : i - firstShown;
+            bool hidden = i >= head && i < head + middle && (row < head || row >= head + shownRows);
+            entryRects.Add(hidden ? Rectangle.Empty
+                : new Rectangle(entryLeft, (int)(entriesTop + row * ENTRY_STEP * ui), (int)entryWidth, (int)(ENTRY_HEIGHT * ui)));
+        }
+
+        scrollTrack = scrollThumb = Rectangle.Empty;
+        if (shownRows < middle)
+        {
+            int trackTop = (int)(entriesTop + head * ENTRY_STEP * ui), trackHeight = (int)(((shownRows - 1) * ENTRY_STEP + ENTRY_HEIGHT) * ui);
+            int thumbHeight = Math.Max((int)(24 * ui), trackHeight * shownRows / middle);
+            scrollTrack = new Rectangle(entryLeft + (int)(entryWidth + 12 * ui), trackTop, Math.Max(4, (int)(10 * ui)), trackHeight);
+            scrollThumb = scrollTrack with { Y = trackTop + (trackHeight - thumbHeight) * firstShown / (middle - shownRows), Height = thumbHeight };
         }
     }
 
@@ -337,6 +376,8 @@ abstract class MenuScreen : GameScreen
         {
             MenuEntry entry = menuEntries[i];
             Rectangle plate = entryRects[i];
+            if (plate.IsEmpty)
+                continue;
             bool isSelected = IsActive && i == selectedEntry;
 
             MenuStyle.DrawPanel(ScreenManager, plate,
@@ -349,6 +390,12 @@ abstract class MenuScreen : GameScreen
                                      : MenuStyle.Text;
             MenuStyle.DrawText(ScreenManager, entry.Text, plate.Center.ToVector2(), ENTRY_TEXT_HEIGHT * ui,
                                color, alpha, shadow);
+        }
+
+        if (!scrollTrack.IsEmpty)
+        {
+            MenuStyle.DrawPanel(ScreenManager, scrollTrack, MenuStyle.Plate, MenuStyle.Gold, 0, alpha);
+            MenuStyle.DrawPanel(ScreenManager, scrollThumb, MenuStyle.Gold, MenuStyle.Gold, 0, alpha);
         }
 
         spriteBatch.End();

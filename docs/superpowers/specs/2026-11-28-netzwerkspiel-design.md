@@ -465,6 +465,9 @@ trennt dann auch laufende Verbindungen. Der bisherige Port bleibt fürs Heimnetz
 
 **Spiel:** unter „Online“ zusätzlich „Anmelden“ und „Konto erstellen“ (Key, Name, Passwort). Der Rückkehr-Schlüssel merkt sich auch den Server.
 
+**Viele Spiele (Nutzer 2026-12-27):** Lobby im Spiel und Admin-Seite müssen mit 100 Spielen klarkommen, auch wenn es heute viel weniger sind:
+blättern mit Maus und Tastatur, beitretbare Spiele zuerst, filtern nach Name. Getestet wird mit 100 Einträgen.
+
 **Abnahme auf dem Mac:** beide Traefik, Anmeldedienst, zwei Spielserver und 20 Spieler mit dem Netz-Bot. Kein Zugang ohne Schein, mit
 gesperrtem Konto, verbrauchtem oder abgelaufenem Key; Rückkehr nach Abbruch; Takt im 95. Perzentil unter 25 ms.
 

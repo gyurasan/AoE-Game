@@ -18,6 +18,9 @@ public sealed record GateOptions
     /// <summary>Weist Verbindungen gegenüber den Spielservern aus: Sie kommen über diesen Eingang.</summary>
     public string Secret { get; init; } = "";
 
+    /// <summary>Die Spielserver hinter dem Tunnel, nach ihrem Namen in der Adresse.</summary>
+    public IReadOnlyDictionary<string, Uri> Servers { get; init; } = new Dictionary<string, Uri>();
+
     public static GateOptions FromEnvironment(Func<string, string?> get)
     {
         var defaults = new GateOptions();
@@ -26,6 +29,7 @@ public sealed record GateOptions
         {
             PublicPort = Port(get, "HTTP_PORT", defaults.PublicPort),
             InternalPort = Port(get, "INTERNAL_PORT", defaults.InternalPort),
+            Servers = GameServers.Parse(get("GAME_SERVERS")),
             DataFile = get("DATA_FILE") is { Length: > 0 } data ? data : defaults.DataFile,
             Secret = secret.Length >= 32 ? secret : throw new InvalidOperationException("GATE_SECRET muss mindestens 32 Zeichen haben"),
         };
@@ -64,6 +68,7 @@ public static class GateApp
             k.ListenAnyIP(options.InternalPort);
         });
         builder.Services.ConfigureHttpJsonOptions(j => j.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+        builder.Services.AddSingleton(_ => new GameServers(options.Servers, options.Secret));
         var app = builder.Build();
         app.Use((http, next) =>
         {
@@ -95,6 +100,9 @@ public static class GateApp
             accounts.Logout(TicketOf(http));
             return Results.NoContent();
         });
+
+        app.MapGet("/api/lobby", async (HttpContext http, GameServers servers)
+            => accounts.NameOf(TicketOf(http)) != null ? Results.Ok(await servers.LobbyAsync()) : Results.Unauthorized());
 
         var inside = app.MapGroup("/internal").AddEndpointFilter(async (context, next)
             => context.HttpContext.Connection.LocalPort == options.InternalPort ? await next(context) : Results.NotFound());

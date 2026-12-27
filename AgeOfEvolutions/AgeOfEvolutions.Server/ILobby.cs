@@ -15,6 +15,9 @@ public interface ILobby
 
     ServerStatus Status();
 
+    /// <summary>Spiele und Auslastung für die gemeinsame Lobby am Eingang im Internet.</summary>
+    ServerView View();
+
     /// <summary>Alles über ein laufendes Spiel, ohne Nebel; null, wenn es das Spiel nicht (mehr) gibt. Nur für den Admin.</summary>
     Task<GameOverview?> OverviewAsync(int room);
 

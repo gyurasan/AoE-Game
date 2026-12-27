@@ -446,6 +446,13 @@ public sealed class Lobby(ServerOptions options, AdminAccess admin, ILogger<Lobb
                 _sessions.Count(s => s.IsConnected), options.MaxRooms, _rooms.Select(StatusOf).ToArray());
     }
 
+    public ServerView View()
+    {
+        lock (_lock)
+            return new ServerView(List().Rooms, options.MaxRooms,
+                Math.Round(_rooms.Sum(r => r.Game?.Info?.TickMsAverage ?? 0) * RunningGame.TICKS_PER_SECOND / 1000, 3));
+    }
+
     private RunningGame? GameOf(int room)
     {
         lock (_lock)

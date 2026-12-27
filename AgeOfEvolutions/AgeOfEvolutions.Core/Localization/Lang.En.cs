@@ -372,6 +372,7 @@ public static partial class Lang
         ["Spielername: {0}"] = "Player name: {0}",
         ["Admin-Passwort (freiwillig): {0}"] = "Admin password (optional): {0}",
         ["Verbinden"] = "Connect",
+        ["Suchen ({0} Spiele): {1}"] = "Search ({0} games): {1}",
         ["Neues Spiel anlegen"] = "Create a new game",
         ["Spiel starten"] = "Start game",
         ["Name des Spiels: {0}"] = "Name of the game: {0}",
