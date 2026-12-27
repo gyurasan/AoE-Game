@@ -68,6 +68,8 @@ for p in "a $A" "b $B" "c $C"; do set -- $p; wait $2 && e=0 || e=$?; pruefe "Spi
 echo "Sperren"
 schick /accounts/lock '{"name":"Spieler1","locked":true}'; echo
 pruefe "Gesperrter Schein" 401 "$(antwort -H "Authorization: Bearer $(head -1 geheim/scheine/a)" $AUSSEN/s1/ws)"
+schick /accounts/delete '{"name":"Spieler20"}' >/dev/null
+pruefe "Schein eines gelöschten Kontos" 401 "$(antwort -H "Authorization: Bearer $(sed -n 4p geheim/scheine/c)" $AUSSEN/api/lobby)"
 echo "Neustart: beide Seiten finden sich von selbst wieder"
 unten() { "${EIN[@]}" -H "Authorization: Bearer $(sed -n 2p geheim/scheine/a)" $AUSSEN/api/lobby | grep -o '"down":\[[^]]*\]' || true; }
 wieder() { local n=0; while [ "$(unten)" != '"down":[]' ] && [ $n -lt 60 ]; do sleep 1; n=$((n+1)); done; pruefe "$1 (nach $n s)" '"down":[]' "$(unten)"; }

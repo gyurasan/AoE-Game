@@ -40,6 +40,7 @@ public sealed class WebSocketConnection : IConnection, IAsyncDisposable
     private readonly Task _sender;
     private readonly byte[] _buffer = new byte[16 * 1024];
     private int _pending;
+    private Task _reading = Task.CompletedTask;
 
     public WebSocketConnection(WebSocket socket, int maxMessage)
     {
@@ -101,7 +102,14 @@ public sealed class WebSocketConnection : IConnection, IAsyncDisposable
         }
     }
 
-    public async Task<byte[]?> ReceiveAsync(CancellationToken cancel)
+    public Task<byte[]?> ReceiveAsync(CancellationToken cancel)
+    {
+        var next = ReadAsync(cancel);
+        _reading = next;
+        return next;
+    }
+
+    private async Task<byte[]?> ReadAsync(CancellationToken cancel)
     {
         using var both = CancellationTokenSource.CreateLinkedTokenSource(cancel, _stop.Token);
         var message = new MemoryStream();
@@ -151,6 +159,9 @@ public sealed class WebSocketConnection : IConnection, IAsyncDisposable
         {
             // die Gegenseite ist schon weg
         }
+        // Wer hier noch liest, würde abgebrochen, und das kappt die Leitung hart: Die letzte Nachricht käme nicht mehr an. Darum erst
+        // auf den Abschied der Gegenseite warten
+        await Task.WhenAny(_reading, Task.Delay(CloseTimeout));
         _stop.Cancel();
     }
 

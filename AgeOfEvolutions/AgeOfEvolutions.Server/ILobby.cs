@@ -10,7 +10,7 @@ public interface ILobby
     /// <param name="account">Das geprüfte Konto vom Eingang im Internet; es bestimmt dann den Namen.</param>
     Task ServeAsync(IConnection connection, CancellationToken cancel, string? account = null);
 
-    /// <summary>Trennt alle Verbindungen eines gesperrten Kontos und sagt, wie viele es waren.</summary>
+    /// <summary>Trennt alle Verbindungen eines gesperrten oder gelöschten Kontos und sagt, wie viele es waren.</summary>
     int Kick(string account);
 
     ServerStatus Status();

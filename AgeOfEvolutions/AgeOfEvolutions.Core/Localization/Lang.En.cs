@@ -442,7 +442,7 @@ public static partial class Lang
         ["Der Server antwortet nicht, neuer Versuch …"] = "The server does not answer, trying again …",
         ["Angemeldet als {0}"] = "Signed in as {0}",
         ["Gerade ist auf keinem Server Platz für ein neues Spiel"] = "No server has room for a new game right now",
-        ["Dein Konto ist gesperrt"] = "Your account is locked",
+        ["Dein Konto ist gesperrt oder gelöscht"] = "Your account is locked or deleted",
         ["Neues Spiel anlegen"] = "Create a new game",
         ["Spiel starten"] = "Start game",
         ["Name des Spiels: {0}"] = "Name of the game: {0}",

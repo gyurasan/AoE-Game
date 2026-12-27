@@ -71,7 +71,7 @@ public sealed class Lobby(ServerOptions options, AdminAccess admin, ILogger<Lobb
             var kicked = _sessions.Where(s => s.IsConnected && string.Equals(s.Account, account, StringComparison.OrdinalIgnoreCase)).ToList();
             foreach (var s in kicked)
             {
-                s.Send(MessageType.Refused, new Refused("Dein Konto ist gesperrt"));
+                s.Send(MessageType.Refused, new Refused("Dein Konto ist gesperrt oder gelöscht"));
                 _ = s.Connection?.CloseAsync();
             }
             return kicked.Count;

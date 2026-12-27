@@ -148,6 +148,7 @@ stateDiagram-v2
     gebremst --> aktiv: 1 Minute Pause
     aktiv --> gesperrt: Admin sperrt
     gesperrt --> aktiv: Admin gibt frei
+    aktiv --> [*]: Admin löscht, Name und Adresse sind wieder frei
 ```
 
 | | |

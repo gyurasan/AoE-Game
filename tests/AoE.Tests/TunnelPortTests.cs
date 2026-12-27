@@ -120,6 +120,19 @@ public sealed class TunnelPortTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Auch_unter_Last_erfaehrt_jeder_warum_er_getrennt_wird()
+    {
+        await Parallel.ForEachAsync(Enumerable.Range(0, 200), new ParallelOptions { MaxDegreeOfParallelism = 16 }, async (i, _) =>
+        {
+            var (v, _) = await Verbinde(_tunnel, $"Spieler{i}", "");
+            await using var weg = v;
+            Assert.Equal(HttpStatusCode.OK, await Frage(_tunnel, "/gate/kick", GEHEIMNIS, $"Spieler{i}", HttpMethod.Post));
+            await Task.Delay(i % 5);   // liest nicht sofort, wie ein Spiel zwischen zwei Bildern
+            await Warte(v, MessageType.Refused);
+        });
+    }
+
+    [Fact]
     public void Ein_Tunnel_ohne_langes_Geheimnis_startet_nicht()
     {
         Assert.Throws<InvalidOperationException>(() => ServerOptions.FromEnvironment(n => n == "GATE_PORT" ? "8092" : null));

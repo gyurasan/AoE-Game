@@ -124,6 +124,20 @@ public sealed class KontenTests : IDisposable
     }
 
     [Fact]
+    public async Task Ein_geloeschtes_Konto_hinterlaesst_nichts()
+    {
+        var k = Oeffne();
+        string joe = await Konto(k, "Joe"), anna = await Konto(k, "Anna");
+        Assert.False(k.Delete("Niemand"));
+        Assert.True(k.Delete("joe"));
+        Assert.Null(k.NameOf(joe));
+        Assert.Equal("Anna", k.NameOf(anna));
+        Assert.Equal(AccountResult.WrongLogin, (await k.LoginAsync(Mail("Joe"), PASSWORT)).Result);
+        Assert.DoesNotContain("Joe", File.ReadAllText(Datei));
+        await Konto(Oeffne(), "Joe");   // Name und Adresse sind wieder frei
+    }
+
+    [Fact]
     public async Task Alles_uebersteht_einen_Neustart_und_steht_nie_im_Klartext_in_der_Datei()
     {
         var k = Oeffne();

@@ -33,6 +33,7 @@ const WEGE: Record<string, string> = { password: 'Passwort', google: 'Google', m
 
 function Verwaltung({ konten }: { konten: Konten }) {
   const [suche, setSuche] = useState('')
+  const [hinweis, setHinweis] = useState<string | null>(null)
   const gesucht = suche.trim().toLocaleLowerCase('de')
   const gezeigt = konten.accounts.filter(k => `${k.name} ${k.email}`.toLocaleLowerCase('de').includes(gesucht))
   return (
@@ -45,9 +46,10 @@ function Verwaltung({ konten }: { konten: Konten }) {
             <input type="search" value={suche} onChange={e => setSuche(e.target.value)} placeholder="Name oder E-Mail suchen" aria-label="Name oder E-Mail suchen" className="h-11 w-full rounded-lg border border-linie bg-flaeche px-3 sm:w-64" />
           )}
         </div>
+        <p role="status" className="text-warnung">{hinweis}</p>
         {konten.accounts.length === 0 && <p className="mt-3 text-leise">Noch keines. Es entsteht, sobald jemand im Spiel seinen Key einlöst.</p>}
         {konten.accounts.length > 0 && gezeigt.length === 0 && <p className="mt-3 text-leise">Kein Konto passt zur Suche.</p>}
-        <ul className="mt-4 grid gap-3">{gezeigt.map(k => <KontoZeile key={k.name} konto={k} />)}</ul>
+        <ul className="mt-4 grid gap-3">{gezeigt.map(k => <KontoZeile key={k.name} konto={k} melde={setHinweis} />)}</ul>
       </section>
     </main>
   )
@@ -112,7 +114,8 @@ function Keys({ einladungen }: { einladungen: Einladung[] }) {
   )
 }
 
-function KontoZeile({ konto }: { konto: Konto }) {
+/** @param melde Für einen Hinweis, der stehen bleiben soll, wenn die Zeile verschwindet */
+function KontoZeile({ konto, melde }: { konto: Konto; melde: (hinweis: string | null) => void }) {
   const daten = useQueryClient()
   const [passwort, setPasswort] = useState<string | null>(null)
   const [hinweis, setHinweis] = useState<string | null>(null)
@@ -123,6 +126,16 @@ function KontoZeile({ konto }: { konto: Konto }) {
     try {
       const { missed } = await aendere<{ missed: string[] }>('/accounts/lock', { name: konto.name, locked })
       if (missed.length > 0) setHinweis(`Gesperrt. Spielserver ${missed.join(', ')} hat nicht geantwortet: Dort läuft eine offene Verbindung vielleicht noch weiter.`)
+    } finally {
+      neuLaden()
+    }
+  }
+
+  async function loesche() {
+    melde(null)
+    try {
+      const { missed } = await aendere<{ missed: string[] }>('/accounts/delete', { name: konto.name })
+      if (missed.length > 0) melde(`${konto.name} ist gelöscht. Spielserver ${missed.join(', ')} hat nicht geantwortet: Dort läuft eine offene Verbindung vielleicht noch weiter.`)
     } finally {
       neuLaden()
     }
@@ -140,6 +153,8 @@ function KontoZeile({ konto }: { konto: Konto }) {
           {konto.locked
             ? <Rueckfrage knopf={<><LockOpen size={18} />Freigeben</>} titel={`${konto.name} freigeben?`} text="Die Anmeldung mit dem bisherigen Passwort geht dann wieder." ja="Freigeben" los={() => sperre(false)} />
             : <Rueckfrage knopf={<><Lock size={18} />Sperren</>} titel={`${konto.name} sperren?`} text="Ein laufendes Spiel wird sofort getrennt, eine Anmeldung ist nicht mehr möglich." ja="Sperren" los={() => sperre(true)} />}
+          <Rueckfrage knopf={<><Trash2 size={18} />Löschen</>} titel={`${konto.name} löschen?`} text="Das lässt sich nicht rückgängig machen. Ein laufendes Spiel wird sofort getrennt. Für ein neues Konto braucht es einen neuen Key."
+            ja="Löschen" los={loesche} />
         </span>
       </div>
       <p role="status" className="text-warnung">{hinweis}</p>

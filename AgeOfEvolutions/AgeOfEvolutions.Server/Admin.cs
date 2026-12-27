@@ -73,7 +73,7 @@ public static class AdminEndpoints
         admin.MapGet("/me", () => Results.NoContent());
         admin.MapGet("/links", (AccountsService accounts) => Results.Ok(new { accounts = accounts.IsEnabled }));
         admin.MapGet("/accounts", (HttpContext http, AccountsService accounts) => accounts.ForwardAsync(http));
-        foreach (string change in new[] { "/invites", "/invites/revoke", "/accounts/lock", "/accounts/password" })
+        foreach (string change in new[] { "/invites", "/invites/revoke", "/accounts/lock", "/accounts/delete", "/accounts/password" })
             admin.MapPost(change, (HttpContext http, AccountsService accounts) => accounts.ForwardAsync(http));
     }
 }

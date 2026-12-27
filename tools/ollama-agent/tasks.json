@@ -9985,6 +9985,102 @@
         "dotnet build AgeOfEvolutions/AgeOfEvolutions.Core -v q --nologo"
       ],
       "prompt": "Aufgabe OD1: Anmeldung: Nachgeladene Knöpfe verwerfen keine Anfrage. Rufe read_file und list_dir NICHT auf, beginne gleich mit replace_in_file. Genau 1 replace_in_file, in dieser Reihenfolge. Suchtext und Ersatz stehen jeweils zwischen den Zeilen <<< und >>>; übernimm sie Zeichen für Zeichen, mit allen Einrückungen und Umlauten.\n\n1. Datei AgeOfEvolutions/AgeOfEvolutions.Core/Screens/OnlineScreen.cs\nSuchtext:\n<<<\n        if (_waysAsked is { IsCompleted: true })\n>>>\nErsatz:\n<<<\n        if (_waysAsked is { IsCompleted: true } && _checking == null)   // ShowEmail verwirft eine laufende Anfrage\n>>>\n\nDanach bist du fertig."
+    },
+    {
+      "id": "KL1",
+      "title": "Konto löschen: Anmeldedienst und Spielserver",
+      "auto": false,
+      "max_turns": 20,
+      "think": "low",
+      "context_files": [],
+      "allow_write": [
+        "AgeOfEvolutions/AgeOfEvolutions.Gate/Accounts.cs",
+        "AgeOfEvolutions/AgeOfEvolutions.Gate/GateAdmin.cs",
+        "AgeOfEvolutions/AgeOfEvolutions.Server/Admin.cs"
+      ],
+      "verify": [
+        "dotnet build AgeOfEvolutions/AgeOfEvolutions.Gate -v q --nologo"
+      ],
+      "prompt": "Aufgabe KL1: Konto löschen: Anmeldedienst und Spielserver. Rufe read_file und list_dir NICHT auf, beginne gleich mit replace_in_file. Genau 4 replace_in_file, in dieser Reihenfolge. Suchtext und Ersatz stehen jeweils zwischen den Zeilen <<< und >>>; übernimm sie Zeichen für Zeichen, mit allen Einrückungen und Umlauten.\n\n1. Datei AgeOfEvolutions/AgeOfEvolutions.Gate/Accounts.cs\nSuchtext:\n<<<\n    /// <summary>Setzt ein vergessenes Passwort neu;\n>>>\nErsatz:\n<<<\n    /// <summary>Löscht ein Konto mit allem, was dazugehört: Scheine und der eingelöste Key, in dem oft die Adresse steht. Name und Adresse\n    /// sind danach wieder frei.</summary>\n    public bool Delete(string name)\n    {\n        lock (_lock)\n        {\n            if (Find(name) is not { } account)\n                return false;\n            Save(new Contents(_contents.Invites.Where(i => i.UsedBy != account.Name).ToList(),\n                _contents.Accounts.Where(a => a != account).ToList(),\n                _contents.Tickets.Where(t => t.Account != account.Name).ToList()));\n            _failures.Remove(account.Email);\n            return true;\n        }\n    }\n\n    /// <summary>Setzt ein vergessenes Passwort neu;\n>>>\n\n2. Datei AgeOfEvolutions/AgeOfEvolutions.Gate/GateAdmin.cs\nSuchtext:\n<<<\npublic sealed record ResetPassword(string? Name);\n>>>\nErsatz:\n<<<\npublic sealed record ResetPassword(string? Name);\npublic sealed record DeleteAccount(string? Name);\n>>>\n\n3. Datei AgeOfEvolutions/AgeOfEvolutions.Gate/GateAdmin.cs\nSuchtext:\n<<<\n        admin.MapPost(\"/accounts/password\",\n>>>\nErsatz:\n<<<\n        admin.MapPost(\"/accounts/delete\", async (DeleteAccount sent, GameServers servers) =>\n        {\n            if (!accounts.Delete(sent.Name ?? \"\"))\n                return Results.NotFound();\n            app.Logger.LogInformation(\"Konto gelöscht\");\n            return Results.Ok(new { missed = await servers.KickAsync(sent.Name!) });\n        });\n        admin.MapPost(\"/accounts/password\",\n>>>\n\n4. Datei AgeOfEvolutions/AgeOfEvolutions.Server/Admin.cs\nSuchtext:\n<<<\n\"/accounts/lock\", \"/accounts/password\" }\n>>>\nErsatz:\n<<<\n\"/accounts/lock\", \"/accounts/delete\", \"/accounts/password\" }\n>>>\n\nDanach bist du fertig."
+    },
+    {
+      "id": "KL2",
+      "title": "Konto löschen: Admin-Seite",
+      "auto": false,
+      "max_turns": 20,
+      "think": "low",
+      "context_files": [],
+      "allow_write": [
+        "AgeOfEvolutions/AgeOfEvolutions.Server/web/src/KontenSeite.tsx"
+      ],
+      "verify": [
+        "npm --prefix AgeOfEvolutions/AgeOfEvolutions.Server/web run build"
+      ],
+      "prompt": "Aufgabe KL2: Konto löschen: Admin-Seite. Rufe read_file und list_dir NICHT auf, beginne gleich mit replace_in_file. Genau 6 replace_in_file, in dieser Reihenfolge. Suchtext und Ersatz stehen jeweils zwischen den Zeilen <<< und >>>; übernimm sie Zeichen für Zeichen, mit allen Einrückungen und Umlauten.\n\n1. Datei AgeOfEvolutions/AgeOfEvolutions.Server/web/src/KontenSeite.tsx\nSuchtext:\n<<<\n  const [suche, setSuche] = useState('')\n>>>\nErsatz:\n<<<\n  const [suche, setSuche] = useState('')\n  const [hinweis, setHinweis] = useState<string | null>(null)\n>>>\n\n2. Datei AgeOfEvolutions/AgeOfEvolutions.Server/web/src/KontenSeite.tsx\nSuchtext:\n<<<\n        {konten.accounts.length === 0 && <p\n>>>\nErsatz:\n<<<\n        <p role=\"status\" className=\"text-warnung\">{hinweis}</p>\n        {konten.accounts.length === 0 && <p\n>>>\n\n3. Datei AgeOfEvolutions/AgeOfEvolutions.Server/web/src/KontenSeite.tsx\nSuchtext:\n<<<\n<KontoZeile key={k.name} konto={k} />\n>>>\nErsatz:\n<<<\n<KontoZeile key={k.name} konto={k} melde={setHinweis} />\n>>>\n\n4. Datei AgeOfEvolutions/AgeOfEvolutions.Server/web/src/KontenSeite.tsx\nSuchtext:\n<<<\nfunction KontoZeile({ konto }: { konto: Konto }) {\n>>>\nErsatz:\n<<<\n/** @param melde Für einen Hinweis, der stehen bleiben soll, wenn die Zeile verschwindet */\nfunction KontoZeile({ konto, melde }: { konto: Konto; melde: (hinweis: string | null) => void }) {\n>>>\n\n5. Datei AgeOfEvolutions/AgeOfEvolutions.Server/web/src/KontenSeite.tsx\nSuchtext:\n<<<\n  return (\n    <li className=\"rounded-xl bg-flaeche px-5 py-3\">\n      <div className\n>>>\nErsatz:\n<<<\n  async function loesche() {\n    melde(null)\n    try {\n      const { missed } = await aendere<{ missed: string[] }>('/accounts/delete', { name: konto.name })\n      if (missed.length > 0) melde(`${konto.name} ist gelöscht. Spielserver ${missed.join(', ')} hat nicht geantwortet: Dort läuft eine offene Verbindung vielleicht noch weiter.`)\n    } finally {\n      neuLaden()\n    }\n  }\n\n  return (\n    <li className=\"rounded-xl bg-flaeche px-5 py-3\">\n      <div className\n>>>\n\n6. Datei AgeOfEvolutions/AgeOfEvolutions.Server/web/src/KontenSeite.tsx\nSuchtext:\n<<<\nja=\"Sperren\" los={() => sperre(true)} />}\n>>>\nErsatz:\n<<<\nja=\"Sperren\" los={() => sperre(true)} />}\n          <Rueckfrage knopf={<><Trash2 size={18} />Löschen</>} titel={`${konto.name} löschen?`} text=\"Das lässt sich nicht rückgängig machen. Ein laufendes Spiel wird sofort getrennt. Für ein neues Konto braucht es einen neuen Key.\"\n            ja=\"Löschen\" los={loesche} />\n>>>\n\nDanach bist du fertig."
+    },
+    {
+      "id": "KL3",
+      "title": "Tests: Konto löschen",
+      "auto": false,
+      "max_turns": 20,
+      "think": "low",
+      "context_files": [],
+      "allow_write": [
+        "tests/AoE.Tests/EingangAdminTests.cs",
+        "tests/AoE.Tests/KontenTests.cs"
+      ],
+      "verify": [
+        "true"
+      ],
+      "prompt": "Aufgabe KL3: Tests: Konto löschen. Rufe read_file und list_dir NICHT auf, beginne gleich mit replace_in_file. Genau 2 replace_in_file, in dieser Reihenfolge. Suchtext und Ersatz stehen jeweils zwischen den Zeilen <<< und >>>; übernimm sie Zeichen für Zeichen, mit allen Einrückungen und Umlauten.\n\n1. Datei tests/AoE.Tests/KontenTests.cs\nSuchtext:\n<<<\n    [Fact]\n    public async Task Alles_uebersteht\n>>>\nErsatz:\n<<<\n    [Fact]\n    public async Task Ein_geloeschtes_Konto_hinterlaesst_nichts()\n    {\n        var k = Oeffne();\n        string joe = await Konto(k, \"Joe\"), anna = await Konto(k, \"Anna\");\n        Assert.False(k.Delete(\"Niemand\"));\n        Assert.True(k.Delete(\"joe\"));\n        Assert.Null(k.NameOf(joe));\n        Assert.Equal(\"Anna\", k.NameOf(anna));\n        Assert.Equal(AccountResult.WrongLogin, (await k.LoginAsync(Mail(\"Joe\"), PASSWORT)).Result);\n        Assert.DoesNotContain(\"Joe\", File.ReadAllText(Datei));\n        await Konto(Oeffne(), \"Joe\");   // Name und Adresse sind wieder frei\n    }\n\n    [Fact]\n    public async Task Alles_uebersteht\n>>>\n\n2. Datei tests/AoE.Tests/EingangAdminTests.cs\nSuchtext:\n<<<\n        Assert.Equal(HttpStatusCode.NotFound, (await Schick(\"/accounts/password\", new { name = \"Niemand\" })).StatusCode);\n>>>\nErsatz:\n<<<\n        Assert.Equal(HttpStatusCode.NotFound, (await Schick(\"/accounts/password\", new { name = \"Niemand\" })).StatusCode);\n\n        var geloescht = await (await Schick(\"/accounts/delete\", new { name = \"Joe\" })).Content.ReadFromJsonAsync<JsonElement>();\n        Assert.Equal(\"s1\", geloescht.GetProperty(\"missed\")[0].GetString());\n        Assert.Empty(_konten.All);\n        Assert.Equal(HttpStatusCode.NotFound, (await Schick(\"/accounts/delete\", new { name = \"Joe\" })).StatusCode);\n        await Schick(\"/logout\", new { });\n        Assert.Equal(HttpStatusCode.Unauthorized, (await Schick(\"/accounts/delete\", new { name = \"Joe\" })).StatusCode);\n>>>\n\nDanach bist du fertig."
+    },
+    {
+      "id": "KM1",
+      "title": "Test: Wer getrennt wird, erfährt den Grund",
+      "auto": false,
+      "max_turns": 20,
+      "think": "low",
+      "context_files": [],
+      "allow_write": [
+        "tests/AoE.Tests/TunnelPortTests.cs"
+      ],
+      "verify": [
+        "true"
+      ],
+      "prompt": "Aufgabe KM1: Test: Wer getrennt wird, erfährt den Grund. Rufe read_file und list_dir NICHT auf, beginne gleich mit replace_in_file. Genau 1 replace_in_file, in dieser Reihenfolge. Suchtext und Ersatz stehen jeweils zwischen den Zeilen <<< und >>>; übernimm sie Zeichen für Zeichen, mit allen Einrückungen und Umlauten.\n\n1. Datei tests/AoE.Tests/TunnelPortTests.cs\nSuchtext:\n<<<\n    [Fact]\n    public void Ein_Tunnel_ohne_langes\n>>>\nErsatz:\n<<<\n    [Fact]\n    public async Task Auch_unter_Last_erfaehrt_jeder_warum_er_getrennt_wird()\n    {\n        await Parallel.ForEachAsync(Enumerable.Range(0, 200), new ParallelOptions { MaxDegreeOfParallelism = 16 }, async (i, _) =>\n        {\n            var (v, _) = await Verbinde(_tunnel, $\"Spieler{i}\", \"\");\n            await using var weg = v;\n            Assert.Equal(HttpStatusCode.OK, await Frage(_tunnel, \"/gate/kick\", GEHEIMNIS, $\"Spieler{i}\", HttpMethod.Post));\n            await Task.Delay(i % 5);   // liest nicht sofort, wie ein Spiel zwischen zwei Bildern\n            await Warte(v, MessageType.Refused);\n        });\n    }\n\n    [Fact]\n    public void Ein_Tunnel_ohne_langes\n>>>\n\nDanach bist du fertig."
+    },
+    {
+      "id": "KM2",
+      "title": "Verbindung: Der Grund kommt vor dem Trennen an",
+      "auto": false,
+      "max_turns": 20,
+      "think": "low",
+      "context_files": [],
+      "allow_write": [
+        "AgeOfEvolutions/AgeOfEvolutions.Net/Connection.cs"
+      ],
+      "verify": [
+        "dotnet build AgeOfEvolutions/AgeOfEvolutions.Net -v q --nologo"
+      ],
+      "prompt": "Aufgabe KM2: Verbindung: Der Grund kommt vor dem Trennen an. Rufe read_file und list_dir NICHT auf, beginne gleich mit replace_in_file. Genau 3 replace_in_file, in dieser Reihenfolge. Suchtext und Ersatz stehen jeweils zwischen den Zeilen <<< und >>>; übernimm sie Zeichen für Zeichen, mit allen Einrückungen und Umlauten.\n\n1. Datei AgeOfEvolutions/AgeOfEvolutions.Net/Connection.cs\nSuchtext:\n<<<\n    private int _pending;\n>>>\nErsatz:\n<<<\n    private int _pending;\n    private Task _reading = Task.CompletedTask;\n>>>\n\n2. Datei AgeOfEvolutions/AgeOfEvolutions.Net/Connection.cs\nSuchtext:\n<<<\n    public async Task<byte[]?> ReceiveAsync(CancellationToken cancel)\n    {\n        using var both\n>>>\nErsatz:\n<<<\n    public Task<byte[]?> ReceiveAsync(CancellationToken cancel)\n    {\n        var next = ReadAsync(cancel);\n        _reading = next;\n        return next;\n    }\n\n    private async Task<byte[]?> ReadAsync(CancellationToken cancel)\n    {\n        using var both\n>>>\n\n3. Datei AgeOfEvolutions/AgeOfEvolutions.Net/Connection.cs\nSuchtext:\n<<<\n            // die Gegenseite ist schon weg\n        }\n>>>\nErsatz:\n<<<\n            // die Gegenseite ist schon weg\n        }\n        // Wer hier noch liest, würde abgebrochen, und das kappt die Leitung hart: Die letzte Nachricht käme nicht mehr an. Darum erst\n        // auf den Abschied der Gegenseite warten\n        await Task.WhenAny(_reading, Task.Delay(CloseTimeout));\n>>>\n\nDanach bist du fertig."
+    },
+    {
+      "id": "KM3",
+      "title": "Trennen: Der Grund gilt auch für gelöschte Konten",
+      "auto": false,
+      "max_turns": 20,
+      "think": "low",
+      "context_files": [],
+      "allow_write": [
+        "AgeOfEvolutions/AgeOfEvolutions.Core/Localization/Lang.En.cs",
+        "AgeOfEvolutions/AgeOfEvolutions.Server/ILobby.cs",
+        "AgeOfEvolutions/AgeOfEvolutions.Server/Lobby.cs"
+      ],
+      "verify": [
+        "dotnet build AgeOfEvolutions/AgeOfEvolutions.Server -v q --nologo",
+        "dotnet build AgeOfEvolutions/AgeOfEvolutions.Core -v q --nologo"
+      ],
+      "prompt": "Aufgabe KM3: Trennen: Der Grund gilt auch für gelöschte Konten. Rufe read_file und list_dir NICHT auf, beginne gleich mit replace_in_file. Genau 3 replace_in_file, in dieser Reihenfolge. Suchtext und Ersatz stehen jeweils zwischen den Zeilen <<< und >>>; übernimm sie Zeichen für Zeichen, mit allen Einrückungen und Umlauten.\n\n1. Datei AgeOfEvolutions/AgeOfEvolutions.Server/Lobby.cs\nSuchtext:\n<<<\n\"Dein Konto ist gesperrt\"\n>>>\nErsatz:\n<<<\n\"Dein Konto ist gesperrt oder gelöscht\"\n>>>\n\n2. Datei AgeOfEvolutions/AgeOfEvolutions.Server/ILobby.cs\nSuchtext:\n<<<\neines gesperrten Kontos\n>>>\nErsatz:\n<<<\neines gesperrten oder gelöschten Kontos\n>>>\n\n3. Datei AgeOfEvolutions/AgeOfEvolutions.Core/Localization/Lang.En.cs\nSuchtext:\n<<<\n[\"Dein Konto ist gesperrt\"] = \"Your account is locked\"\n>>>\nErsatz:\n<<<\n[\"Dein Konto ist gesperrt oder gelöscht\"] = \"Your account is locked or deleted\"\n>>>\n\nDanach bist du fertig."
     }
   ]
 }

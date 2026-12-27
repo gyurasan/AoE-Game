@@ -121,5 +121,12 @@ public sealed class EingangAdminTests : IAsyncLifetime
         Assert.Equal(AccountResult.WrongLogin, (await _konten.LoginAsync(KontenTests.Mail("Joe"), PASSWORT)).Result);
         Assert.Equal(AccountResult.Ok, (await _konten.LoginAsync(KontenTests.Mail("Joe"), neu)).Result);
         Assert.Equal(HttpStatusCode.NotFound, (await Schick("/accounts/password", new { name = "Niemand" })).StatusCode);
+
+        var geloescht = await (await Schick("/accounts/delete", new { name = "Joe" })).Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("s1", geloescht.GetProperty("missed")[0].GetString());
+        Assert.Empty(_konten.All);
+        Assert.Equal(HttpStatusCode.NotFound, (await Schick("/accounts/delete", new { name = "Joe" })).StatusCode);
+        await Schick("/logout", new { });
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Schick("/accounts/delete", new { name = "Joe" })).StatusCode);
     }
 }

@@ -204,6 +204,22 @@ public sealed class Accounts
         }
     }
 
+    /// <summary>Löscht ein Konto mit allem, was dazugehört: Scheine und der eingelöste Key, in dem oft die Adresse steht. Name und Adresse
+    /// sind danach wieder frei.</summary>
+    public bool Delete(string name)
+    {
+        lock (_lock)
+        {
+            if (Find(name) is not { } account)
+                return false;
+            Save(new Contents(_contents.Invites.Where(i => i.UsedBy != account.Name).ToList(),
+                _contents.Accounts.Where(a => a != account).ToList(),
+                _contents.Tickets.Where(t => t.Account != account.Name).ToList()));
+            _failures.Remove(account.Email);
+            return true;
+        }
+    }
+
     /// <summary>Setzt ein vergessenes Passwort neu; alle Scheine des Kontos verfallen.</summary>
     public async Task<AccountResult> SetPasswordAsync(string name, string? password)
     {

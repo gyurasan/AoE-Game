@@ -13,6 +13,7 @@ public sealed record NewInvite(string? For);
 public sealed record InviteId(string? Id);
 public sealed record LockAccount(string? Name, bool Locked);
 public sealed record ResetPassword(string? Name);
+public sealed record DeleteAccount(string? Name);
 
 /// <summary>Keys und Konten verwalten: nur auf dem eigenen Port und nur für die Spielserver, die das Geheimnis kennen. Die Seite dazu und
 /// die Anmeldung des Admins hat der Spielserver.</summary>
@@ -49,6 +50,13 @@ public static class GateAdmin
                 return Results.NotFound();
             app.Logger.LogInformation("Konto {State}", sent.Locked ? "gesperrt" : "freigegeben");
             return Results.Ok(new { missed = sent.Locked ? await servers.KickAsync(sent.Name!) : [] });
+        });
+        admin.MapPost("/accounts/delete", async (DeleteAccount sent, GameServers servers) =>
+        {
+            if (!accounts.Delete(sent.Name ?? ""))
+                return Results.NotFound();
+            app.Logger.LogInformation("Konto gelöscht");
+            return Results.Ok(new { missed = await servers.KickAsync(sent.Name!) });
         });
         admin.MapPost("/accounts/password", async (ResetPassword sent) =>
         {
