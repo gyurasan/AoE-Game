@@ -19,6 +19,9 @@ public static class Protocol
 
     public const int MAX_NAME = 24;
 
+    /// <summary>Für Konten am Eingang im Internet.</summary>
+    public const int MIN_NAME = 3, MIN_PASSWORD = 10, MAX_PASSWORD = 128;
+
     /// <summary>Damit weist sich eine Verbindung vom Eingang im Internet beim Spielserver aus. Der Name des Kontos ist prozentkodiert.</summary>
     public const string USER_HEADER = "X-Aoe-User", SECRET_HEADER = "X-Aoe-Secret";
 }

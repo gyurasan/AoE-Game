@@ -204,7 +204,7 @@ public class ZuschauerTests
         waehle.Invoke(maske, new object[] { 2 });
         Tippe(new string('\b', 6) + "geheim");
         Ruf("Login");
-        for (int i = 0; i < 500 && Feld<RoomSummary[]>("_shown") is not { Length: 1 }; i++) { Ruf("Follow"); await Task.Delay(10); }
+        for (int i = 0; i < 500 && Feld<SharedRoom[]>("_shown") is not { Length: 1 }; i++) { Ruf("Follow"); await Task.Delay(10); }
         Ruf("ShowTexts", false);
         Assert.StartsWith("Zuschauen: Test - Europa", ((IList<MenuEntry>)typeof(MenuScreen).GetProperty("MenuEntries", F)!.GetValue(maske)!)[1].Text);
         Feld<OnlineClient>("_client")!.Dispose();

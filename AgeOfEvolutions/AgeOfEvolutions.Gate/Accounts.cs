@@ -19,7 +19,7 @@ public sealed record Ticket(string Hash, string Account, DateTime Expires);
 /// </summary>
 public sealed class Accounts
 {
-    public const int MIN_NAME = 3, MIN_PASSWORD = 10, MAX_PASSWORD = 128;
+    private const int MIN_NAME = Protocol.MIN_NAME, MIN_PASSWORD = Protocol.MIN_PASSWORD, MAX_PASSWORD = Protocol.MAX_PASSWORD;
     public static readonly TimeSpan InviteLifetime = TimeSpan.FromDays(14), TicketLifetime = TimeSpan.FromDays(30), Pause = TimeSpan.FromMinutes(1);
 
     private const int MAX_FAILURES = 5;

@@ -327,6 +327,54 @@ public class AgeOfEvolutionsSettings : INotifyPropertyChanged
         }
     }
 
+    private string gateServer = "";
+
+    /// <summary>Der Eingang im Internet, zu dem <see cref="GateTicket"/> gehört.</summary>
+    public string GateServer
+    {
+        get => gateServer;
+        set
+        {
+            if (gateServer != value)
+            {
+                gateServer = value;
+                OnPropertyChanged();
+            }
+        }
+    }
+
+    private string gateTicket = "";
+
+    /// <summary>Der Anmeldeschein statt eines Passworts; er gilt 30 Tage und lässt sich vom Admin entwerten.</summary>
+    public string GateTicket
+    {
+        get => gateTicket;
+        set
+        {
+            if (gateTicket != value)
+            {
+                gateTicket = value;
+                OnPropertyChanged();
+            }
+        }
+    }
+
+    private string returnServer = "";
+
+    /// <summary>Auf welchem Spielserver hinter dem Eingang <see cref="ReturnKey"/> gilt. Leer: im Heimnetz.</summary>
+    public string ReturnServer
+    {
+        get => returnServer;
+        set
+        {
+            if (returnServer != value)
+            {
+                returnServer = value;
+                OnPropertyChanged();
+            }
+        }
+    }
+
     private string returnKey = "";
 
     /// <summary>Schlüssel zum letzten Online-Spiel: Nach einem Absturz sitzt man beim Verbinden gleich wieder auf seinem Platz.</summary>
