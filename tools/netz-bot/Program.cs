@@ -3,7 +3,7 @@
 //   dotnet run --project tools/netz-bot -- [adresse URL] [spieler N] [minuten M] [land europa|egypten|wiking]
 //                                          [karte standard|kontinent|world] [stufe 0..2] [passwort P]
 //
-//   dotnet run --project tools/netz-bot -- [adresse URL] demo land:karte:anzahl:stufe,...   hält KI-Spiele dauerhaft am Laufen (Demo.cs)
+//   dotnet run --project tools/netz-bot -- [adresse URL] demo land:karte:anzahl:stufe,...   startet KI-Spiele, jedes läuft einmal (Demo.cs)
 //
 //   adresse   Vorgabe http://localhost:8090
 //   eingang   die Adresse des Spielservers hinter dem Eingang, z. B. wss://name/s1/ws; adresse dient dann nur der Messung am Server

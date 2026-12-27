@@ -2,13 +2,12 @@ using AgeOfEvolutions.Core.Data;
 using AgeOfEvolutions.Net;
 
 /// <summary>
-/// Hält auf einem Server dauerhaft KI-Spiele am Laufen, denen der Admin zusehen kann: je Spiel ein stiller Zuschauer.
-/// Gewinnt eine KI, beginnt das Spiel neu; beendet es der Admin, bleibt es aus, bis dieses Programm neu startet.
-/// Ist der Server weg, versucht es der Zuschauer weiter.
+/// Startet auf einem Server KI-Spiele, denen der Admin zusehen kann: je Spiel ein stiller Zuschauer. Jedes läuft einmal; ist es zu
+/// Ende oder der Server weg, bleibt es aus, bis dieses Programm neu startet. Nur bis zum Anfang versucht es der Zuschauer weiter.
 /// </summary>
 static class Demo
 {
-    private static readonly TimeSpan NachSpiel = TimeSpan.FromSeconds(75), NachFehler = TimeSpan.FromSeconds(10);   // beendete Räume stehen noch eine Minute
+    private static readonly TimeSpan NachFehler = TimeSpan.FromSeconds(10);
 
     /// <param name="Stufen">Die Stufe jeder KI, so viele wie KIs.</param>
     /// <param name="Minuten">Höchstdauer in Minuten; 0: bis zum Sieg.</param>
@@ -20,8 +19,8 @@ static class Demo
     {
         var spiele = liste.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Select(Lies).ToArray();
         Console.WriteLine($"{spiele.Length} Spiele auf {server}");
-        await Task.WhenAll(spiele.Select((s, i) => Halte(server, passwort, s, TimeSpan.FromSeconds(3 * i))));
-        Console.WriteLine("Der Admin hat alle Spiele beendet");
+        await Task.WhenAll(spiele.Select((s, i) => Einmal(server, passwort, s, TimeSpan.FromSeconds(3 * i))));
+        Console.WriteLine("Alle Spiele sind zu Ende");
         await Task.Delay(Timeout.Infinite);   // sonst startete der Swarm sie gleich wieder
     }
 
@@ -45,37 +44,26 @@ static class Demo
 
     public static MapSize Karte(string name) => name switch { "standard" => MapSize.Standard, "kontinent" => MapSize.Continent, _ => MapSize.World };
 
-    private static async Task Halte(Uri server, string? passwort, Spiel spiel, TimeSpan versatz)
+    private static async Task Einmal(Uri server, string? passwort, Spiel spiel, TimeSpan versatz)
     {
         await Task.Delay(versatz);
         while (true)
         {
-            var pause = NachFehler;
             try
             {
-                if (await Spiele(server, passwort, spiel) is not { } ende)
-                    Console.WriteLine($"{spiel.Name}: Verbindung zu Ende, neuer Versuch");
-                else if (ende.Winner == null)
-                {
-                    Console.WriteLine($"{spiel.Name}: vom Admin beendet");
-                    return;
-                }
-                else
-                {
-                    Console.WriteLine($"{spiel.Name}: {ende.WinnerName} hat gewonnen, es beginnt neu");
-                    pause = NachSpiel;
-                }
+                Console.WriteLine($"{spiel.Name}: {await Spiele(server, passwort, spiel)}");
+                return;
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"{spiel.Name}: {ex.Message}");
+                Console.WriteLine($"{spiel.Name}: {ex.Message}, neuer Versuch");
             }
-            await Task.Delay(pause);
+            await Task.Delay(NachFehler);
         }
     }
 
-    /// <summary>Ein Spiel vom Anlegen bis zum Ende; null, wenn die Verbindung vorher abreißt.</summary>
-    private static async Task<GameOver?> Spiele(Uri server, string? passwort, Spiel spiel)
+    /// <summary>Ein Spiel vom Anlegen bis zum Ende; sagt, wie es ausging. Wirft nur, wenn es gar nicht erst anfing.</summary>
+    private static async Task<string> Spiele(Uri server, string? passwort, Spiel spiel)
     {
         using var frist = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         await using var c = await WebSocketConnection.ConnectAsync(server, frist.Token);
@@ -86,27 +74,34 @@ static class Demo
         using var dauer = new CancellationTokenSource();
         if (spiel.Minuten > 0)
             dauer.CancelAfter(TimeSpan.FromMinutes(spiel.Minuten));
-        while (await c.ReceiveAsync(dauer.Token) is { } m)
-            switch ((MessageType)m[0])
-            {
-                case MessageType.Ping:
-                    m[0] = (byte)MessageType.Pong;
-                    c.Send(m);
-                    break;
-                case MessageType.Room when !gestartet && Json.Read<CurrentRoom>(m).Room is { } raum:
-                    gestartet = true;
-                    c.Send(Json.Write(MessageType.StartGame, new StartGame()));
-                    Console.WriteLine($"{spiel.Name}: Raum {raum.Id}, {spiel.Land} {spiel.Karte}, Stufen {string.Join(" gegen ", spiel.Stufen.Select(s => ((string[])["Defense", "Normal", "Sparta"])[s]))}");
-                    break;
-                case MessageType.Notice when !gestartet:
-                    throw new InvalidOperationException(Json.Read<Notice>(m).Text);
-                case MessageType.Refused:
-                    throw new InvalidOperationException(Json.Read<Refused>(m).Reason);
-                case MessageType.GameOver:
-                    return Json.Read<GameOver>(m);
-            }
+        try
+        {
+            while (await c.ReceiveAsync(dauer.Token) is { } m)
+                switch ((MessageType)m[0])
+                {
+                    case MessageType.Ping:
+                        m[0] = (byte)MessageType.Pong;
+                        c.Send(m);
+                        break;
+                    case MessageType.Room when !gestartet && Json.Read<CurrentRoom>(m).Room is { } raum:
+                        gestartet = true;
+                        c.Send(Json.Write(MessageType.StartGame, new StartGame()));
+                        Console.WriteLine($"{spiel.Name}: Raum {raum.Id}, {spiel.Land} {spiel.Karte}, Stufen {string.Join(" gegen ", spiel.Stufen.Select(s => ((string[])["Defense", "Normal", "Sparta"])[s]))}");
+                        break;
+                    case MessageType.Notice when !gestartet:
+                        throw new InvalidOperationException(Json.Read<Notice>(m).Text);
+                    case MessageType.Refused:
+                        throw new InvalidOperationException(Json.Read<Refused>(m).Reason);
+                    case MessageType.GameOver:
+                        return Json.Read<GameOver>(m).WinnerName is { } sieger ? $"{sieger} hat gewonnen" : "vom Admin beendet";
+                }
+        }
+        catch (Exception ex) when (gestartet)
+        {
+            return $"Verbindung verloren ({ex.Message})";
+        }
         if (dauer.IsCancellationRequested)
-            throw new TimeoutException($"nach {spiel.Minuten} min ohne Sieger beendet, es beginnt neu");
-        return null;
+            return $"nach {spiel.Minuten} min ohne Sieger beendet";
+        return gestartet ? "Verbindung verloren" : throw new InvalidOperationException("Verbindung verloren");
     }
 }
