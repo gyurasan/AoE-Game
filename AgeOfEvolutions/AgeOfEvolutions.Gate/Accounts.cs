@@ -1,0 +1,240 @@
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using AgeOfEvolutions.Net;
+
+namespace AgeOfEvolutions.Gate;
+
+/// <summary>Ein Key, mit dem jemand genau ein Konto anlegen darf. <paramref name="For"/>: für wen er gedacht ist.</summary>
+public sealed record Invite(string Id, string Hash, string For, DateTime Expires, string? UsedBy = null);
+public sealed record Account(string Name, string Salt, string Password, DateTime Created, bool Locked = false);
+/// <summary>Beweist eine Anmeldung, damit das Spiel sich das Passwort nicht merken muss.</summary>
+public sealed record Ticket(string Hash, string Account, DateTime Expires);
+
+public enum AccountResult { Ok, BadKey, BadName, NameTaken, BadPassword, WrongLogin, TooMany }
+
+/// <summary>
+/// Die Konten in einer Datei. Keys, Passwörter und Scheine stehen darin nur als Prüfsumme. Jede Änderung schreibt die Datei neu
+/// und benennt sie dann um, damit ein Absturz nie eine halbe hinterlässt.
+/// </summary>
+public sealed class Accounts
+{
+    public const int MIN_NAME = 3, MIN_PASSWORD = 10, MAX_PASSWORD = 128;
+    public static readonly TimeSpan InviteLifetime = TimeSpan.FromDays(14), TicketLifetime = TimeSpan.FromDays(30), Pause = TimeSpan.FromMinutes(1);
+
+    private const int MAX_FAILURES = 5;
+    // Ohne 0, O, 1 und I: Keys werden auch abgetippt
+    private const string LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+    private sealed record Contents(List<Invite> Invites, List<Account> Accounts, List<Ticket> Tickets);
+
+    private readonly Lock _lock = new();
+    private readonly SemaphoreSlim _hashing = new(2);   // das Rechnen ist absichtlich teuer, Anfragen dürfen den Rechner nicht füllen
+    private readonly Dictionary<string, (int Count, DateTime Last)> _failures = new(StringComparer.OrdinalIgnoreCase);
+    private readonly string _file;
+    private readonly int _rounds;
+    private readonly Func<DateTime> _now;
+    private readonly byte[] _pepper = RandomNumberGenerator.GetBytes(16);
+    private Contents _contents;
+
+    /// <param name="rounds">Rechenrunden je Passwort; nur Tests nehmen weniger.</param>
+    public Accounts(string file, int rounds = 600_000, Func<DateTime>? now = null)
+    {
+        _file = file;
+        _rounds = rounds;
+        _now = now ?? (() => DateTime.UtcNow);
+        _contents = File.Exists(file)
+            ? JsonSerializer.Deserialize<Contents>(File.ReadAllBytes(file)) ?? throw new InvalidDataException($"{file} ist leer")
+            : new Contents([], [], []);
+    }
+
+    public Invite[] Invites { get { lock (_lock) return _contents.Invites.ToArray(); } }
+    public Account[] All { get { lock (_lock) return _contents.Accounts.ToArray(); } }
+
+    /// <summary>Legt einen Key an. Nur hier ist er im Klartext zu sehen.</summary>
+    public string CreateInvite(string forWhom)
+    {
+        string key = string.Join('-', Enumerable.Range(0, 4).Select(_ => RandomNumberGenerator.GetString(LETTERS, 4)));
+        lock (_lock)
+            Save(_contents with { Invites = [.. _contents.Invites, new Invite(Guid.NewGuid().ToString("N"), HashOf(Plain(key)), forWhom.Trim(), _now() + InviteLifetime)] });
+        return key;
+    }
+
+    /// <summary>Zieht einen unbenutzten Key zurück.</summary>
+    public bool RevokeInvite(string id)
+    {
+        lock (_lock)
+        {
+            if (!_contents.Invites.Any(i => i.Id == id && i.UsedBy == null))
+                return false;
+            Save(_contents with { Invites = _contents.Invites.Where(i => i.Id != id).ToList() });
+            return true;
+        }
+    }
+
+    public async Task<(AccountResult Result, string Ticket)> RegisterAsync(string? key, string? name, string? password)
+    {
+        name = name?.Trim() ?? "";
+        lock (_lock)
+            if (Check(key, name, password) is not AccountResult.Ok and var refused)
+                return (refused, "");
+        byte[] salt = RandomNumberGenerator.GetBytes(16);
+        string hash = await SlowHashAsync(password!, salt);
+        lock (_lock)
+        {
+            // Inzwischen kann ein anderer denselben Key oder Namen genommen haben
+            if (Check(key, name, password) is not AccountResult.Ok and var refused)
+                return (refused, "");
+            string wanted = HashOf(Plain(key!));
+            string ticket = NewTicket(name, out var stored);
+            Save(new Contents(_contents.Invites.Select(i => i.Hash == wanted ? i with { UsedBy = name } : i).ToList(),
+                [.. _contents.Accounts, new Account(name, Convert.ToHexString(salt), hash, _now())], [.. _contents.Tickets, stored]));
+            return (AccountResult.Ok, ticket);
+        }
+    }
+
+    /// <summary>Unbekannter Name, falsches Passwort und gesperrtes Konto geben dieselbe Antwort nach derselben Rechenzeit.</summary>
+    public async Task<(AccountResult Result, string Ticket)> LoginAsync(string? name, string? password)
+    {
+        name = name?.Trim() ?? "";
+        password ??= "";
+        if (password.Length > MAX_PASSWORD)
+            return (AccountResult.WrongLogin, "");
+        Account? account;
+        lock (_lock)
+        {
+            account = Find(name);
+            if (account != null && _failures.TryGetValue(name, out var f) && f.Count >= MAX_FAILURES && _now() - f.Last < Pause)
+                return (AccountResult.TooMany, "");
+        }
+        string hash = await SlowHashAsync(password, account != null ? Convert.FromHexString(account.Salt) : _pepper);
+        lock (_lock)
+        {
+            // Sperre oder neues Passwort während des Rechnens gelten schon
+            account = Find(name);
+            if (account == null || !Same(account.Password, hash) || account.Locked)
+            {
+                if (account != null)
+                    _failures[name] = (_failures.TryGetValue(name, out var f) && _now() - f.Last < Pause ? f.Count + 1 : 1, _now());
+                return (AccountResult.WrongLogin, "");
+            }
+            _failures.Remove(name);
+            string ticket = NewTicket(account.Name, out var stored);
+            Save(_contents with { Tickets = [.. _contents.Tickets.Where(t => t.Expires > _now()), stored] });
+            return (AccountResult.Ok, ticket);
+        }
+    }
+
+    /// <summary>Der Name des Kontos zu einem gültigen Schein, sonst null.</summary>
+    public string? NameOf(string? ticket)
+    {
+        if (ticket is not { Length: 64 })
+            return null;
+        string hash = HashOf(ticket);
+        lock (_lock)
+            return _contents.Tickets.FirstOrDefault(t => t.Hash == hash && t.Expires > _now()) is { } found && Find(found.Account) is { Locked: false } account
+                ? account.Name : null;
+    }
+
+    public void Logout(string? ticket)
+    {
+        string hash = HashOf(ticket ?? "");
+        lock (_lock)
+            if (_contents.Tickets.Any(t => t.Hash == hash))
+                Save(_contents with { Tickets = _contents.Tickets.Where(t => t.Hash != hash).ToList() });
+    }
+
+    /// <summary>Sperrt ein Konto oder gibt es wieder frei. Gesperrt verliert es auch alle Scheine.</summary>
+    public bool SetLocked(string name, bool locked)
+    {
+        lock (_lock)
+        {
+            if (Find(name) is not { } account)
+                return false;
+            Replace(account, account with { Locked = locked }, dropTickets: locked);
+            return true;
+        }
+    }
+
+    /// <summary>Setzt ein vergessenes Passwort neu; alle Scheine des Kontos verfallen.</summary>
+    public async Task<AccountResult> SetPasswordAsync(string name, string? password)
+    {
+        if (!IsGoodPassword(password))
+            return AccountResult.BadPassword;
+        byte[] salt = RandomNumberGenerator.GetBytes(16);
+        string hash = await SlowHashAsync(password!, salt);
+        lock (_lock)
+        {
+            if (Find(name) is not { } account)
+                return AccountResult.BadName;
+            Replace(account, account with { Salt = Convert.ToHexString(salt), Password = hash }, dropTickets: true);
+            _failures.Remove(name);
+            return AccountResult.Ok;
+        }
+    }
+
+    private AccountResult Check(string? key, string name, string? password)
+    {
+        string hash = HashOf(Plain(key ?? ""));
+        // Zuerst der Key: Ohne ihn erfährt niemand, welche Namen es gibt
+        if (!_contents.Invites.Any(i => i.Hash == hash && i.UsedBy == null && i.Expires > _now()))
+            return AccountResult.BadKey;
+        if (name.Length < MIN_NAME || name.Length > Protocol.MAX_NAME || !name.All(c => char.IsLetterOrDigit(c) || c is '-' or '_'))
+            return AccountResult.BadName;
+        if (!IsGoodPassword(password))
+            return AccountResult.BadPassword;
+        return Find(name) != null ? AccountResult.NameTaken : AccountResult.Ok;
+    }
+
+    private static bool IsGoodPassword(string? password) => password is { Length: >= MIN_PASSWORD and <= MAX_PASSWORD };
+
+    private Account? Find(string name) => _contents.Accounts.FirstOrDefault(a => string.Equals(a.Name, name, StringComparison.OrdinalIgnoreCase));
+
+    private void Replace(Account old, Account changed, bool dropTickets)
+        => Save(_contents with
+        {
+            Accounts = _contents.Accounts.Select(a => a == old ? changed : a).ToList(),
+            Tickets = dropTickets ? _contents.Tickets.Where(t => t.Account != old.Name).ToList() : _contents.Tickets,
+        });
+
+    private string NewTicket(string account, out Ticket stored)
+    {
+        string ticket = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
+        stored = new Ticket(HashOf(ticket), account, _now() + TicketLifetime);
+        return ticket;
+    }
+
+    private void Save(Contents changed)
+    {
+        string draft = _file + ".neu";
+        var options = new FileStreamOptions { Mode = FileMode.Create, Access = FileAccess.Write };
+        if (!OperatingSystem.IsWindows())
+            options.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
+        using (var stream = new FileStream(draft, options))
+        {
+            JsonSerializer.Serialize(stream, changed);
+            stream.Flush(flushToDisk: true);
+        }
+        File.Move(draft, _file, overwrite: true);
+        _contents = changed;
+    }
+
+    private async Task<string> SlowHashAsync(string password, byte[] salt)
+    {
+        await _hashing.WaitAsync();
+        try
+        {
+            return await Task.Run(() => Convert.ToHexString(Rfc2898DeriveBytes.Pbkdf2(password, salt, _rounds, HashAlgorithmName.SHA256, 32)));
+        }
+        finally
+        {
+            _hashing.Release();
+        }
+    }
+
+    private static string Plain(string key) => key.Replace("-", "").Replace(" ", "").ToUpperInvariant();
+
+    private static string HashOf(string text) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text)));
+
+    private static bool Same(string a, string b) => CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(a), Encoding.ASCII.GetBytes(b));
+}
