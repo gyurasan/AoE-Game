@@ -110,7 +110,7 @@ public class InputState
 
         // Update mouse state
         LastMouseState = CurrentMouseState;
-        CurrentMouseState = Mouse.GetState();
+        CurrentMouseState = GameMouse.GetState();
 
         // Update touch state
         touchCount = 0;

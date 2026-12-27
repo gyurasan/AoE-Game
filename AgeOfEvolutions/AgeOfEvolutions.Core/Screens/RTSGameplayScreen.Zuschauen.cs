@@ -10,6 +10,7 @@ using AoE.Core.Economy;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
+using AgeOfEvolutions.Core.Inputs;
 using UnitState = AoE.Core.Entities.UnitState;
 
 namespace AgeOfEvolutions.Core.Screens;
@@ -49,7 +50,7 @@ public partial class RTSGameplayScreen
     private void HandleWatchInput(GameTime gameTime)
     {
         var keyboard = Keyboard.GetState();
-        var mouse = Mouse.GetState();
+        var mouse = GameMouse.GetState();
         MoveView(keyboard, mouse, (float)gameTime.ElapsedGameTime.TotalSeconds);
 
         for (int i = 0; i < players.Length; i++)

@@ -199,7 +199,9 @@ public class WarteraumTests : IAsyncLifetime
 
         OnlineScreen Maske(string name)
         {
-            var m = new OnlineScreen($"127.0.0.1:{_port}");
+            // Ausdrücklich ohne Passwort: Sonst übernimmt die Maske das zuletzt getippte (statisch gemerkt),
+            // und tippte ZuschauerTests vorher das Admin-Passwort, lehnte dieser Server ab, er hat keinen Admin
+            var m = new OnlineScreen($"127.0.0.1:{_port}", "");
             Feld<TextEntry>(m, "_name").Paste(name);
             Ruf(m, "Login");
             return m;

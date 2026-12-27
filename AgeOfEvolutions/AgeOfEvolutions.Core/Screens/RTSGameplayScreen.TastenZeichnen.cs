@@ -3,6 +3,7 @@ using AgeOfEvolutions.Core.Localization;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
+using AgeOfEvolutions.Core.Inputs;
 using AgeOfEvolutions.Core.Simulation;
 using MarketPrices = AoE.Core.Economy.MarketPrices;
 using Resource = AoE.Core.Entities.Resource;
@@ -65,7 +66,7 @@ public partial class RTSGameplayScreen
             || _fullSelection != null && b.Hotkey != null && selectedUnits.Count > 0
                && b.Name == sim.UnitName(selectedUnits[0].Type, 0);
         bool hover = r.Contains(cursor);
-        bool pressed = hover && Mouse.GetState().LeftButton == ButtonState.Pressed;
+        bool pressed = hover && GameMouse.GetState().LeftButton == ButtonState.Pressed;
         sb.Draw(px, new Rectangle(r.Left - 1, r.Top - 1, r.Width + 2, r.Height + 2),
                 active ? new Color(120, 92, 40) : new Color(38, 28, 16));
         var face = active

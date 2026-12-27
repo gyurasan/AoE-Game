@@ -5,6 +5,7 @@ using AgeOfEvolutions.Core.Localization;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
+using AgeOfEvolutions.Core.Inputs;
 using AgeOfEvolutions.Core.Simulation;
 using AgeRules = AoE.Core.Economy.AgeRules;
 using BuildingRules = AoE.Core.Economy.BuildingRules;
@@ -158,7 +159,7 @@ public partial class RTSGameplayScreen
         DrawMinimap(spriteBatch, minimapRect);
 
         // Quadratische Befehlstasten — dieselbe Wirkung wie Q / H / M / F / B / G / .
-        var cursor = new Point(Mouse.GetState().X, Mouse.GetState().Y);
+        var cursor = GameMouse.GetState().Position;
         if (_watch != null)
             DrawWatchCells(spriteBatch, cursor);
         else

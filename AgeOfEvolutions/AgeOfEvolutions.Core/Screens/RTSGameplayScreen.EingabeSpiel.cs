@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
+using AgeOfEvolutions.Core.Inputs;
 using AgeOfEvolutions.Core.Simulation;
 using BuildingType = AoE.Core.Entities.BuildingType;
 using TechRules = AoE.Core.Economy.TechRules;
@@ -18,7 +19,7 @@ public partial class RTSGameplayScreen
                                 MouseState? mouseInput = null)
     {
         var keyboard = keyboardInput ?? Keyboard.GetState();
-        var mouse = mouseInput ?? Mouse.GetState();
+        var mouse = mouseInput ?? GameMouse.GetState();
 
         MoveView(keyboard, mouse, (float)gameTime.ElapsedGameTime.TotalSeconds);
 
