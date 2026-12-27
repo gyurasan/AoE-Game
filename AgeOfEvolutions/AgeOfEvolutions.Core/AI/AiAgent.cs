@@ -72,7 +72,15 @@ public sealed class AiAgent
             // Außenposten auf anderen Inseln (AiOutpost, Plan Inselerweiterung)
             _bridge.Outpost.Tick(_tickInterval);
             _bridge.NewTick();
-            _ai.Tick(_bridge, _bridge, _tickInterval, _ctx);
+            _bridge.KeepSnapshots(true);
+            try
+            {
+                _ai.Tick(_bridge, _bridge, _tickInterval, _ctx);
+            }
+            finally
+            {
+                _bridge.KeepSnapshots(false);
+            }
         }
     }
 }

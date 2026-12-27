@@ -207,6 +207,17 @@ public sealed class ArmyCommander
     /// <summary>So viele Soldaten kümmern sich dann je Feind um ihn, der Rest schlägt weiter auf das Ziel ein.</summary>
     public const int SiegeDefenders = 3;
 
+    /// <summary>Übermacht (This is Sparta): So viel stärker als die Feinde bei ihr ist eine Welle, die sich von ihnen
+    /// nicht aufhalten lässt - einige Soldaten stellen sie, der Rest zieht oder belagert weiter.</summary>
+    public const double OverwhelmingRatio = 3;
+
+    /// <summary>Unter diesem Verhältnis stellt sich eine Welle, die im Vorbeiziehen kämpfte, doch als Ganzes - kleiner als
+    /// <see cref="OverwhelmingRatio"/>, sonst wechselte sie an der Grenze im Sekundentakt.</summary>
+    public const double HoldRatio = 2;
+
+    /// <summary>Ab so vielen Soldaten gilt die Übermacht; kleinere Wellen kämpfen immer gemeinsam.</summary>
+    public const int OverwhelmingWave = 16;
+
     /// <summary>Ab so vielen Wellensoldaten ist das bekannte Dorfzentrum das Ziel (<see cref="AiProfile.SiegeFocus"/>).</summary>
     public const int TownCenterWave = 22;
 
@@ -319,8 +330,11 @@ public sealed class ArmyCommander
     /// <summary>So viele Soldaten braucht die Heimgruppe für die nächste Welle:
     /// <see cref="AiProfile.RaidMinSoldiers"/> und je abgeschlagener Welle <see cref="BeatenExtra"/> mehr,
     /// höchstens <see cref="AiProfile.SoldierTarget"/>.</summary>
-    public int RequiredWave => Math.Min(Math.Max(_profile.RaidMinSoldiers, _profile.SoldierTarget),
+    public int RequiredWave => LastStand.Active ? LastStand.RequiredWave(_now) : Math.Min(Math.Max(_profile.RaidMinSoldiers, _profile.SoldierTarget),
                                         _profile.RaidMinSoldiers + BeatenExtra * _beaten);
+
+    /// <summary>Die Regeln für die leergesammelte Karte; <see cref="EconomyAi"/> meldet die Lage.</summary>
+    public LastStand LastStand { get; } = new();
 
     /// <summary>Der Soldat, der gerade nach dem Gegner späht, oder null.</summary>
     public int? Scout => _scoutId;
@@ -396,7 +410,15 @@ public sealed class ArmyCommander
         // Rückruf: ein feindlicher Trupp im Dorf geht vor - die Welle kehrt heim und hilft auf dem Weg
         // (gemessen 2026-11-07: Normal zerstörte drei Sparta-Gebäude, während die Welle draußen stand)
         int armed = intruders.Count(e => !e.IsBuilding && e.Kind is not UnitKind.Villager);
-        if (armed >= HomeRecall && Phase is ArmyPhase.March or ArmyPhase.Engage or ArmyPhase.Siege or ArmyPhase.Cross)
+        LastStand.Intruders(armed, now);
+        // Eine Übermacht, die näher beim Gegner steht als daheim, bleibt dran: Drei Feinde im Dorf riefen sonst 30 Soldaten
+        // kurz vor dem Sieg quer über die Karte zurück (2026-12-26). Ums Dorf kümmern sich Heimwache und Nachschub.
+        bool committed = _profile.SiegeFocus && waveUnits.Count >= TownCenterWave && Target is { } goal
+                         && Cheb(Anchor.X, Anchor.Y, goal.X, goal.Y) < Cheb(Anchor.X, Anchor.Y, home.X, home.Y)
+                         && Overwhelms(waveUnits, intruders)
+                         // Leere Karte: Beide riefen sich mit kleinen Landungen endlos gegenseitig zurück
+                         || LastStand.HoldsCourse(armed, waveUnits.Count);
+        if (armed >= HomeRecall && !committed && Phase is ArmyPhase.March or ArmyPhase.Engage or ArmyPhase.Siege or ArmyPhase.Cross)
         {
             Phase = ArmyPhase.Retreat;
             ctx.Log?.Invoke($"RÜCKZUG: {armed} Feinde im Dorf, die Welle kehrt heim");
@@ -521,6 +543,13 @@ public sealed class ArmyCommander
     {
         double now = ctx.Time;
 
+        // Der Nachschub zählt zur Startstärke, Gefallene bleiben darin: Eine lange Belagerung brach sonst als „nur noch
+        // 23 von 66“ ab, obwohl die Welle dem Gegner weit überlegen war (KI-Spiel 1, 2026-12-26)
+        if (_profile.SiegeFocus && Phase != ArmyPhase.Retreat && alive >= OverwhelmingWave && alive < _waveStart * RetreatShare
+            && Overwhelms(wave, visible.Where(e => !e.IsBuilding && e.Kind != UnitKind.Villager
+                                                   && wave.Any(u => Cheb(u.X, u.Y, e.X, e.Y) <= 2 * EngageRadius)).ToList()))
+            _waveStart = alive;
+
         // Rückzug nach schweren Verlusten - zurück an den Sammelpunkt, dort löst sich die Welle auf
         int minimum = Math.Max(2, (int)Math.Ceiling(_waveStart * RetreatShare));
         if (Phase != ArmyPhase.Retreat && alive < minimum)
@@ -545,7 +574,8 @@ public sealed class ArmyCommander
                 _slots[u.Id] = back[u.Id];
                 MoveTo(actions, u, back[u.Id], now, force: true);
             }
-            if (wave.All(u => Cheb(u.X, u.Y, Rally.X, Rally.Y) <= 6))
+            // Nicht auf den letzten Nachzügler warten, sonst steht die ganze Armee bis zu vier Minuten
+            if (wave.Count(u => Cheb(u.X, u.Y, Rally.X, Rally.Y) <= 6) >= InPlaceShare * wave.Count)
                 EndWave(ctx, "Welle zurück am Sammelpunkt");
             return;
         }
@@ -568,7 +598,13 @@ public sealed class ArmyCommander
         // zwei nächsten Nahkämpfer je Feind) und Schützen in Reichweite erledigen sie, der Rest
         // marschiert weiter (gemessen 2026-11-07: eine einzelne Miliz zog die Welle 4 Minuten
         // lang quer über die Karte).
-        bool skirmish = Phase == ArmyPhase.March && near.Count > 0 && near.Count <= SkirmishMax
+        // Übermacht: Auch mehr Feinde halten sie nicht auf, und ein begonnener Kampf endet, sobald nur noch wenige übrig
+        // sind (KI-Spiel 1, 2026-12-26: 55 Soldaten standen eine Stunde lang, weil immer wieder ein einzelner kam).
+        bool overwhelming = _profile.SiegeFocus && near.Count > 0 && wave.Count >= OverwhelmingWave
+                            && Overwhelms(wave, near, Phase == ArmyPhase.Engage ? OverwhelmingRatio : HoldRatio);
+        if (overwhelming && Phase == ArmyPhase.Engage)
+            Regroup(state, ctx, wave);
+        bool skirmish = Phase == ArmyPhase.March && near.Count > 0 && (near.Count <= SkirmishMax || overwhelming)
                         && wave.Count >= SkirmishMinWave;
         // Kräftevergleich (This is Sparta): ist die Abwehr bei der Welle klar stärker, weicht sie aus, statt sich
         // aufzureiben, und die nächste Welle meidet das Ziel eine Weile (gemessen 2026-11-27: kleine Wellen der
@@ -587,7 +623,9 @@ public sealed class ArmyCommander
                 && (Target is null || (e.X, e.Y) != Target.Value)
                 && wave.Any(u => Cheb(u.X, u.Y, e.X, e.Y) <= EngageRadius))).ToList()
             : near;
-        if (_profile.ForceCheck && engaged.Count > 0 && Phase != ArmyPhase.Engage && Outmatched(wave, defense))
+        if (_profile.ForceCheck && !LastStand.Active && engaged.Count > 0 && Phase != ArmyPhase.Engage && Outmatched(wave, defense)
+            // Stadtzentrum und Burg zählen mit all ihren Lebenspunkten: 32 Soldaten wichen so vor 8 zurück (2026-12-26)
+            && !(_profile.SiegeFocus && wave.Count >= TownCenterWave && Overwhelms(wave, engaged)))
         {
             if (Target is { } avoid) _avoided[avoid] = now;
             Phase = ArmyPhase.Retreat;
@@ -597,7 +635,22 @@ public sealed class ArmyCommander
         // Belagerung durchhalten: wenige Verteidiger übernehmen einzelne Soldaten
         bool siegeSkirmish = _profile.SiegeFocus && Phase == ArmyPhase.Siege && near.Count > 0
                              && wave.Count >= SkirmishMinWave
-                             && near.Count <= Math.Max(SkirmishMax, wave.Count / SiegeSkirmishShare);
+                             && (overwhelming || near.Count <= Math.Max(SkirmishMax, wave.Count / SiegeSkirmishShare));
+        // Leere Karte: Die Gelandeten halten den Strand, der Rest setzt weiter über. Sonst brach jeder Feind am Ufer die
+        // Überfahrt ab, und die Welle kam einzeln an.
+        if (LastStand.Active && Phase == ArmyPhase.Cross && near.Count > 0 && Target is { } shore && _knownBuildings.ContainsKey(shore))
+        {
+            var ashore = wave.Where(u => state.IsWalkable(u.X, u.Y) && state.SameLand(u.X, u.Y, shore.X, shore.Y)).ToList();
+            var foes = near.Where(e => state.SameLand(e.X, e.Y, shore.X, shore.Y)).ToList();
+            var holding = new HashSet<int>();
+            if (ashore.Count > 0 && foes.Count > 0)
+            {
+                Fight(state, actions, ctx, ashore, foes, Facing, _beachhead ?? (ashore[0].X, ashore[0].Y), _waveCav);
+                holding = ashore.Select(u => u.Id).ToHashSet();
+            }
+            Cross(state, actions, ctx, wave, shore, now, holding);
+            return;
+        }
         if (near.Count > 0 && !skirmish && !siegeSkirmish)
         {
             if (Phase != ArmyPhase.Engage)
@@ -610,12 +663,7 @@ public sealed class ArmyCommander
         if (Phase == ArmyPhase.Engage)
         {
             if (now - _lastWaveEnemy < CalmSeconds) return;   // Kämpfe ausklingen lassen
-            // neu aufstellen, wo die Welle jetzt steht, dann weiter
-            Anchor = SnapWalkable(state, Centroid(wave.Where(u => Formation.RoleOf(u.Kind) == FormationRole.Front).DefaultIfEmpty(wave[0])));
-            Phase = ArmyPhase.March;
-            _stepAt = now;
-            _waveCav.Reset();
-            ctx.Log?.Invoke($"NEU AUFSTELLEN bei ({Anchor.X},{Anchor.Y})");
+            Regroup(state, ctx, wave);
         }
 
         // Ziel prüfen: zerstört (nicht mehr bekannt) → nächstes bekanntes Gebäude, sonst heim
@@ -634,6 +682,18 @@ public sealed class ArmyCommander
             if (Phase == ArmyPhase.Siege) Phase = ArmyPhase.March;
             _stepAt = now;
             ctx.Log?.Invoke($"WELLE: nächstes Ziel ({target.X},{target.Y})");
+        }
+
+        // Der Anker kann auf eine von Gebäuden eingeschlossene Kachel fallen, die für sich als Insel gilt: Steht die halbe
+        // Welle beim Ziel an Land, ist es keine Überfahrt - sonst wechselte sie endlos zwischen Marsch und Überfahrt.
+        if (Phase == ArmyPhase.March && !state.SameLand(Anchor.X, Anchor.Y, target.X, target.Y))
+        {
+            var ashore = wave.Where(u => state.IsWalkable(u.X, u.Y) && state.SameLand(u.X, u.Y, target.X, target.Y)).ToList();
+            if (2 * ashore.Count >= wave.Count)
+            {
+                var closest = ashore.OrderBy(u => Cheb(u.X, u.Y, Anchor.X, Anchor.Y)).ThenBy(u => u.Id).First();
+                Anchor = (closest.X, closest.Y);
+            }
         }
 
         // Überfahrt: Ziel auf einer anderen Insel als der Anker
@@ -706,11 +766,24 @@ public sealed class ArmyCommander
         {
             if (inPlace < InPlaceShare)
                 ctx.Log?.Invoke($"MARSCH: Frist abgelaufen, {inPlace:P0} auf dem Platz bei ({Anchor.X},{Anchor.Y})");
-            Anchor = Advance(state, Anchor, target);
+            Anchor = NextAnchor(state, Anchor, target);
             Facing = Direction(Anchor, target, Facing);
             _stepAt = now;
         }
     }
+
+    /// <summary>Nach einem Kampf: neu aufstellen, wo die Welle jetzt steht, dann weiter.</summary>
+    private void Regroup(IWorldState state, AiContext ctx, List<UnitSnapshot> wave)
+    {
+        Anchor = SnapWalkable(state, Centroid(wave.Where(u => Formation.RoleOf(u.Kind) == FormationRole.Front).DefaultIfEmpty(wave[0])));
+        Phase = ArmyPhase.March;
+        _stepAt = ctx.Time;
+        _waveCav.Reset();
+        ctx.Log?.Invoke($"NEU AUFSTELLEN bei ({Anchor.X},{Anchor.Y})");
+    }
+
+    private static bool Overwhelms(List<UnitSnapshot> wave, List<EnemyInfo> near, double ratio = OverwhelmingRatio)
+        => Strength(wave) >= ratio * Strength(near);
 
     /// <summary>Wenige Verteidiger bei der Belagerung: je Feind die SiegeDefenders nächsten Soldaten (kein
     /// Katapult, keiner doppelt). Den Befehl bekommt, wer nichts angreift oder sich wehren muss
@@ -779,7 +852,7 @@ public sealed class ArmyCommander
     ///   „BRÜCKENKOPF“); Nachzügler fährt der Fährdienst auf ihre Plätze nach.
     /// </summary>
     private void Cross(IWorldState state, IWorldActions actions, AiContext ctx, List<UnitSnapshot> wave,
-                       (int X, int Y) target, double now)
+                       (int X, int Y) target, double now, HashSet<int>? fighting = null)
     {
         if (Phase != ArmyPhase.Cross)
         {
@@ -814,7 +887,7 @@ public sealed class ArmyCommander
         foreach (var u in landed)
         {
             _slots[u.Id] = slots[u.Id];
-            if (!u.HasAttack) MoveTo(actions, u, slots[u.Id], now);
+            if (!u.HasAttack && fighting?.Contains(u.Id) != true) MoveTo(actions, u, slots[u.Id], now);
         }
         foreach (var u in wave.Where(u => !landed.Contains(u)))
             MoveTo(actions, u, beach, now);
@@ -860,6 +933,7 @@ public sealed class ArmyCommander
         Phase = ArmyPhase.Gather;
         Target = null;
         _lastRaidEnd = ctx.Time;
+        LastStand.WaveEnded(ctx.Time);
         _waveCav.Reset();
         ctx.Log?.Invoke("WELLE ENDE: " + why);
     }
@@ -1481,6 +1555,26 @@ public sealed class ArmyCommander
     private static bool Outmatched(List<UnitSnapshot> wave, List<EnemyInfo> near)
     {
         return Strength(near) > OutmatchedRatio * Strength(wave);
+    }
+
+    /// <summary>Der nächste Halt des Marsches. Bringt der gewöhnliche Schritt die Welle dem Ziel nicht näher (See, Fels
+    /// oder Häuser im Weg), der erste begehbare Punkt dahinter: Den Weg darum herum findet jeder Soldat selbst. Bis
+    /// 2026-12-26 stand die Welle vor so einem Hindernis für immer.</summary>
+    private static (int X, int Y) NextAnchor(IWorldState state, (int X, int Y) from, (int X, int Y) to)
+    {
+        static long Dist((int X, int Y) a, (int X, int Y) b)
+            => (long)(a.X - b.X) * (a.X - b.X) + (long)(a.Y - b.Y) * (a.Y - b.Y);
+        var plain = Advance(state, from, to);
+        if (Dist(plain, to) < Dist(from, to) && state.SameLand(plain.X, plain.Y, to.X, to.Y)) return plain;
+        float len = MathF.Sqrt(Dist(from, to));
+        for (int step = 2 * MarchStep; step < len + MarchStep; step += MarchStep)
+        {
+            float part = Math.Min(1, step / len);
+            var p = SnapWalkable(state, (from.X + (int)MathF.Round((to.X - from.X) * part),
+                                         from.Y + (int)MathF.Round((to.Y - from.Y) * part)));
+            if (state.IsWalkable(p.X, p.Y) && Dist(p, to) < Dist(from, to) && state.SameLand(p.X, p.Y, to.X, to.Y)) return p;
+        }
+        return plain;
     }
 
     private static (int X, int Y) Advance(IWorldState state, (int X, int Y) from, (int X, int Y) to)

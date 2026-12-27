@@ -82,7 +82,7 @@ public partial class TileMap
             {
                 for (int y = 0; y < height; y++)
                 {
-                    tiles[x, y] = new Tile(x, y, TileType.Grassland);
+                    tiles[x, y] = new Tile(x, y, TileType.Grassland) { Changes = _walkChanges };
                 }
             }
         }
@@ -196,7 +196,7 @@ public partial class TileMap
         {
             for (int y = 0; y < Height; y++)
             {
-                tiles[x, y] = new Tile(x, y, GetRandomTileType(x, y));
+                tiles[x, y] = new Tile(x, y, GetRandomTileType(x, y)) { Changes = _walkChanges };
             }
         }
 
@@ -1794,9 +1794,10 @@ public partial class TileMap
     /// Ob ein quadratisches Gebäude mit der linken oberen Ecke auf (x, y) Platz
     /// hat: jede Kachel der Grundfläche liegt auf der Karte, ist Wiese oder
     /// Sand, begehbar und bebaubar und trägt weder Gebäude noch Ressource.
-    /// Einheiten und Nebel prüft der Aufrufer.
+    /// Einheiten und Nebel prüft der Aufrufer. Ein Tier, für das <paramref name="ignores"/> wahr liefert, zählt nicht -
+    /// es weicht beim Bauen aus (<see cref="ShooAnimals"/>).
     /// </summary>
-    public bool CanPlaceBuilding(int x, int y, int size)
+    public bool CanPlaceBuilding(int x, int y, int size, Func<Tile, bool> ignores = null)
     {
         for (int bx = x; bx < x + size; bx++)
         {
@@ -1805,12 +1806,61 @@ public partial class TileMap
                 var tile = GetTile(bx, by);
                 if (tile == null || !tile.Walkable || !tile.Buildable
                     || !TileMapHelper.CanBuildOn(tile.Type)
-                    || !string.IsNullOrEmpty(tile.Building) || tile.ResourceType.HasValue
+                    || !string.IsNullOrEmpty(tile.Building)
+                    || tile.ResourceType.HasValue && !(tile.Food.IsWild() && ignores?.Invoke(tile) == true)
                     || tile.Farm)
                     return false;
             }
         }
         return true;
+    }
+
+    /// <summary>
+    /// Verscheucht die Tiere von einem Bauplatz: Jedes zieht auf die nächste freie Wiese daneben, höchstens
+    /// <see cref="SHOO_RADIUS"/> Kacheln weit. Ist dort nirgends Platz, verschwindet es.
+    /// </summary>
+    public void ShooAnimals(int x, int y, int size)
+    {
+        bool moved = false;
+        for (int bx = x; bx < x + size; bx++)
+            for (int by = y; by < y + size; by++)
+            {
+                if (GetTile(bx, by) is not { } t || !t.Food.IsWild())
+                    continue;
+                moved = true;
+                t.Animal ??= new WildAnimal { NetId = NewNetId() };
+                if (ShooTarget(bx, by, x, y, size) is { } to)
+                {
+                    var animal = t.Animal;
+                    MoveAnimal(t, to.X - bx, to.Y - by, t.Food);
+                    if (Math.Max(Math.Abs(to.X - bx), Math.Abs(to.Y - by)) > 2)
+                        animal.Glide = 0f;   // zu weit für einen Schritt
+                    continue;
+                }
+                t.Food = FoodSource.None;
+                t.ResourceType = null;
+                t.ResourceAmount = 0;
+                t.Animal = null;
+            }
+        if (moved)
+            RebuildWildAnimals();
+    }
+
+    /// <summary>So weit weicht ein Tier einem Bauplatz höchstens aus, in Kacheln.</summary>
+    public const int SHOO_RADIUS = 8;
+
+    private (int X, int Y)? ShooTarget(int ax, int ay, int x, int y, int size)
+    {
+        for (int r = 1; r <= SHOO_RADIUS; r++)
+            for (int dx = -r; dx <= r; dx++)
+                for (int dy = -r; dy <= r; dy++)
+                {
+                    var (tx, ty) = (ax + dx, ay + dy);
+                    bool onSite = tx >= x && tx < x + size && ty >= y && ty < y + size;
+                    if (Math.Max(Math.Abs(dx), Math.Abs(dy)) == r && !onSite && FreeWildTile(GetTile(tx, ty)))
+                        return (tx, ty);
+                }
+        return null;
     }
 
     public Tile GetTile(int x, int y)
@@ -1893,21 +1943,10 @@ public partial class TileMap
     ///   Startkachel; ist das Ziel die Kachel unter end, liegt der letzte Wegpunkt genau
     ///   auf end. Ist das Ziel die Startkachel selbst, eine leere Liste.
     /// </summary>
-    // Gitter für das Wissen des Spielers, wird wiederverwendet.
-    private MapGrid _knownGrid;
-
     public List<Vector2> FindPathKnown(int playerId, Vector2 start, Vector2 end)
     {
         var path = new List<Vector2>();
-
-        _knownGrid ??= new MapGrid(Width, Height);
-        for (int x = 0; x < Width; x++)
-        {
-            for (int y = 0; y < Height; y++)
-            {
-                _knownGrid.GetTile(x, y).IsPassable = IsKnownWalkable(x, y, playerId);
-            }
-        }
+        var grid = KnownGrid(playerId);
 
         // Startkachel, auf die Karte begrenzt
         var gridStart = WorldToGrid(start);
@@ -1918,44 +1957,15 @@ public partial class TileMap
         int zielX = Math.Clamp((int)MathF.Floor(end.X / TileSize), 0, Width - 1);
         int zielY = Math.Clamp((int)MathF.Floor(end.Y / TileSize), 0, Height - 1);
 
-        // Breitensuche vom Start in vier Richtungen über passierbare Kacheln;
-        // dabei die besuchte Kachel mit dem kleinsten quadrierten Abstand zur
-        // Zielkachel merken (bei Gleichstand gewinnt die zuerst gefundene).
-        var visited = new bool[Width, Height];
-        var queue = new Queue<(int x, int y)>();
-        queue.Enqueue((startX, startY));
-        visited[startX, startY] = true;
-        var best = (x: startX, y: startY);
-        int bestDist = (startX - zielX) * (startX - zielX) + (startY - zielY) * (startY - zielY);
-        var dirs = new[] { (0, -1), (1, 0), (0, 1), (-1, 0) };
-        while (queue.Count > 0)
-        {
-            var (cx, cy) = queue.Dequeue();
-            foreach (var (dx, dy) in dirs)
-            {
-                int nx = cx + dx, ny = cy + dy;
-                if (nx < 0 || ny < 0 || nx >= Width || ny >= Height) continue;
-                if (visited[nx, ny]) continue;
-                if (!_knownGrid.GetTile(nx, ny).IsPassable) continue;
-                visited[nx, ny] = true;
-                queue.Enqueue((nx, ny));
-                int dist = (nx - zielX) * (nx - zielX) + (ny - zielY) * (ny - zielY);
-                if (dist < bestDist)
-                {
-                    bestDist = dist;
-                    best = (nx, ny);
-                }
-            }
-        }
+        // Die erreichbare Kachel, die dem Ziel am nächsten liegt
+        var from = new CorePosition(startX, startY);
+        var best = AoE.Core.Pathfinding.GridSearch.Nearest(grid, from, new CorePosition(zielX, zielY));
 
         // Beste Kachel ist die Startkachel: kein Weg
-        if (best.x == startX && best.y == startY)
+        if (best.X == startX && best.Y == startY)
             return path;
 
-        var steps = CorePathfinding.FindPath(
-            _knownGrid,
-            new CorePosition(startX, startY),
-            new CorePosition(best.x, best.y));
+        var steps = CorePathfinding.FindPath(grid, from, best);
 
         if (steps == null || steps.Count == 0)
             return path;
@@ -1966,10 +1976,29 @@ public partial class TileMap
 
         // Ist die beste Kachel genau die Zielkachel, den letzten Wegpunkt
         // durch end ersetzen, damit die Einheit genau dort ankommt.
-        if (best.x == zielX && best.y == zielY && path.Count > 0)
+        if (best.X == zielX && best.Y == zielY && path.Count > 0)
             path[path.Count - 1] = end;
 
         return path;
+    }
+
+    // Was ein Spieler für begehbar hält, als Gitter. Schickt die KI vierzig Leute auf einmal los, fragt jeder nach
+    // demselben: neu gefüllt wird es erst, wenn ein anderer Spieler sucht oder sich Sicht oder Kacheln geändert haben.
+    private MapGrid _knownGrid;
+    private (int Player, int Fog, int Walk, bool SeesAll) _knownFor = (-1, 0, 0, false);
+    private readonly Tile.WalkChanges _walkChanges = new();
+
+    private MapGrid KnownGrid(int playerId)
+    {
+        var state = (playerId, FogVersion, _walkChanges.Count, SeesAll(playerId));
+        if (_knownGrid != null && _knownFor == state)
+            return _knownGrid;
+        _knownGrid ??= new MapGrid(Width, Height);
+        for (int x = 0; x < Width; x++)
+            for (int y = 0; y < Height; y++)
+                _knownGrid.GetTile(x, y).IsPassable = IsKnownWalkable(x, y, playerId);
+        _knownFor = state;
+        return _knownGrid;
     }
 
     /// <summary>

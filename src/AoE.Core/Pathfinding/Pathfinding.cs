@@ -12,102 +12,11 @@ namespace AoE.Core.Pathfinding;
 public static class Pathfinding
 {
     /// <summary>
-    /// Findet einen Pfad mit A*
+    /// Findet einen Pfad mit A* (<see cref="GridSearch.FindPath"/>)
     /// </summary>
-    public static List<Position>? FindPath(
-        MapGrid map,
-        Position start,
-        Position target)
-    {
-        // Heuristik: Manhattan-Distanz
-        int Heuristic(Position a, Position b) =>
-            Math.Abs(a.X - b.X) + Math.Abs(a.Y - b.Y);
-        
-        var openSet = new PriorityQueue<Position, int>();
-        openSet.Enqueue(start, Heuristic(start, target));
-        
-        var cameFrom = new Dictionary<Position, Position>();
-        var gScore = new Dictionary<Position, int>();
-        gScore[start] = 0;
-        
-        var closedSet = new HashSet<Position>();
-        
-        while (openSet.Count > 0)
-        {
-            var current = openSet.Dequeue();
-            
-            if (current.X == target.X && current.Y == target.Y)
-            {
-                return ReconstructPath(cameFrom, current);
-            }
-            
-            closedSet.Add(current);
-            
-            // Nachbarn prüfen
-            foreach (var neighbor in GetNeighbors(map, current))
-            {
-                if (closedSet.Contains(neighbor))
-                    continue;
-                
-                int tentativeGScore = gScore.GetValueOrDefault(current, int.MaxValue) + 1;
-                
-                if (tentativeGScore < gScore.GetValueOrDefault(neighbor, int.MaxValue))
-                {
-                    cameFrom[neighbor] = current;
-                    gScore[neighbor] = tentativeGScore;
-                    int fScore = tentativeGScore + Heuristic(neighbor, target);
-                    openSet.Enqueue(neighbor, fScore);
-                }
-            }
-        }
-        
-        // Kein Pfad gefunden
-        return null;
-    }
-    
-    /// <summary>
-    /// Holt alle begehbbaren Nachbarn
-    /// </summary>
-    private static List<Position> GetNeighbors(MapGrid map, Position position)
-    {
-        var neighbors = new List<Position>();
-        
-        // 4-Richtungen (N, O, S, W)
-        var directions = new[] {
-            new Position(0, -1), new Position(1, 0),
-            new Position(0, 1), new Position(-1, 0)
-        };
-        
-        foreach (var dir in directions)
-        {
-            var pos = new Position(position.X + dir.X, position.Y + dir.Y);
-            
-            if (map.IsPassable(pos))
-                neighbors.Add(pos);
-        }
-        
-        return neighbors;
-    }
-    
-    /// <summary>
-    /// Rekonstruiert den Pfad
-    /// </summary>
-    private static List<Position> ReconstructPath(
-        Dictionary<Position, Position> cameFrom,
-        Position current)
-    {
-        var path = new List<Position> { current };
-        
-        while (cameFrom.TryGetValue(current, out Position prev))
-        {
-            path.Add(prev);
-            current = prev;
-        }
-        
-        path.Reverse();
-        return path;
-    }
-    
+    public static List<Position>? FindPath(MapGrid map, Position start, Position target)
+        => GridSearch.FindPath(map, start, target);
+
     /// <summary>
     /// Findet nahe liegende freie Position (für Gebäude)
     /// </summary>

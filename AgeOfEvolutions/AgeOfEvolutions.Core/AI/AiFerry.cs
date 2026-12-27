@@ -442,6 +442,19 @@ public sealed class AiFerry
         return !map.SameLand(own.X + own.Width / 2, own.Y + own.Height / 2, foe.X + foe.Width / 2, foe.Y + foe.Height / 2);
     }
 
+    /// <summary>So viele Transportschiffe fehlen bis LastStand.ShipsFirst noch (0 auf Landkarten). Ein zerstörter Hafen zählt
+    /// mit: Ohne ihn kommt kein Schiff mehr, und sein Holz muss gespart werden.</summary>
+    public int TransportsMissing
+    {
+        get
+        {
+            if (!_islandMap) return 0;
+            bool dock = _sim.tileMap.Buildings.Any(b => b.OwnerId == Owner && b.Core.BuildingType == BuildingType.Dock);
+            int have = _sim.units.Count(u => u.OwnerId == Owner && u.Type == UnitType.TransportShip && u.State != UnitState.Dead);
+            return Math.Max(dock ? 0 : 1, AoE.Core.Ai.LastStand.ShipsFirst - have);
+        }
+    }
+
     /// <summary>
     /// Hafen und Schiffe der KI.
     /// VERTRAG: ohne eigenen Hafen (auch keine Baustelle) und mit mindestens DOCK_VILLAGERS

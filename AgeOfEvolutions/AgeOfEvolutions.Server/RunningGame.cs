@@ -263,6 +263,7 @@ public sealed class RunningGame
         _sim = new GameSimulation(size, (MapStyle)_settings.MapStyle)
         {
             EndsWithViewer = false,
+            RemoteOrders = true,
             _unitSpeed = _settings.UnitSpeed / 100f,
             _gatherSpeed = _settings.GatherSpeed / 100f,
             _productionSpeed = _settings.ProductionSpeed / 100f,

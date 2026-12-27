@@ -63,13 +63,12 @@ public sealed class Tile
     /// <summary>
     /// Sichtbarkeitszustand pro Spieler
     /// </summary>
-    private readonly Dictionary<int, TileVisibility> _visibility;
+    private TileVisibility[] _visibility = Array.Empty<TileVisibility>();
     
     public Tile(int x, int y)
     {
         X = x;
         Y = y;
-        _visibility = new Dictionary<int, TileVisibility>();
     }
     
     /// <summary>
@@ -77,6 +76,8 @@ public sealed class Tile
     /// </summary>
     public void SetVisibility(int playerId, TileVisibility state)
     {
+        if (playerId >= _visibility.Length)
+            Array.Resize(ref _visibility, playerId + 1);
         _visibility[playerId] = state;
     }
     
@@ -85,7 +86,7 @@ public sealed class Tile
     /// </summary>
     public TileVisibility GetVisibility(int playerId)
     {
-        return _visibility.TryGetValue(playerId, out var state) ? state : TileVisibility.Unexplored;
+        return (uint)playerId < (uint)_visibility.Length ? _visibility[playerId] : TileVisibility.Unexplored;
     }
     
     /// <summary>
@@ -94,10 +95,10 @@ public sealed class Tile
     public List<int> GetVisibleToPlayers()
     {
         var visible = new List<int>();
-        foreach (var kvp in _visibility)
+        for (int id = 0; id < _visibility.Length; id++)
         {
-            if (kvp.Value == TileVisibility.Visible)
-                visible.Add(kvp.Key);
+            if (_visibility[id] == TileVisibility.Visible)
+                visible.Add(id);
         }
         return visible;
     }

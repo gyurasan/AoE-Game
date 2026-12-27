@@ -161,7 +161,7 @@ public sealed partial class GameSimulation
     /// </summary>
     internal bool PlaceBuilding(int ownerId, BuildingType type, Vector2 cell, List<Unit> builders)
     {
-        if (!CanPlace(ownerId, type, cell))
+        if (!CanPlace(ownerId, type, cell, ordered: true))
         {
             Notify(ownerId, Lang.T("Hier kann nicht gebaut werden"));
             return false;
@@ -181,7 +181,7 @@ public sealed partial class GameSimulation
             Notify(ownerId, Lang.T("Fehlende Rohstoffe: ") + MissingText(owner, cost));
             return false;
         }
-        return PlaceBuildingFor(ownerId, type, cell, builders);
+        return PlaceBuildingFor(ownerId, type, cell, builders, ordered: true);
     }
 
     /// <summary>Die Rohstoffe aus <paramref name="cost"/>, von denen der Spieler zu wenig hat, je mit der verlangten Menge.</summary>
@@ -239,7 +239,7 @@ public sealed partial class GameSimulation
         int pieces = 0;
         foreach (var cell in fits.Take(affordable))
         {
-            if (PlaceBuildingFor(ownerId, type, cell, new List<Unit>()))
+            if (PlaceBuildingFor(ownerId, type, cell, new List<Unit>(), ordered: true))
                 sites.Add(tileMap.Buildings[^1]);
             // Derselbe Zug noch einmal: das Stück wartet schon
             else if (_waitingWalls.Any(w => w.Owner == ownerId && w.Cell == cell))

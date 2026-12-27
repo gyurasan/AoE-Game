@@ -20,13 +20,16 @@ public sealed partial class GameSimulation
     /// false, wenn der Platz nicht passt oder die Rohstoffe fehlen.
     /// </summary>
     internal bool PlaceBuildingFor(int ownerId, BuildingType type, Vector2 cell, List<Unit> builders)
+        => PlaceBuildingFor(ownerId, type, cell, builders, false);
+
+    internal bool PlaceBuildingFor(int ownerId, BuildingType type, Vector2 cell, List<Unit> builders, bool ordered)
     {
         // Das Zeitalter gilt für alle: Mensch, Computergegner und Schnittstelle. Weitere
         // Stadtzentren gibt es ab der Ritterzeit (Nutzer 2026-12-25)
         var owner = PlayerById(ownerId);
         if (!AgeRules.IsUnlocked(type, owner.Ages.Current))
             return false;
-        if (!CanPlace(ownerId, type, cell))
+        if (!CanPlace(ownerId, type, cell, ordered))
             return false;
         // JZ3: im Winter keine neue Farm - für Spieler und KI gleich
         if (type == BuildingType.Farm && !tileMap.CanSow)
@@ -34,6 +37,8 @@ public sealed partial class GameSimulation
         var cost = BuildingRules.CostOf(type);
         if (!owner.Resources.PayCost(cost))
             return false;
+        if (type != BuildingType.Dock)
+            tileMap.ShooAnimals((int)cell.X, (int)cell.Y, BuildingRules.SizeOf(type));
         // Der Bildschirm beendet daraufhin den Setzmodus des Menschen (außer nach einer Mauer)
         Emit(new SimEvent.BuildingPlaced(ownerId, type));
 

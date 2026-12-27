@@ -221,6 +221,52 @@ public class OnlineSpielenTests
         }
     }
 
+    /// <summary>Reparieren und Aufsteigen übers Netz: Der Mitspieler sieht den Schaden, klickt darauf und sieht die Wirkung.</summary>
+    [Fact]
+    public async Task Reparieren_und_Aufsteigen_kommen_beim_Server_an()
+    {
+        int port = ZuschauerTests.FreierPort();
+        var app = ServerApp.Build(new ServerOptions { HttpPort = port }, Array.Empty<string>());
+        await app.StartAsync();
+        try
+        {
+            using var client = new OnlineClient(new Uri($"ws://127.0.0.1:{port}/ws"), "Maurer");
+            await ZuschauerTests.Bis(client, c => c.State == OnlineState.Lobby);
+            client.Create(new RoomDraft("Bau", MapStyle.Europa, MapSize.Standard, new AgeOfEvolutionsSettings()).ToSettings());
+            await ZuschauerTests.Bis(client, c => c.State == OnlineState.Room);
+            client.Start();
+            await ZuschauerTests.Bis(client, c => c.State == OnlineState.Playing && c.World.Time > 1);
+            var welt = client.World.Sim;
+
+            var lobby = app.Services.GetService(typeof(Lobby))!;
+            var raum = ((System.Collections.IEnumerable)typeof(Lobby).GetField("_rooms", F)!.GetValue(lobby)!).Cast<object>().Single();
+            var spiel = raum.GetType().GetProperty("Game")!.GetValue(raum)!;
+            var server = (GameSimulation)spiel.GetType().GetField("_sim", F)!.GetValue(spiel)!;
+            server.EnqueueOrder(() =>
+            {
+                server.TownCenterOf(0).Core.CurrentHp /= 2;
+                foreach (var r in new[] { Resource.Food, Resource.Wood, Resource.Gold, Resource.Stone }) server.players[0].Resources.Add(r, 2000);
+            });
+            var zentrum = welt.TownCenterOf(0);
+            await ZuschauerTests.Bis(client, _ => zentrum.Health < zentrum.MaxHealth && welt.players[0].Resources[Resource.Wood] >= 2000);
+
+            int schaden = zentrum.Health, holz = welt.players[0].Resources[Resource.Wood];
+            var bild = new RTSGameplayScreen(client);
+            ((List<Unit>)typeof(RTSGameplayScreen).GetField("selectedUnits", F)!.GetValue(bild)!).AddRange(welt.units.Where(u => u.OwnerId == 0 && u.Type == UnitType.Villager));
+            typeof(RTSGameplayScreen).GetMethod("IssueCommand", F)!.Invoke(bild, new object[] { new Vector2(zentrum.X + 1, zentrum.Y + 1) });
+            await ZuschauerTests.Bis(client, _ => zentrum.Health > schaden);
+            Assert.True(welt.players[0].Resources[Resource.Wood] < holz, "die Reparatur kostet Holz");
+
+            client.Send(new Command.AdvanceAge(0));
+            await ZuschauerTests.Bis(client, _ => welt.players[0].Ages.Target != null);
+        }
+        finally
+        {
+            await app.StopAsync();
+            await app.DisposeAsync();
+        }
+    }
+
     /// <summary>Nutzer 2026-12-26: „der delay ist etwas mühsam, vorallem wenn man bedenkt das es aktuell lokal läuft“.</summary>
     [Fact]
     public async Task Ein_Befehl_wirkt_sofort()

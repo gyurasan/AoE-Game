@@ -114,7 +114,7 @@ function SpielerZeile({ p, platz, betont, waehle, sieger }: { p: Spieler; platz:
       className={`zahlen block w-full px-5 py-3 text-left focus-visible:-outline-offset-2 ${betont ? 'bg-hoch' : 'hover:bg-hoch/60'} ${p.defeated ? 'opacity-50' : ''}`}>
       <span className="flex items-center gap-3">
         <span className="grid size-7 shrink-0 place-items-center rounded-full font-bold text-grund" style={{ background: p.colour }}>{platz}</span>
-        <span className="min-w-0 flex-1 truncate text-lg font-bold">{p.name}</span>
+        <span className="min-w-0 flex-1 truncate"><strong className="text-lg">{p.name}</strong>{p.aiLevel !== null && <span className="ml-2 text-leise">{art(p.aiLevel)}</span>}</span>
         {sieger && <Crown size={18} aria-label="Sieger" />}
         <span className="text-leise">{p.defeated ? 'Ausgeschieden' : p.age}</span>
       </span>

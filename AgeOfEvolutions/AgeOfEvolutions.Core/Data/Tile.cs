@@ -94,7 +94,21 @@ public class Tile
     /// </summary>
     public TileType GroundType { get; set; }
 
-    public bool Walkable { get; set; }
+    /// <summary>Zählt mit, sooft sich auf einer Karte die Begehbarkeit ändert (<see cref="TileMap.FindPathKnown"/>).</summary>
+    internal sealed class WalkChanges { public int Count; }
+    internal WalkChanges Changes;
+    private bool _walkable;
+
+    public bool Walkable
+    {
+        get => _walkable;
+        set
+        {
+            if (_walkable != value && Changes != null) Changes.Count++;
+            _walkable = value;
+        }
+    }
+
     public bool Buildable { get; set; }
     
     // Resource information (if tile contains resources)
@@ -224,7 +238,17 @@ public class Tile
     public int RoadLevel { get; set; }
 
     // Building on this tile
-    public string Building { get; set; }
+    public string Building
+    {
+        get => _building;
+        set
+        {
+            if (_building != value && Changes != null) Changes.Count++;
+            _building = value;
+        }
+    }
+
+    private string _building;
     
     // Fog of war visibility
     public bool Visible { get; set; }

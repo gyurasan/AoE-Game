@@ -103,6 +103,12 @@ public interface IWorldState
     /// in <see cref="Buildings"/>, sie ist Boden; je Kachel arbeitet ein Bauer.</summary>
     int FarmTiles => 0;
 
+    /// <summary>Auf allen erkundeten Kacheln liegt weder Holz noch Gold mehr (KI-Spiel 3, 2026-12-26).</summary>
+    bool MapSpent => false;
+
+    /// <summary>So viele Transportschiffe fehlen bis LastStand.ShipsFirst auf einer Inselkarte noch; ohne Hafen mindestens 1, an Land 0.</summary>
+    int TransportsMissing => 0;
+
     /// <summary>Das Eis der Seen taut und bricht gleich; wer dann darauf steht, ertrinkt.</summary>
     bool IceThaws => false;
 

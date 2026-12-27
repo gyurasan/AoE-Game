@@ -85,7 +85,28 @@ public sealed class AiBridge : IWorldState, IWorldActions
     // Wer an Bord eines eigenen Transportschiffs ist, steht nicht in _sim.units - für die KI
     // bleibt er da (an der Stelle des Schiffs, unterwegs), sonst hielte die Armeeführung die Welle
     // auf See für aufgerieben. Mönche stehen für sich (Monks, F16): sie kämpfen nicht.
-    public IReadOnlyList<UnitSnapshot> Units => Snapshots(u => !HealRules.IsHealer(u.Core));
+    public IReadOnlyList<UnitSnapshot> Units
+        => _keeps ? _units ??= Snapshots(u => !HealRules.IsHealer(u.Core)) : Snapshots(u => !HealRules.IsHealer(u.Core));
+
+    // Im Zug der KI ändert sich die Welt nur durch ihre eigenen Befehle: Bis zum nächsten gelten Einheiten und Gebäude
+    // weiter, statt bei jeder Frage neu zusammengestellt zu werden (lange Schritte auf dem Server, 2026-12-26)
+    private bool _keeps;
+    private IReadOnlyList<UnitSnapshot>? _units;
+    private IReadOnlyList<BuildingSnapshot>? _buildings;
+
+    /// <summary>Der Zug der KI beginnt (wahr) oder ist zu Ende. Nur dazwischen hebt die Brücke Einheiten und Gebäude auf.</summary>
+    public void KeepSnapshots(bool on)
+    {
+        _keeps = on;
+        Changed();
+    }
+
+    // Jeder Befehl der KI ruft das zuerst
+    private void Changed()
+    {
+        _units = null;
+        _buildings = null;
+    }
 
     /// <summary>Alle eigenen Einheiten samt Mönchen - für die REST-Schnittstelle.</summary>
     public IReadOnlyList<UnitSnapshot> UnitsWithMonks => Snapshots(_ => true);
@@ -130,17 +151,16 @@ public sealed class AiBridge : IWorldState, IWorldActions
         return a != 0 && a == map.LandRegionAround(bx, by);
     }
 
-    public IReadOnlyList<BuildingSnapshot> Buildings
+    public IReadOnlyList<BuildingSnapshot> Buildings => _keeps ? _buildings ??= AllBuildings() : AllBuildings();
+
+    private List<BuildingSnapshot> AllBuildings()
     {
-        get
-        {
-            // Bauarbeiter einmal für alle Gebäude zählen, nicht je Gebäude alle Einheiten
-            var builders = new Dictionary<Building, int>();
-            foreach (var u in OwnUnits)
-                if (u.BuildSite is { } site && IsBuilder(u))
-                    builders[site] = builders.GetValueOrDefault(site) + 1;
-            return OwnBuildings.Select(b => ToBuilding(b, builders.GetValueOrDefault(b))).ToList();
-        }
+        // Bauarbeiter einmal für alle Gebäude zählen, nicht je Gebäude alle Einheiten
+        var builders = new Dictionary<Building, int>();
+        foreach (var u in OwnUnits)
+            if (u.BuildSite is { } site && IsBuilder(u))
+                builders[site] = builders.GetValueOrDefault(site) + 1;
+        return OwnBuildings.Select(b => ToBuilding(b, builders.GetValueOrDefault(b))).ToList();
     }
 
     public bool IsExplored(int x, int y) => _sim.tileMap.IsTileExplored(x, y, Owner);
@@ -148,6 +168,28 @@ public sealed class AiBridge : IWorldState, IWorldActions
     // Jahreszeiten (JZ5): die KI sät nicht kurz vor dem Frost und legt im Herbst Vorrat an
     public AoE.Core.World.Season Season => _sim.tileMap.Season;
     public bool CanSow => _sim.tileMap.CanSow;
+
+    public int TransportsMissing => UseFerry ? Ferry.TransportsMissing : 0;
+
+    private double _spentAt = double.NegativeInfinity;
+    private bool _spent;
+
+    public bool MapSpent
+    {
+        get
+        {
+            // Die ganze Karte absuchen: das genügt alle 20 Sekunden
+            if (_sim._gameSeconds - _spentAt < 20) return _spent;
+            _spentAt = _sim._gameSeconds;
+            _spent = true;
+            for (int x = 0; x < Width && _spent; x++)
+                for (int y = 0; y < Height && _spent; y++)
+                    if (_sim.tileMap.GetTile(x, y) is { ResourceType: Resource.Wood or Resource.Gold, ResourceAmount: > 0 }
+                        && IsExplored(x, y))
+                        _spent = false;
+            return _spent;
+        }
+    }
     public double SecondsUntilWinter
         => AoE.Core.World.SeasonRules.HasWinter(_sim.tileMap.Climate)
             ? _sim.tileMap.Seasons.SecondsUntil(AoE.Core.World.Season.Winter, _sim.GameSeconds)
@@ -254,37 +296,10 @@ public sealed class AiBridge : IWorldState, IWorldActions
 
     /// <summary>
     /// Schnitte ein Gebäude auf (x, y) mit <paramref name="size"/> Kacheln Kante begehbare Nachbarkacheln vom Rest ab?
-    /// Dort säßen Dorfbewohner fest (Bugliste 2026-12-25-2). Wahr, wenn die freien Kacheln rundherum danach nicht mehr
-    /// zusammenhängen und ein Stück davon weniger als <see cref="TRAP_TILES"/> Kacheln hat.
+    /// Dort säßen Dorfbewohner fest (Bugliste 2026-12-25-2).
     /// </summary>
     private bool CutsOff(int x, int y, int size)
-    {
-        var map = _sim.tileMap;
-        bool Free(int cx, int cy)
-            => (cx < x || cx >= x + size || cy < y || cy >= y + size) && map.IsWalkable(cx, cy);
-        var ring = new List<Point>();
-        for (int cx = x - 1; cx <= x + size; cx++)
-            for (int cy = y - 1; cy <= y + size; cy++)
-                if (Free(cx, cy)) ring.Add(new Point(cx, cy));
-        var done = new HashSet<Point>();
-        foreach (var start in ring)
-        {
-            if (!done.Add(start)) continue;
-            var seen = new HashSet<Point> { start };
-            var queue = new Queue<Point>(seen);
-            while (queue.Count > 0 && seen.Count < TRAP_TILES)
-            {
-                var p = queue.Dequeue();
-                foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
-                    if (Free(p.X + dx, p.Y + dy) && seen.Add(new Point(p.X + dx, p.Y + dy)))
-                        queue.Enqueue(new Point(p.X + dx, p.Y + dy));
-            }
-            if (seen.Count < TRAP_TILES && !ring.TrueForAll(seen.Contains))
-                return true;
-            done.UnionWith(seen);
-        }
-        return false;
-    }
+        => AoE.Core.Pathfinding.TrapCheck.CutsOff(_sim.tileMap.IsWalkable, x, y, size, TRAP_TILES);
 
     public bool CanPlace(BuildingType type, int x, int y, int size)
     {
@@ -489,6 +504,7 @@ public sealed class AiBridge : IWorldState, IWorldActions
 
     public void Gather(int unitId, int x, int y)
     {
+        Changed();
         if (RiderOf(unitId) is { } rider)
         {
             // an Bord: nur das Ziel der Fahrt ändert sich (gilt beim nächsten Anlegen)
@@ -509,6 +525,7 @@ public sealed class AiBridge : IWorldState, IWorldActions
 
     public void Move(int unitId, int x, int y)
     {
+        Changed();
         if (RiderOf(unitId) is { } rider)
         {
             // an Bord: nur das Ziel der Fahrt ändert sich (gilt beim nächsten Anlegen)
@@ -525,6 +542,7 @@ public sealed class AiBridge : IWorldState, IWorldActions
 
     public int? Build(BuildingType type, int x, int y, int[] builderIds)
     {
+        Changed();
         var builders = new List<Unit>();
         foreach (var id in builderIds ?? Array.Empty<int>())
         {
@@ -544,11 +562,21 @@ public sealed class AiBridge : IWorldState, IWorldActions
         return newest?.NetId;
     }
 
-    public void TrainVillager() => _sim.TrainVillager(Owner);
-    public void AdvanceAge() => _sim.AdvanceAge(Owner);
+    public void TrainVillager()
+    {
+        Changed();
+        _sim.TrainVillager(Owner);
+    }
+
+    public void AdvanceAge()
+    {
+        Changed();
+        _sim.AdvanceAge(Owner);
+    }
 
     public void AssignBuilder(int unitId, int buildingId)
     {
+        Changed();
         var u = UnitOf(unitId);
         if (u is null) return;
         var b = OwnBuildings.FirstOrDefault(b => b.NetId == buildingId);
@@ -564,6 +592,7 @@ public sealed class AiBridge : IWorldState, IWorldActions
     /// </summary>
     public void Attack(int unitId, int x, int y)
     {
+        Changed();
         if (RiderOf(unitId) is { } rider)
         {
             if (UseFerry) Ferry.Request(rider, x, y);
@@ -585,6 +614,7 @@ public sealed class AiBridge : IWorldState, IWorldActions
     /// </summary>
     public void TrainSoldier(BuildingType building, UnitKind soldier)
     {
+        Changed();
         Data.UnitType? unitType = soldier switch
         {
             UnitKind.Militia  => Data.UnitType.Militia,
@@ -610,10 +640,18 @@ public sealed class AiBridge : IWorldState, IWorldActions
     }
 
     /// <summary>Ein Los am eigenen fertigen Markt handeln (F8); ohne Markt bleibt es still.</summary>
-    public void Trade(Resource good, bool buy) => _sim.TradeForOwner(Owner, good, buy);
+    public void Trade(Resource good, bool buy)
+    {
+        Changed();
+        _sim.TradeForOwner(Owner, good, buy);
+    }
 
     /// <summary>Eine Forschung im eigenen freien Gebäude beginnen; geht es nicht, bleibt es still.</summary>
-    public void Research(AoE.Core.Economy.Tech tech) => _sim.ResearchForOwner(Owner, tech);
+    public void Research(AoE.Core.Economy.Tech tech)
+    {
+        Changed();
+        _sim.ResearchForOwner(Owner, tech);
+    }
 
     // ------------------- Snapshots -------------------
 

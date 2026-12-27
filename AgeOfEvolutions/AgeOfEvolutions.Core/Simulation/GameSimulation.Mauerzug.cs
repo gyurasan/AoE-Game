@@ -29,7 +29,7 @@ public sealed partial class GameSimulation
         int x = (int)cell.X, y = (int)cell.Y;
         bool animal = tileMap.GetTile(x, y) is { Animal: not null, Walkable: true, Buildable: true, Farm: false } tile
                       && TileMapHelper.CanBuildOn(tile.Type) && string.IsNullOrEmpty(tile.Building);
-        return (animal || tileMap.CanPlaceBuilding(x, y, 1)) && tileMap.IsTileExplored(x, y, ownerId)
+        return (animal || tileMap.CanPlaceBuilding(x, y, 1)) && KnowsSite(ownerId, x, y, ordered: true)
                && tileMap.RelicAt(x, y) == null;
     }
 
@@ -60,7 +60,7 @@ public sealed partial class GameSimulation
                 _waitingWalls.Remove(wall);
                 continue;
             }
-            if (PlaceBuildingFor(wall.Owner, wall.Type, wall.Cell, new List<Unit>()))
+            if (PlaceBuildingFor(wall.Owner, wall.Type, wall.Cell, new List<Unit>(), ordered: true))
             {
                 _waitingWalls.Remove(wall);
                 var site = tileMap.Buildings[^1];

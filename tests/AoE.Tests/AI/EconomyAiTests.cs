@@ -86,6 +86,8 @@ public sealed class FakeWorld : IWorldState, IWorldActions
     public bool CanSow { get; set; } = true;
     public double SecondsUntilWinter { get; set; } = double.PositiveInfinity;
     public int FarmTiles { get; set; }
+    public bool MapSpent { get; set; }
+    public int TransportsMissing { get; set; }
     public bool IceThaws { get; set; }
     public IReadOnlyList<(int UnitId, int X, int Y)> OnThawingIce { get; set; } = Array.Empty<(int UnitId, int X, int Y)>();
 
