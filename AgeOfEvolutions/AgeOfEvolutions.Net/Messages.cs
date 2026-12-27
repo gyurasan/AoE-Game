@@ -14,8 +14,9 @@ public sealed record RoomSettings(string Name, int MapSize, int MapStyle, int Ca
 
 // Client → Server
 /// <summary>Die erste Nachricht. <paramref name="Key"/>: Rückkehr-Schlüssel aus einem früheren <see cref="Welcome"/>.
-/// <paramref name="AdminPassword"/>: Wer es kennt, darf bei jedem Spiel zusehen und braucht das Passwort der Spieler nicht.</summary>
-public sealed record Hello(int Protocol, string Name, string? Password = null, string? Key = null, string? AdminPassword = null);
+/// <paramref name="AdminPassword"/>: Wer es kennt, darf bei jedem Spiel zusehen und braucht das Passwort der Spieler nicht.
+/// <paramref name="Resume"/>: Dasselbe laufende Spiel kommt zurück und löst seine alte Verbindung ab, auch wenn der Server sie noch für offen hält.</summary>
+public sealed record Hello(int Protocol, string Name, string? Password = null, string? Key = null, string? AdminPassword = null, bool Resume = false);
 public sealed record CreateRoom(RoomSettings Settings);
 /// <summary><paramref name="Slot"/>: gewünschter Platz, null = der erste freie. Als Zuschauer ohne Platz.</summary>
 public sealed record JoinRoom(int Room, bool Spectator = false, int? Slot = null);
@@ -46,9 +47,11 @@ public sealed record CurrentRoom(RoomView? Room);
 public sealed record Notice(string Text);
 /// <summary>Wer mitspielt. Alles ab <paramref name="Age"/> bekommen nur Zuschauer, für Mitspieler ist es null.
 /// <paramref name="Advance"/>: Fortschritt des Aufstiegs ins nächste Zeitalter in Prozent, null = keiner läuft.
-/// <paramref name="Techs"/>: die fertigen Forschungen, an ihnen hängt das Aussehen der Soldaten.</summary>
+/// <paramref name="Techs"/>: die fertigen Forschungen, an ihnen hängt das Aussehen der Soldaten.
+/// <paramref name="Deputy"/>: Eine KI vertritt diesen Menschen, bis er wieder da ist.</summary>
 public sealed record PlayerInfo(int Owner, string Name, int? AiLevel, bool Defeated, bool Connected, int PingMs,
-                                int? Age = null, int? Population = null, int[]? Resources = null, int? Advance = null, int[]? Techs = null);
+                                int? Age = null, int? Population = null, int[]? Resources = null, int? Advance = null, int[]? Techs = null,
+                                bool Deputy = false);
 public sealed record PlayerList(PlayerInfo[] Players);
 public sealed record GameOver(int? Winner, string? WinnerName);
 /// <summary>Vor dem gemeinsamen Anfang, solange die Spielzeit steht. <paramref name="Missing"/>: wessen Rechner noch lädt, höchstens

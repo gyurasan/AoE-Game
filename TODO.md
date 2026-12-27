@@ -4,6 +4,11 @@
 
 ## Wiederaufnahme — hier weitermachen
 
+**Verbindung verloren: anzeigen, vertreten, zurückkommen** (2026-12-27, Branch `feature/netzwerkspiel`) — Nutzer: „ich glaub der remote spieler hat die verbindung verloren.. das wird scheinbar nicht geprüft“, „2min sind etwas viel, nach 1min“.
+**Ursache:** Der Server bemerkte die Trennung, sagte sie aber niemandem; das Volk stand still, und das Spiel konnte nicht zurück. Warum die Verbindung abbrach, ist offen (steht nur im Protokoll des anderen Rechners).
+**Jetzt:** Hinweis im Spielfenster, nach 1 Minute vertritt eine KI (`RunningGame.ReplaceLost`), `OnlineClient` verbindet sich von selbst neu und bekommt eine frische Welt (`RTSGameplayScreen.CheckReturned`), nach einem Absturz führt der gespeicherte Schlüssel zurück.
+**Prüfung:** `dotnet test` 1626/1626 (zweimal; neu zwei Tests in `WarteraumTests`), netz-bot mit Trennen und Wiederkommen „Alles erfüllt“, im Fenster beide Seiten eines Abbruchs angesehen (lokaler Server). **Offen:** `StartplaetzeFuerAlleTests` (Ägypten, Kontinent, acht Spieler, Zufallskarten) war einmal rot und danach nicht mehr; noch nicht auf dem Swarm; WLAN-Ausfall mit zwei echten Rechnern.
+
 **Online mit mehreren Menschen: Warteraum und gemeinsamer Anpfiff** (2026-12-27, Branch `feature/netzwerkspiel`) — Nutzer: „nachdem der erste das Spiel startet, kann jemand anders erst später einloggen … Solange würden die Anderen ja scon spielen können, was unfair wäre“, „ja, Warteraum und gemeinsamen Anpfiff so umsetzen“.
 **Jetzt:** Beim Anlegen kann ein Platz „offen für einen Mitspieler“ sein, andere finden das Spiel unter „Beitreten“ und melden sich bereit. Solange ein Platz offen oder jemand nicht bereit ist, startet nichts. Danach steht die Spielzeit, bis alle geladen haben, dann 3-2-1 (`RunningGame.WaitForAll`); wer nach 60 s fehlt, wird von einer KI (Normal) vertreten, bis er da ist. Nur gegen KIs beginnt es sofort wie bisher. Protokoll 3: Server, Spiel und netz-bot müssen zusammen erneuert werden.
 **Prüfung:** `dotnet test` 1624/1624 (neu `WarteraumTests`), netz-bot mit vier Clients „Alles erfüllt“, im Fenster als Gastgeber und als Gast angesehen (lokaler Server, der andere Spieler war ein Programm). Seit 2026-12-27 auf dem Swarm als 0.5.0-20261227c. **Offen:** zwei echte Rechner.

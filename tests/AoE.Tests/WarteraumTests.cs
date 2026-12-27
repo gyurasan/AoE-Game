@@ -27,9 +27,9 @@ public class WarteraumTests : IAsyncLifetime
         await _app.DisposeAsync();
     }
 
-    private Task Server(double ladezeit = 30)
+    private Task Server(double ladezeit = 30, double vertretung = 60)
     {
-        _app = ServerApp.Build(new ServerOptions { HttpPort = _port, LoadLimit = TimeSpan.FromSeconds(ladezeit) }, Array.Empty<string>());
+        _app = ServerApp.Build(new ServerOptions { HttpPort = _port, LoadLimit = TimeSpan.FromSeconds(ladezeit), DeputyAfter = TimeSpan.FromSeconds(vertretung) }, Array.Empty<string>());
         return _app.StartAsync();
     }
 
@@ -164,6 +164,65 @@ public class WarteraumTests : IAsyncLifetime
         b.Dispose();   // verlässt das Spiel und gibt damit auf
         await Bis(() => a.State == OnlineState.Over, a);
         Assert.Equal(0, a.Winner);
+    }
+
+    private async Task<(OnlineClient A, OnlineClient B)> Mitten_im_Spiel()
+    {
+        var (a, b) = await Gestartet();
+        a.ReportLoaded();
+        b.ReportLoaded();
+        await Bis(() => a.HasBegun && b.HasBegun && a.Players.Count == 2, a, b);
+        return (a, b);
+    }
+
+    private static object Feld(OnlineClient c, string name) => typeof(OnlineClient).GetField(name, F)!.GetValue(c)!;
+
+    [Fact]
+    public async Task Wer_die_Verbindung_verliert_wird_vertreten_und_kommt_von_selbst_zurueck()
+    {
+        await Server(vertretung: 0.5);
+        var (a, b) = await Mitten_im_Spiel();
+        using var _ = a;
+        using var __ = b;
+        var vorher = b.World;
+        await ((WebSocketConnection)Feld(b, "_connection")).CloseAsync();
+        await Bis(() => b.IsReconnecting && !a.Players[1].Connected, a, b);
+        Assert.Equal(OnlineState.Playing, b.State);
+        await Bis(() => a.Players[1].Deputy, a);
+        var sim = Simulation();
+        Assert.Equal(new[] { 1 }, sim.Agents.Keys);
+
+        // Nach zwei Sekunden verbindet er neu: eine neue Welt, und sein Volk gehört wieder ihm, sobald er sie sieht
+        await Bis(() => b.World != vorher && b.State == OnlineState.Playing, a, b);
+        Assert.False(b.IsReconnecting);
+        Assert.NotEmpty(b.World.Sim.units);
+        b.ReportLoaded();
+        await Bis(() => a.Players[1] is { Connected: true, Deputy: false }, a, b);
+        Assert.Empty(sim.Agents);
+        Assert.False(sim.players[1].Defeated);
+    }
+
+    [Fact]
+    public async Task Nach_einem_Absturz_fuehrt_der_Schluessel_zurueck_ins_Spiel()
+    {
+        await Server();
+        var (a, b) = await Mitten_im_Spiel();
+        using var _ = a;
+        var ziel = new Uri($"ws://127.0.0.1:{_port}/ws");
+        // Solange er verbunden ist, wirft ein zweites Spiel mit demselben Schlüssel ihn nicht hinaus
+        using (var zweites = new OnlineClient(ziel, "B", returnKey: b.Key))
+        {
+            await Bis(() => zweites.State == OnlineState.Lobby, a, b, zweites);
+            Assert.Equal("B 2", zweites.Name);
+            Assert.False(b.IsReconnecting);
+        }
+        ((CancellationTokenSource)Feld(b, "_stop")).Cancel();   // weg, ohne sich zu verabschieden
+        await Bis(() => !a.Players[1].Connected, a);
+        using var neu = new OnlineClient(ziel, "B", returnKey: b.Key);
+        await Bis(() => neu.State == OnlineState.Playing, a, neu);
+        Assert.Equal("B", neu.Name);
+        Assert.True(neu.World.IsPlayer);
+        await Bis(() => a.Players[1].Connected, a, neu);
     }
 
     [Fact]

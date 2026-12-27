@@ -27,6 +27,9 @@ public sealed record ServerOptions
     /// <summary>So lange wartet ein neues Spiel, bis alle Rechner geladen haben. Danach vertritt eine KI, wer noch fehlt.</summary>
     public TimeSpan LoadLimit { get; init; } = TimeSpan.FromSeconds(60);
 
+    /// <summary>So lange steht das Volk still, wenn jemand die Verbindung verliert. Danach vertritt ihn eine KI, bis er zurück ist.</summary>
+    public TimeSpan DeputyAfter { get; init; } = TimeSpan.FromMinutes(1);
+
     /// <summary>So lange zählt es vor dem Anfang herunter, wenn mehrere Menschen mitspielen.</summary>
     public TimeSpan Countdown { get; init; } = TimeSpan.FromSeconds(3);
 

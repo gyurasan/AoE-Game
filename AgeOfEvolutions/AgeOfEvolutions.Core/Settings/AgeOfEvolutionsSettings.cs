@@ -327,6 +327,22 @@ public class AgeOfEvolutionsSettings : INotifyPropertyChanged
         }
     }
 
+    private string returnKey = "";
+
+    /// <summary>Schlüssel zum letzten Online-Spiel: Nach einem Absturz sitzt man beim Verbinden gleich wieder auf seinem Platz.</summary>
+    public string ReturnKey
+    {
+        get => returnKey;
+        set
+        {
+            if (returnKey != value)
+            {
+                returnKey = value;
+                OnPropertyChanged();
+            }
+        }
+    }
+
     /// <summary>Gegner im letzten neuen Spiel (1 bis 7) - die Frage beim Start steht wieder auf dieser Zahl.</summary>
     public int Opponents
     {

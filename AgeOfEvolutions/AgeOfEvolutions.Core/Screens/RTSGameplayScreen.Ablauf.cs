@@ -55,7 +55,10 @@ public partial class RTSGameplayScreen
         MeasureUpdate(uhr.Elapsed.TotalMilliseconds);
         GlideCamera();
         if (_online != null)
+        {
             CheckOnlineEnd();
+            CheckReturned();
+        }
     }
 
     /// <summary>Ein Schritt: erst die Welt (GameSimulation.Step), dann alles, was nur zum Ansehen da ist.</summary>

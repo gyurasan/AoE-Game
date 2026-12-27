@@ -28,6 +28,9 @@ public sealed class WebSocketConnection : IConnection, IAsyncDisposable
     /// <summary>Staut sich mehr, liest die Gegenseite nicht mehr: trennen.</summary>
     public const int MAX_PENDING = 8 * 1024 * 1024;
 
+    /// <summary>So oft fragt jede Seite nach, ob die andere noch da ist, und so lange wartet sie auf die Antwort.</summary>
+    public static readonly TimeSpan KeepAliveInterval = TimeSpan.FromSeconds(5), KeepAliveTimeout = TimeSpan.FromSeconds(10);
+
     private static readonly TimeSpan CloseTimeout = TimeSpan.FromSeconds(3);
 
     private readonly WebSocket _socket;
@@ -48,8 +51,8 @@ public sealed class WebSocketConnection : IConnection, IAsyncDisposable
     public static async Task<WebSocketConnection> ConnectAsync(Uri address, CancellationToken cancel)
     {
         var socket = new ClientWebSocket();
-        socket.Options.KeepAliveInterval = TimeSpan.FromSeconds(10);
-        socket.Options.KeepAliveTimeout = TimeSpan.FromSeconds(20);
+        socket.Options.KeepAliveInterval = KeepAliveInterval;
+        socket.Options.KeepAliveTimeout = KeepAliveTimeout;
         try
         {
             await socket.ConnectAsync(address, cancel);

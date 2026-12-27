@@ -47,7 +47,7 @@ public static class ServerApp
         builder.Services.AddHostedService(s => s.GetRequiredService<Lobby>());
 
         var app = builder.Build();
-        app.UseWebSockets(new WebSocketOptions { KeepAliveInterval = TimeSpan.FromSeconds(10), KeepAliveTimeout = TimeSpan.FromSeconds(20) });
+        app.UseWebSockets(new WebSocketOptions { KeepAliveInterval = WebSocketConnection.KeepAliveInterval, KeepAliveTimeout = WebSocketConnection.KeepAliveTimeout });
 
         app.UseResponseCompression();
         app.MapPages(webRoot ?? Path.Combine(AppContext.BaseDirectory, "wwwroot"));

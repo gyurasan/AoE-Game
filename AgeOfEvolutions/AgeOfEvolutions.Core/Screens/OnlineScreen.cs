@@ -198,6 +198,11 @@ internal sealed class OnlineScreen : MenuScreen
             case OnlineState.Playing or OnlineState.Over:
                 var client = _client;
                 _client = null;   // gehört jetzt dem Spielbildschirm
+                if (client.World.IsPlayer && Settings is { } settings)
+                {
+                    settings.Settings.ReturnKey = client.Key;
+                    settings.Save();
+                }
                 LoadingScreen.Load(ScreenManager, true, ControllingPlayer, new RTSGameplayScreen(client));
                 break;
         }
@@ -239,7 +244,7 @@ internal sealed class OnlineScreen : MenuScreen
             settings.Settings.PlayerName = name;
             settings.Save();
         }
-        _client = new OnlineClient(address, name, _password.Text);
+        _client = new OnlineClient(address, name, _password.Text, Settings?.Settings.ReturnKey);
         foreach (var entry in new[] { _serverEntry, _nameEntry, _passwordEntry, _login })
             entry.Enabled = false;
     }

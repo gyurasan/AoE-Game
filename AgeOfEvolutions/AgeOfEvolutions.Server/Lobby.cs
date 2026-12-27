@@ -92,6 +92,8 @@ public sealed class Lobby(ServerOptions options, AdminAccess admin, ILogger<Lobb
         lock (_lock)
         {
             var session = hello.Key is { Length: > 0 } key ? _sessions.FirstOrDefault(s => s.Key == key) : null;
+            if (session is { IsConnected: true } && !hello.Resume)
+                session = null;   // ein zweites Spiel auf demselben Rechner wirft das erste nicht hinaus
             if (session != null)
             {
                 _ = session.Connection?.CloseAsync();   // die alte hängt vielleicht noch

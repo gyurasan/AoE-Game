@@ -143,7 +143,7 @@ sealed class Bot(string name, Uri adresse, string? passwort, int? stufe)
     {
         using var frist = new CancellationTokenSource(TimeSpan.FromSeconds(20));
         _verbindung = await WebSocketConnection.ConnectAsync(adresse, frist.Token);
-        Schick(MessageType.Hello, new Hello(Protocol.VERSION, name, passwort, _schluessel));
+        Schick(MessageType.Hello, new Hello(Protocol.VERSION, name, passwort, _schluessel, Resume: _schluessel != null));
         _lesen = Task.Run(() => Lies(_verbindung));
     }
 

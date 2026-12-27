@@ -8363,6 +8363,163 @@
         "dotnet build tools/netz-bot -c Release -v q --nologo"
       ],
       "prompt": "Aufgabe WR13: netz-bot misst Lücke und Takt erst ab dem Anfang. Rufe read_file und list_dir NICHT auf, beginne gleich mit replace_in_file. Genau 2 replace_in_file. Suchtext und Ersatz stehen zwischen <<< und >>>; übernimm sie Zeichen für Zeichen.\n\n1. Datei tools/netz-bot/Program.cs\nSuchtext:\n<<<\n        if (r.GetProperty(\"tickMsP95\").ValueKind == JsonValueKind.Number)\n>>>\nErsatz:\n<<<\n        // In den ersten Sekunden läuft der Server erst warm, das 95. Perzentil bestünde nur daraus\n        if (r.GetProperty(\"gameSeconds\") is { ValueKind: JsonValueKind.Number } zeit && zeit.GetDouble() >= 30)\n>>>\n\n2. Datei tools/netz-bot/Program.cs\nSuchtext:\n<<<\n            case MessageType.PrivateState:\n                _privat =\n>>>\nErsatz:\n<<<\n            case MessageType.Kickoff:\n                _letzter = 0;   // vor dem Anfang steht die Zeit, das ist keine Lücke\n                break;\n            case MessageType.PrivateState:\n                _privat =\n>>>\n\nDanach bist du fertig."
+    },
+    {
+      "id": "ZK1",
+      "title": "Nachrichten: Rückkehr und Vertretung",
+      "auto": false,
+      "max_turns": 20,
+      "think": "low",
+      "context_files": [],
+      "allow_write": [
+        "AgeOfEvolutions/AgeOfEvolutions.Net/Connection.cs",
+        "AgeOfEvolutions/AgeOfEvolutions.Net/Messages.cs"
+      ],
+      "verify": [
+        "dotnet build AgeOfEvolutions/AgeOfEvolutions.Net -v q --nologo"
+      ],
+      "prompt": "Aufgabe ZK1: Nachrichten: Rückkehr und Vertretung. Rufe read_file und list_dir NICHT auf, beginne gleich mit replace_in_file. Genau 5 replace_in_file, in dieser Reihenfolge. Suchtext und Ersatz stehen jeweils zwischen den Zeilen <<< und >>>; übernimm sie Zeichen für Zeichen, mit allen Einrückungen und Umlauten.\n\n1. Datei AgeOfEvolutions/AgeOfEvolutions.Net/Messages.cs\nSuchtext:\n<<<\ndas Passwort der Spieler nicht.</summary>\npublic sealed record Hello(int Protocol, string Name, string? Password = null, string? Key = null, string? AdminPassword = null);\n>>>\nErsatz:\n<<<\ndas Passwort der Spieler nicht.\n/// <paramref name=\"Resume\"/>: Dasselbe laufende Spiel kommt zurück und löst seine alte Verbindung ab, auch wenn der Server sie noch für offen hält.</summary>\npublic sealed record Hello(int Protocol, string Name, string? Password = null, string? Key = null, string? AdminPassword = null, bool Resume = false);\n>>>\n\n2. Datei AgeOfEvolutions/AgeOfEvolutions.Net/Messages.cs\nSuchtext:\n<<<\nan ihnen hängt das Aussehen der Soldaten.</summary>\n>>>\nErsatz:\n<<<\nan ihnen hängt das Aussehen der Soldaten.\n/// <paramref name=\"Deputy\"/>: Eine KI vertritt diesen Menschen, bis er wieder da ist.</summary>\n>>>\n\n3. Datei AgeOfEvolutions/AgeOfEvolutions.Net/Messages.cs\nSuchtext:\n<<<\nint? Advance = null, int[]? Techs = null);\n>>>\nErsatz:\n<<<\nint? Advance = null, int[]? Techs = null,\n                                bool Deputy = false);\n>>>\n\n4. Datei AgeOfEvolutions/AgeOfEvolutions.Net/Connection.cs\nSuchtext:\n<<<\n        socket.Options.KeepAliveInterval = TimeSpan.FromSeconds(10);\n        socket.Options.KeepAliveTimeout = TimeSpan.FromSeconds(20);\n>>>\nErsatz:\n<<<\n        socket.Options.KeepAliveInterval = KeepAliveInterval;\n        socket.Options.KeepAliveTimeout = KeepAliveTimeout;\n>>>\n\n5. Datei AgeOfEvolutions/AgeOfEvolutions.Net/Connection.cs\nSuchtext:\n<<<\n    private static readonly TimeSpan CloseTimeout = TimeSpan.FromSeconds(3);\n>>>\nErsatz:\n<<<\n    /// <summary>So oft fragt jede Seite nach, ob die andere noch da ist, und so lange wartet sie auf die Antwort.</summary>\n    public static readonly TimeSpan KeepAliveInterval = TimeSpan.FromSeconds(5), KeepAliveTimeout = TimeSpan.FromSeconds(10);\n\n    private static readonly TimeSpan CloseTimeout = TimeSpan.FromSeconds(3);\n>>>\n\nDanach bist du fertig."
+    },
+    {
+      "id": "ZK2",
+      "title": "Server: KI vertritt nach einer Minute",
+      "auto": false,
+      "max_turns": 20,
+      "think": "low",
+      "context_files": [],
+      "allow_write": [
+        "AgeOfEvolutions/AgeOfEvolutions.Server/Lobby.cs",
+        "AgeOfEvolutions/AgeOfEvolutions.Server/Program.cs",
+        "AgeOfEvolutions/AgeOfEvolutions.Server/RunningGame.cs",
+        "AgeOfEvolutions/AgeOfEvolutions.Server/ServerOptions.cs"
+      ],
+      "verify": [
+        "dotnet build AgeOfEvolutions/AgeOfEvolutions.Server -v q --nologo"
+      ],
+      "prompt": "Aufgabe ZK2: Server: KI vertritt nach einer Minute. Rufe read_file und list_dir NICHT auf, beginne gleich mit replace_in_file. Genau 8 replace_in_file, in dieser Reihenfolge. Suchtext und Ersatz stehen jeweils zwischen den Zeilen <<< und >>>; übernimm sie Zeichen für Zeichen, mit allen Einrückungen und Umlauten.\n\n1. Datei AgeOfEvolutions/AgeOfEvolutions.Server/Program.cs\nSuchtext:\n<<<\nKeepAliveInterval = TimeSpan.FromSeconds(10), KeepAliveTimeout = TimeSpan.FromSeconds(20)\n>>>\nErsatz:\n<<<\nKeepAliveInterval = WebSocketConnection.KeepAliveInterval, KeepAliveTimeout = WebSocketConnection.KeepAliveTimeout\n>>>\n\n2. Datei AgeOfEvolutions/AgeOfEvolutions.Server/ServerOptions.cs\nSuchtext:\n<<<\n    /// <summary>So lange zählt es vor dem Anfang herunter\n>>>\nErsatz:\n<<<\n    /// <summary>So lange steht das Volk still, wenn jemand die Verbindung verliert. Danach vertritt ihn eine KI, bis er zurück ist.</summary>\n    public TimeSpan DeputyAfter { get; init; } = TimeSpan.FromMinutes(1);\n\n    /// <summary>So lange zählt es vor dem Anfang herunter\n>>>\n\n3. Datei AgeOfEvolutions/AgeOfEvolutions.Server/Lobby.cs\nSuchtext:\n<<<\n_sessions.FirstOrDefault(s => s.Key == key) : null;\n>>>\nErsatz:\n<<<\n_sessions.FirstOrDefault(s => s.Key == key) : null;\n            if (session is { IsConnected: true } && !hello.Resume)\n                session = null;   // ein zweites Spiel auf demselben Rechner wirft das erste nicht hinaus\n>>>\n\n4. Datei AgeOfEvolutions/AgeOfEvolutions.Server/RunningGame.cs\nSuchtext:\n<<<\n    /// <summary>Die Stufe der KI, die jemanden vertritt, dessen Rechner noch lädt (Normal).</summary>\n>>>\nErsatz:\n<<<\n    /// <summary>Die Stufe der KI, die jemanden vertritt, der noch lädt oder die Verbindung verloren hat (Normal).</summary>\n>>>\n\n5. Datei AgeOfEvolutions/AgeOfEvolutions.Server/RunningGame.cs\nSuchtext:\n<<<\nwen eine KI vertritt\n>>>\nErsatz:\n<<<\nwen eine KI vertritt\n    private readonly Dictionary<int, TimeSpan> _lostAt = new();   // Plätze ohne Verbindung und seit wann\n>>>\n\n6. Datei AgeOfEvolutions/AgeOfEvolutions.Server/RunningGame.cs\nSuchtext:\n<<<\n    private void Loop()\n>>>\nErsatz:\n<<<\n    /// <summary>Wer die Verbindung verloren hat, wird nach einer Weile von einer KI vertreten; mit <see cref=\"Loaded\"/> bekommt er sein Volk zurück.</summary>\n    private void ReplaceLost(TimeSpan now)\n    {\n        foreach (var seat in _seats.Where(s => s.Human != null && !_sim.players[s.Owner].Defeated && !_deputies.Contains(s.Owner)))\n            if (seat.Human!.IsConnected)\n                _lostAt.Remove(seat.Owner);\n            else if (!_lostAt.TryGetValue(seat.Owner, out var since))\n                _lostAt[seat.Owner] = now;\n            else if (now - since >= _options.DeputyAfter)\n            {\n                _log.LogInformation(\"{Room}: {Name} ist nicht zurück, eine KI vertritt\", _name, seat.Name);\n                AddAi(seat.Owner, DEPUTY_LEVEL);\n                _deputies.Add(seat.Owner);\n                _lostAt.Remove(seat.Owner);\n            }\n    }\n\n    private void Loop()\n>>>\n\n7. Datei AgeOfEvolutions/AgeOfEvolutions.Server/RunningGame.cs\nSuchtext:\n<<<\n            if (_ticks % PLAYERS_EVERY == 0)\n            {\n>>>\nErsatz:\n<<<\n            if (_ticks % PLAYERS_EVERY == 0)\n            {\n                ReplaceLost(clock.Elapsed);\n>>>\n\n8. Datei AgeOfEvolutions/AgeOfEvolutions.Server/RunningGame.cs\nSuchtext:\n<<<\np.Techs.ToState().Researched.Select(t => (int)t).ToArray());\n        }).ToArray();\n>>>\nErsatz:\n<<<\np.Techs.ToState().Researched.Select(t => (int)t).ToArray(),\n                _deputies.Contains(s.Owner));\n        }).ToArray();\n>>>\n\nDanach bist du fertig."
+    },
+    {
+      "id": "ZK3",
+      "title": "Client: von selbst neu verbinden",
+      "auto": false,
+      "max_turns": 20,
+      "think": "low",
+      "context_files": [],
+      "allow_write": [
+        "AgeOfEvolutions/AgeOfEvolutions.Core/Online/OnlineClient.cs"
+      ],
+      "verify": [
+        "dotnet build AgeOfEvolutions/AgeOfEvolutions.Core -v q --nologo"
+      ],
+      "prompt": "Aufgabe ZK3: Client: von selbst neu verbinden. Rufe read_file und list_dir NICHT auf, beginne gleich mit replace_in_file. Genau 16 replace_in_file, in dieser Reihenfolge. Suchtext und Ersatz stehen jeweils zwischen den Zeilen <<< und >>>; übernimm sie Zeichen für Zeichen, mit allen Einrückungen und Umlauten.\n\n1. Datei AgeOfEvolutions/AgeOfEvolutions.Core/Online/OnlineClient.cs\nSuchtext:\n<<<\n    private static readonly TimeSpan ConnectTimeout = TimeSpan.FromSeconds(10);\n>>>\nErsatz:\n<<<\n    private static readonly TimeSpan ConnectTimeout = TimeSpan.FromSeconds(10);\n\n    /// <summary>Bricht die Verbindung im Spiel ab: so oft und so lange versucht es der Client von selbst wieder.</summary>\n    private static readonly TimeSpan RetryEvery = TimeSpan.FromSeconds(2), RetryFor = TimeSpan.FromMinutes(5);\n>>>\n\n2. Datei AgeOfEvolutions/AgeOfEvolutions.Core/Online/OnlineClient.cs\nSuchtext:\n<<<\n    private GameOver _over;\n>>>\nErsatz:\n<<<\n    private volatile string _returnKey;   // gesetzt, solange man in ein laufendes Spiel zurückkann\n    private volatile bool _lost;\n    private GameOver _over;\n>>>\n\n3. Datei AgeOfEvolutions/AgeOfEvolutions.Core/Online/OnlineClient.cs\nSuchtext:\n<<<\n    public bool IsAdmin { get; }\n>>>\nErsatz:\n<<<\n    public bool IsAdmin { get; }\n\n    /// <summary>Damit kommt man auf den eigenen Platz zurück, auch nach einem Neustart des Spiels.</summary>\n    public string Key { get; private set; }\n\n    /// <summary>Die Verbindung ist mitten im Spiel abgebrochen, der Client verbindet neu. Danach ist <see cref=\"World\"/> eine neue.</summary>\n    public bool IsReconnecting => _lost && State == OnlineState.Playing;\n>>>\n\n4. Datei AgeOfEvolutions/AgeOfEvolutions.Core/Online/OnlineClient.cs\nSuchtext:\n<<<\n    public OnlineClient(Uri address, string name, string adminPassword = null)\n>>>\nErsatz:\n<<<\n    /// <param name=\"returnKey\"><see cref=\"Key\"/> vom letzten Mal: Läuft jenes Spiel noch, sitzt man gleich wieder darin.</param>\n    public OnlineClient(Uri address, string name, string adminPassword = null, string returnKey = null)\n>>>\n\n5. Datei AgeOfEvolutions/AgeOfEvolutions.Core/Online/OnlineClient.cs\nSuchtext:\n<<<\nnew Hello(Protocol.VERSION, name, AdminPassword: IsAdmin ? adminPassword : null)\n>>>\nErsatz:\n<<<\nnew Hello(Protocol.VERSION, name, Key: string.IsNullOrEmpty(returnKey) ? null : returnKey,\n                                                             AdminPassword: IsAdmin ? adminPassword : null)\n>>>\n\n6. Datei AgeOfEvolutions/AgeOfEvolutions.Core/Online/OnlineClient.cs\nSuchtext:\n<<<\n    private async Task Receive(Uri address, Hello hello)\n    {\n>>>\nErsatz:\n<<<\n    private async Task Receive(Uri address, Hello hello)\n    {\n        var lostAt = DateTime.UtcNow;\n        while (true)\n        {\n            var (connected, failure) = await ReceiveOnce(address, hello);\n            if (connected)\n                lostAt = DateTime.UtcNow;\n            if (_returnKey != null && DateTime.UtcNow - lostAt < RetryFor)\n            {\n                _lost = true;\n                try\n                {\n                    await Task.Delay(RetryEvery, _stop.Token);\n                }\n                catch (OperationCanceledException)\n                {\n                    return;\n                }\n            }\n            else\n            {\n                _failure = failure;\n                return;\n            }\n            // Inzwischen kann der Spielfaden gelesen haben, dass das Spiel zu Ende ist\n            if (_returnKey is not { } key)\n            {\n                _failure = failure;\n                return;\n            }\n            hello = hello with { Key = key, Resume = true };\n        }\n    }\n\n    /// <summary>Eine Verbindung vom Anfang bis zum Ende: ob der Server etwas geschickt hat und warum sie zu Ende ist.</summary>\n    private async Task<(bool Connected, string Failure)> ReceiveOnce(Uri address, Hello hello)\n    {\n        bool connected = false;\n>>>\n\n7. Datei AgeOfEvolutions/AgeOfEvolutions.Core/Online/OnlineClient.cs\nSuchtext:\n<<<\n            while (await _connection.ReceiveAsync(_stop.Token) is { } message)\n            {\n>>>\nErsatz:\n<<<\n            while (await _connection.ReceiveAsync(_stop.Token) is { } message)\n            {\n                connected = true;\n>>>\n\n8. Datei AgeOfEvolutions/AgeOfEvolutions.Core/Online/OnlineClient.cs\nSuchtext:\n<<<\n            _failure = Lang.N(\"Die Verbindung zum Server ist abgebrochen\");\n>>>\nErsatz:\n<<<\n            return (connected, Lang.N(\"Die Verbindung zum Server ist abgebrochen\"));\n>>>\n\n9. Datei AgeOfEvolutions/AgeOfEvolutions.Core/Online/OnlineClient.cs\nSuchtext:\n<<<\n            _failure = Lang.N(\"Der Server ist nicht erreichbar\");\n>>>\nErsatz:\n<<<\n            return (connected, Lang.N(\"Der Server ist nicht erreichbar\"));\n>>>\n\n10. Datei AgeOfEvolutions/AgeOfEvolutions.Core/Online/OnlineClient.cs\nSuchtext:\n<<<\n            _failure = Lang.N(\"Der Server schickt etwas Unlesbares\");\n>>>\nErsatz:\n<<<\n            return (connected, Lang.N(\"Der Server schickt etwas Unlesbares\"));\n>>>\n\n11. Datei AgeOfEvolutions/AgeOfEvolutions.Core/Online/OnlineClient.cs\nSuchtext:\n<<<\n                (Server, Name) = (welcome.Server, welcome.Name);\n>>>\nErsatz:\n<<<\n                if (_returnKey != null)\n                {\n                    if (welcome.Key != _returnKey)   // der Server kennt uns nicht mehr\n                        Close(Lang.T(\"Das Spiel ist nicht mehr da\"));\n                    break;\n                }\n                (Server, Name, Key) = (welcome.Server, welcome.Name, welcome.Key);\n>>>\n\n12. Datei AgeOfEvolutions/AgeOfEvolutions.Core/Online/OnlineClient.cs\nSuchtext:\n<<<\n                else if (World == null)\n                {\n>>>\nErsatz:\n<<<\n                else if (_lost && Room.State == RoomState.Ended)\n                    Close(Lang.T(\"Das Spiel ist nicht mehr da\"));\n                else if (World == null)\n                {\n>>>\n\n13. Datei AgeOfEvolutions/AgeOfEvolutions.Core/Online/OnlineClient.cs\nSuchtext:\n<<<\n            case MessageType.GameStart when World == null:\n                World = new MirrorWorld(GameStart.Decode(message));\n                if (World.IsPlayer)\n                    _clock = PlaybackClock.ForPlayer();   // Befehle sollen schnell zu sehen sein\n                break;\n>>>\nErsatz:\n<<<\n            // Als Mitspieler ein zweites Mal: nach einem Abbruch wieder da, alles beginnt mit dem jetzigen Stand\n            case MessageType.GameStart when World is null or { IsPlayer: true }:\n                World = new MirrorWorld(GameStart.Decode(message));\n                State = OnlineState.Joining;\n                _game.Clear();\n                _lost = _reported = false;\n                if (World.IsPlayer)\n                {\n                    _clock = PlaybackClock.ForPlayer();   // Befehle sollen schnell zu sehen sein\n                    _returnKey = Key;\n                }\n                break;\n>>>\n\n14. Datei AgeOfEvolutions/AgeOfEvolutions.Core/Online/OnlineClient.cs\nSuchtext:\n<<<\n                _over = Json.Read<GameOver>(message);\n>>>\nErsatz:\n<<<\n                _over = Json.Read<GameOver>(message);\n                _returnKey = null;\n>>>\n\n15. Datei AgeOfEvolutions/AgeOfEvolutions.Core/Online/OnlineClient.cs\nSuchtext:\n<<<\n        Message = reason;\n        State = OnlineState.Closed;\n>>>\nErsatz:\n<<<\n        Message = reason;\n        State = OnlineState.Closed;\n        _returnKey = null;\n>>>\n\n16. Datei AgeOfEvolutions/AgeOfEvolutions.Core/Online/OnlineClient.cs\nSuchtext:\n<<<\nOnlineState.Connecting);\n        State = OnlineState.Closed;\n>>>\nErsatz:\n<<<\nOnlineState.Connecting);\n        State = OnlineState.Closed;\n        _returnKey = null;\n>>>\n\nDanach bist du fertig."
+    },
+    {
+      "id": "ZK4",
+      "title": "Einstellung: Rückkehr-Schlüssel",
+      "auto": false,
+      "max_turns": 20,
+      "think": "low",
+      "context_files": [],
+      "allow_write": [
+        "AgeOfEvolutions/AgeOfEvolutions.Core/Settings/AgeOfEvolutionsSettings.cs"
+      ],
+      "verify": [
+        "dotnet build AgeOfEvolutions/AgeOfEvolutions.Core -v q --nologo"
+      ],
+      "prompt": "Aufgabe ZK4: Einstellung: Rückkehr-Schlüssel. Rufe read_file und list_dir NICHT auf, beginne gleich mit replace_in_file. Genau 1 replace_in_file, in dieser Reihenfolge. Suchtext und Ersatz stehen jeweils zwischen den Zeilen <<< und >>>; übernimm sie Zeichen für Zeichen, mit allen Einrückungen und Umlauten.\n\n1. Datei AgeOfEvolutions/AgeOfEvolutions.Core/Settings/AgeOfEvolutionsSettings.cs\nSuchtext:\n<<<\n    /// <summary>Gegner im letzten neuen Spiel (1 bis 7)\n>>>\nErsatz:\n<<<\n    private string returnKey = \"\";\n\n    /// <summary>Schlüssel zum letzten Online-Spiel: Nach einem Absturz sitzt man beim Verbinden gleich wieder auf seinem Platz.</summary>\n    public string ReturnKey\n    {\n        get => returnKey;\n        set\n        {\n            if (returnKey != value)\n            {\n                returnKey = value;\n                OnPropertyChanged();\n            }\n        }\n    }\n\n    /// <summary>Gegner im letzten neuen Spiel (1 bis 7)\n>>>\n\nDanach bist du fertig."
+    },
+    {
+      "id": "ZK5",
+      "title": "Menü: Schlüssel merken und schicken",
+      "auto": false,
+      "max_turns": 20,
+      "think": "low",
+      "context_files": [],
+      "allow_write": [
+        "AgeOfEvolutions/AgeOfEvolutions.Core/Screens/OnlineScreen.cs"
+      ],
+      "verify": [
+        "dotnet build AgeOfEvolutions/AgeOfEvolutions.Core -v q --nologo"
+      ],
+      "prompt": "Aufgabe ZK5: Menü: Schlüssel merken und schicken. Rufe read_file und list_dir NICHT auf, beginne gleich mit replace_in_file. Genau 2 replace_in_file, in dieser Reihenfolge. Suchtext und Ersatz stehen jeweils zwischen den Zeilen <<< und >>>; übernimm sie Zeichen für Zeichen, mit allen Einrückungen und Umlauten.\n\n1. Datei AgeOfEvolutions/AgeOfEvolutions.Core/Screens/OnlineScreen.cs\nSuchtext:\n<<<\n_client = new OnlineClient(address, name, _password.Text);\n>>>\nErsatz:\n<<<\n_client = new OnlineClient(address, name, _password.Text, Settings?.Settings.ReturnKey);\n>>>\n\n2. Datei AgeOfEvolutions/AgeOfEvolutions.Core/Screens/OnlineScreen.cs\nSuchtext:\n<<<\n                _client = null;   // gehört jetzt dem Spielbildschirm\n>>>\nErsatz:\n<<<\n                _client = null;   // gehört jetzt dem Spielbildschirm\n                if (client.World.IsPlayer && Settings is { } settings)\n                {\n                    settings.Settings.ReturnKey = client.Key;\n                    settings.Save();\n                }\n>>>\n\nDanach bist du fertig."
+    },
+    {
+      "id": "ZK6",
+      "title": "Spielbildschirm: wer fehlt, und zurück ins Spiel",
+      "auto": false,
+      "max_turns": 20,
+      "think": "low",
+      "context_files": [],
+      "allow_write": [
+        "AgeOfEvolutions/AgeOfEvolutions.Core/Screens/RTSGameplayScreen.Ablauf.cs",
+        "AgeOfEvolutions/AgeOfEvolutions.Core/Screens/RTSGameplayScreen.Laden.cs",
+        "AgeOfEvolutions/AgeOfEvolutions.Core/Screens/RTSGameplayScreen.ZeichnenAblauf.cs",
+        "AgeOfEvolutions/AgeOfEvolutions.Core/Screens/RTSGameplayScreen.Zuschauen.cs"
+      ],
+      "verify": [
+        "dotnet build AgeOfEvolutions/AgeOfEvolutions.Core -v q --nologo"
+      ],
+      "prompt": "Aufgabe ZK6: Spielbildschirm: wer fehlt, und zurück ins Spiel. Rufe read_file und list_dir NICHT auf, beginne gleich mit replace_in_file. Genau 5 replace_in_file, in dieser Reihenfolge. Suchtext und Ersatz stehen jeweils zwischen den Zeilen <<< und >>>; übernimm sie Zeichen für Zeichen, mit allen Einrückungen und Umlauten.\n\n1. Datei AgeOfEvolutions/AgeOfEvolutions.Core/Screens/RTSGameplayScreen.Laden.cs\nSuchtext:\n<<<\n        _online?.Dispose();\n>>>\nErsatz:\n<<<\n        if (!_handedOver)\n            _online?.Dispose();\n>>>\n\n2. Datei AgeOfEvolutions/AgeOfEvolutions.Core/Screens/RTSGameplayScreen.Ablauf.cs\nSuchtext:\n<<<\n        if (_online != null)\n            CheckOnlineEnd();\n>>>\nErsatz:\n<<<\n        if (_online != null)\n        {\n            CheckOnlineEnd();\n            CheckReturned();\n        }\n>>>\n\n3. Datei AgeOfEvolutions/AgeOfEvolutions.Core/Screens/RTSGameplayScreen.ZeichnenAblauf.cs\nSuchtext:\n<<<\n        DrawKickoff(spriteBatch);\n>>>\nErsatz:\n<<<\n        DrawKickoff(spriteBatch);\n        DrawLost(spriteBatch);\n>>>\n\n4. Datei AgeOfEvolutions/AgeOfEvolutions.Core/Screens/RTSGameplayScreen.Zuschauen.cs\nSuchtext:\n<<<\n    private bool _watchEnded;\n>>>\nErsatz:\n<<<\n    private bool _watchEnded, _handedOver;\n>>>\n\n5. Datei AgeOfEvolutions/AgeOfEvolutions.Core/Screens/RTSGameplayScreen.Zuschauen.cs\nSuchtext:\n<<<\n    /// <summary>Vor dem gemeinsamen Anfang:\n>>>\nErsatz:\n<<<\n    /// <summary>Nach einem Abbruch ist der Client mit einer neuen Welt zurück: Ein neuer Bildschirm zeigt sie.</summary>\n    private void CheckReturned()\n    {\n        if (_handedOver || _watchEnded || IsExiting || _online.State != OnlineState.Playing || _online.World.Sim == sim)\n            return;\n        _handedOver = true;   // die Verbindung gehört jetzt dem neuen Bildschirm\n        LoadingScreen.Load(ScreenManager, true, ControllingPlayer, new RTSGameplayScreen(_online));\n    }\n\n    /// <summary>Oben in der Mitte: wessen Verbindung abgebrochen ist, die eigene oder die eines Mitspielers.</summary>\n    private void DrawLost(SpriteBatch sb)\n    {\n        if (_online == null)\n            return;\n        string[] lines = _online.IsReconnecting\n            ? new[] { Lang.T(\"Verbindung zum Server verloren, es wird neu verbunden …\") }\n            : _online.Players.Where(p => p.AiLevel == null && !p.Defeated && p.Name != _online.Name && (p.Deputy || !p.Connected))\n                .Select(p => p.Deputy ? Lang.F(\"{0} fehlt, eine KI spielt so lange weiter\", p.Name)\n                                      : Lang.F(\"{0} hat die Verbindung verloren, nach 1 Minute übernimmt eine KI\", p.Name)).ToArray();\n        if (lines.Length == 0)\n            return;\n        var font = ScreenManager.Font;\n        int width = (int)lines.Max(l => font.MeasureString(l).X) + 40, height = lines.Length * font.LineSpacing + 20;\n        var box = new Rectangle((screenBounds.Width - width) / 2, HUD_TOP_HEIGHT + 50, width, height);\n        sb.Draw(px, box, new Color(30, 20, 10) * 0.9f);\n        DrawMinimapFrame(sb, box, MenuStyle.Gold);\n        for (int i = 0; i < lines.Length; i++)\n            sb.DrawString(font, lines[i], new Vector2(box.Center.X - font.MeasureString(lines[i]).X / 2, box.Y + 10 + i * font.LineSpacing), Color.White);\n    }\n\n    /// <summary>Vor dem gemeinsamen Anfang:\n>>>\n\nDanach bist du fertig."
+    },
+    {
+      "id": "ZK7",
+      "title": "Englische Texte zum Verbindungsabbruch",
+      "auto": false,
+      "max_turns": 20,
+      "think": "low",
+      "context_files": [],
+      "allow_write": [
+        "AgeOfEvolutions/AgeOfEvolutions.Core/Localization/Lang.En.cs"
+      ],
+      "verify": [
+        "dotnet build AgeOfEvolutions/AgeOfEvolutions.Core -v q --nologo"
+      ],
+      "prompt": "Aufgabe ZK7: Englische Texte zum Verbindungsabbruch. Rufe read_file und list_dir NICHT auf, beginne gleich mit replace_in_file. Genau 1 replace_in_file, in dieser Reihenfolge. Suchtext und Ersatz stehen jeweils zwischen den Zeilen <<< und >>>; übernimm sie Zeichen für Zeichen, mit allen Einrückungen und Umlauten.\n\n1. Datei AgeOfEvolutions/AgeOfEvolutions.Core/Localization/Lang.En.cs\nSuchtext:\n<<<\n        [\"Gleich geht es los\"] = \"About to start\",\n>>>\nErsatz:\n<<<\n        [\"Gleich geht es los\"] = \"About to start\",\n        [\"Verbindung zum Server verloren, es wird neu verbunden …\"] = \"Connection to the server lost, reconnecting …\",\n        [\"{0} fehlt, eine KI spielt so lange weiter\"] = \"{0} is missing, an AI plays on in the meantime\",\n        [\"{0} hat die Verbindung verloren, nach 1 Minute übernimmt eine KI\"] = \"{0} lost the connection, an AI takes over after 1 minute\",\n>>>\n\nDanach bist du fertig."
+    },
+    {
+      "id": "ZK8",
+      "title": "netz-bot: Rückkehr löst alte Verbindung ab",
+      "auto": false,
+      "max_turns": 20,
+      "think": "low",
+      "context_files": [],
+      "allow_write": [
+        "tools/netz-bot/Program.cs"
+      ],
+      "verify": [
+        "dotnet build tools/netz-bot -v q --nologo"
+      ],
+      "prompt": "Aufgabe ZK8: netz-bot: Rückkehr löst alte Verbindung ab. Rufe read_file und list_dir NICHT auf, beginne gleich mit replace_in_file. Genau 1 replace_in_file, in dieser Reihenfolge. Suchtext und Ersatz stehen jeweils zwischen den Zeilen <<< und >>>; übernimm sie Zeichen für Zeichen, mit allen Einrückungen und Umlauten.\n\n1. Datei tools/netz-bot/Program.cs\nSuchtext:\n<<<\nname, passwort, _schluessel));\n>>>\nErsatz:\n<<<\nname, passwort, _schluessel, Resume: _schluessel != null));\n>>>\n\nDanach bist du fertig."
+    },
+    {
+      "id": "ZK9",
+      "title": "Tests: Verbindung verloren und zurück",
+      "auto": false,
+      "max_turns": 20,
+      "think": "low",
+      "context_files": [],
+      "allow_write": [
+        "tests/AoE.Tests/WarteraumTests.cs"
+      ],
+      "verify": [
+        "dotnet test tests/AoE.Tests --nologo -v q --filter \"FullyQualifiedName~WarteraumTests\""
+      ],
+      "prompt": "Aufgabe ZK9: Tests: Verbindung verloren und zurück. Rufe read_file und list_dir NICHT auf, beginne gleich mit replace_in_file. Genau 3 replace_in_file, in dieser Reihenfolge. Suchtext und Ersatz stehen jeweils zwischen den Zeilen <<< und >>>; übernimm sie Zeichen für Zeichen, mit allen Einrückungen und Umlauten.\n\n1. Datei tests/AoE.Tests/WarteraumTests.cs\nSuchtext:\n<<<\n    private Task Server(double ladezeit = 30)\n>>>\nErsatz:\n<<<\n    private Task Server(double ladezeit = 30, double vertretung = 60)\n>>>\n\n2. Datei tests/AoE.Tests/WarteraumTests.cs\nSuchtext:\n<<<\nLoadLimit = TimeSpan.FromSeconds(ladezeit) }\n>>>\nErsatz:\n<<<\nLoadLimit = TimeSpan.FromSeconds(ladezeit), DeputyAfter = TimeSpan.FromSeconds(vertretung) }\n>>>\n\n3. Datei tests/AoE.Tests/WarteraumTests.cs\nSuchtext:\n<<<\n    [Fact]\n    public async Task Der_Warteraum_im_Menue()\n>>>\nErsatz:\n<<<\n    private async Task<(OnlineClient A, OnlineClient B)> Mitten_im_Spiel()\n    {\n        var (a, b) = await Gestartet();\n        a.ReportLoaded();\n        b.ReportLoaded();\n        await Bis(() => a.HasBegun && b.HasBegun && a.Players.Count == 2, a, b);\n        return (a, b);\n    }\n\n    private static object Feld(OnlineClient c, string name) => typeof(OnlineClient).GetField(name, F)!.GetValue(c)!;\n\n    [Fact]\n    public async Task Wer_die_Verbindung_verliert_wird_vertreten_und_kommt_von_selbst_zurueck()\n    {\n        await Server(vertretung: 0.5);\n        var (a, b) = await Mitten_im_Spiel();\n        using var _ = a;\n        using var __ = b;\n        var vorher = b.World;\n        await ((WebSocketConnection)Feld(b, \"_connection\")).CloseAsync();\n        await Bis(() => b.IsReconnecting && !a.Players[1].Connected, a, b);\n        Assert.Equal(OnlineState.Playing, b.State);\n        await Bis(() => a.Players[1].Deputy, a);\n        var sim = Simulation();\n        Assert.Equal(new[] { 1 }, sim.Agents.Keys);\n\n        // Nach zwei Sekunden verbindet er neu: eine neue Welt, und sein Volk gehört wieder ihm, sobald er sie sieht\n        await Bis(() => b.World != vorher && b.State == OnlineState.Playing, a, b);\n        Assert.False(b.IsReconnecting);\n        Assert.NotEmpty(b.World.Sim.units);\n        b.ReportLoaded();\n        await Bis(() => a.Players[1] is { Connected: true, Deputy: false }, a, b);\n        Assert.Empty(sim.Agents);\n        Assert.False(sim.players[1].Defeated);\n    }\n\n    [Fact]\n    public async Task Nach_einem_Absturz_fuehrt_der_Schluessel_zurueck_ins_Spiel()\n    {\n        await Server();\n        var (a, b) = await Mitten_im_Spiel();\n        using var _ = a;\n        var ziel = new Uri($\"ws://127.0.0.1:{_port}/ws\");\n        // Solange er verbunden ist, wirft ein zweites Spiel mit demselben Schlüssel ihn nicht hinaus\n        using (var zweites = new OnlineClient(ziel, \"B\", returnKey: b.Key))\n        {\n            await Bis(() => zweites.State == OnlineState.Lobby, a, b, zweites);\n            Assert.Equal(\"B 2\", zweites.Name);\n            Assert.False(b.IsReconnecting);\n        }\n        ((CancellationTokenSource)Feld(b, \"_stop\")).Cancel();   // weg, ohne sich zu verabschieden\n        await Bis(() => !a.Players[1].Connected, a);\n        using var neu = new OnlineClient(ziel, \"B\", returnKey: b.Key);\n        await Bis(() => neu.State == OnlineState.Playing, a, neu);\n        Assert.Equal(\"B\", neu.Name);\n        Assert.True(neu.World.IsPlayer);\n        await Bis(() => a.Players[1].Connected, a, neu);\n    }\n\n    [Fact]\n    public async Task Der_Warteraum_im_Menue()\n>>>\n\nDanach bist du fertig."
+    },
+    {
+      "id": "ZK10",
+      "title": "Warteraum-Test unabhaengig machen",
+      "auto": false,
+      "max_turns": 10,
+      "think": "low",
+      "context_files": [],
+      "allow_write": [
+        "tests/AoE.Tests/WarteraumTests.cs"
+      ],
+      "verify": [
+        "dotnet build tests/AoE.Tests -v q --nologo"
+      ],
+      "prompt": "Aufgabe ZK10: Test unabhängig von anderen Tests. Rufe read_file und list_dir NICHT auf, beginne gleich mit replace_in_file. Genau 1 replace_in_file in tests/AoE.Tests/WarteraumTests.cs. Zeichen für Zeichen übernehmen.\nSuchtext:\n<<<\n            Feld<TextEntry>(m, \"_name\").Paste(name);\n>>>\nErsatz:\n<<<\n            Feld<TextEntry>(m, \"_password\").Clear();   // die Maske merkt sich das zuletzt getippte, auch aus anderen Tests\n            Feld<TextEntry>(m, \"_name\").Paste(name);\n>>>\nDanach bist du fertig."
     }
   ]
 }

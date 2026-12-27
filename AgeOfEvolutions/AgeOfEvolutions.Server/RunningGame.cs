@@ -36,7 +36,7 @@ public sealed class RunningGame
     /// <summary>Warten bei einem Client mehr Bytes, kommt er nicht nach: Er bekommt vorerst keine Schnappschüsse.</summary>
     private const int SLOW_CLIENT_BYTES = 48 * 1024;
 
-    /// <summary>Die Stufe der KI, die jemanden vertritt, dessen Rechner noch lädt (Normal).</summary>
+    /// <summary>Die Stufe der KI, die jemanden vertritt, der noch lädt oder die Verbindung verloren hat (Normal).</summary>
     private const int DEPUTY_LEVEL = 1;
 
     private static readonly Resource[] Goods = { Resource.Food, Resource.Wood, Resource.Gold, Resource.Stone };
@@ -73,6 +73,7 @@ public sealed class RunningGame
     private long _overviewTick = -TICKS_PER_SECOND, _terrainTick = -TERRAIN_EVERY;
     private bool _adminWatches;
     private readonly HashSet<int> _loaded = new(), _deputies = new();   // Plätze: wer geladen hat und wen eine KI vertritt
+    private readonly Dictionary<int, TimeSpan> _lostAt = new();   // Plätze ohne Verbindung und seit wann
     private bool _begun, _joined;
     private volatile bool _finished;
 
@@ -351,6 +352,23 @@ public sealed class RunningGame
         _begun = true;
     }
 
+    /// <summary>Wer die Verbindung verloren hat, wird nach einer Weile von einer KI vertreten; mit <see cref="Loaded"/> bekommt er sein Volk zurück.</summary>
+    private void ReplaceLost(TimeSpan now)
+    {
+        foreach (var seat in _seats.Where(s => s.Human != null && !_sim.players[s.Owner].Defeated && !_deputies.Contains(s.Owner)))
+            if (seat.Human!.IsConnected)
+                _lostAt.Remove(seat.Owner);
+            else if (!_lostAt.TryGetValue(seat.Owner, out var since))
+                _lostAt[seat.Owner] = now;
+            else if (now - since >= _options.DeputyAfter)
+            {
+                _log.LogInformation("{Room}: {Name} ist nicht zurück, eine KI vertritt", _name, seat.Name);
+                AddAi(seat.Owner, DEPUTY_LEVEL);
+                _deputies.Add(seat.Owner);
+                _lostAt.Remove(seat.Owner);
+            }
+    }
+
     private void Loop()
     {
         var events = new List<SimEvent>();
@@ -376,6 +394,7 @@ public sealed class RunningGame
             _tickMs[_ticks % _tickMs.Length] = (clock.Elapsed - begin).TotalMilliseconds;
             if (_ticks % PLAYERS_EVERY == 0)
             {
+                ReplaceLost(clock.Elapsed);
                 PublishPlayers();
                 TakeHistory(TakePlayers());
             }
@@ -446,7 +465,8 @@ public sealed class RunningGame
             var p = _sim.players[s.Owner];
             return new PlayerInfo(s.Owner, s.Name, s.AiLevel, p.Defeated, s.Human?.IsConnected ?? true, s.Human?.PingMs ?? 0,
                 (int)p.Ages.Current, p.PopulationCount, Goods.Select(g => p.Resources[g]).ToArray(),
-                p.Ages.IsResearching ? (int)(p.Ages.Progress * 100) : null, p.Techs.ToState().Researched.Select(t => (int)t).ToArray());
+                p.Ages.IsResearching ? (int)(p.Ages.Progress * 100) : null, p.Techs.ToState().Researched.Select(t => (int)t).ToArray(),
+                _deputies.Contains(s.Owner));
         }).ToArray();
         var sorted = _tickMs.Take((int)Math.Min(_ticks, _tickMs.Length)).Order().ToArray();
         _info = new GameInfo(_sim.GameSeconds, sorted.Average(), sorted[(int)(sorted.Length * 0.95)], sorted[^1], full);

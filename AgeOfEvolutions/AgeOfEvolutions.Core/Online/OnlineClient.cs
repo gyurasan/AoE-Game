@@ -39,6 +39,9 @@ public sealed class OnlineClient : IDisposable
 {
     private static readonly TimeSpan ConnectTimeout = TimeSpan.FromSeconds(10);
 
+    /// <summary>Bricht die Verbindung im Spiel ab: so oft und so lange versucht es der Client von selbst wieder.</summary>
+    private static readonly TimeSpan RetryEvery = TimeSpan.FromSeconds(2), RetryFor = TimeSpan.FromMinutes(5);
+
     private readonly ConcurrentQueue<byte[]> _inbox = new();
     private readonly Queue<byte[]> _game = new();   // Schnappschüsse und Ereignisse, die noch nicht dran sind
     private PlaybackClock _clock = new();
@@ -46,6 +49,8 @@ public sealed class OnlineClient : IDisposable
     private readonly Task _receiving;
     private volatile WebSocketConnection _connection;
     private volatile string _failure;   // vom Hintergrundfaden
+    private volatile string _returnKey;   // gesetzt, solange man in ein laufendes Spiel zurückkann
+    private volatile bool _lost;
     private GameOver _over;
     private bool _wasRefused, _reported;
 
@@ -75,6 +80,12 @@ public sealed class OnlineClient : IDisposable
 
     public bool IsAdmin { get; }
 
+    /// <summary>Damit kommt man auf den eigenen Platz zurück, auch nach einem Neustart des Spiels.</summary>
+    public string Key { get; private set; }
+
+    /// <summary>Die Verbindung ist mitten im Spiel abgebrochen, der Client verbindet neu. Danach ist <see cref="World"/> eine neue.</summary>
+    public bool IsReconnecting => _lost && State == OnlineState.Playing;
+
     /// <summary>Der letzte Stand der Mitspieler, in der Reihenfolge ihrer Farben.</summary>
     public IReadOnlyList<PlayerInfo> Players { get; private set; } = Array.Empty<PlayerInfo>();
 
@@ -85,17 +96,56 @@ public sealed class OnlineClient : IDisposable
     public double Lag => _clock.Latest - _clock.Now;
 
     /// <param name="adminPassword">Leer: als Spieler ohne Admin-Rechte.</param>
-    public OnlineClient(Uri address, string name, string adminPassword = null)
+    /// <param name="returnKey"><see cref="Key"/> vom letzten Mal: Läuft jenes Spiel noch, sitzt man gleich wieder darin.</param>
+    public OnlineClient(Uri address, string name, string adminPassword = null, string returnKey = null)
     {
         Name = name;
         IsAdmin = !string.IsNullOrEmpty(adminPassword);
-        _receiving = Task.Run(() => Receive(address, new Hello(Protocol.VERSION, name, AdminPassword: IsAdmin ? adminPassword : null)));
+        _receiving = Task.Run(() => Receive(address, new Hello(Protocol.VERSION, name, Key: string.IsNullOrEmpty(returnKey) ? null : returnKey,
+                                                             AdminPassword: IsAdmin ? adminPassword : null)));
     }
 
     // ---- Hintergrundfaden ----
 
     private async Task Receive(Uri address, Hello hello)
     {
+        var lostAt = DateTime.UtcNow;
+        while (true)
+        {
+            var (connected, failure) = await ReceiveOnce(address, hello);
+            if (connected)
+                lostAt = DateTime.UtcNow;
+            if (_returnKey != null && DateTime.UtcNow - lostAt < RetryFor)
+            {
+                _lost = true;
+                try
+                {
+                    await Task.Delay(RetryEvery, _stop.Token);
+                }
+                catch (OperationCanceledException)
+                {
+                    return;
+                }
+            }
+            else
+            {
+                _failure = failure;
+                return;
+            }
+            // Inzwischen kann der Spielfaden gelesen haben, dass das Spiel zu Ende ist
+            if (_returnKey is not { } key)
+            {
+                _failure = failure;
+                return;
+            }
+            hello = hello with { Key = key, Resume = true };
+        }
+    }
+
+    /// <summary>Eine Verbindung vom Anfang bis zum Ende: ob der Server etwas geschickt hat und warum sie zu Ende ist.</summary>
+    private async Task<(bool Connected, string Failure)> ReceiveOnce(Uri address, Hello hello)
+    {
+        bool connected = false;
         try
         {
             using (var limit = CancellationTokenSource.CreateLinkedTokenSource(_stop.Token))
@@ -106,6 +156,7 @@ public sealed class OnlineClient : IDisposable
             _connection.Send(Json.Write(MessageType.Hello, hello));
             while (await _connection.ReceiveAsync(_stop.Token) is { } message)
             {
+                connected = true;
                 // Gleich zurück, sonst misst der Server unsere Ladezeiten
                 if (message[0] == (byte)MessageType.Ping)
                 {
@@ -115,15 +166,15 @@ public sealed class OnlineClient : IDisposable
                 else
                     _inbox.Enqueue(message);
             }
-            _failure = Lang.N("Die Verbindung zum Server ist abgebrochen");
+            return (connected, Lang.N("Die Verbindung zum Server ist abgebrochen"));
         }
         catch (Exception ex) when (ex is WebSocketException or OperationCanceledException or IOException or SocketException or HttpRequestException)
         {
-            _failure = Lang.N("Der Server ist nicht erreichbar");
+            return (connected, Lang.N("Der Server ist nicht erreichbar"));
         }
         catch (ProtocolException)
         {
-            _failure = Lang.N("Der Server schickt etwas Unlesbares");
+            return (connected, Lang.N("Der Server schickt etwas Unlesbares"));
         }
         finally
         {
@@ -285,7 +336,13 @@ public sealed class OnlineClient : IDisposable
         {
             case MessageType.Welcome:
                 var welcome = Json.Read<Welcome>(message);
-                (Server, Name) = (welcome.Server, welcome.Name);
+                if (_returnKey != null)
+                {
+                    if (welcome.Key != _returnKey)   // der Server kennt uns nicht mehr
+                        Close(Lang.T("Das Spiel ist nicht mehr da"));
+                    break;
+                }
+                (Server, Name, Key) = (welcome.Server, welcome.Name, welcome.Key);
                 State = OnlineState.Lobby;
                 break;
             case MessageType.Rooms:
@@ -309,16 +366,25 @@ public sealed class OnlineClient : IDisposable
                     else if (State == OnlineState.Room)
                         State = OnlineState.Lobby;
                 }
+                else if (_lost && Room.State == RoomState.Ended)
+                    Close(Lang.T("Das Spiel ist nicht mehr da"));
                 else if (World == null)
                 {
                     State = Room.State == RoomState.Open ? OnlineState.Room : OnlineState.Joining;
                     Message = null;   // der Hinweis galt dem vorigen Stand des Raums
                 }
                 break;
-            case MessageType.GameStart when World == null:
+            // Als Mitspieler ein zweites Mal: nach einem Abbruch wieder da, alles beginnt mit dem jetzigen Stand
+            case MessageType.GameStart when World is null or { IsPlayer: true }:
                 World = new MirrorWorld(GameStart.Decode(message));
+                State = OnlineState.Joining;
+                _game.Clear();
+                _lost = _reported = false;
                 if (World.IsPlayer)
+                {
                     _clock = PlaybackClock.ForPlayer();   // Befehle sollen schnell zu sehen sein
+                    _returnKey = Key;
+                }
                 break;
             case MessageType.GameStart:
                 throw new ProtocolException("zweiter Spielstart");
@@ -343,6 +409,7 @@ public sealed class OnlineClient : IDisposable
                 break;
             case MessageType.GameOver:
                 _over = Json.Read<GameOver>(message);
+                _returnKey = null;
                 break;
         }
     }
@@ -351,6 +418,7 @@ public sealed class OnlineClient : IDisposable
     {
         Message = reason;
         State = OnlineState.Closed;
+        _returnKey = null;
         _stop.Cancel();
     }
 
@@ -359,6 +427,7 @@ public sealed class OnlineClient : IDisposable
     {
         bool connected = State is not (OnlineState.Closed or OnlineState.Connecting);
         State = OnlineState.Closed;
+        _returnKey = null;
         if (!connected || _connection is not { } c)
         {
             _stop.Cancel();

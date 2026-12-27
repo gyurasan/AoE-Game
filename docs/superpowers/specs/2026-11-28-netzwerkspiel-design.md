@@ -281,7 +281,7 @@ und Schnappschuss wären zu viel. Befehle und Schnappschüsse verweisen nur übe
   Warteschlangen laufen weiter. Er kann in dasselbe Spiel zurück, solange es läuft, und bekommt
   dann einen vollständigen Schnappschuss. Erkannt wird er an einem Rückkehr-Schlüssel, den der
   Server beim Beitritt vergibt und der Client sich merkt – nicht am Namen allein, sonst könnte
-  jeder einen fremden Platz übernehmen. Keine KI-Übernahme in dieser Fassung.
+  jeder einen fremden Platz übernehmen. Seit 2026-12-27 vertritt nach 1 Minute eine KI (siehe unten).
 - **Budget** (Abnahme in Etappe 3/4): im Mittel höchstens 30 KB/s je Client, Spitzen höchstens
   100 KB/s, bei 8 Spielern auf „Welt“-Karte nach 30 Minuten KI-Spiel.
 
@@ -383,7 +383,8 @@ bei sich im echten Spiel öffnen: ohne Nebel des Krieges, ohne eigene Farbe, nur
 Schritte: 1. selbst spielen gegen KIs, 2. Lobby und Raum für mehrere Menschen, 3. Wiederverbinden, 4. Abnahme.
 
 - Spielername und Name des Spiels sind frei editierbar.
-- Verliert jemand die Verbindung, übernimmt nach 2 Minuten eine KI, bis er zurück ist (Schritt 3).
+- Verliert jemand die Verbindung, übernimmt eine KI, bis er zurück ist (Schritt 3, **fertig 2026-12-27**). Nutzer: „2min sind etwas
+  viel, nach 1min“ (`ServerOptions.DeputyAfter`).
 - Im Heimnetz darf jeder Spiele anlegen; ein Passwort erst fürs Internet.
 - Neben Spielen mit Menschen laufen im Swarm nur 3 bis 4 KI-Spiele.
 - Auf dem eigenen Rechner ist man in der Welt immer Spieler 0: `MirrorWorld` tauscht die Nummern beim Empfang, die Farbe

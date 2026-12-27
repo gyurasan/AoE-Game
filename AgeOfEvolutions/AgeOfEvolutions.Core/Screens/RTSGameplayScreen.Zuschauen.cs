@@ -30,7 +30,7 @@ public partial class RTSGameplayScreen
 
     // Dieselbe Verbindung, aber nur, wer zuschaut
     private readonly OnlineClient _watch;
-    private bool _watchEnded;
+    private bool _watchEnded, _handedOver;
 
     // Wessen Vorräte, Bevölkerung und Zeitalter die obere Leiste zeigt; im eigenen Spiel immer Spieler 0
     private int _view;
@@ -171,6 +171,36 @@ public partial class RTSGameplayScreen
         string title = _online.Winner is { } winner && winner >= 0 && winner < players.Length
             ? Lang.F("{0} gewonnen!", sim.PlayerLabel(winner)) : Lang.T("Spiel beendet");
         ScreenManager.AddScreen(new GameOverScreen(title, "", true), null);
+    }
+
+    /// <summary>Nach einem Abbruch ist der Client mit einer neuen Welt zurück: Ein neuer Bildschirm zeigt sie.</summary>
+    private void CheckReturned()
+    {
+        if (_handedOver || _watchEnded || IsExiting || _online.State != OnlineState.Playing || _online.World.Sim == sim)
+            return;
+        _handedOver = true;   // die Verbindung gehört jetzt dem neuen Bildschirm
+        LoadingScreen.Load(ScreenManager, true, ControllingPlayer, new RTSGameplayScreen(_online));
+    }
+
+    /// <summary>Oben in der Mitte: wessen Verbindung abgebrochen ist, die eigene oder die eines Mitspielers.</summary>
+    private void DrawLost(SpriteBatch sb)
+    {
+        if (_online == null)
+            return;
+        string[] lines = _online.IsReconnecting
+            ? new[] { Lang.T("Verbindung zum Server verloren, es wird neu verbunden …") }
+            : _online.Players.Where(p => p.AiLevel == null && !p.Defeated && p.Name != _online.Name && (p.Deputy || !p.Connected))
+                .Select(p => p.Deputy ? Lang.F("{0} fehlt, eine KI spielt so lange weiter", p.Name)
+                                      : Lang.F("{0} hat die Verbindung verloren, nach 1 Minute übernimmt eine KI", p.Name)).ToArray();
+        if (lines.Length == 0)
+            return;
+        var font = ScreenManager.Font;
+        int width = (int)lines.Max(l => font.MeasureString(l).X) + 40, height = lines.Length * font.LineSpacing + 20;
+        var box = new Rectangle((screenBounds.Width - width) / 2, HUD_TOP_HEIGHT + 50, width, height);
+        sb.Draw(px, box, new Color(30, 20, 10) * 0.9f);
+        DrawMinimapFrame(sb, box, MenuStyle.Gold);
+        for (int i = 0; i < lines.Length; i++)
+            sb.DrawString(font, lines[i], new Vector2(box.Center.X - font.MeasureString(lines[i]).X / 2, box.Y + 10 + i * font.LineSpacing), Color.White);
     }
 
     /// <summary>Vor dem gemeinsamen Anfang: auf wen noch gewartet wird, dann 3, 2, 1.</summary>
