@@ -34,6 +34,8 @@ public static class GateAdmin
                 [.. a.Password.Length > 0 ? ["password"] : Array.Empty<string>(), .. (a.Logins ?? []).Select(l => l.Split(':')[0])], a.Created, a.Locked)).ToArray(),
             accounts.Invites.Where(i => i.UsedBy == null).OrderByDescending(i => i.Expires).Select(i => new InviteView(i.Id, i.For, i.Expires, i.Expires <= DateTime.UtcNow)).ToArray(),
             (await servers.LobbyAsync()).Down)));
+        // Nur für die Sicherung zu Hause (deploy/sicherung); die Admin-Seite reicht diesen Weg nicht weiter
+        admin.MapGet("/backup", () => Results.Bytes(accounts.Backup(), "application/json"));
         admin.MapPost("/invites", (NewInvite sent) =>
         {
             string whom = sent.For?.Trim() ?? "";

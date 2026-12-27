@@ -53,6 +53,13 @@ public sealed class Accounts
     public Invite[] Invites { get { lock (_lock) return _contents.Invites.ToArray(); } }
     public Account[] All { get { lock (_lock) return _contents.Accounts.ToArray(); } }
 
+    /// <summary>Die ganze Datei, wie sie gerade auf der Platte liegt; leer, solange es keine gibt.</summary>
+    public byte[] Backup()
+    {
+        lock (_lock)
+            return File.Exists(_file) ? File.ReadAllBytes(_file) : [];
+    }
+
     /// <summary>Legt einen Key an. Nur hier ist er im Klartext zu sehen.</summary>
     public string CreateInvite(string forWhom)
     {

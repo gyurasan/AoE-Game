@@ -81,6 +81,22 @@ public sealed class EingangAdminTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Die_Sicherung_bekommt_nur_wer_das_Geheimnis_kennt_und_sie_laesst_sich_oeffnen()
+    {
+        await _konten.RegisterAsync(_konten.CreateInvite("Joe"), KontenTests.Mail("Joe"), PASSWORT, "Joe");
+        string adresse = $"http://localhost:{_admin}/api/admin/backup";
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _http.GetAsync(adresse)).StatusCode);
+        await Schick("/login", new { password = ADMIN });
+        Assert.NotEqual(HttpStatusCode.OK, (await _http.GetAsync($"http://localhost:{_daheim}/api/admin/backup")).StatusCode);
+
+        _http.DefaultRequestHeaders.Add(Protocol.SECRET_HEADER, GEHEIMNIS);
+        Assert.Equal(HttpStatusCode.NotFound, (await _http.GetAsync($"http://localhost:{_aussen}/api/admin/backup")).StatusCode);
+        string kopie = Path.Combine(_ordner, "kopie.json");
+        await File.WriteAllBytesAsync(kopie, await _http.GetByteArrayAsync(adresse));
+        Assert.Equal(AccountResult.Ok, (await new Accounts(kopie, rounds: 10).LoginAsync(KontenTests.Mail("Joe"), PASSWORT)).Result);
+    }
+
+    [Fact]
     public async Task Antwortet_der_Anmeldedienst_nicht_bleibt_der_Admin_angemeldet()
     {
         await Schick("/login", new { password = ADMIN });

@@ -2,6 +2,7 @@
 # Der Server in „aoe“ braucht dazu GATE_PORT=8092, GATE_SECRET_FILE und für „Keys und Konten“ auf seiner
 # Admin-Seite ACCOUNTS_URL=http://tunnel:8082.
 #   docker stack deploy --resolve-image never -c stack.yml aoe-eingang
+# Vorher einmal das Zertifikat der Sicherung ablegen:  docker config create aoe_sicherung_crt sicherung.crt
 version: "3.8"
 services:
   tunnel:
@@ -41,6 +42,27 @@ services:
       update_config: { order: stop-first }
       placement: { constraints: [node.hostname == raspi2] }
       resources: { limits: { cpus: "3.0", memory: 2G } }
+  # Täglich eine verschlüsselte Kopie der Konten; öffnen kann sie nur der Schlüssel auf dem Rechner des Admins
+  sicherung:
+    image: 10.0.0.56:5000/aoe-sicherung:1
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    environment:
+      QUELLE: http://tunnel:8082/api/admin/backup
+      GATE_SECRET_FILE: /run/secrets/aoe_gate_secret
+      ZERTIFIKAT: /run/sicherung.crt
+    secrets: [aoe_gate_secret]
+    configs: [{ source: aoe_sicherung_crt, target: /run/sicherung.crt }]
+    volumes: ["sicherung:/sicherung"]
+    networks: [aoe]
+    deploy:
+      placement: { constraints: [node.hostname == raspi2] }
+      resources: { limits: { cpus: "0.5", memory: 64M } }
+volumes:
+  sicherung:
+configs:
+  aoe_sicherung_crt: { external: true }
 networks:
   aoe: { external: true, name: aoe_net }
 secrets:

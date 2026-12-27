@@ -77,6 +77,15 @@ stehen auf der Admin-Seite (`http://aoegame.lan/#konten`). Schlüssel und Geheim
 die Adresse des eigenen Anschlusses, öffnet `azure.sh anlegen aoegame` SSH für die neue. Neue Version: Image `aoe/aoe-gate` per
 `docker save | ssh … docker load` auf die VM, `VERSION` in `/opt/aoe/.env` ändern, `docker compose up -d`.
 
+**Sicherung der Konten:** Der Dienst `aoe-eingang_sicherung` auf `raspi2` holt die Kontendatei einmal am Tag durch den Tunnel und legt
+sie verschlüsselt in das Volume `aoe-eingang_sicherung`; die letzten 30 Tage bleiben. Öffnen kann sie nur `sicherung.key` in
+`~/.config/aoe-eingang`: Ohne diese Datei sind die Sicherungen wertlos, sie gehört also auch an einen zweiten Ort.
+
+```bash
+deploy/sicherung/einspielen.sh               # welche Tage es gibt, und ob sie sich öffnen lassen
+deploy/sicherung/einspielen.sh 2027-01-15    # Konten auf der VM durch diesen Stand ersetzen, mit Rückfrage
+```
+
 **Gemessen über das Internet** (20 Testspieler vom Mac über Azure zum Swarm, Dörfer ohne Ausbau, 1,2 min): Ping 22 ms, 1,6 KB/s je
 Spieler, Rechenzeit P95 23 ms auf `raspi4` neben vier KI-Spielen, 6 ms auf `raspi2`; die VM braucht 470 von 944 MB. Nach einem
 Neustart der VM ist alles nach etwa 25 s wieder da.
