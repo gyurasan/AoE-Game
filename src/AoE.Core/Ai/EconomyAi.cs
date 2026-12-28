@@ -1198,7 +1198,11 @@ public sealed class EconomyAi : IAi
         }
 
         // Angriffswelle in der Fremde: Cooldown und Mindestgröße.
-        if (ctx.Time - _lastRaidTime < Profile.RaidCooldownSeconds) return;
+        // Über Wasser kommt ohnehin nur eine Schiffsladung nach der anderen an: Mit der langen Pause stünden die Gelandeten
+        // allein da, und auf Inseln gewänne Normal nie
+        bool overseas = tc is not null && !state.SameLand(tc.X, tc.Y, target.X, target.Y);
+        double pause = overseas ? Math.Min(OverseasPauseSeconds, Profile.RaidCooldownSeconds) : Profile.RaidCooldownSeconds;
+        if (ctx.Time - _lastRaidTime < pause) return;
         if (soldiers.Count < Profile.RaidMinSoldiers) return;
         int toRaid = Math.Max(1, soldiers.Count - Profile.HomeGuard);
 
@@ -1206,6 +1210,9 @@ public sealed class EconomyAi : IAi
             actions.Attack(soldiers[i].Id, target.X, target.Y);
         _lastRaidTime = ctx.Time;
     }
+
+    /// <summary>Höchstens so viele Sekunden liegen zwischen zwei Wellen, wenn das Ziel auf einer anderen Insel steht.</summary>
+    private const double OverseasPauseSeconds = 8;
 
     /// <summary>Die gesehenen Gebäude der Gegner, für <see cref="Raid"/>.</summary>
     private readonly FoeMemory _foes = new();

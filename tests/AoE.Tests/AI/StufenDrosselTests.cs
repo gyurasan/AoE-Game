@@ -37,12 +37,12 @@ public class StufenDrosselTests
         Assert.Equal(40, AiProfile.Defense.MaxVillagers);
         Assert.Equal(50, AiProfile.Standard.MaxVillagers);
         Assert.Equal(100, AiProfile.Sparta.MaxVillagers);
-        Assert.Equal((14, 26, 40), (AiProfile.Defense.FeudalMinute, AiProfile.Defense.CastleMinute, AiProfile.Defense.ImperialMinute));
-        Assert.Equal((12, 22, 34), (AiProfile.Standard.FeudalMinute, AiProfile.Standard.CastleMinute, AiProfile.Standard.ImperialMinute));
+        Assert.Equal((14, 38, 50), (AiProfile.Defense.FeudalMinute, AiProfile.Defense.CastleMinute, AiProfile.Defense.ImperialMinute));
+        Assert.Equal((12, 34, 46), (AiProfile.Standard.FeudalMinute, AiProfile.Standard.CastleMinute, AiProfile.Standard.ImperialMinute));
         Assert.Equal((0, 0, 0), (AiProfile.Sparta.FeudalMinute, AiProfile.Sparta.CastleMinute, AiProfile.Sparta.ImperialMinute));
         Assert.Equal(720, AiProfile.Standard.EarliestAgeUpSeconds(Age.Feudal));
-        Assert.Equal(1320, AiProfile.Standard.EarliestAgeUpSeconds(Age.Castle));
-        Assert.Equal(2040, AiProfile.Standard.EarliestAgeUpSeconds(Age.Imperial));
+        Assert.Equal(2040, AiProfile.Standard.EarliestAgeUpSeconds(Age.Castle));
+        Assert.Equal(2760, AiProfile.Standard.EarliestAgeUpSeconds(Age.Imperial));
         Assert.Equal(0, AiProfile.Standard.EarliestAgeUpSeconds(Age.Dark));
         Assert.Equal(0, AiProfile.Sparta.EarliestAgeUpSeconds(Age.Imperial));
     }
@@ -89,11 +89,11 @@ public class StufenDrosselTests
 
     [Theory]
     [InlineData(1, Age.Dark, 12)]
-    [InlineData(1, Age.Feudal, 22)]
-    [InlineData(1, Age.Castle, 34)]
+    [InlineData(1, Age.Feudal, 34)]
+    [InlineData(1, Age.Castle, 46)]
     [InlineData(0, Age.Dark, 14)]
-    [InlineData(0, Age.Feudal, 26)]
-    [InlineData(0, Age.Castle, 40)]
+    [InlineData(0, Age.Feudal, 38)]
+    [InlineData(0, Age.Castle, 50)]
     public void Aufstieg_erst_ab_der_Minute_der_Stufe(int stufe, Age jetzt, int minute)
     {
         var p = AiProfile.ForLevel(stufe);

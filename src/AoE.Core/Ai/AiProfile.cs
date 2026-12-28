@@ -160,7 +160,7 @@ public sealed record AiProfile
     public static AiProfile Defense { get; } = new()
     {
         HouseHeadroom     = 3,
-        SoldierTarget     = 12,
+        SoldierTarget     = 8,    // Nutzer 2026-12-28: Normal soll Defense in 80 % der Partien schlagen (bis dahin 12)
         RaidMinSoldiers   = int.MaxValue,   // greift nie an (Raids = false)
         AgeUpArmy         = 6,
         HomeGuard         = 0,
@@ -175,8 +175,8 @@ public sealed record AiProfile
         MonkTarget        = 2,
         MaxVillagers      = 40,
         FeudalMinute      = 14,
-        CastleMinute      = 26,
-        ImperialMinute    = 40,
+        CastleMinute      = 38,
+        ImperialMinute    = 50,
     };
 
     /// <summary>Normal: ausbalanciert — Angriffswellen wie bisher (die Default-KI).</summary>
@@ -192,8 +192,8 @@ public sealed record AiProfile
         MonkTarget        = 2,
         MaxVillagers      = 50,
         FeudalMinute      = 12,
-        CastleMinute      = 22,
-        ImperialMinute    = 34,
+        CastleMinute      = 34,   // ab da zielt Normal aufs Dorfzentrum; mit 22 fiel Sparta zu oft (Nutzer 2026-12-28: Sparta gewinnt 90 %)
+        ImperialMinute    = 46,
     };
 
     /// <summary>This is Sparta: große gemischte Armee (25 % Nahkampf, 35 % Bogen,

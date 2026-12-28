@@ -38,6 +38,9 @@ if (args.Contains("entwicklung"))
 // Gruppe stufen: zwei KI-Instanzen gegeneinander, je Stufe eine Paarung - siehe Stufen.cs
 if (args.Contains("stufen"))
     return Stufen.Run(args);
+// Gruppe siege: gewinnen die Stufen so oft, wie der Nutzer es verlangt? - siehe Siege.cs
+if (args.Contains("siege"))
+    return Siege.Run(args);
 // Gruppe kloster: zwei KI-Instanzen ab der Ritterzeit auf Karten mit Reliquien (F16) - siehe Kloster.cs
 if (args.Contains("kloster"))
     return Kloster.Run(args);

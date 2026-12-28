@@ -67,4 +67,22 @@ public class WellenpauseTests
         Assert.Equal(0, Welle(1060));
         Assert.Equal(5, Welle(1121));
     }
+
+    [Fact]
+    public void Auf_eine_andere_Insel_folgt_die_naechste_Ladung_gleich()
+    {
+        var ki = new EconomyAi(AiProfile.Standard);
+        int Welle(int zeit)
+        {
+            var w = new FakeWorld { Resources = new ResourceVector(0, 0, 0, 0), PopulationCapacity = 50, SplitLandAt = 50 };
+            w.AddBuilding(BuildingType.TownCenter, 20, 20, complete: true);
+            for (int i = 0; i < 6; i++) w.AddSoldier(22, 26);
+            w.AddEnemy(new EnemyInfo(70, 70, IsBuilding: true, Health: 500));
+            Takt(ki, w, zeit);
+            return Angriffe(w);
+        }
+        Assert.Equal(5, Welle(1000));
+        Assert.Equal(0, Welle(1005));
+        Assert.Equal(5, Welle(1009));
+    }
 }
