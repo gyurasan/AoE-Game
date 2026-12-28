@@ -8,8 +8,9 @@ namespace AoE.Core.Pathfinding;
 /// <summary>Sucht auf Kachelgittern mit wiederverwendeten Puffern.</summary>
 public static class GridSearch
 {
-    private static readonly int[] Dx = { 0, 1, 0, -1 };
-    private static readonly int[] Dy = { -1, 0, 1, 0 };
+    // Erst die vier geraden Richtungen, dann die vier schrägen (nur durch Mauerlücken, IsWallGap)
+    private static readonly int[] Dx = { 0, 1, 0, -1, 1, 1, -1, -1 };
+    private static readonly int[] Dy = { -1, 0, 1, 0, -1, 1, 1, -1 };
 
     [ThreadStatic]
     private static Buffers? _buffers;
@@ -38,8 +39,19 @@ public static class GridSearch
         return buffers;
     }
 
-    /// <summary>Findet die besuchte Kachel mit dem kleinsten quadrierten Zielabstand.</summary>
-    public static Position Nearest(MapGrid map, Position start, Position target)
+    /// <summary>
+    /// Ob der schräge Schritt zwischen zwei Mauerstücken hindurchführt, die sich nur über Eck berühren: beide Kacheln
+    /// neben dem Schritt sind gesperrt und Mauer. Ist eine davon frei, geht der Weg ohnehin gerade außen herum.
+    /// </summary>
+    private static bool IsWallGap(MapGrid map, Func<int, int, bool> isWall, int x, int y, int nx, int ny)
+        => map.GetTile(nx, y) is { IsPassable: false } && map.GetTile(x, ny) is { IsPassable: false }
+           && isWall(nx, y) && isWall(x, ny);
+
+    /// <summary>
+    /// Findet die besuchte Kachel mit dem kleinsten quadrierten Zielabstand. Mit <paramref name="isWall"/>
+    /// geht es auch schräg durch Mauerlücken.
+    /// </summary>
+    public static Position Nearest(MapGrid map, Position start, Position target, Func<int, int, bool>? isWall = null)
     {
         Buffers buffers = Take(map.Width * map.Height);
         int startIndex = start.Y * map.Width + start.X;
@@ -61,7 +73,7 @@ public static class GridSearch
             int currentX = current % map.Width;
             int currentY = current / map.Width;
 
-            for (int k = 0; k < 4; k++)
+            for (int k = 0; k < (isWall is null ? 4 : 8); k++)
             {
                 int nx = currentX + Dx[k];
                 int ny = currentY + Dy[k];
@@ -77,7 +89,8 @@ public static class GridSearch
                 }
 
                 Tile? tile = map.GetTile(nx, ny);
-                if (tile is null || !tile.IsPassable)
+                if (tile is null || !tile.IsPassable
+                    || (k >= 4 && !IsWallGap(map, isWall!, currentX, currentY, nx, ny)))
                 {
                     continue;
                 }
@@ -101,8 +114,11 @@ public static class GridSearch
         return best;
     }
 
-    /// <summary>Findet einen kürzesten Weg per A* oder null, falls keiner existiert.</summary>
-    public static List<Position>? FindPath(MapGrid map, Position start, Position target)
+    /// <summary>
+    /// Findet einen kürzesten Weg per A* oder null, falls keiner existiert. Mit <paramref name="isWall"/> geht es
+    /// auch schräg durch Mauerlücken; so ein Schritt kostet wie zwei gerade.
+    /// </summary>
+    public static List<Position>? FindPath(MapGrid map, Position start, Position target, Func<int, int, bool>? isWall = null)
     {
         if (start.X < 0 || start.X >= map.Width || start.Y < 0 || start.Y >= map.Height)
         {
@@ -137,7 +153,7 @@ public static class GridSearch
 
             buffers.Closed[current] = buffers.Stamp;
 
-            for (int k = 0; k < 4; k++)
+            for (int k = 0; k < (isWall is null ? 4 : 8); k++)
             {
                 int nx = currentX + Dx[k];
                 int ny = currentY + Dy[k];
@@ -147,7 +163,8 @@ public static class GridSearch
                 }
 
                 Tile? tile = map.GetTile(nx, ny);
-                if (tile is null || !tile.IsPassable)
+                if (tile is null || !tile.IsPassable
+                    || (k >= 4 && !IsWallGap(map, isWall!, currentX, currentY, nx, ny)))
                 {
                     continue;
                 }
@@ -158,7 +175,7 @@ public static class GridSearch
                     continue;
                 }
 
-                int g = buffers.Cost[current] + 1;
+                int g = buffers.Cost[current] + (k < 4 ? 1 : 2);
                 if (buffers.Seen[next] != buffers.Stamp || g < buffers.Cost[next])
                 {
                     buffers.Seen[next] = buffers.Stamp;

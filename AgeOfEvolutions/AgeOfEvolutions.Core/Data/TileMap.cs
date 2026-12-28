@@ -1933,7 +1933,8 @@ public partial class TileMap
     /// Spielbildschirm neu.
     /// VERTRAG:
     /// - Gesucht wird auf einem eigenen MapGrid (Width × Height), dessen IsPassable genau
-    ///   IsKnownWalkable(x, y, playerId) ist, mit CorePathfinding.FindPath (vier Richtungen).
+    ///   IsKnownWalkable(x, y, playerId) ist, mit CorePathfinding.FindPath (vier Richtungen,
+    ///   schräg nur durch Mauerlücken, IsWallGap).
     /// - Das Ziel ist die Kachel unter <paramref name="end"/>, wenn sie von der Kachel unter
     ///   <paramref name="start"/> aus auf diesem Gitter erreichbar ist; sonst die erreichbare
     ///   Kachel, die ihr am nächsten liegt (Abstand der Kachelmitten; bei Gleichstand die,
@@ -1959,20 +1960,19 @@ public partial class TileMap
 
         // Die erreichbare Kachel, die dem Ziel am nächsten liegt
         var from = new CorePosition(startX, startY);
-        var best = AoE.Core.Pathfinding.GridSearch.Nearest(grid, from, new CorePosition(zielX, zielY));
+        var best = AoE.Core.Pathfinding.GridSearch.Nearest(grid, from, new CorePosition(zielX, zielY), IsWall);
 
         // Beste Kachel ist die Startkachel: kein Weg
         if (best.X == startX && best.Y == startY)
             return path;
 
-        var steps = CorePathfinding.FindPath(grid, from, best);
+        var steps = CorePathfinding.FindPath(grid, from, best, IsWall);
 
         if (steps == null || steps.Count == 0)
             return path;
 
         // Die erste Kachel ist die, auf der die Einheit bereits steht.
-        for (int i = 1; i < steps.Count; i++)
-            path.Add(GridToWorld(new Vector2(steps[i].X, steps[i].Y)));
+        AddWaypoints(path, steps);
 
         // Ist die beste Kachel genau die Zielkachel, den letzten Wegpunkt
         // durch end ersetzen, damit die Einheit genau dort ankommt.
@@ -2961,14 +2961,14 @@ public partial class TileMap
         var steps = CorePathfinding.FindPath(
             NavGrid,
             new CorePosition((int)gridStart.X, (int)gridStart.Y),
-            new CorePosition((int)gridEnd.X, (int)gridEnd.Y));
+            new CorePosition((int)gridEnd.X, (int)gridEnd.Y),
+            IsWall);
 
         if (steps == null || steps.Count == 0)
             return path;
 
         // Die erste Kachel ist die, auf der die Einheit bereits steht.
-        for (int i = 1; i < steps.Count; i++)
-            path.Add(GridToWorld(new Vector2(steps[i].X, steps[i].Y)));
+        AddWaypoints(path, steps);
 
         // Letzten Wegpunkt auf das genaue Ziel legen, damit die Einheit
         // nicht nur bis zur Kachelmitte läuft.

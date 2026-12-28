@@ -14,8 +14,8 @@ public static class Pathfinding
     /// <summary>
     /// Findet einen Pfad mit A* (<see cref="GridSearch.FindPath"/>)
     /// </summary>
-    public static List<Position>? FindPath(MapGrid map, Position start, Position target)
-        => GridSearch.FindPath(map, start, target);
+    public static List<Position>? FindPath(MapGrid map, Position start, Position target, Func<int, int, bool>? isWall = null)
+        => GridSearch.FindPath(map, start, target, isWall);
 
     /// <summary>
     /// Findet nahe liegende freie Position (für Gebäude)

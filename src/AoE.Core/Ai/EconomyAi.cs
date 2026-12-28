@@ -397,7 +397,7 @@ public sealed class EconomyAi : IAi
             // Bedrohung); Dorfbewohner werden nicht befohlen (B2: Flucht).
             Army.Tick(state, actions, ctx, threatened ? threat : null);
         }
-        else if (threatened)
+        else if (threatened && ThreatensHome(state, threat))
             CounterAttack(state, actions, threat, ctx);
         else
             Raid(state, actions, ctx);
@@ -1321,6 +1321,23 @@ public sealed class EconomyAi : IAi
         }
 
         return false;
+    }
+
+    /// <summary>
+    /// Ob die Bedrohung dem eigenen Dorf gilt. Nein nur, wenn höchstens Profile.HomeDefenseRadius von ihr eigene Soldaten
+    /// stehen, aber kein eigenes Gebäude und kein Dorfbewohner: dann kämpft bloß die Welle in der Fremde. Als Gegenwehr
+    /// liefe sonst jeder frische Soldat einzeln hinterher, ohne Pause und Mindestgröße (Nutzer 2026-12-28: „der KI normal
+    /// mode ist etwas zu stark“).
+    /// </summary>
+    private bool ThreatensHome(IWorldState state, EnemyInfo threat)
+    {
+        int reach = Profile.HomeDefenseRadius;
+        if (state.Buildings.Any(b => threat.X >= b.X - reach && threat.X < b.X + b.Width + reach
+                                     && threat.Y >= b.Y - reach && threat.Y < b.Y + b.Height + reach))
+            return true;
+        var near = state.Units.Where(u => u.State != UnitStateKind.Dead
+                                          && Math.Max(Math.Abs(threat.X - u.X), Math.Abs(threat.Y - u.Y)) <= reach).ToList();
+        return near.Count == 0 || near.Any(u => u.Kind == UnitKind.Villager);
     }
 
     /// <summary>

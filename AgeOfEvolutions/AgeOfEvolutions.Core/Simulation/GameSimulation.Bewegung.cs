@@ -106,6 +106,9 @@ public sealed partial class GameSimulation
 
         if (distance < 2)
         {
+            // Durch eine Mauerlücke geht es nur genau über die Ecke
+            if (tileMap.IsWallGap(nextPosition))
+                unit.Position = nextPosition;
             unit.Path.RemoveAt(0);
             return false;
         }
@@ -128,7 +131,7 @@ public sealed partial class GameSimulation
         var next = StepTo(unit.Position, nextPosition, step);
         var nextCell = tileMap.WorldToGrid(next);
         // dort ist etwas, das die Einheit erst jetzt sieht: nicht betreten, neuen Weg suchen
-        if (nextCell != before && !tileMap.IsWalkable((int)nextCell.X, (int)nextCell.Y))
+        if (nextCell != before && !tileMap.IsWalkable((int)nextCell.X, (int)nextCell.Y) && !tileMap.IsWallGap(next))
         {
             unit.Path = free ? tileMap.FindPathKnown(unit.OwnerId, unit.Position, unit.TargetPosition)
                              : tileMap.FindPath(unit.Position, unit.TargetPosition);

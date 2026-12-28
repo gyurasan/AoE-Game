@@ -127,7 +127,7 @@ public class UebermachtTests
         ai.Tick(w, w, 0.5f, ctx);
         w.ClearEnemies();
         w.Log.Clear();
-        for (int i = 0; i < 40; i++) ai.Tick(w, w, 0.5f, ctx);
+        for (int i = 0; i < 2 * AiProfile.Standard.RaidCooldownSeconds + 40; i++) ai.Tick(w, w, 0.5f, ctx);   // bis nach der Wellenpause
         Assert.Contains($"attack({soldaten[0]},30,30)", w.Log);
     }
 

@@ -186,7 +186,7 @@ public sealed record AiProfile
         SoldierTarget     = 8,
         RaidMinSoldiers   = 5,
         HomeGuard         = 1,
-        RaidCooldownSeconds = 8,
+        RaidCooldownSeconds = 120,   // Nutzer 2026-12-28: Normal etwas schwächer, Luft zwischen den Wellen
         DefenseMax        = 4,
         HomeDefenseRadius = 10,
         MonkTarget        = 2,
