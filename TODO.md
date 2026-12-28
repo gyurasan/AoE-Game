@@ -6,7 +6,7 @@
 
 **Version 0.6.0 vorbereitet, Holzfäller neben Häusern** (2026-12-28, Branch `feature/netzwerkspiel`) — Nutzer: „was hacken hier die Dorfbewohner?“, „dann sollten wir eine neue Version vorbereiten. v0.6.0“.
 **Fehler:** Schräg zum Baum liegt der Arbeitspunkt auf der Ecke von vier Kacheln. Zählte die Ecke zur Kachel eines Hauses, blieben Holzfäller 1,41 Kacheln vom Baum entfernt stehen. Jetzt stehen sie knapp vor der Ecke, 0,78 Kacheln (`GameSimulation.WorkStandPoint`, `HolzfaellerStandTests`, im Spiel angesehen). Online braucht das einen neuen Server.
-**Version:** Notizen in `release/RELEASE_NOTES_v0.6.0.md` (nicht im Repo), Pakete für macOS, Linux und Windows (OpenGL). **Offen:** veröffentlichen, WindowsDX auf dem Windows-Rechner bauen.
+**Version:** Notizen in `release/RELEASE_NOTES_v0.6.0.md` (nicht im Repo), Pakete für macOS, Linux (x64 und neu ARM für den Raspberry Pi) und Windows (OpenGL). ARM nur in einem Debian-Container mit Software-Grafik gestartet, Bildrate auf einem echten Raspi unbekannt. **Offen:** veröffentlichen, WindowsDX auf dem Windows-Rechner bauen.
 **Prüfung:** `dotnet test` 1682/1682, Update von 0.5.0 mit dessen eigenem Updater, `spielablauf` saat=500 116 von 120 Gruppen grün. Rot `forschung`, `kampfklang`, `reparatur`, `sichtkontakt` auf einzelnen Karten, ohne die Korrektur gleich; Ursache nicht untersucht. Mit saat=100, 600, 700 und 800 grün bis auf `kampfklang` bei 100.
 
 **Server im Internet: Eingang mit Anmeldung** (2026-12-27, Branch `feature/netzwerkspiel`, in Arbeit) — Nutzer: „nur die mit eine Key können darauf Konnekten“, „jeder user ein Passwort und Benutzer“, „muss auch mit 100 Spielen klar kommen“.

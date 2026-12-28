@@ -8,7 +8,7 @@
     <ApplicationIcon>../AgeOfEvolutions.Core/Content/Icon.ico</ApplicationIcon>
     <AssemblyName>AgeOfEvolutions</AssemblyName>
     <AssemblyTitle>AgeOfEvolutions</AssemblyTitle>
-    <RuntimeIdentifiers>win-x64;osx-x64;osx-arm64;linux-x64</RuntimeIdentifiers>
+    <RuntimeIdentifiers>win-x64;osx-x64;osx-arm64;linux-x64;linux-arm64</RuntimeIdentifiers>
   </PropertyGroup>
   <ItemGroup>
     <!-- Fenstersymbol: MonoGame sucht die Ressource Icon.bmp, sonst zeigt es sein eigenes Logo -->

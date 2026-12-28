@@ -159,7 +159,7 @@ man die Taste noch einmal drückt; ein Rechtsklick bricht das Setzen ab.
 
 ## Herunterladen und Starten
 
-Fertige Pakete für Windows, macOS (Apple Silicon `osx-arm64`, Intel `osx-x64`) und Linux liegen unter
+Fertige Pakete für Windows, macOS (Apple Silicon `osx-arm64`, Intel `osx-x64`) und Linux (`linux-x64`, Raspberry Pi `linux-arm64`) liegen unter
 [Releases](https://github.com/gyurasan/AoE-Game/releases); .NET muss dafür nicht installiert sein.
 Ist eine neuere Version erschienen, bietet das Hauptmenü sie unter „Update“ an und ersetzt die
 Installation an Ort und Stelle.
@@ -197,6 +197,15 @@ cd ~/Downloads/osx-arm64 && ./AgeOfEvolutions
 Liegt der Ordner woanders, den Pfad anpassen - oder den Ordner ins Terminal ziehen. Wer im Terminal
 mit `unzip` statt im Finder entpackt, muss das Programm zusätzlich ausführbar machen:
 `chmod +x osx-arm64/AgeOfEvolutions`.
+
+### Linux und Raspberry Pi
+
+`linux-x64` ist für gewöhnliche Rechner, `linux-arm64` für den Raspberry Pi (64-Bit-System mit Desktop). Entpacken und starten:
+
+```bash
+unzip AoE_Evolutions_*_linux-arm64.zip
+./linux-arm64/AgeOfEvolutions
+```
 
 ## Online spielen
 

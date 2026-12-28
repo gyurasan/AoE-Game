@@ -700,8 +700,8 @@ public sealed class UpdateService
     /// <summary>
     /// Die Zip-Datei für diese Plattform (Name im GitHub-Release), oder null,
     /// wenn es für OS+Architektur kein Release-Asset gibt (z. B. Windows
-    /// ARM, Linux ARM — die 5 RIDs: win-x64-desktopgl, win-x64-windowsdx,
-    /// osx-arm64, osx-x64, linux-x64). Windows 64-Bit bekommt dieselbe
+    /// ARM — die 6 RIDs: win-x64-desktopgl, win-x64-windowsdx,
+    /// osx-arm64, osx-x64, linux-x64, linux-arm64). Windows 64-Bit bekommt dieselbe
     /// Variante, die gerade läuft (WindowsDX).
     /// </summary>
     public static string PlatformZip(Version v)
@@ -721,9 +721,12 @@ public sealed class UpdateService
                 _ => null,
             };
         if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
-            return RuntimeInformation.ProcessArchitecture == Architecture.X64
-                ? $"AoE_Evolutions_v{ver}_linux-x64.zip"
-                : null;
+            return RuntimeInformation.ProcessArchitecture switch
+            {
+                Architecture.X64 => $"AoE_Evolutions_v{ver}_linux-x64.zip",
+                Architecture.Arm64 => $"AoE_Evolutions_v{ver}_linux-arm64.zip",   // Raspberry Pi
+                _ => null,
+            };
         return null;
     }
 
