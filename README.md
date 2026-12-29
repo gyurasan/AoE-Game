@@ -185,18 +185,33 @@ Unblock-File "$HOME\Downloads\AoE_Evolutions_*_win-x64-desktopgl.zip"
 
 ### macOS
 
-Auf einem anderen Mac blockiert macOS das heruntergeladene Spiel zunächst, weil es nicht signiert
-ist, und meldet, es sei beschädigt oder könne nicht geöffnet werden. Nach dem Entpacken deshalb
-einmal im Terminal die Quarantäne-Markierung vom ganzen Ordner entfernen, dann starten:
+Auf einem anderen Mac blockiert macOS das heruntergeladene Spiel zunächst, weil es nicht mit einer
+Apple Developer ID signiert und nicht notarisiert ist, und meldet, es sei beschädigt oder könne nicht
+geöffnet werden. So lässt es sich trotzdem starten:
 
-```bash
-xattr -cr ~/Downloads/osx-arm64
-cd ~/Downloads/osx-arm64 && ./AgeOfEvolutions
-```
+1. Das Archiv entpacken und den Ordner `osx-arm64` **im Finder aus „Downloads“ in den Benutzerordner
+   (Home) verschieben**. Downloads, Schreibtisch und Dokumente schützt macOS vor Zugriffen aus dem
+   Terminal; dort können die folgenden Befehle fehlschlagen.
+2. Im Terminal einmalig die Quarantäne-Markierung vom ganzen Ordner entfernen:
+
+   ```bash
+   xattr -cr ~/osx-arm64
+   ```
+
+3. Das Spiel starten:
+
+   ```bash
+   cd ~/osx-arm64 && ./AgeOfEvolutions
+   ```
 
 Liegt der Ordner woanders, den Pfad anpassen - oder den Ordner ins Terminal ziehen. Wer im Terminal
 mit `unzip` statt im Finder entpackt, muss das Programm zusätzlich ausführbar machen:
-`chmod +x osx-arm64/AgeOfEvolutions`.
+`chmod +x ~/osx-arm64/AgeOfEvolutions`.
+
+Meldet das Terminal `Operation not permitted` oder `Failed to resolve full path of the current
+executable`, liegt der Ordner noch an einem geschützten Ort: verschieben wie in Schritt 1, oder dem
+Terminal unter Systemeinstellungen → Datenschutz & Sicherheit → Dateien & Ordner den Zugriff erlauben
+und es danach neu starten.
 
 ### Linux und Raspberry Pi
 
