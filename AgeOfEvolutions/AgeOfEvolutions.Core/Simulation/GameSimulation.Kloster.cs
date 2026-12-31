@@ -29,7 +29,7 @@ public sealed partial class GameSimulation
     /// <summary>
     /// Schickt Mönche zu einem verwundeten Patienten (F16). Jeder Mönch aus
     /// <paramref name="monks"/>, der ihn heilen kann (HealRules.CanHeal - nicht sich selbst,
-    /// nur eigene, verwundete, keine Geräte und Schiffe) und keine Reliquie trägt, lässt alles andere fallen wie bei
+    /// nur eigene oder verbündete, verwundete, keine Geräte und Schiffe) und keine Reliquie trägt, lässt alles andere fallen wie bei
     /// einem neuen Befehl und bekommt HealTarget = patient. Steht er schon in Reichweite,
     /// heilt er sofort (State Healing); sonst läuft er zum Standplatz neben dem Patienten
     /// (State Moving) und heilt dort - ohne Weg bekommt er keinen Auftrag. Rückgabe: wie viele
@@ -43,7 +43,7 @@ public sealed partial class GameSimulation
         foreach (var m in monks)
         {
             // Mit einer Reliquie im Arm heilt er nicht
-            if (m.Relic != null || !HealRules.CanHeal(m.Core, patient.Core))
+            if (m.Relic != null || !CanHeal(m, patient))
                 continue;
             // Was er vorher tat, endet - wie bei jedem neuen Befehl
             DropOrders(m);
@@ -125,7 +125,7 @@ public sealed partial class GameSimulation
     {
         var patient = monk.HealTarget;
         // Patient weg oder nicht mehr heilbar: aufhören
-        if (patient == null || !units.Contains(patient) || !HealRules.CanHeal(monk.Core, patient.Core))
+        if (patient == null || !units.Contains(patient) || !CanHeal(monk, patient))
         {
             StopHealing(monk);
             return;
@@ -200,7 +200,7 @@ public sealed partial class GameSimulation
             float bestDist = float.MaxValue;
             foreach (var p in units)
             {
-                if (!HealRules.CanHeal(m.Core, p.Core))
+                if (!CanHeal(m, p))
                     continue;
                 float d = Vector2.Distance(m.Position, p.Position);
                 if (d <= reach && d < bestDist)

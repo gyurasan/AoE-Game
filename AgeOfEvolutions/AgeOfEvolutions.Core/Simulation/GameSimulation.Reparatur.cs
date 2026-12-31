@@ -53,7 +53,7 @@ public sealed partial class GameSimulation
         {
             unit.BuildSite = null;
             unit.Path.Clear();
-            if (nextSite != null)
+            if (nextSite != null && unit.OwnerId == b.OwnerId)   // Helfer eines Verbündeten bleiben stehen
                 AssignBuilder(unit, nextSite);
             else
                 unit.State = UnitState.Idle;
@@ -74,7 +74,7 @@ public sealed partial class GameSimulation
     /// </summary>
     internal bool RepairBuildingFor(int ownerId, Building target, List<Unit> workers)
     {
-        if (target == null || target.OwnerId != ownerId)
+        if (target == null || !Allied(target.OwnerId, ownerId))
             return false;
         if (!target.IsComplete)
             return false;   // Baustellen werden an der Baustelle fertig, nicht repariert

@@ -151,6 +151,8 @@ public partial class RTSGameplayScreen
 
     public override void UnloadContent()
     {
+        if (_online != null && _watch == null)
+            ScreenManager.Game.Window.TextInput -= OnTeamText;
         if (!_handedOver)
             _online?.Dispose();
         _music.Stop();            // vor dem Menü, das seine Musik neu startet

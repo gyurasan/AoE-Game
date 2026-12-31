@@ -100,7 +100,7 @@ public partial class RTSGameplayScreen
     /// </summary>
     public override void HandleInput(GameTime gameTime, InputState inputState)
     {
-        if (inputState.IsPauseGame(ControllingPlayer))
+        if (inputState.IsPauseGame(ControllingPlayer) && !CloseTeamInput())
         {
             // Nicht ExitScreen(): LoadingScreen.Load hat beim Spielstart alle
             // vorherigen Screens beendet, das Hauptmenü existiert also nicht
@@ -157,7 +157,7 @@ public partial class RTSGameplayScreen
             // Ist keine Einheit ausgewählt und liegt unter dem Klick ein Gebäude,
             // wählt der Linksklick es aus; mit Dorfbewohnern bleibt er ein Befehl
             SelectBuilding(building);
-        else if (selectedUnits.Count > 0 && BuildingUnder(worldPos) is { OwnerId: not 0 } foreign)
+        else if (selectedUnits.Count > 0 && BuildingUnder(worldPos) is { } foreign && !sim.Allied(foreign.OwnerId, 0))
             // Sonst ein Klick auf ein fremdes Gebäude (auch aufs Dach): die
             // Auswahl greift es an
             Issue(new Command.AttackBuilding(0, SelectedIds(), foreign.NetId));

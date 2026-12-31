@@ -20,7 +20,7 @@ public static class CommandCodec
 
     // Art eines Befehls; die Zahlen gehören zum Protokoll
     private const byte ORDER = 1, ATTACK_UNIT = 2, ATTACK_BUILDING = 3, HEAL = 4, TOGGLE_SIEGE = 5, SET_FORMATION = 6, BUILD = 7,
-        BUILD_WALL = 8, DEMOLISH = 9, TRAIN = 10, CANCEL_TRAINING = 11, RESEARCH = 12, ADVANCE_AGE = 13, TRADE = 14;
+        BUILD_WALL = 8, DEMOLISH = 9, TRAIN = 10, CANCEL_TRAINING = 11, RESEARCH = 12, ADVANCE_AGE = 13, TRADE = 14, SEND_RESOURCES = 15;
 
     /// <summary>Schreibt einen Befehl als Bytefolge.</summary>
     public static byte[] Write(Command command)
@@ -104,6 +104,12 @@ public static class CommandCodec
                 w.Int((int)c.Good);
                 w.Bool(c.Buy);
                 w.Int(c.Lots);
+                break;
+            case Command.SendResources c:
+                w.Byte(SEND_RESOURCES);
+                w.Int(c.To);
+                w.Int((int)c.Good);
+                w.Int(c.Amount);
                 break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(command));
@@ -223,6 +229,14 @@ public static class CommandCodec
                 bool buy = r.Bool();
                 int lots = r.Int();
                 command = new Command.Trade(owner, building, good, buy, lots);
+                break;
+            }
+            case SEND_RESOURCES:
+            {
+                int to = r.Int();
+                Resource good = Known<Resource>(r.Int());
+                int amount = r.Int();
+                command = new Command.SendResources(owner, to, good, amount);
                 break;
             }
             default:

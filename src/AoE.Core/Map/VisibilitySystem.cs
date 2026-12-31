@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using AoE.Core.Entities;
 
 namespace AoE.Core.Map;
@@ -155,14 +156,16 @@ public sealed class VisibilitySystem
     }
     
     /// <summary>
-    /// Aktualisiert die Sichtbarkeit für einen Spieler
+    /// Aktualisiert die Sichtbarkeit für einen Spieler. <paramref name="sharing"/>: wessen Einheiten und
+    /// Gebäude für ihn sehen (er selbst und seine Verbündeten), null = nur seine eigenen.
     /// </summary>
-    public void UpdateVisibility(int playerId)
+    public void UpdateVisibility(int playerId, IReadOnlySet<int>? sharing = null)
     {
+        sharing ??= new HashSet<int> { playerId };
         var visible = new HashSet<Position>();
 
         // Finde alle sichtbaren Einheiten des Spielers
-        foreach (var unit in _map.GetUnitsByOwner(playerId))
+        foreach (var unit in sharing.SelectMany(_map.GetUnitsByOwner))
         {
             if (unit.IsAlive)
                 MarkVisible(visible, unit.Position, unit.Stats.VisionRange);
@@ -173,7 +176,7 @@ public sealed class VisibilitySystem
         // Baustellen sehen noch nichts - erst das fertige Gebäude deckt auf.
         foreach (var building in _map.GetBuildings())
         {
-            if (building.OwnerId == playerId && building.IsAlive && !building.IsUnderConstruction)
+            if (sharing.Contains(building.OwnerId) && building.IsAlive && !building.IsUnderConstruction)
                 MarkVisible(visible, building.Position, building.Stats.VisionRange);
         }
         

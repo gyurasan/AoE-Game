@@ -117,12 +117,20 @@ gespeichert.
   „Beitreten“ und melden sich dort bereit. Gestartet wird erst, wenn alle bereit sind und kein Platz mehr offen ist; der Gastgeber kann
   freie Plätze schließen oder einer KI geben. Danach steht die Spielzeit, bis alle Rechner geladen haben, dann zählt es für alle
   3-2-1. Wer nach 60 Sekunden noch lädt, wird von einer KI (Normal) vertreten, bis er da ist.
+- **Teams:** Beim Anlegen und als Gastgeber im Warteraum schaltet „Teams“ zwischen „Menschen gegen KI“ (Vorgabe) und „jeder gegen
+  jeden“ um. Ein Rechtsklick auf einen Platz (oder die Pfeiltasten links und rechts) gibt ihm ein anderes Team, 1 bis 4 oder keins;
+  so gehen auch 2 gegen 2 oder ein Mensch mit KI-Partner. Ändert der Gastgeber das Team eines Mitspielers, muss der neu zustimmen.
+  Verbündete sehen von Anfang an dasselbe, greifen einander nicht an und gewinnen zusammen. Wer ausscheidet, sieht seinem Team
+  weiter zu; verloren ist erst, wenn alle im Team besiegt sind.
+- **Dem Team helfen:** `Enter` schreibt eine Nachricht, die nur das Team liest. `Tab` öffnet die Tafel „Rohstoffe schicken“: Ein
+  Klick schickt 100, mit Umschalt 500. Mönche heilen auch Einheiten der Verbündeten, Dorfbewohner reparieren deren Gebäude und
+  Belagerungsgeräte; es bezahlt, wer repariert.
 - **Verbindung verloren:** Alle sehen oben, wer fehlt. Nach 1 Minute spielt eine KI (Normal) für ihn weiter, bis er zurück ist. Das Spiel
   verbindet sich fünf Minuten lang von selbst neu. Nach einem Absturz genügt es, sich am selben Rechner wieder anzumelden: Der
   Rückkehr-Schlüssel steht in den Einstellungen. Wer „Aufgeben und verlassen“ wählt oder das Fenster schließt, kommt nicht zurück.
   Ein stilles Ende (WLAN weg, Rechner schläft) merken beide Seiten nach höchstens etwa 15 Sekunden.
-- **Im Spiel:** wie allein, aber ohne Speichern und ohne Pause. „Aufgeben und verlassen“ (Esc) beendet es; sind alle Menschen
-  ausgeschieden, endet das Spiel auf dem Server, die KIs spielen nicht unter sich weiter.
+- **Im Spiel:** wie allein, aber ohne Speichern und ohne Pause. „Aufgeben und verlassen“ (Esc) beendet es; hat jeder Mensch mit seinem
+  ganzen Team verloren, endet das Spiel auf dem Server, die KIs spielen nicht unter sich weiter.
 - **Zuschauen:** bei jedem Spiel ohne Menschen, mit dem Admin-Passwort bei allen. Ohne Nebel, ohne eigene Farbe. Der Admin kann das Spiel
   im Menü (Esc) für alle beenden.
   Links unten stehen alle Spieler: Ein Klick oder die Tasten 1 bis 8 fliegen zur Stadt und zeigen oben deren Vorräte. Ein Klick auf eine

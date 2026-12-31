@@ -144,7 +144,7 @@ public sealed partial class GameSimulation
     {
         foreach (var u in units)
         {
-            if (u.OwnerId != ownerId || !IsSiegeType(u.Type) || u.IsShip
+            if (!Allied(u.OwnerId, ownerId) || !IsSiegeType(u.Type) || u.IsShip
                 || u.State == UnitState.Dead || u.Health >= u.MaxHealth)
                 continue;
             var cell = tileMap.WorldToGrid(u.Position);
@@ -164,7 +164,7 @@ public sealed partial class GameSimulation
     /// </summary>
     internal bool RepairDeviceFor(int ownerId, Unit device, List<Unit> workers)
     {
-        if (device == null || device.OwnerId != ownerId || !IsSiegeType(device.Type))
+        if (device == null || !Allied(device.OwnerId, ownerId) || !IsSiegeType(device.Type))
             return false;
         if (device.Health >= device.MaxHealth)
             return false;   // kein Schaden — nichts zu reparieren und nichts zu zahlen

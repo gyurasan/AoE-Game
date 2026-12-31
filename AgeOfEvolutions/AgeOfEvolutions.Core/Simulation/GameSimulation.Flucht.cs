@@ -378,7 +378,7 @@ public sealed partial class GameSimulation
         {
             var from = state.From;
             if (from == null || from.State == UnitState.Dead || !units.Contains(from)
-                || from.OwnerId == unit.OwnerId)
+                || Allied(from.OwnerId, unit.OwnerId))
             {
                 ResumeWork(unit);
                 return;

@@ -144,8 +144,8 @@ public partial class RTSGameplayScreen
     /// <summary>Ist das Spiel zu Ende oder die Verbindung weg, geht es zurück ins Hauptmenü - mit einem Satz dazu.</summary>
     private void CheckOnlineEnd()
     {
-        // Wer ausscheidet, ist fertig, auch wenn andere weiterspielen
-        bool lost = _watch == null && players[0].Defeated;
+        // Wer mit seinem ganzen Team ausscheidet, ist fertig, auch wenn andere weiterspielen. Spielt noch ein Verbündeter, sieht er ihm zu
+        bool lost = _watch == null && sim.TeamDefeated(0);
         // Beim Verlassen trennt UnloadContent selbst: kein Abbruch, sonst sperrte ein leerer Hinweis sechs Sekunden das Menü
         if (_watchEnded || IsExiting || _online.State is not (OnlineState.Over or OnlineState.Closed) && !lost)
             return;
@@ -162,14 +162,14 @@ public partial class RTSGameplayScreen
                 screen.ExitScreen();
         if (_watch == null && (lost || _online.Winner != null))
         {
-            _music.PlayEinspieler(_online.Winner == 0 ? GameMusic.SIEG : GameMusic.NIEDERLAGE, GameMusicVolume());
+            _music.PlayEinspieler(_online.Winner is { } won && sim.Allied(won, 0) ? GameMusic.SIEG : GameMusic.NIEDERLAGE, GameMusicVolume());
             ScreenManager.AddScreen(EndScreen(_online.Winner), null);
             return;
         }
         if (_online.Winner != null)
             _music.PlayEinspieler(GameMusic.SIEG, GameMusicVolume());
         string title = _online.Winner is { } winner && winner >= 0 && winner < players.Length
-            ? Lang.F("{0} gewonnen!", sim.PlayerLabel(winner)) : Lang.T("Spiel beendet");
+            ? Lang.F("{0} gewonnen!", TeamNames(winner)) : Lang.T("Spiel beendet");
         ScreenManager.AddScreen(new GameOverScreen(title, "", true), null);
     }
 
@@ -192,6 +192,10 @@ public partial class RTSGameplayScreen
             : _online.Players.Where(p => p.AiLevel == null && !p.Defeated && p.Name != _online.Name && (p.Deputy || !p.Connected))
                 .Select(p => p.Deputy ? Lang.F("{0} fehlt, eine KI spielt so lange weiter", p.Name)
                                       : Lang.F("{0} hat die Verbindung verloren, nach 1 Minute übernimmt eine KI", p.Name)).ToArray();
+        if (_watch == null && players[0].Defeated && !sim.TeamDefeated(0))
+            lines = lines.Prepend(Lang.T("Dein Volk ist besiegt, dein Team spielt weiter")).ToArray();
+        if (_online.HasBegun && Allies().Count > 0 && (_hintUntil ??= DateTime.UtcNow.AddSeconds(HINT_SECONDS)) > DateTime.UtcNow)
+            lines = lines.Prepend(Lang.F("Dein Team: {0}   Enter: Nachricht   Tab: Rohstoffe schicken", TeamNames(0))).ToArray();
         if (lines.Length == 0)
             return;
         var font = ScreenManager.Font;

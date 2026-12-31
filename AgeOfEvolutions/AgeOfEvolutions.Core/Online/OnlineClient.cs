@@ -94,6 +94,15 @@ public sealed class OnlineClient : IDisposable
     /// <summary>Wer gewonnen hat, in den Nummern der <see cref="World"/>, sobald <see cref="OnlineState.Over"/> gilt; null: niemand.</summary>
     public int? Winner => _over?.Winner is { } w && World != null ? World.Local(w) : null;
 
+    /// <summary>Eine Zeile im Gespräch des Teams, <paramref name="Owner"/> in den Nummern der <see cref="World"/>. Ohne <paramref name="Name"/>: ein Hinweis.</summary>
+    public sealed record TalkLine(int Owner, string Name, string Text, DateTime At);
+
+    private const int TALK_KEPT = 50;
+    private readonly List<TalkLine> _talk = new();
+
+    /// <summary>Die letzten Nachrichten des Teams, die neueste zuletzt.</summary>
+    public IReadOnlyList<TalkLine> Talk => _talk;
+
     /// <summary>Spielsekunden, die das Bild hinter dem Server liegt.</summary>
     public double Lag => _clock.Latest - _clock.Now;
 
@@ -257,8 +266,18 @@ public sealed class OnlineClient : IDisposable
     /// <summary>Schickt einen Befehl des eigenen Volks; was er bewirkt, zeigt einer der nächsten Schnappschüsse.</summary>
     public void Send(Command command)
     {
+        // Der Server kennt die anderen unter ihren eigenen Nummern
+        if (command is Command.SendResources gift)
+            command = gift with { To = World.Local(gift.To) };
         if (State == OnlineState.Playing && World.IsPlayer && HasBegun)
             _connection.Send(CommandCodec.Write(command));
+    }
+
+    /// <summary>Schreibt dem eigenen Team.</summary>
+    public void Say(string text)
+    {
+        if (State == OnlineState.Playing && World.IsPlayer && !string.IsNullOrWhiteSpace(text))
+            _connection.Send(Json.Write(MessageType.Chat, new Chat(text)));
     }
 
     /// <summary>Beendet das gezeigte Spiel für alle. Danach kommt vom Server <see cref="OnlineState.Over"/> ohne Sieger.</summary>
@@ -410,6 +429,12 @@ public sealed class OnlineClient : IDisposable
                 var list = Json.Read<PlayerList>(message);
                 Players = list.Players.OrderBy(p => p.Owner).ToList();
                 World.Apply(list);
+                break;
+            case MessageType.ChatLine when World != null:
+                var line = Json.Read<ChatLine>(message);
+                _talk.Add(new TalkLine(World.Local(line.Owner), line.Name, line.Name.Length == 0 ? Lang.T(line.Text) : line.Text, DateTime.UtcNow));
+                if (_talk.Count > TALK_KEPT)
+                    _talk.RemoveAt(0);
                 break;
             case MessageType.Kickoff:
                 Kickoff = Json.Read<Kickoff>(message);

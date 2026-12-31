@@ -132,7 +132,7 @@ public sealed partial class GameSimulation
             return;
         foreach (var u in units)
         {
-            if (u.OwnerId == attacker.OwnerId || u.State == UnitState.Dead || u.IsShip)
+            if (Allied(u.OwnerId, attacker.OwnerId) || u.State == UnitState.Dead || u.IsShip)
                 continue;
             if (Vector2.Distance(u.Position, center) > radius)
                 continue;

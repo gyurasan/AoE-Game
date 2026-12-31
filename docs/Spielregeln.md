@@ -105,6 +105,8 @@ Spielbar sind Wirtschaft, Aufstieg durch die Zeitalter und Kampf gegen einen Com
 - Niederlage: wer sein letztes Stadtzentrum verliert, hat verloren. Ebenso, wer keinen Dorfbewohner mehr hat
   und auch keinen mehr bekommen kann - keiner in Ausbildung, keiner bezahlbar, auch nicht über den Markt, das
   Gold einer Reliquie oder ein Fischerboot. Soldaten allein retten nicht; ein Endbildschirm nennt den Sieger
+- Teams (online): Verbündete greifen einander nicht an, sehen dasselbe, heilen und reparieren beieinander und können sich
+  Rohstoffe schicken, ohne Abzug. Verloren hat ein Team erst, wenn alle darin besiegt sind; gewinnt einer, gewinnen alle
 - Geräusche: Axt, Spitzhacke, Hacke, Sichel und Hammer klingen im Takt der Arbeit, dazu Schwerter,
   Bogen, Treffer, Tod und einstürzende Gebäude. Zu hören ist nur, was man sieht - im Bild voll,
   daneben ausklingend, links und rechts nach der Lage auf dem Bildschirm. Die Einstellung

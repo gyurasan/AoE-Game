@@ -130,6 +130,7 @@ zurückziehen, siehe [TODO](TODO.md).
 | `K` `P` `S` `L` `E` `R` `W` | Zweite Tastenreihe: Kaserne, Palisadenmauer, Schießstand, Stall, Schmiede, Markt, Steinmauer |
 | `Z` `X` `U` `O` `C` `N` | Stadtzentrum, Belagerungswerkstatt, Universität, Kloster, Burg, Wunder |
 | `.` | Nächster untätiger Dorfbewohner |
+| `Enter` / `Tab` | Online mit Verbündeten: Nachricht an das Team / Rohstoffe schicken |
 | `Esc` | Pause und Menü |
 
 Die Befehlstasten in der unteren Leiste tun dasselbe; zeigt die Maus auf eine Taste,
@@ -226,7 +227,8 @@ unzip AoE_Evolutions_*_linux-arm64.zip
 
 „Neues Spiel“ → „Online“. Für den Server im Internet braucht es eine Einladung: Wer das erste Mal kommt, gibt seine
 E-Mail-Adresse und den Key ein, den er bekommen hat, oder meldet sich im Browser mit Google oder Microsoft an.
-Danach zeigt die Lobby alle offenen Spiele. Spiel und Server müssen zusammenpassen, online geht es ab Version 0.6.0.
+Danach zeigt die Lobby alle offenen Spiele. Spiel und Server müssen zusammenpassen, online geht es ab Version 0.7.0.
+Man kann gegeneinander spielen oder als Team, zum Beispiel alle Menschen gegen die Computergegner.
 Einen eigenen Server beschreibt [Der Spielserver](docs/Server.md).
 
 ## Bauen und Starten

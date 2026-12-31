@@ -36,7 +36,7 @@ public partial class RTSGameplayScreen
         foreach (var u in units)
         {
             // Nur feindliche, lebende Einheiten, deren Fußkachel Spieler 0 sieht
-            if (u.OwnerId == 0 || u.State == UnitState.Dead)
+            if (sim.Allied(u.OwnerId, 0) || u.State == UnitState.Dead)
                 continue;
             var cell = tileMap.WorldToGrid(u.Position);
             if (!tileMap.IsTileVisible((int)cell.X, (int)cell.Y, 0))

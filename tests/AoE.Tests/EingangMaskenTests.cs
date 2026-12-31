@@ -163,11 +163,11 @@ public sealed class EingangMaskenTests : IAsyncLifetime
         Ruf(anna, "StartGame");
         await Folge(() => Seite(anna) == "Room" && Texte(ben).Any(t => t.StartsWith("Beitreten: ")));
         Waehle(ben, "Beitreten: Spiel von Anna");
-        await Folge(() => Seite(ben) == "Room" && Texte(anna).Contains("Platz 2: Ben - noch nicht bereit"));
+        await Folge(() => Seite(ben) == "Room" && Texte(anna).Contains("Platz 2: Ben - noch nicht bereit - Team 1"));
 
         // Zurück: wieder die gemeinsame Lobby, der Platz ist frei
         Ruf(ben, "OnCancel", PlayerIndex.One);
-        await Folge(() => Seite(ben) == "Lobby" && Feld<OnlineClient>(ben, "_client") == null && Texte(anna).Contains("Platz 2: offen für einen Mitspieler"));
+        await Folge(() => Seite(ben) == "Lobby" && Feld<OnlineClient>(ben, "_client") == null && Texte(anna).Contains("Platz 2: offen für einen Mitspieler - Team 1"));
 
         // Gesperrt: beim nächsten Nachfragen steht Ben wieder vor der Anmeldung
         _konten.SetLocked("Ben", true);

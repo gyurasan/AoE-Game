@@ -161,6 +161,7 @@ public sealed class Lobby(ServerOptions options, AdminAccess admin, ILogger<Lobb
                 case MessageType.Ready: SetReady(session, Json.Read<Ready>(message).IsReady); break;
                 case MessageType.StartGame: Start(session); break;
                 case MessageType.Loaded: session.Room?.Game?.Loaded(session); break;
+                case MessageType.Chat: session.Room?.Game?.Chat(session, Json.Read<Chat>(message).Text); break;
                 case MessageType.EndGame:
                     if (!session.IsAdmin)
                         Tell(session, "Das darf nur der Admin");
@@ -248,7 +249,8 @@ public sealed class Lobby(ServerOptions options, AdminAccess admin, ILogger<Lobb
             return;
         }
         // Ein anderer Gegner auf einem freien Platz ändert für die übrigen nichts, sie bleiben bereit
-        bool sameGame = settings with { Slots = room.Settings.Slots } == room.Settings;
+        bool sameGame = settings with { Slots = room.Settings.Slots } == room.Settings
+            && !settings.Slots.Where((s, i) => room.At(i) != null && s.Team != room.Settings.Slots[i].Team).Any();
         // Wo schon jemand sitzt, bleibt der Platz offen
         room.Settings = settings with { Slots = settings.Slots.Select((s, i) => room.At(i) != null ? s with { Kind = SlotKind.Open } : s).ToArray() };
         foreach (var m in room.Members)
@@ -285,13 +287,22 @@ public sealed class Lobby(ServerOptions options, AdminAccess admin, ILogger<Lobb
         // Geschlossene Plätze fallen weg; die übrigen rücken auf, ihr Rang ist die Nummer des Spielers
         var seats = new List<Seat>();
         for (int i = 0; i < room.Settings.Slots.Length; i++)
+        {
+            // Ohne Team bekommt jeder eine Nummer, die sonst niemand hat
+            int team = room.Settings.Slots[i].Team is > 0 and var chosen ? chosen : Protocol.MAX_TEAMS + 1 + i;
             if (room.At(i) is { } human)
-                seats.Add(new Seat(seats.Count, human.Name, null, human));
+                seats.Add(new Seat(seats.Count, human.Name, null, human, team));
             else if (room.Settings.Slots[i] is { Kind: SlotKind.Ai } ai)
-                seats.Add(new Seat(seats.Count, $"KI {i + 1}", ai.Level, null));
+                seats.Add(new Seat(seats.Count, $"KI {i + 1}", ai.Level, null, team));
+        }
         if (seats.Count < 2)
         {
             Tell(session, "Für ein Spiel braucht es mindestens zwei Spieler oder KIs");
+            return;
+        }
+        if (seats.All(s => s.Team == seats[0].Team))
+        {
+            Tell(session, "Alle sind im selben Team, es fehlt ein Gegner");
             return;
         }
         // Ohne Platz sähe man alles ohne Nebel; das geht nur, wenn keine Menschen gegeneinander spielen
@@ -479,12 +490,15 @@ public sealed class Lobby(ServerOptions options, AdminAccess admin, ILogger<Lobb
     }
 
     /// <summary>Ein Name ohne Steuerzeichen und überzählige Leerzeichen, höchstens <see cref="Protocol.MAX_NAME"/> Zeichen.</summary>
-    public static string CleanName(string? name)
+    public static string CleanName(string? name) => CleanLine(name, Protocol.MAX_NAME);
+
+    /// <summary>Eine Zeile ohne Steuerzeichen und doppelte Leerzeichen, höchstens <paramref name="max"/> Zeichen lang.</summary>
+    public static string CleanLine(string? line, int max)
     {
         var text = new StringBuilder();
-        foreach (var rune in (name ?? "").EnumerateRunes())
+        foreach (var rune in (line ?? "").EnumerateRunes())
         {
-            if (text.Length + rune.Utf16SequenceLength > Protocol.MAX_NAME)
+            if (text.Length + rune.Utf16SequenceLength > max)
                 break;
             if (Rune.IsWhiteSpace(rune) ? text.Length > 0 && text[^1] != ' ' : Rune.IsLetterOrDigit(rune) || Rune.IsPunctuation(rune) || Rune.IsSymbol(rune))
                 text.Append(Rune.IsWhiteSpace(rune) ? " " : rune.ToString());

@@ -77,11 +77,13 @@ public partial class RTSGameplayScreen
 
         if (selectedUnits.Count > 0 && EnemyUnitUnder(worldPos) is { } enemy)
             return HoverTarget.Of(enemy);
+        if (HealPatientUnder(worldPos) is { } patient)
+            return HoverTarget.Of(patient);
         if (OwnUnitAt(worldPos) is { } own)
             return HoverTarget.Of(own);
         if (selectedUnits.Count == 0 && BuildingUnder(worldPos) is { } building)
             return HoverTarget.Of(building);
-        if (selectedUnits.Count > 0 && BuildingUnder(worldPos) is { OwnerId: not 0 } foreign)
+        if (selectedUnits.Count > 0 && BuildingUnder(worldPos) is { } foreign && !sim.Allied(foreign.OwnerId, 0))
             return HoverTarget.Of(foreign);
         if (selectedUnits.Count == 0)
             return HoverTarget.None;

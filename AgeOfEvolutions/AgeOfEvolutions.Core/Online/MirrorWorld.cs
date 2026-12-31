@@ -91,11 +91,12 @@ public sealed class MirrorWorld
         Sim = new GameSimulation(size, style)
         {
             tileMap = _map,
-            players = start.Players.Select((_, i) => new Player(i, start.Players[Local(i)].Name, start.Players[Local(i)].Civilization) { Colour = Local(i) }).ToArray(),
+            players = start.Players.Select((_, i) => new Player(i, start.Players[Local(i)].Name, start.Players[Local(i)].Civilization) { Colour = Local(i), Team = start.Players[Local(i)].Team }).ToArray(),
             EndsWithViewer = false,
             _populationCap = start.PopulationCap,
             _gameSeconds = start.GameSeconds,
         };
+        _map.SharesSight = Sim.Allied;
         for (int i = 0; i < start.Width * start.Height; i++)
             ApplyTile(i);
         _map.InvalidateNavigation();
@@ -447,12 +448,12 @@ public sealed class MirrorWorld
         {
             if (_buildings.TryGetValue(target, out var building) || _remembered.TryGetValue(target, out building))
             {
-                if (building.OwnerId == u.OwnerId) u.BuildSite = building;
+                if (Sim.Allied(building.OwnerId, u.OwnerId)) u.BuildSite = building;
                 else u.AttackTarget = building;
             }
             else if (_units.TryGetValue(target, out var other))
             {
-                if (other.Unit.OwnerId != u.OwnerId)
+                if (!Sim.Allied(other.Unit.OwnerId, u.OwnerId))
                 {
                     if (u.Type == UnitType.Monk) u.ConvertTarget = other.Unit;
                     else u.UnitTarget = other.Unit;

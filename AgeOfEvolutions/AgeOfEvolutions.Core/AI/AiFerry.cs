@@ -297,7 +297,7 @@ public sealed class AiFerry
         // Ist der gefundene Gegner ausgeschieden, sucht das Schiff den nächsten
         if (_sightedFoe is { } foe && _sim.PlayerById(foe).Defeated)
             _sightedFoe = null;
-        _sightedFoe ??= map.Buildings.FirstOrDefault(b => b.OwnerId != Owner && Seen(b))?.OwnerId;
+        _sightedFoe ??= map.Buildings.FirstOrDefault(b => !_sim.Allied(b.OwnerId, Owner) && Seen(b))?.OwnerId;
         if (_sightedFoe != null)
         {
             _scoutShip = null;
@@ -437,7 +437,7 @@ public sealed class AiFerry
     {
         var map = _sim.tileMap;
         var own = map.Buildings.FirstOrDefault(b => b.OwnerId == Owner && b.Core.BuildingType == BuildingType.TownCenter);
-        var foe = map.Buildings.FirstOrDefault(b => b.OwnerId != Owner && b.Core.BuildingType == BuildingType.TownCenter);
+        var foe = map.Buildings.FirstOrDefault(b => !_sim.Allied(b.OwnerId, Owner) && b.Core.BuildingType == BuildingType.TownCenter);
         if (own == null || foe == null) return false;
         return !map.SameLand(own.X + own.Width / 2, own.Y + own.Height / 2, foe.X + foe.Width / 2, foe.Y + foe.Height / 2);
     }

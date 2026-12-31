@@ -6,7 +6,7 @@ public static class Protocol
 {
     /// <summary>Fassung des Protokolls, unabhängig von der Spielversion. Bei jeder Änderung der Bytes erhöhen:
     /// Der Server lehnt andere Fassungen beim Verbinden ab.</summary>
-    public const int VERSION = 3;
+    public const int VERSION = 4;
 
     public const int DEFAULT_PORT = 8090;
     public const string PATH = "/ws";
@@ -19,6 +19,9 @@ public static class Protocol
 
     public const int MAX_NAME = 24;
 
+    /// <summary>So viele Teams gibt es höchstens, und so lang ist eine Textnachricht.</summary>
+    public const int MAX_TEAMS = 4, MAX_CHAT = 120;
+
     /// <summary>Für Konten am Eingang im Internet.</summary>
     public const int MIN_NAME = 3, MIN_PASSWORD = 10, MAX_PASSWORD = 128;
 
@@ -30,12 +33,12 @@ public static class Protocol
 public enum MessageType : byte
 {
     // Client → Server, JSON
-    Hello = 1, CreateRoom = 2, JoinRoom = 3, LeaveRoom = 4, UpdateRoom = 5, Ready = 6, StartGame = 7, Autopilot = 8, EndGame = 9, Loaded = 10,
+    Hello = 1, CreateRoom = 2, JoinRoom = 3, LeaveRoom = 4, UpdateRoom = 5, Ready = 6, StartGame = 7, Autopilot = 8, EndGame = 9, Loaded = 10, Chat = 11,
     // Client → Server, binär
     Command = 20, Pong = 21,
 
     // Server → Client, JSON
-    Welcome = 64, Refused = 65, Rooms = 66, Room = 67, Notice = 68, Players = 69, GameOver = 70, Kickoff = 71,
+    Welcome = 64, Refused = 65, Rooms = 66, Room = 67, Notice = 68, Players = 69, GameOver = 70, Kickoff = 71, ChatLine = 72,
     // Server → Client, binär
     GameStart = 90, Snapshot = 91, PrivateState = 92, Events = 93, Ping = 94,
 }

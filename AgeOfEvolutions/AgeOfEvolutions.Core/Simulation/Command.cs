@@ -24,7 +24,10 @@ public abstract record Command(int Owner)
     /// <summary>Ein fremdes Gebäude angreifen.</summary>
     public sealed record AttackBuilding(int Owner, int[] Units, int Target) : Command(Owner);
 
-    /// <summary>Mönche heilen eine eigene Einheit.</summary>
+    /// <summary>Einem Verbündeten Rohstoffe schicken.</summary>
+    public sealed record SendResources(int Owner, int To, Resource Good, int Amount) : Command(Owner);
+
+    /// <summary>Mönche heilen eine eigene oder verbündete Einheit.</summary>
     public sealed record Heal(int Owner, int[] Units, int Patient) : Command(Owner);
 
     /// <summary>Triboks auf- oder abbauen.</summary>

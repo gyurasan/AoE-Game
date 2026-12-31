@@ -2,7 +2,8 @@ using System.IO.Compression;
 
 namespace AgeOfEvolutions.Net;
 
-public sealed record StartPlayer(string Name, string Civilization);
+/// <summary><paramref name="Team"/>: Wer dieselbe Nummer hat, ist verbündet.</summary>
+public sealed record StartPlayer(string Name, string Civilization, int Team);
 
 /// <summary>
 /// Was ein Client zum Beginn eines Spiels bekommt (auch beim Wiederkommen und Zuschauen): wer er ist und die ganze Karte,
@@ -31,6 +32,7 @@ public sealed record GameStart(int Owner, int MapSize, int MapStyle, int Width, 
         {
             w.Text(p.Name);
             w.Text(p.Civilization);
+            w.Int(p.Team);
         }
         for (int i = 0; i < Explored.Length; i += 8)
         {
@@ -82,7 +84,7 @@ public sealed record GameStart(int Owner, int MapSize, int MapStyle, int Width, 
         double year = BitConverter.Int64BitsToDouble(r.Long()), seconds = BitConverter.Int64BitsToDouble(r.Long());
         var players = new StartPlayer[r.Count()];
         for (int i = 0; i < players.Length; i++)
-            players[i] = new StartPlayer(r.Text(), r.Text());
+            players[i] = new StartPlayer(r.Text(), r.Text(), r.Int());
         var explored = new bool[width * height];
         for (int i = 0; i < explored.Length; i += 8)
         {

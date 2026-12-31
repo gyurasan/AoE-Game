@@ -12,7 +12,7 @@ namespace AgeOfEvolutions.Core.Online;
 public sealed class RoomDraft
 {
     private readonly AgeOfEvolutionsSettings _settings;
-    private readonly Slot[] _slots;
+    private Slot[] _slots;
 
     /// <summary>
     /// Erstellt einen Spielentwurf; Platz 0 gehört dem Anlegenden.
@@ -33,6 +33,7 @@ public sealed class RoomDraft
 
         _slots[0] = new Slot(SlotKind.Open);
         _slots[1] = new Slot(SlotKind.Ai, Math.Clamp(settings.AiDifficulty, 0, 2));
+        _slots = Teams.Next(_slots);   // Vorgabe: Menschen gegen KI
     }
 
     /// <summary>
@@ -74,9 +75,31 @@ public sealed class RoomDraft
     public bool HasOpenSeats => _slots.Skip(1).Any(slot => slot.Kind == SlotKind.Open);
 
     /// <summary>
-    /// Ob mindestens ein Gegner vorhanden ist, KI oder Mensch.
+    /// Ob mindestens ein Gegner vorhanden ist, KI oder Mensch. Sind noch Plätze offen, lassen sich
+    /// die Teams auch erst im Warteraum verteilen; der Server startet nicht, wenn alle im selben Team sind.
     /// </summary>
-    public bool IsValid => Opponents >= 1 || HasOpenSeats;
+    public bool IsValid => HasOpenSeats || Opponents >= 1 && Teams.HaveOpponents(_slots);
+
+    /// <summary>
+    /// Alle Plätze mit ihren Teams.
+    /// </summary>
+    public Slot[] Slots => _slots;
+
+    /// <summary>
+    /// Wechselt zwischen „Menschen gegen KI“ und „jeder gegen jeden“.
+    /// </summary>
+    public void NextTeams()
+    {
+        _slots = Teams.Next(_slots);
+    }
+
+    /// <summary>
+    /// Gibt einem Platz das nächste Team.
+    /// </summary>
+    public void NextTeam(int index)
+    {
+        _slots = Teams.NextOf(_slots, index);
+    }
 
     /// <summary>
     /// Anzahl der im Menü angezeigten Plätze.
@@ -132,7 +155,7 @@ public sealed class RoomDraft
             return;
         }
 
-        _slots[index] = After(_slots[index]);
+        _slots = Teams.Switch(_slots, index);
     }
 
     /// <summary>

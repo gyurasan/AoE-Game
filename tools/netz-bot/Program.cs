@@ -5,6 +5,7 @@
 //
 //   dotnet run --project tools/netz-bot -- [adresse URL] demo land:karte:anzahl:stufe,...   startet KI-Spiele, jedes läuft einmal (Demo.cs)
 //
+//   teams     ja: die Clients spielen zusammen gegen alle KIs, sonst jeder gegen jeden
 //   adresse   Vorgabe http://localhost:8090
 //   eingang   die Adresse des Spielservers hinter dem Eingang, z. B. wss://name/s1/ws; adresse dient dann nur der Messung am Server
 //   scheine   Datei mit einem Anmeldeschein je Zeile, für jeden Client einer
@@ -36,6 +37,7 @@ int spieler = int.Parse(Wert("spieler", "8")), stufe = int.Parse(Wert("stufe", "
 double minuten = double.Parse(Wert("minuten", "30"), System.Globalization.CultureInfo.InvariantCulture);
 var land = Enum.Parse<MapStyle>(Wert("land", "europa"), true);
 var karte = Demo.Karte(Wert("karte", "world"));
+bool teams = Wert("teams", "nein") == "ja";
 string? passwort = Wert("passwort", "") is { Length: > 0 } p ? p : null;
 var ws = Wert("eingang", "") is { Length: > 0 } eingang ? new Uri(eingang)
     : new UriBuilder(adresse) { Scheme = adresse.Scheme == "https" ? "wss" : "ws", Path = Protocol.PATH }.Uri;
@@ -50,7 +52,7 @@ var clients = Enumerable.Range(0, Math.Max(1, spieler)).Select(i => new Bot($"Bo
 foreach (var c in clients)
     await c.Verbinde();
 
-var plaetze = Enumerable.Range(0, 8).Select(i => new Slot(i < spieler ? SlotKind.Open : SlotKind.Ai, stufe)).ToArray();
+var plaetze = Enumerable.Range(0, 8).Select(i => new Slot(i < spieler ? SlotKind.Open : SlotKind.Ai, stufe, teams ? i < spieler ? 1 : 2 : 0)).ToArray();
 clients[0].Schick(MessageType.CreateRoom, new CreateRoom(new RoomSettings("Netz-Bot", (int)karte, (int)land, 1, 200, 20, 100, 100, 100, plaetze)));
 int raum = await clients[0].Raum(r => r.Members.Length == 1);
 foreach (var c in clients.Skip(1))

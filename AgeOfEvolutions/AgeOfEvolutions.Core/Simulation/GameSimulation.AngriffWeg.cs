@@ -225,7 +225,7 @@ public sealed partial class GameSimulation
             // nicht angreifen da sie keine Krieger sind"): statt der Gegenwehr
             // die Flucht (StartFlee); auf Befehl angreifende wehren sich weiter
             // (dann ist UnitTarget gesetzt und dieser Hook greift nicht).
-            if (target.OwnerId != unit.OwnerId
+            if (!Allied(target.OwnerId, unit.OwnerId)
                 && target.UnitTarget == null
                 && target.AttackTarget == null
                 && target.State != UnitState.Dead)

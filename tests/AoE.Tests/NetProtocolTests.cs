@@ -50,6 +50,7 @@ public class NetProtocolTests
         new Command.Research(3, 92, Tech.Sanctity),
         new Command.AdvanceAge(3),
         new Command.Trade(3, 93, Resource.Stone, true, 4),
+        new Command.SendResources(3, 1, Resource.Gold, 100),
     };
 
     [Theory]

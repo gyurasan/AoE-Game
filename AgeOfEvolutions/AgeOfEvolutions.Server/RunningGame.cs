@@ -12,7 +12,7 @@ using Resource = AoE.Core.Entities.Resource;
 namespace AgeOfEvolutions.Server;
 
 /// <summary>Ein Mitspieler: ein Mensch (<paramref name="Human"/>) oder eine KI der Stufe <paramref name="AiLevel"/>.</summary>
-public sealed record Seat(int Owner, string Name, int? AiLevel, Session? Human);
+public sealed record Seat(int Owner, string Name, int? AiLevel, Session? Human, int Team);
 
 /// <summary>Der Stand eines laufenden Spiels für die Statusseite.</summary>
 public sealed record GameInfo(double GameSeconds, double TickMsAverage, double TickMsP95, double TickMsMax, PlayerInfo[] Players);
@@ -81,6 +81,10 @@ public sealed class RunningGame
     private readonly Dictionary<int, TimeSpan> _lostAt = new();   // Plätze ohne Verbindung und seit wann
     private bool _begun, _joined;
     private volatile bool _finished;
+
+    // So viele Textnachrichten nimmt der Server von einem Spieler in dieser Zeit an
+    private const int CHAT_LIMIT = 6, CHAT_WINDOW_MS = 10_000;
+    private readonly Dictionary<int, Queue<long>> _said = new();
 
     /// <param name="ended">Ruft der Faden des Spiels zuletzt auf; mit einem Satz für die Spieler, wenn es an einem Fehler lag.</param>
     public RunningGame(int room, RoomSettings settings, IReadOnlyList<Seat> seats, ServerOptions options, ILogger log, Action<string?> ended)
@@ -161,6 +165,33 @@ public sealed class RunningGame
             });
     }
 
+    /// <summary>Eine Textnachricht: Lesen können sie nur Mitspieler desselben Teams, auch wer daraus schon ausgeschieden ist.</summary>
+    public void Chat(Session session, string? text)
+    {
+        int owner = OwnerOf(session);
+        string line = Lobby.CleanLine(text, Protocol.MAX_CHAT);
+        if (owner < 0 || line.Length == 0)
+            return;
+        _inbox.Enqueue(() =>
+        {
+            if (!_said.TryGetValue(owner, out var times))
+                _said[owner] = times = new Queue<long>();
+            long now = Environment.TickCount64;
+            while (times.TryPeek(out long old) && now - old > CHAT_WINDOW_MS)
+                times.Dequeue();
+            if (times.Count >= CHAT_LIMIT)
+            {
+                session.Send(MessageType.ChatLine, new ChatLine(owner, "", "Zu viele Nachrichten, warte einen Moment"));
+                return;
+            }
+            times.Enqueue(now);
+            byte[] message = Json.Write(MessageType.ChatLine, new ChatLine(owner, _seats[owner].Name, line));
+            foreach (var c in _clients)
+                if (OwnerOf(c.Session) is >= 0 and var reader && _sim.Allied(owner, reader))
+                    c.Session.Send(message);
+        });
+    }
+
     public void Autopilot(Session session, int? level)
     {
         int owner = OwnerOf(session);
@@ -176,8 +207,13 @@ public sealed class RunningGame
             });
     }
 
-    /// <summary>Zuschauer sehen alles. Bei Spielen mit Menschen darf das nur der Admin und wer selbst mitgespielt und aufgegeben hat.</summary>
-    public bool MayWatch(Session session) => session.IsAdmin || _seats.All(s => s.Human == null) || OwnerOf(session) >= 0;
+    /// <summary>Zuschauer sehen alles. Bei Spielen mit Menschen darf das nur der Admin und wer selbst mitgespielt und aufgegeben hat -
+    /// solange aus seinem Team noch jemand spielt, auch der nicht: Er könnte ihm die Karte verraten.</summary>
+    public bool MayWatch(Session session) => session.IsAdmin || _seats.All(s => s.Human == null)
+        || OwnerOf(session) is >= 0 and var owner && _seats.All(s => s.Owner == owner || s.Team != _seats[owner].Team || _sim.players[s.Owner].Defeated);
+
+    /// <summary>Alle Namen des Teams, das gewonnen hat; null: niemand.</summary>
+    private string? WinnerNames() => _sim.Winner == null ? null : string.Join(", ", _seats.Where(s => _sim.Won(s.Owner)).Select(s => s.Name));
 
     /// <summary>Der Stand für den Admin, höchstens eine Sekunde alt; nach dem Ende der letzte. null: Das Spiel entsteht noch.</summary>
     public async Task<GameOverview?> OverviewAsync()
@@ -252,7 +288,7 @@ public sealed class RunningGame
         _overviewTick = _ticks;
         var seasons = _sim.tileMap.Seasons;
         _overview = new GameOverview(_room, _settings.Name, MapStyles.Name((MapStyle)_settings.MapStyle), MapSizes.Name((MapSize)_settings.MapSize),
-            _sim.GameSeconds, ended, ended && _sim.Winner is { } w ? _seats[w].Name : null,
+            _sim.GameSeconds, ended, ended ? WinnerNames() : null,
             seasons.Enabled ? seasons.At(_sim.GameSeconds).ToString() : null, seasons.Year(_sim.GameSeconds), TakePlayers(), GameOverview.WorldOf(_sim));
     }
 
@@ -300,6 +336,8 @@ public sealed class RunningGame
             _populationCap = _settings.PopulationCap,
         };
         _sim.NewWorld(width, height, _seats.Count, (StartingCapital)_settings.Capital, _settings.YearMinutes);
+        foreach (var seat in _seats)
+            _sim.players[seat.Owner].Team = seat.Team;
         _sim.EnterWorld();
         foreach (var seat in _seats)
         {
@@ -406,11 +444,13 @@ public sealed class RunningGame
 
             if (_sim.GameOver)
             {
-                Broadcast(Json.Write(MessageType.GameOver, new GameOver(_sim.Winner, _sim.Winner is { } w ? _seats[w].Name : null)));
+                Broadcast(Json.Write(MessageType.GameOver, new GameOver(_sim.Winner, WinnerNames())));
                 return;
             }
-            // Wie im Einzelspiel: Sind alle Menschen ausgeschieden, spielen die KIs es nicht unter sich aus
-            if (_hasHumans && _seats.All(s => s.Human == null || _sim.players[s.Owner].Defeated))
+            // Wie im Einzelspiel: Hat jeder Mensch mit seinem ganzen Team verloren, spielen die KIs es nicht unter sich aus.
+            // Ebenso, wenn alle ausgeschieden und gegangen sind und nur noch ihre KI-Partner leben: Es sieht niemand mehr zu
+            if (_hasHumans && _seats.All(s => s.Human == null || _sim.TeamDefeated(s.Owner)
+                                              || _sim.players[s.Owner].Defeated && _clients.All(c => c.Session != s.Human)))
             {
                 PublishPlayers();
                 Broadcast(Json.Write(MessageType.GameOver, new GameOver(null, null)));

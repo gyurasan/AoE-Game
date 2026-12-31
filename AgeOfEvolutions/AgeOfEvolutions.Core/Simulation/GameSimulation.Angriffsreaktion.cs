@@ -68,7 +68,7 @@ public sealed partial class GameSimulation
         {
             // Sichtbare Feinde, die gerade eigene Einheiten oder Gebäude angreifen.
             var attackers = units
-                .Where(u => u.OwnerId != owner
+                .Where(u => !Allied(u.OwnerId, owner)
                     && (u.State == UnitState.Attacking
                         && (u.UnitTarget is { } ut && ut.State != UnitState.Dead && ut.OwnerId == owner
                             || u.AttackTarget is { } at && at.OwnerId == owner && tileMap.Buildings.Contains(at))
@@ -76,7 +76,7 @@ public sealed partial class GameSimulation
                 .ToHashSet();
             // Feindliche Soldaten überhaupt - im Anmarsch, im Vorbeigehen, im Kampf.
             var intruders = units
-                .Where(u => u.OwnerId != owner
+                .Where(u => !Allied(u.OwnerId, owner)
                     && u.State != UnitState.Dead
                     && u.AttackPower > 0
                     && u.Core is not CoreVillager)

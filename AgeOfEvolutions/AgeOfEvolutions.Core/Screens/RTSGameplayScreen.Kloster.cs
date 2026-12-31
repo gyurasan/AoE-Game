@@ -21,14 +21,14 @@ public partial class RTSGameplayScreen
         => selectedUnits.Where(u => u.OwnerId == 0 && HealRules.IsHealer(u.Core)).ToList();
 
     /// <summary>
-    /// Mit ausgewählten Mönchen: die eigene Einheit unter dem Linksklick, die einer von ihnen
+    /// Mit ausgewählten Mönchen: die eigene oder verbündete Einheit unter dem Linksklick, die einer von ihnen
     /// heilen kann (HealRules.CanHeal, keine Reliquie im Arm), oder null - dann wählt der Klick wie bisher aus.
     /// </summary>
     private Unit HealPatientUnder(Vector2 worldPos)
     {
-        if (OwnUnitAt(worldPos) is not { } patient)
+        if ((OwnUnitAt(worldPos) ?? AlliedUnitAt(worldPos)) is not { } patient)
             return null;
-        return SelectedMonks().Any(m => m.Relic == null && HealRules.CanHeal(m.Core, patient.Core)) ? patient : null;
+        return SelectedMonks().Any(m => m.Relic == null && sim.CanHeal(m, patient)) ? patient : null;
     }
 
     /// <summary>

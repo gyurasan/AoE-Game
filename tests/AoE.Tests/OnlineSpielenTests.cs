@@ -385,7 +385,7 @@ public class OnlineSpielenTests
     public void Ein_neues_Spiel_laesst_sich_einstellen()
     {
         var e = new RoomDraft("Name", MapStyle.Europa, MapSize.World, new AgeOfEvolutionsSettings { AiDifficulty = 2 });
-        Assert.Equal((8, 1, new Slot(SlotKind.Ai, 2)), (e.Seats, e.Opponents, e.SlotAt(1)));
+        Assert.Equal((8, 1, new Slot(SlotKind.Ai, 2, Team: 2)), (e.Seats, e.Opponents, e.SlotAt(1)));
         e.NextSlot(0);
         Assert.False(e.HasOpenSeats);
         e.NextSlot(7);

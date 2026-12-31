@@ -72,11 +72,11 @@ public static class HealRules
     /// - target ist nicht healer selbst (ReferenceEquals) - ein Mönch heilt sich nicht selbst;
     /// - target ist kein <see cref="BuildingEntity"/>;
     /// - target.IsAlive;
-    /// - target.OwnerId == healer.OwnerId (nur eigene Einheiten);
+    /// - target.OwnerId == healer.OwnerId oder <paramref name="allied"/> (eigene Einheiten und die Verbündeter);
     /// - target.CurrentHp kleiner target.Stats.HitPoints (verwundet);
     /// - <see cref="Healable"/>(target.Type).
     /// </summary>
-    public static bool CanHeal(UnitEntity? healer, UnitEntity? target)
+    public static bool CanHeal(UnitEntity? healer, UnitEntity? target, bool allied = false)
     {
         // Alle Bedingungen des Vertrags, in der vorgegebenen Reihenfolge.
         return healer != null
@@ -86,7 +86,7 @@ public static class HealRules
             && !ReferenceEquals(healer, target)
             && target is not BuildingEntity
             && target.IsAlive
-            && target.OwnerId == healer.OwnerId
+            && (allied || target.OwnerId == healer.OwnerId)
             && target.CurrentHp < target.Stats.HitPoints
             && Healable(target.Type);
     }

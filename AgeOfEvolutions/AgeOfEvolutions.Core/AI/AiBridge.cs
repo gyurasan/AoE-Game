@@ -438,7 +438,7 @@ public sealed class AiBridge : IWorldState, IWorldActions
         var visible = new List<EnemyInfo>();
         foreach (var u in _sim.units)
         {
-            if (u.OwnerId == Owner || u.State == AoE.Core.Entities.UnitState.Dead) continue;
+            if (_sim.Allied(u.OwnerId, Owner) || u.State == AoE.Core.Entities.UnitState.Dead) continue;
             // Schiffe erreicht die Landarmee nicht - die KI jagt ihnen nicht nach
             if (u.IsShip) continue;
             var grid = _sim.tileMap.WorldToGrid(u.Position);
@@ -455,7 +455,7 @@ public sealed class AiBridge : IWorldState, IWorldActions
         }
         foreach (var b in _sim.tileMap.Buildings)
         {
-            if (b.OwnerId == Owner || b.Core.CurrentHp <= 0) continue;
+            if (_sim.Allied(b.OwnerId, Owner) || b.Core.CurrentHp <= 0) continue;
             bool seen = false;
             for (int x = b.X; x < b.X + b.Width && !seen; x++)
                 for (int y = b.Y; y < b.Y + b.Height && !seen; y++)

@@ -22,6 +22,7 @@ public sealed partial class GameSimulation
         players = Enumerable.Range(0, playerCount)
             .Select(i => new Player(i, $"Player {i + 1}", Civilizations[i % Civilizations.Length], capital))
             .ToArray();
+        tileMap.SharesSight = Allied;
         // Jahreszeiten (JZ2): ein neues Spiel nach der Einstellung, Beginn im Frühling
         tileMap.StartSeasons(SeasonClock.FromMinutes(seasonYearMinutes), 0);
     }

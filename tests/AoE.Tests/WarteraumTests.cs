@@ -278,15 +278,15 @@ public class WarteraumTests : IAsyncLifetime
         Assert.Contains("Beitreten: Spiel von Anna - Europa, Standard - 1 von 2 Plätzen besetzt", Texte(gast));
 
         Waehle(gast, "Beitreten: ");
-        await Folge(() => Seite(gast) == "Room" && Texte(gastgeber).Contains("Platz 2: Ben - noch nicht bereit"));
-        Assert.Contains("Platz 1: Anna - Gastgeber", Texte(gast));
+        await Folge(() => Seite(gast) == "Room" && Texte(gastgeber).Contains("Platz 2: Ben - noch nicht bereit - Team 1"));
+        Assert.Contains("Platz 1: Anna - Gastgeber - Team 1", Texte(gast));
         Assert.DoesNotContain("Spiel starten", Texte(gast));
         Waehle(gast, "Ich bin bereit");
-        await Folge(() => Texte(gastgeber).Contains("Platz 2: Ben - bereit"));
+        await Folge(() => Texte(gastgeber).Contains("Platz 2: Ben - bereit - Team 1"));
 
         // Zurück: Ben steht wieder in der Lobby, sein Platz ist frei
         Ruf(gast, "OnCancel", Microsoft.Xna.Framework.PlayerIndex.One);
-        await Folge(() => Seite(gast) == "Lobby" && Texte(gastgeber).Contains("Platz 2: offen für einen Mitspieler"));
+        await Folge(() => Seite(gast) == "Lobby" && Texte(gastgeber).Contains("Platz 2: offen für einen Mitspieler - Team 1"));
         Waehle(gastgeber, "Platz 2");
         await Folge(() => Texte(gastgeber).Any(t => t.StartsWith("Platz 2: KI")));
         Feld<OnlineClient>(gastgeber, "_client").Dispose();

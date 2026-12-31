@@ -121,7 +121,7 @@ public sealed partial class GameSimulation
         float bestDist = float.MaxValue;
         foreach (Unit u in units)
         {
-            if (u.OwnerId == b.OwnerId || u.State == UnitState.Dead)
+            if (Allied(u.OwnerId, b.OwnerId) || u.State == UnitState.Dead)
                 continue;
             Vector2 kachel = tileMap.WorldToGrid(u.Position);
             if (!tileMap.IsTileVisible((int)kachel.X, (int)kachel.Y, b.OwnerId))

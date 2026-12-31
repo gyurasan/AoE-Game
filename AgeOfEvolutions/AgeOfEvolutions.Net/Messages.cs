@@ -4,8 +4,9 @@ namespace AgeOfEvolutions.Net;
 
 public enum SlotKind { Closed, Open, Ai }
 
-/// <summary>Ein Platz im Raum. <paramref name="Level"/>: Stufe der KI (0 Defense, 1 Normal, 2 This is Sparta).</summary>
-public sealed record Slot(SlotKind Kind, int Level = 1);
+/// <summary>Ein Platz im Raum. <paramref name="Level"/>: Stufe der KI (0 Defense, 1 Normal, 2 This is Sparta).
+/// <paramref name="Team"/>: 1 bis <see cref="Protocol.MAX_TEAMS"/>, wer dieselbe Nummer hat, ist verbündet; 0: ohne Team, allein gegen alle.</summary>
+public sealed record Slot(SlotKind Kind, int Level = 1, int Team = 0);
 
 /// <summary>Die Einstellungen eines Raums. Karte, Land und Startkapital sind die Zahlenwerte der Aufzählungen des Spiels,
 /// Tempos in Prozent.</summary>
@@ -30,6 +31,8 @@ public sealed record EndGame;
 public sealed record Autopilot(int? Level);
 /// <summary>Der Rechner des Absenders zeigt die Karte, das Spiel darf beginnen.</summary>
 public sealed record Loaded;
+/// <summary>Eine Textnachricht an das eigene Team im laufenden Spiel.</summary>
+public sealed record Chat(string Text);
 
 // Server → Client
 /// <summary><paramref name="Key"/>: Damit kommt man nach einem Abbruch auf den eigenen Platz zurück.</summary>
@@ -54,7 +57,10 @@ public sealed record PlayerInfo(int Owner, string Name, int? AiLevel, bool Defea
                                 int? Age = null, int? Population = null, int[]? Resources = null, int? Advance = null, int[]? Techs = null,
                                 bool Deputy = false);
 public sealed record PlayerList(PlayerInfo[] Players);
+/// <summary><paramref name="Winner"/>: einer aus dem Team, das gewonnen hat. <paramref name="WinnerName"/>: alle Namen dieses Teams.</summary>
 public sealed record GameOver(int? Winner, string? WinnerName);
+/// <summary>Jemand aus dem eigenen Team schreibt; ohne <paramref name="Name"/> ist es ein Hinweis des Servers.</summary>
+public sealed record ChatLine(int Owner, string Name, string Text);
 /// <summary>Vor dem gemeinsamen Anfang, solange die Spielzeit steht. <paramref name="Missing"/>: wessen Rechner noch lädt, höchstens
 /// <paramref name="SecondsLeft"/> wird gewartet. Fehlt niemand mehr, zählt <paramref name="Countdown"/> herunter.</summary>
 public sealed record Kickoff(string[] Missing, int SecondsLeft, int Countdown);

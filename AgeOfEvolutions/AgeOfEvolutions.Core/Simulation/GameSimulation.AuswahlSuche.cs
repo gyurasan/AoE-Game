@@ -25,7 +25,7 @@ public sealed partial class GameSimulation
         Unit best = null;
         foreach (var u in units)
         {
-            if (u.OwnerId == ownerId || u.State == UnitState.Dead)
+            if (Allied(u.OwnerId, ownerId) || u.State == UnitState.Dead)
                 continue;
             if (u.Position.X < min || u.Position.X > max
                 || u.Position.Y < miny || u.Position.Y > maxy)

@@ -47,7 +47,7 @@ public sealed partial class GameSimulation
         float bestDist = maxRange;
         foreach (var u in units)
         {
-            if (u.OwnerId == unit.OwnerId || u.State == UnitState.Dead)
+            if (Allied(u.OwnerId, unit.OwnerId) || u.State == UnitState.Dead)
                 continue;
             float d = Vector2.Distance(u.Position, unit.Position);
             if (d <= bestDist)

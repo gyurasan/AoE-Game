@@ -95,6 +95,7 @@ public partial class RTSGameplayScreen
 
         // Draw UI
         DrawUI(spriteBatch);
+        DrawTeam(spriteBatch);
         DrawKickoff(spriteBatch);
         DrawLost(spriteBatch);
 

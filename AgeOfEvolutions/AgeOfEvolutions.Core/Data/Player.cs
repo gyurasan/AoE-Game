@@ -19,6 +19,9 @@ public class Player
     /// <summary>Nummer der Farbe (<see cref="PlayerColours"/>). Online ist man in der eigenen Welt immer Spieler 0, behält aber die Farbe, die alle sehen.</summary>
     public int Colour { get; set; }
 
+    /// <summary>Wer dieselbe Nummer hat, ist verbündet (<see cref="Simulation.GameSimulation.Allied"/>). Vorgabe: jeder für sich.</summary>
+    public int Team { get; set; }
+
     public string Name { get; set; }
     public string Civilization { get; set; }
 
@@ -64,6 +67,7 @@ public class Player
     {
         Id = id;
         Colour = id;
+        Team = id;
         Name = name;
         Civilization = civilization;
 

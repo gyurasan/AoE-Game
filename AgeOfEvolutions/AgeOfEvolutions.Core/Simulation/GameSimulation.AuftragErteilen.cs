@@ -63,7 +63,7 @@ public sealed partial class GameSimulation
 
         // Linksklick auf ein erkundetes fremdes Gebäude: die Auswahl greift es an
         var attackTarget = BuildingAt(gridPos);
-        if (attackTarget != null && attackTarget.OwnerId != ownerId
+        if (attackTarget != null && !Allied(attackTarget.OwnerId, ownerId)
             && tileMap.IsTileExplored((int)gridPos.X, (int)gridPos.Y, ownerId))
         {
             AttackBuilding(selectedUnits, attackTarget);
@@ -138,7 +138,7 @@ public sealed partial class GameSimulation
         // pro Auftrag. Ohne Dorfbewohner in der Auswahl bleibt es ein Laufbefehl.
         var repairTarget = BuildingAt(gridPos);
         if (repairTarget is { IsComplete: true }
-            && repairTarget.OwnerId == ownerId
+            && Allied(repairTarget.OwnerId, ownerId)
             && repairTarget.Health < repairTarget.MaxHealth
             && selectedUnits.Any(u => u.OwnerId == ownerId && u.Core is CoreVillager))
         {

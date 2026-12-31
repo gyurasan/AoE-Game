@@ -20,6 +20,9 @@ public partial class RTSGameplayScreen
     public override void LoadContent()
     {
         base.LoadContent();
+        if (_online != null && _watch == null)
+            ScreenManager.Game.Window.TextInput += OnTeamText;
+
 
         // Einstellungen aus dem Hauptmenü übernehmen (KI, Startkapital, Tempos,
         // Abstände, Kamera, Ton). Ohne ScreenManager (headless-Tools) bleiben

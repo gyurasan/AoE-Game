@@ -3025,8 +3025,11 @@ public partial class TileMap
         foreach (var building in Buildings)
             building.Core.IsUnderConstruction = !building.IsComplete;
 
-        _visibility.UpdateVisibility(playerId);
+        _visibility.UpdateVisibility(playerId, Enumerable.Range(0, Player.MAX_PLAYERS).Where(o => SharesSight(playerId, o)).ToHashSet());
     }
+
+    /// <summary>Ob der erste Spieler auch sieht, was der zweite sieht (Verbündete). Vorgabe: jeder nur das Eigene.</summary>
+    public Func<int, int, bool> SharesSight { get; set; } = (a, b) => a == b;
 
     /// <summary>Zählt jede Neuberechnung der Sicht - die Nebelmaske wird nur bei einem neuen Stand neu gebaut.</summary>
     public int FogVersion { get; private set; }

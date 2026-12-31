@@ -27,6 +27,10 @@ public sealed partial class GameSimulation
 
     /// <summary>Der Spieler mit dieser OwnerId.</summary>
     internal Data.Player PlayerById(int ownerId) => players[ownerId];
+
+    /// <summary>Freund oder Feind: derselbe Besitzer oder dasselbe Team. Nummern ohne Spieler sind mit niemandem verbündet.</summary>
+    internal bool Allied(int a, int b)
+        => a == b || (uint)a < (uint)players.Length && (uint)b < (uint)players.Length && players[a].Team == players[b].Team;
     internal List<Unit> units;
 
     // Sammeln: die Karte aus Sicht der Sammelaufträge (GatherJob, AoE.Core)

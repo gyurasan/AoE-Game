@@ -44,7 +44,7 @@ public partial class RTSGameplayScreen
         if (_watch != null && IsActive && ScreenManager.Game.IsActive)
             HandleWatchInput(gameTime);
         else if (_watch == null && IsActive && ScreenManager?.Game.IsActive != false)
-            HandleRtsInput(gameTime);
+            HandleRtsInput(gameTime, _online == null ? null : TeamKeys(Microsoft.Xna.Framework.Input.Keyboard.GetState()));
         // Was die Befehle des Spielers gemeldet haben, gleich anzeigen (Setzmodus, Meldungen)
         PresentSimEvents();
 

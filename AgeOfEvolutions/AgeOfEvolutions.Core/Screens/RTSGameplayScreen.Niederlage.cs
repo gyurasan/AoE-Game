@@ -12,7 +12,9 @@ public partial class RTSGameplayScreen
         if (winner is not { } winnerId)
             return new GameOverScreen(Lang.T("Du hast verloren"), DefeatReason(0), false);
 
-        string title = Lang.F("{0} gewonnen!", sim.PlayerLabel(winnerId));
+        string title = Lang.F("{0} gewonnen!", TeamNames(winnerId));
+        if (Enumerable.Range(0, players.Length).Any(i => i != winnerId && sim.Allied(i, winnerId)))
+            return new GameOverScreen(title, "", sim.Allied(winnerId, 0));
         if (players.Length > 2)
             return new GameOverScreen(title, Lang.F("{0} ist als Einziger übrig.", sim.PlayerLabel(winnerId)), winnerId == 0);
 

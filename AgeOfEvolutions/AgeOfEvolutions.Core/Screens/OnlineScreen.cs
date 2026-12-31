@@ -38,7 +38,7 @@ internal sealed class OnlineScreen : MenuScreen
     private readonly MenuEntry _searchEntry = new("");
     private readonly MenuEntry _serverEntry = new(""), _nameEntry = new(""), _passwordEntry = new(""), _login = new("");
     private readonly MenuEntry _create = new(""), _back = new(""), _status = new("", enabled: false);
-    private readonly MenuEntry _titleEntry = new(""), _style = new(""), _size = new(""), _capital = new(""), _start = new("");
+    private readonly MenuEntry _titleEntry = new(""), _style = new(""), _size = new(""), _capital = new(""), _teams = new(""), _start = new("");
     private readonly MenuEntry[] _slots = Enumerable.Range(0, Player.MAX_PLAYERS).Select(_ => new MenuEntry("")).ToArray();
     private readonly MenuEntry[] _seats = Enumerable.Range(0, Player.MAX_PLAYERS).Select(_ => new MenuEntry("")).ToArray();
     private readonly MenuEntry _roomInfo = new("", enabled: false), _begin = new(""), _ready = new("");
@@ -116,6 +116,7 @@ internal sealed class OnlineScreen : MenuScreen
             int slot = i;
             _slots[i].Selected += (_, _) => _draft.NextSlot(slot);
         }
+        _teams.Selected += (_, _) => ChangeTeams();
         _start.Selected += (_, _) => StartGame();
         for (int i = 0; i < _seats.Length; i++)
         {
@@ -201,6 +202,11 @@ internal sealed class OnlineScreen : MenuScreen
                 SelectEntry(next);
             return;
         }
+        // Umschalten geht mit Klick und Enter, das Team eines Platzes mit Rechtsklick oder den Pfeilen links und rechts
+        if ((inputState.IsNewKeyPress(Keys.Left, ControllingPlayer, out _) || inputState.IsNewKeyPress(Keys.Right, ControllingPlayer, out _)
+             || inputState.CurrentMouseState.RightButton == ButtonState.Released && inputState.LastMouseState.RightButton == ButtonState.Pressed)
+            && SelectedEntry < MenuEntries.Count)
+            ChangeTeam(MenuEntries[SelectedEntry]);
         var (typingIn, page) = (Focus != null ? SelectedEntry : -1, _page);
         _clicked = inputState.IsLeftMouseButtonClicked();
         bool moves = inputState.IsMenuUp(ControllingPlayer) || inputState.IsMenuDown(ControllingPlayer);
@@ -362,8 +368,35 @@ internal sealed class OnlineScreen : MenuScreen
     {
         if (!IsHost || _client.Room is not { } room || room.Members.Any(m => m.Slot == seat))
             return;
-        _client.Update(room.Settings with { Slots = room.Settings.Slots.Select((s, i) => i == seat ? RoomDraft.After(s) : s).ToArray() });
+        _client.Update(room.Settings with { Slots = Teams.Switch(room.Settings.Slots, seat) });
     }
+
+    /// <summary>„Menschen gegen KI“ oder „jeder gegen jeden“, beim Anlegen und als Gastgeber im Warteraum.</summary>
+    private void ChangeTeams()
+    {
+        if (_page == Page.NewGame)
+            _draft.NextTeams();
+        else if (IsHost && _client.Room is { } room)
+            _client.Update(room.Settings with { Slots = Teams.Next(room.Settings.Slots) });
+    }
+
+    /// <summary>Gibt dem Platz dieses Eintrags das nächste Team.</summary>
+    private void ChangeTeam(MenuEntry entry)
+    {
+        if (_page == Page.NewGame && Array.IndexOf(_slots, entry) is > 0 and var slot)
+            _draft.NextTeam(slot);
+        else if (_page == Page.Room && IsHost && _client.Room is { } room && Array.IndexOf(_seats, entry) is >= 0 and var seat)
+            _client.Update(room.Settings with { Slots = Teams.NextOf(room.Settings.Slots, seat) });
+    }
+
+    private static string TeamsText(Slot[] slots) => Lang.F("Teams: {0}", Teams.ModeOf(slots) switch
+    {
+        TeamMode.HumansAgainstAi => Lang.T("Menschen gegen KI"),
+        TeamMode.EveryoneAlone => Lang.T("jeder gegen jeden"),
+        _ => Lang.T("eigene Verteilung"),
+    });
+
+    private static string TeamText(Slot slot) => slot.Kind == SlotKind.Closed || slot.Team == 0 ? "" : " - " + Lang.F("Team {0}", slot.Team);
 
     private void Login()
     {
@@ -735,7 +768,7 @@ internal sealed class OnlineScreen : MenuScreen
         Page.NewPassword => _secret.Text.Length == 0 ? Lang.F("Mindestens {0} Zeichen", Protocol.MIN_PASSWORD)
             : _secret.Text.Length < Protocol.MIN_PASSWORD ? Lang.F("Noch {0} Zeichen", Protocol.MIN_PASSWORD - _secret.Text.Length) : _repeat.Text == _secret.Text ? Lang.T("Beide Eingaben stimmen überein") : Lang.T("Lang genug. Gib es zur Sicherheit noch einmal ein."),
         Page.DisplayName => Lang.F("{0} bis {1} Buchstaben oder Ziffern, ohne Leerzeichen", Protocol.MIN_NAME, Protocol.MAX_NAME),
-        Page.NewGame => Lang.F("Du spielst auf Platz 1 als {0}", _account),
+        Page.NewGame => Lang.F("Du spielst auf Platz 1 als {0}. Rechtsklick auf einen Platz: anderes Team", _account),
         _ => _unreachable ? Lang.T("Der Server antwortet nicht, neuer Versuch …") : _shared == null ? Lang.T("Verbinde …") : Lang.F("Angemeldet als {0}", _account),
     };
 
@@ -906,7 +939,7 @@ internal sealed class OnlineScreen : MenuScreen
     }
 
     private void FillNewGame(int? selected = null)
-        => Show(Page.NewGame, selected ?? SelectedEntry, new[] { _titleEntry, _style, _size, _capital }.Concat(_slots.Skip(1).Take(_draft.Seats - 1)).Append(_start).ToArray());
+        => Show(Page.NewGame, selected ?? SelectedEntry, new[] { _titleEntry, _style, _size, _capital, _teams }.Concat(_slots.Skip(1).Take(_draft.Seats - 1)).Append(_start).ToArray());
 
     /// <summary>Der Warteraum: alle Plätze, wer da und bereit ist. Der Gastgeber startet, die anderen melden sich bereit.</summary>
     private void ShowRoom()
@@ -914,7 +947,8 @@ internal sealed class OnlineScreen : MenuScreen
         _problem = null;
         _hosting = IsHost;
         int seats = Math.Min(MapSizes.MaxPlayers((MapSize)_client.Room.Settings.MapSize), Player.MAX_PLAYERS);
-        Show(Page.Room, seats + 1, _seats.Take(seats).Prepend(_roomInfo).Append(_hosting ? _begin : _ready).ToArray());
+        var head = _hosting ? new[] { _roomInfo, _teams } : new[] { _roomInfo };
+        Show(Page.Room, seats + head.Length, head.Concat(_seats.Take(seats)).Append(_hosting ? _begin : _ready).ToArray());
         ShowRoomTexts();
     }
 
@@ -928,10 +962,11 @@ internal sealed class OnlineScreen : MenuScreen
         for (int i = 0; i < _seats.Length; i++)
         {
             var member = room.Members.FirstOrDefault(m => m.Slot == i);
-            _seats[i].Enabled = _hosting && member == null;
+            _seats[i].Enabled = _hosting;
             _seats[i].Text = Lang.F("Platz {0}: {1}", i + 1, member == null ? SlotText(settings.Slots[i])
-                : $"{member.Name} - " + (member.IsHost ? Lang.T("Gastgeber") : member.IsReady ? Lang.T("bereit") : Lang.T("noch nicht bereit")));
+                : $"{member.Name} - " + (member.IsHost ? Lang.T("Gastgeber") : member.IsReady ? Lang.T("bereit") : Lang.T("noch nicht bereit"))) + TeamText(settings.Slots[i]);
         }
+        _teams.Text = TeamsText(settings.Slots);
         _begin.Text = Lang.T("Spiel starten");
         _ready.Text = _client.Me is { IsReady: true } ? Lang.T("Doch noch nicht bereit") : Lang.T("Ich bin bereit");
     }
@@ -975,7 +1010,9 @@ internal sealed class OnlineScreen : MenuScreen
             _size.Text = Lang.F("Karte: {0}", Lang.T(MapSizes.Name(_draft.Size)));
             _capital.Text = Lang.F("Startkapital: {0}", Lang.T(GameplayOptions.CapitalNames[_draft.Capital]));
             for (int i = 1; i < _slots.Length; i++)
-                _slots[i].Text = Lang.F("Platz {0}: {1}", i + 1, SlotText(_draft.SlotAt(i)));
+                _slots[i].Text = Lang.F("Platz {0}: {1}", i + 1, SlotText(_draft.SlotAt(i))) + TeamText(_draft.SlotAt(i));
+            if (_page == Page.NewGame)
+                _teams.Text = TeamsText(_draft.Slots);
         }
         // Eine Absage muss auffallen, sonst sieht es aus, als wäre nichts geschehen
         string refusal = _problem ?? (_client?.State is OnlineState.Lobby or OnlineState.Room ? _client.Message : null);
@@ -983,10 +1020,10 @@ internal sealed class OnlineScreen : MenuScreen
         _status.Text = refusal ?? (_gate != null && _client == null ? GateStatus() : null) ?? _client?.State switch
         {
             OnlineState.Connecting => Lang.T("Verbinde …"),
-            OnlineState.Room when _page == Page.Room => _hosting ? Lang.T("Starten geht, wenn alle bereit sind und kein Platz mehr offen ist")
+            OnlineState.Room when _page == Page.Room => _hosting ? Lang.T("Starten geht, wenn alle bereit sind und kein Platz mehr offen ist. Rechtsklick auf einen Platz: anderes Team")
                                                                  : Lang.T("Das Spiel beginnt für alle zugleich, wenn alle bereit sind"),
             OnlineState.Room or OnlineState.Joining => Lang.T("Das Spiel wird geöffnet …"),
-            OnlineState.Lobby => _page == Page.NewGame ? Lang.F("Du spielst auf Platz 1 als {0}", _client.Name) : Lang.F("Verbunden mit „{0}“ als {1}", _client.Server, _client.Name),
+            OnlineState.Lobby => _page == Page.NewGame ? Lang.F("Du spielst auf Platz 1 als {0}. Rechtsklick auf einen Platz: anderes Team", _client.Name) : Lang.F("Verbunden mit „{0}“ als {1}", _client.Server, _client.Name),
             _ => Lang.T("Adresse und Namen eintippen, Enter verbindet"),
         };
     }

@@ -59,6 +59,7 @@ public sealed class Room(int id, RoomSettings settings)
             if (slot is null || !Enum.IsDefined(slot.Kind))
                 throw new ProtocolException("unbekannte Art von Platz");
             In("KI-Stufe", slot.Level, GameplayOptions.AiDifficulty);
+            In("Team", slot.Team, Enumerable.Range(0, Protocol.MAX_TEAMS + 1).ToArray());
         }
         return s with { Name = Lobby.CleanName(s.Name) is { Length: > 0 } name ? name : fallbackName };
     }

@@ -137,7 +137,7 @@ public sealed partial class GameSimulation
         int sent = 0;
         foreach (var m in monks)
         {
-            if (!HealRules.IsHealer(m.Core) || m.State == UnitState.Dead || m.Relic != null || m.OwnerId == target.OwnerId)
+            if (!HealRules.IsHealer(m.Core) || m.State == UnitState.Dead || m.Relic != null || Allied(m.OwnerId, target.OwnerId))
                 continue;
             // Derselbe Befehl noch einmal: der Fortschritt bleibt
             if (m.ConvertTarget == target
@@ -185,7 +185,7 @@ public sealed partial class GameSimulation
     internal void HandleConvert(Unit monk, float dt)
     {
         var target = monk.ConvertTarget;
-        if (target == null || !units.Contains(target) || target.OwnerId == monk.OwnerId
+        if (target == null || !units.Contains(target) || Allied(target.OwnerId, monk.OwnerId)
             || !MonkRules.CanConvert(target.Core) || monk.Relic != null)
         {
             StopConverting(monk);
@@ -249,7 +249,7 @@ public sealed partial class GameSimulation
             float best = float.MaxValue;
             foreach (var e in units)
             {
-                if (e.OwnerId == m.OwnerId || e.AttackPower <= 0 || e.Core is CoreVillager
+                if (Allied(e.OwnerId, m.OwnerId) || e.AttackPower <= 0 || e.Core is CoreVillager
                     || !MonkRules.CanConvert(e.Core) || !InConvertRange(m, e))
                     continue;
                 float d = Vector2.Distance(m.Position, e.Position);
@@ -311,11 +311,11 @@ public sealed partial class GameSimulation
         {
             if (u == unit)
                 continue;
-            if (u.OwnerId == newOwner && u.UnitTarget == unit)
+            if (Allied(u.OwnerId, newOwner) && u.UnitTarget == unit)
                 NextTarget(u);
-            if (u.OwnerId == newOwner && u.ConvertTarget == unit)
+            if (Allied(u.OwnerId, newOwner) && u.ConvertTarget == unit)
                 StopConverting(u);
-            if (u.OwnerId != newOwner && u.HealTarget == unit)
+            if (!Allied(u.OwnerId, newOwner) && u.HealTarget == unit)
                 StopHealing(u);
         }
     }

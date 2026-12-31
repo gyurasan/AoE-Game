@@ -13,7 +13,7 @@ public partial class RTSGameplayScreen
     private const int QUEUE_SLOT_GAP = 4;
 
     private bool IsOverHud(Point p)
-        => p.Y < HUD_TOP_HEIGHT || p.Y >= screenBounds.Height - HUD_BOTTOM_HEIGHT || MinimapPanel().Contains(p);
+        => p.Y < HUD_TOP_HEIGHT || p.Y >= screenBounds.Height - HUD_BOTTOM_HEIGHT || MinimapPanel().Contains(p) || IsOverGifts(p);
 
     /// <summary>
     /// Klicks auf die Leiste — einmal beim Loslassen, kein Drag. Ein Warteschlangen-Feld
@@ -21,6 +21,11 @@ public partial class RTSGameplayScreen
     /// </summary>
     private void HandleHudButtons(Point cursor, bool shift = false)
     {
+        if (IsOverGifts(cursor))
+        {
+            ClickGifts(cursor, shift);
+            return;
+        }
         if (CancelAtQueueSlot(cursor, shift))
             return;
         foreach (var b in _buttons)

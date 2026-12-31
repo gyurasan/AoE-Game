@@ -236,7 +236,7 @@ public sealed class PlayerFeed
             explored[i] = Owner == SPECTATOR || Map.IsTileExplored(i % Map.Width, i / Map.Width, Owner);
         return new GameStart(Owner, (int)sim._mapSize, (int)sim._mapStyle, Map.Width, Map.Height, Map.TileSize, sim._populationCap,
                              Map.Seasons.YearSeconds, sim.GameSeconds,
-                             sim.players.Select(p => new StartPlayer(p.Name, p.Civilization)).ToArray(), explored, _encoder.Tiles.ToArray()).Encode();
+                             sim.players.Select(p => new StartPlayer(p.Name, p.Civilization, p.Team)).ToArray(), explored, _encoder.Tiles.ToArray()).Encode();
     }
 
     /// <summary>Der nächste Schnappschuss; <paramref name="tiles"/>: auch die sichtbaren Kacheln vergleichen.</summary>

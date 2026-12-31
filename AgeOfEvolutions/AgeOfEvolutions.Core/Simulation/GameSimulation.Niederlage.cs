@@ -122,13 +122,20 @@ public sealed partial class GameSimulation
     {
         players[owner].Defeated = true;
         _lastDefeated = owner;
-        if (players.Count(p => !p.Defeated) == 1)
-            EndGame(System.Array.FindIndex(players, p => !p.Defeated));
-        else if (owner == 0 && EndsWithViewer && !BothSidesAi)
+        int left = System.Array.FindIndex(players, p => !p.Defeated);
+        if (players.All(p => p.Defeated || p.Team == players[left].Team))
+            EndGame(left);
+        else if (Allied(owner, 0) && TeamDefeated(0) && EndsWithViewer && !BothSidesAi)
             EndGame(null);
         else
             Eliminate(owner);
     }
+
+    /// <summary>Niemand aus dem Team dieses Spielers ist noch im Spiel.</summary>
+    internal bool TeamDefeated(int owner) => players.All(p => p.Defeated || p.Team != players[owner].Team);
+
+    /// <summary>Hat dieser Spieler gewonnen? Es gewinnt das ganze Team, auch wer vorher ausgeschieden ist.</summary>
+    public bool Won(int owner) => Winner is { } winner && Allied(winner, owner);
 
     /// <summary>Ein Spieler gibt auf (er verlässt ein laufendes Netzwerkspiel).</summary>
     public void Surrender(int owner)
@@ -139,7 +146,7 @@ public sealed partial class GameSimulation
 
     /// <summary>
     /// Ein Spieler scheidet aus, die anderen spielen weiter: Seine KI hört auf, seine übrigen Einheiten und
-    /// Gebäude fallen, und er sieht ab jetzt die ganze Karte.
+    /// Gebäude fallen. Die ganze Karte sieht er erst, wenn sein Team verloren hat, sonst könnte er sie verraten.
     /// </summary>
     internal void Eliminate(int owner)
     {
@@ -149,7 +156,10 @@ public sealed partial class GameSimulation
                 DestroyUnit(u);
         foreach (var b in tileMap.Buildings.Where(b => b.OwnerId == owner).ToList())
             DestroyBuilding(b);
-        tileMap.RevealTo(owner);
+        if (TeamDefeated(owner))
+            for (int i = 0; i < players.Length; i++)
+                if (Allied(i, owner))
+                    tileMap.RevealTo(i);
         NotifyAll(Lang.F("{0} ist ausgeschieden", PlayerLabel(owner)));
     }
 

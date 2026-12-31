@@ -34,7 +34,7 @@ public partial class RTSGameplayScreen
     internal string BuildingStatus(Data.Building b)
     {
         // Name, bei fremden Gebäuden mit Hinweis auf den Gegner
-        string text = Lang.T(b.Type) + (b.OwnerId == 0 ? "" : players.Length > 2 ? " - " + sim.PlayerLabel(b.OwnerId) : Lang.T(" (Gegner)"));
+        string text = Lang.T(b.Type) + (b.OwnerId == 0 ? "" : players.Length > 2 ? " - " + sim.PlayerLabel(b.OwnerId) + (sim.Allied(b.OwnerId, 0) ? Lang.T(" (Verbündeter)") : "") : Lang.T(" (Gegner)"));
         text += "   " + Lang.F("{0}/{1} LP", b.Health, b.MaxHealth);
         // Abriss: eigene Gebäude und Baustellen, nur nicht das letzte Stadtzentrum
         if (b.OwnerId == 0 && sim.CanDemolish(b))

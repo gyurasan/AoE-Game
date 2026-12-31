@@ -108,7 +108,7 @@ public partial class RTSGameplayScreen
     /// </summary>
     internal Data.Building RepairTargetUnder(Vector2 worldPos)
         => selectedUnits.Any(u => u.OwnerId == 0 && u.Core is AoE.Core.Entities.Villager)
-           && BuildingUnder(worldPos) is { IsComplete: true, OwnerId: 0 } b && b.Health < b.MaxHealth ? b : null;
+           && BuildingUnder(worldPos) is { IsComplete: true } b && sim.Allied(b.OwnerId, 0) && b.Health < b.MaxHealth ? b : null;
 
     /// <summary>
     /// Das Gebäude, das unter <paramref name="worldPos"/> gezeichnet ist, oder null.
@@ -248,13 +248,18 @@ public partial class RTSGameplayScreen
     /// also vorn); bei gleicher Position.Y die spätere in units. Die Tiefenschicht
     /// zeichnet nicht mehr in der Reihenfolge von units.
     /// </summary>
-    private Unit OwnUnitAt(Vector2 worldPos)
+    private Unit OwnUnitAt(Vector2 worldPos) => UnitAt(worldPos, u => u.OwnerId == 0);
+
+    /// <summary>Wie <see cref="OwnUnitAt"/>, aber die Einheit eines Verbündeten.</summary>
+    private Unit AlliedUnitAt(Vector2 worldPos) => UnitAt(worldPos, u => u.OwnerId != 0 && sim.Allied(u.OwnerId, 0));
+
+    private Unit UnitAt(Vector2 worldPos, System.Func<Unit, bool> counts)
     {
         var point = new Point((int)worldPos.X, (int)worldPos.Y);
         Unit best = null;
         foreach (var u in units)
         {
-            if (u.OwnerId != 0 || !UnitWorldRect(u).Contains(point))
+            if (!counts(u) || !UnitWorldRect(u).Contains(point))
                 continue;
             if (best == null
                 || u.Position.Y > best.Position.Y

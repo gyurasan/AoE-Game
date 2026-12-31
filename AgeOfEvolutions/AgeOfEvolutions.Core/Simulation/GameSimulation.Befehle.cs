@@ -60,6 +60,8 @@ public sealed partial class GameSimulation
                 return StartAgeAdvance(owner) ? 1 : 0;
             case Command.Trade c:
                 return TradeAtMarket(owner, OwnBuilding(owner, c.Building), c.Good, c.Buy, Math.Min(c.Lots, MAX_TRADE_LOTS));
+            case Command.SendResources c:
+                return SendResources(owner, c.To, c.Good, c.Amount) ? 1 : 0;
             default:
                 return 0;
         }
@@ -148,7 +150,7 @@ public sealed partial class GameSimulation
             }
         }
 
-        if (target == null || target.OwnerId == c.Owner || target.State == UnitState.Dead || !SeesUnit(c.Owner, target))
+        if (target == null || Allied(target.OwnerId, c.Owner) || target.State == UnitState.Dead || !SeesUnit(c.Owner, target))
         {
             return 0;
         }
@@ -183,7 +185,7 @@ public sealed partial class GameSimulation
             }
         }
 
-        if (target == null || target.OwnerId == c.Owner || !KnowsBuilding(c.Owner, target))
+        if (target == null || Allied(target.OwnerId, c.Owner) || !KnowsBuilding(c.Owner, target))
         {
             return 0;
         }
@@ -198,13 +200,13 @@ public sealed partial class GameSimulation
         return chosen.Count;
     }
 
-    /// <summary>Heilt eine eigene Einheit mit den ausgewählten Mönchen.</summary>
+    /// <summary>Heilt eine eigene oder verbündete Einheit mit den ausgewählten Mönchen.</summary>
     private int ApplyHeal(Command.Heal c)
     {
         Unit patient = null;
         foreach (Unit u in units)
         {
-            if (u.NetId == c.Patient && u.OwnerId == c.Owner)
+            if (u.NetId == c.Patient && Allied(u.OwnerId, c.Owner))
             {
                 patient = u;
                 break;

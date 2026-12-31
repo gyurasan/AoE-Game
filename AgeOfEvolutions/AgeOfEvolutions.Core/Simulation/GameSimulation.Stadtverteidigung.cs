@@ -61,7 +61,7 @@ public sealed partial class GameSimulation
             .Where(u => u.State == UnitState.Attacking
                 && u.AttackTarget is { } target
                 && target.Core.BuildingType == BuildingType.TownCenter
-                && target.OwnerId != u.OwnerId
+                && !Allied(target.OwnerId, u.OwnerId)
                 && tileMap.Buildings.Contains(target))
             .ToList();
 
